@@ -1,0 +1,51 @@
+@using UniSphere.Models.Transportation
+@model Bus
+@{
+    ViewData["Title"] = "Edit Bus";
+}
+
+<div class="form-page">
+    <a asp-action="Index" class="back-link">&larr; Back to buses</a>
+    <div class="card form-card border-0 mt-3">
+        <div class="card-body p-4 p-md-5">
+            <span class="eyebrow">Fleet Management</span>
+            <h1 class="h2 mb-2">Edit bus</h1>
+            <p class="text-secondary mb-4">Update the information for <strong>@Model.BusNumber</strong>.</p>
+
+            <form asp-action="Edit" method="post">
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="BusNumber" class="form-label"></label>
+                        <input asp-for="BusNumber" class="form-control" />
+                        <span asp-validation-for="BusNumber" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="PlateNumber" class="form-label"></label>
+                        <input asp-for="PlateNumber" class="form-control" />
+                        <span asp-validation-for="PlateNumber" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Capacity" class="form-label"></label>
+                        <input asp-for="Capacity" class="form-control" min="1" max="200" />
+                        <span asp-validation-for="Capacity" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Status" class="form-label"></label>
+                        <select asp-for="Status" asp-items="Html.GetEnumSelectList<BusStatus>()" class="form-select"></select>
+                        <span asp-validation-for="Status" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

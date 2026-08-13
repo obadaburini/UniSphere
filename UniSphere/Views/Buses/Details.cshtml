@@ -1,0 +1,46 @@
+@using UniSphere.Constants
+@using UniSphere.Models.Transportation
+@model Bus
+@{
+    ViewData["Title"] = "Bus Details";
+    var badgeClass = Model.Status switch
+    {
+        BusStatus.Available => "text-bg-success",
+        BusStatus.InTrip => "text-bg-primary",
+        _ => "text-bg-warning"
+    };
+    var statusText = Model.Status == BusStatus.InTrip ? "In Trip" : Model.Status.ToString();
+}
+
+<div class="detail-page">
+    <a asp-action="Index" class="back-link">&larr; Back to buses</a>
+    <div class="card detail-card border-0 mt-3">
+        <div class="card-body p-4 p-md-5">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-3 mb-4">
+                <div>
+                    <span class="eyebrow">Bus Details</span>
+                    <h1 class="mb-1">@Model.BusNumber</h1>
+                    <p class="text-secondary mb-0">University transportation fleet record</p>
+                </div>
+                <span class="badge rounded-pill fs-6 @badgeClass">@statusText</span>
+            </div>
+
+            <dl class="row detail-list mb-4">
+                <dt class="col-sm-4">Plate number</dt>
+                <dd class="col-sm-8">@Model.PlateNumber</dd>
+                <dt class="col-sm-4">Passenger capacity</dt>
+                <dd class="col-sm-8">@Model.Capacity</dd>
+                <dt class="col-sm-4">Operational status</dt>
+                <dd class="col-sm-8">@statusText</dd>
+            </dl>
+
+            <div class="d-flex flex-wrap gap-2">
+                @if (User.IsInRole(RoleNames.Admin))
+                {
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Edit Bus</a>
+                }
+                <a asp-action="Index" class="btn btn-outline-secondary">Back to List</a>
+            </div>
+        </div>
+    </div>
+</div>

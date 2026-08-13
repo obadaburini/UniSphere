@@ -60,6 +60,7 @@ public class BusesController : Controller
 
         _context.Add(bus);
         await _context.SaveChangesAsync();
+        TempData["SuccessMessage"] = "Bus created successfully.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -106,6 +107,7 @@ public class BusesController : Controller
             throw;
         }
 
+        TempData["SuccessMessage"] = "Bus updated successfully.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -138,6 +140,7 @@ public class BusesController : Controller
 
         _context.Buses.Remove(bus);
         await _context.SaveChangesAsync();
+        TempData["SuccessMessage"] = "Bus deleted successfully.";
         return RedirectToAction(nameof(Index));
     }
 }

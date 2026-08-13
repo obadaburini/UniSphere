@@ -5,8 +5,9 @@
     var statusText = Model.Status == BusStatus.InTrip ? "In Trip" : Model.Status.ToString();
 }
 
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Buses</a></li><li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.Id">Details</a></li><li class="breadcrumb-item active">Delete</li></ol></nav>
 <div class="form-page">
-    <a asp-action="Index" class="back-link">&larr; Back to buses</a>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="back-link"><i class="bi bi-arrow-left"></i> Back to Bus Details</a>
     <div class="card form-card border-0 mt-3 border-top border-danger border-4">
         <div class="card-body p-4 p-md-5">
             <span class="eyebrow text-danger">Confirm Deletion</span>
@@ -25,7 +26,7 @@
             <form asp-action="Delete" method="post" class="d-flex flex-wrap gap-2 mt-4">
                 <input type="hidden" asp-for="Id" />
                 <button type="submit" class="btn btn-danger">Delete Bus</button>
-                <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Cancel</a>
             </form>
         </div>
     </div>

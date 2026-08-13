@@ -12,8 +12,9 @@
     var statusText = Model.Status == BusStatus.InTrip ? "In Trip" : Model.Status.ToString();
 }
 
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li><li class="breadcrumb-item">Transportation</li><li class="breadcrumb-item"><a asp-action="Index">Buses</a></li><li class="breadcrumb-item active">Bus Details</li></ol></nav>
 <div class="detail-page">
-    <a asp-action="Index" class="back-link">&larr; Back to buses</a>
+    <a asp-action="Index" class="back-link"><i class="bi bi-arrow-left"></i> Back to Buses</a>
     <div class="card detail-card border-0 mt-3">
         <div class="card-body p-4 p-md-5">
             <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-3 mb-4">

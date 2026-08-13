@@ -1,0 +1,45 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-area="" asp-controller="Home" asp-action="Index">Home</a></li>
+        <li class="breadcrumb-item active">Admin Dashboard</li>
+    </ol>
+</nav>
+
+<section class="admin-hero">
+    <span class="eyebrow">System Administration</span>
+    <h1>Admin Dashboard</h1>
+    <p>Manage UniSphere's current platform resources from one secure workspace.</p>
+</section>
+
+<section class="row g-4 mb-5" aria-label="Platform summary">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card admin-stat-card border-0 h-100"><div class="card-body"><i class="bi bi-bus-front"></i><span>Buses</span><strong>@Model.BusCount</strong></div></div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card admin-stat-card border-0 h-100"><div class="card-body"><i class="bi bi-signpost-split"></i><span>Routes</span><strong>@Model.RouteCount</strong></div></div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card admin-stat-card border-0 h-100"><div class="card-body"><i class="bi bi-geo-alt"></i><span>Stations</span><strong>@Model.StationCount</strong></div></div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card admin-stat-card border-0 h-100"><div class="card-body"><i class="bi bi-people"></i><span>Registered users</span><strong>@Model.UserCount</strong></div></div>
+    </div>
+</section>
+
+<section aria-labelledby="management-heading">
+    <div class="section-heading mb-4">
+        <span class="eyebrow">Quick Management</span>
+        <h2 id="management-heading" class="h3">Transportation resources</h2>
+        <p>Open an existing management area. No user or administrator creation is available here.</p>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-4"><a asp-area="" asp-controller="Buses" asp-action="Index" class="card admin-action-card border-0 h-100 text-decoration-none"><div class="card-body p-4"><i class="bi bi-bus-front"></i><h3 class="h5">Manage Buses</h3><p>Review fleet records, status, and capacity.</p><span>Open buses <i class="bi bi-arrow-right"></i></span></div></a></div>
+        <div class="col-md-4"><a asp-area="" asp-controller="BusRoutes" asp-action="Index" class="card admin-action-card border-0 h-100 text-decoration-none"><div class="card-body p-4"><i class="bi bi-signpost-split"></i><h3 class="h5">Manage Routes</h3><p>Maintain routes and their ordered stations.</p><span>Open routes <i class="bi bi-arrow-right"></i></span></div></a></div>
+        <div class="col-md-4"><a asp-area="" asp-controller="Stations" asp-action="Index" class="card admin-action-card border-0 h-100 text-decoration-none"><div class="card-body p-4"><i class="bi bi-geo-alt"></i><h3 class="h5">Manage Stations</h3><p>Maintain transportation stops and coordinates.</p><span>Open stations <i class="bi bi-arrow-right"></i></span></div></a></div>
+    </div>
+</section>

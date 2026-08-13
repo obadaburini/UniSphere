@@ -1,0 +1,5 @@
+@model UniSphere.Models.Transportation.Station
+@{ ViewData["Title"] = "Create Station"; }
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li><li class="breadcrumb-item"><a asp-action="Index">Stations</a></li><li class="breadcrumb-item active">Create</li></ol></nav>
+<div class="form-page"><a asp-action="Index" class="back-link"><i class="bi bi-arrow-left"></i> Back to Stations</a><div class="card form-card border-0 mt-3"><div class="card-body p-4 p-md-5"><span class="eyebrow">Station Management</span><h1 class="h2">Create Station</h1><p class="text-secondary mb-4">Add a stop to the transportation network.</p><form asp-action="Create" method="post"><partial name="_Form" model="Model"/><div class="d-flex flex-wrap gap-2"><button class="btn btn-primary"><i class="bi bi-plus-lg"></i> Create Station</button><a asp-action="Index" class="btn btn-outline-secondary">Cancel</a></div></form></div></div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

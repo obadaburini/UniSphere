@@ -5,6 +5,8 @@
     ViewData["Title"] = "Bus Management";
 }
 
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li><li class="breadcrumb-item">Transportation</li><li class="breadcrumb-item active">Buses</li></ol></nav>
+
 <section class="page-heading d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3">
     <div>
         <span class="eyebrow">Smart Transportation</span>
@@ -13,7 +15,7 @@
     </div>
     @if (User.IsInRole(RoleNames.Admin))
     {
-        <a asp-action="Create" class="btn btn-primary">Add Bus</a>
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add Bus</a>
     }
 </section>
 

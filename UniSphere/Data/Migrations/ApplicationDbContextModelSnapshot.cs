@@ -253,6 +253,83 @@ namespace UniSphere.Data.Migrations
                     b.ToTable("Buses");
                 });
 
+            modelBuilder.Entity("UniSphere.Models.Transportation.BusRoute", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BusRoutes");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Transportation.RouteStation", b =>
+                {
+                    b.Property<int>("BusRouteId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StationId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StopOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("BusRouteId", "StationId");
+
+                    b.HasIndex("StationId");
+
+                    b.HasIndex("BusRouteId", "StopOrder")
+                        .IsUnique();
+
+                    b.ToTable("RouteStations");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Transportation.Station", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("Latitude")
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal?>("Longitude")
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Stations");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -302,6 +379,35 @@ namespace UniSphere.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Transportation.RouteStation", b =>
+                {
+                    b.HasOne("UniSphere.Models.Transportation.BusRoute", "BusRoute")
+                        .WithMany("RouteStations")
+                        .HasForeignKey("BusRouteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("UniSphere.Models.Transportation.Station", "Station")
+                        .WithMany("RouteStations")
+                        .HasForeignKey("StationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BusRoute");
+
+                    b.Navigation("Station");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Transportation.BusRoute", b =>
+                {
+                    b.Navigation("RouteStations");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Transportation.Station", b =>
+                {
+                    b.Navigation("RouteStations");
                 });
 #pragma warning restore 612, 618
         }

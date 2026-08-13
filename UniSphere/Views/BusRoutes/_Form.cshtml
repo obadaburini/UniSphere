@@ -1,0 +1,16 @@
+@model UniSphere.Models.Transportation.BusRoute
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+<div class="mb-3">
+    <label asp-for="Name" class="form-label">Name <span class="text-danger">*</span></label>
+    <input asp-for="Name" class="form-control" placeholder="University Main Gate - Sweileh" />
+    <span asp-validation-for="Name" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <textarea asp-for="Description" class="form-control" rows="4" placeholder="Describe the area and service covered by this route."></textarea>
+    <span asp-validation-for="Description" class="text-danger"></span>
+</div>
+<div class="form-check form-switch mb-4">
+    <input asp-for="IsActive" class="form-check-input" />
+    <label asp-for="IsActive" class="form-check-label">Route is active</label>
+</div>

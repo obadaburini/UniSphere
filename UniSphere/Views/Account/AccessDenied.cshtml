@@ -2,8 +2,16 @@
     ViewData["Title"] = "Access denied";
 }
 
-<div class="text-center">
-    <h1 class="text-danger">Access denied</h1>
-    <p>You do not have permission to access this page.</p>
-    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Return home</a>
+<div class="auth-page row justify-content-center align-items-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card auth-card border-0 text-center">
+            <div class="card-body p-4 p-md-5">
+                <div class="access-mark mx-auto mb-3">!</div>
+                <span class="eyebrow text-danger">Permission required</span>
+                <h1 class="h2">Access denied</h1>
+                <p class="text-secondary mb-4">Your account does not have permission to access this area.</p>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Return home</a>
+            </div>
+        </div>
+    </div>
 </div>

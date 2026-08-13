@@ -1,0 +1,78 @@
+@using UniSphere.Constants
+@using UniSphere.Models.Transportation
+@model IReadOnlyList<Bus>
+@{
+    ViewData["Title"] = "Bus Management";
+}
+
+<section class="page-heading d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3">
+    <div>
+        <span class="eyebrow">Smart Transportation</span>
+        <h1>Bus Management</h1>
+        <p class="mb-0">View the university fleet and its current operational status.</p>
+    </div>
+    @if (User.IsInRole(RoleNames.Admin))
+    {
+        <a asp-action="Create" class="btn btn-primary">Add Bus</a>
+    }
+</section>
+
+@if (Model.Count == 0)
+{
+    <div class="empty-state card border-0">
+        <div class="card-body text-center py-5">
+            <div class="feature-mark mx-auto mb-3">B</div>
+            <h2 class="h4">No buses have been added</h2>
+            <p class="text-secondary mb-3">The university fleet will appear here once an administrator adds its first bus.</p>
+            @if (User.IsInRole(RoleNames.Admin))
+            {
+                <a asp-action="Create" class="btn btn-primary">Add the first bus</a>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="card data-card border-0">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Bus Number</th>
+                        <th>Plate Number</th>
+                        <th>Capacity</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var bus in Model)
+                    {
+                        var badgeClass = bus.Status switch
+                        {
+                            BusStatus.Available => "text-bg-success",
+                            BusStatus.InTrip => "text-bg-primary",
+                            _ => "text-bg-warning"
+                        };
+                        var statusText = bus.Status == BusStatus.InTrip ? "In Trip" : bus.Status.ToString();
+
+                        <tr>
+                            <td class="fw-semibold">@bus.BusNumber</td>
+                            <td>@bus.PlateNumber</td>
+                            <td>@bus.Capacity passengers</td>
+                            <td><span class="badge rounded-pill @badgeClass">@statusText</span></td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Details" asp-route-id="@bus.Id" class="btn btn-sm btn-outline-secondary">Details</a>
+                                @if (User.IsInRole(RoleNames.Admin))
+                                {
+                                    <a asp-action="Edit" asp-route-id="@bus.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                                    <a asp-action="Delete" asp-route-id="@bus.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

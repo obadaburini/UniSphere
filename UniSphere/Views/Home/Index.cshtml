@@ -1,8 +1,80 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Smart University Campus Platform";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="hero-section">
+    <div class="row align-items-center g-5">
+        <div class="col-lg-7">
+            <span class="eyebrow">A smarter campus starts here</span>
+            <h1>One platform for a more connected university.</h1>
+            <p class="hero-lead">UniSphere brings campus transportation, digital navigation, and lost-and-found services together in one clear and accessible experience.</p>
+            <div class="d-flex flex-wrap gap-3">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="Buses" asp-action="Index" class="btn btn-primary btn-lg">Explore Transportation</a>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-lg">Join UniSphere</a>
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-outline-secondary btn-lg">Sign in</a>
+                }
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="hero-panel">
+                <div class="hero-panel-top">
+                    <span>UNISPHERE</span>
+                    <span class="status-dot">Platform foundation online</span>
+                </div>
+                <div class="campus-orbit" aria-hidden="true">
+                    <div class="orbit orbit-one"></div>
+                    <div class="orbit orbit-two"></div>
+                    <div class="orbit-core">U</div>
+                </div>
+                <p class="mb-0">Designed around the everyday needs of students, drivers, and campus administrators.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="module-section" aria-labelledby="modules-heading">
+    <div class="section-heading">
+        <span class="eyebrow">Platform Modules</span>
+        <h2 id="modules-heading">A unified campus experience</h2>
+        <p>Each UniSphere module solves a practical university challenge while sharing one secure platform.</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6 col-xl-4">
+            <article class="card module-card h-100 border-0 module-active">
+                <div class="card-body p-4">
+                    <div class="feature-mark">T</div>
+                    <span class="module-state available">Available</span>
+                    <h3>Smart Transportation</h3>
+                    <p>Begin with a clear view of the university bus fleet and its operational status.</p>
+                    <a asp-controller="Buses" asp-action="Index" class="stretched-link">View bus management <span aria-hidden="true">&rarr;</span></a>
+                </div>
+            </article>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <article class="card module-card h-100 border-0">
+                <div class="card-body p-4">
+                    <div class="feature-mark">C</div>
+                    <span class="module-state">Coming Soon</span>
+                    <h3>Digital Campus</h3>
+                    <p>An interactive campus experience for discovering buildings, rooms, labs, and university services.</p>
+                </div>
+            </article>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <article class="card module-card h-100 border-0">
+                <div class="card-body p-4">
+                    <div class="feature-mark">L</div>
+                    <span class="module-state">Coming Soon</span>
+                    <h3>AI Lost &amp; Found</h3>
+                    <p>A future service for reporting lost and found items and assisting users with intelligent matching.</p>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>

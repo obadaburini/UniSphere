@@ -1,17 +1,60 @@
 @{
-    ViewData["Title"] = "Access denied";
+    ViewData["Title"] = "Access Denied";
 }
 
-<div class="auth-page row justify-content-center align-items-center">
-    <div class="col-md-8 col-lg-6">
-        <div class="card auth-card border-0 text-center">
-            <div class="card-body p-4 p-md-5">
-                <div class="access-mark mx-auto mb-3">!</div>
-                <span class="eyebrow text-danger">Permission required</span>
-                <h1 class="h2">Access denied</h1>
-                <p class="text-secondary mb-4">Your account does not have permission to access this area.</p>
-                <a asp-controller="Home" asp-action="Index" class="btn btn-primary"><i class="bi bi-house"></i> Return Home</a>
-            </div>
+<div class="access-denied-page">
+
+    <div class="access-background-shape shape-one"></div>
+    <div class="access-background-shape shape-two"></div>
+
+    <div class="access-denied-container">
+
+        <!-- Icon -->
+        <div class="access-icon">
+            <i class="bi bi-shield-lock-fill"></i>
         </div>
+
+        <!-- Status -->
+        <div class="access-status">
+            403 • FORBIDDEN
+        </div>
+
+        <!-- Main Title -->
+        <h1>Access Restricted</h1>
+
+        <p class="access-description">
+            You don't have permission to access this page.
+            Please contact an administrator if you believe this is a mistake.
+        </p>
+
+        <!-- Divider -->
+        <div class="access-divider"></div>
+
+        <!-- Actions -->
+        <div class="access-actions">
+
+            <a asp-controller="Home"
+               asp-action="Index"
+               class="btn btn-primary access-home-btn">
+                <i class="bi bi-house-door-fill"></i>
+                Return Home
+            </a>
+
+            <button type="button"
+                    class="btn access-back-btn"
+                    onclick="history.back()">
+                <i class="bi bi-arrow-left"></i>
+                Go Back
+            </button>
+
+        </div>
+
+        <!-- Small message -->
+        <div class="access-footer">
+            <i class="bi bi-info-circle"></i>
+            If you need access, please contact your system administrator.
+        </div>
+
     </div>
+
 </div>

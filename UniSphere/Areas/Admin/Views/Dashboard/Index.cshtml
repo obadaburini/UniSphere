@@ -16,6 +16,13 @@
     <p>Manage UniSphere's current platform resources from one secure workspace.</p>
 </section>
 
+<section class="row g-4 mb-5" aria-label="Transportation operations">
+    <div class="col-sm-6 col-xl-3"><div class="card admin-stat-card border-0 h-100"><div class="card-body"><i class="bi bi-person-badge"></i><span>Drivers (active)</span><strong>@Model.ActiveDrivers / @Model.TotalDrivers</strong></div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card admin-stat-card border-0 h-100"><div class="card-body"><i class="bi bi-calendar-event"></i><span>Scheduled trips</span><strong>@Model.ScheduledTrips</strong></div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card admin-stat-card border-0 h-100"><div class="card-body"><i class="bi bi-play-circle"></i><span>In progress</span><strong>@Model.InProgressTrips</strong></div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card admin-stat-card border-0 h-100"><div class="card-body"><i class="bi bi-check-circle"></i><span>Completed trips</span><strong>@Model.CompletedTrips</strong></div></div></div>
+</section>
+
 <section class="row g-4 mb-5" aria-label="Platform summary">
     <div class="col-sm-6 col-xl-3">
         <div class="card admin-stat-card border-0 h-100"><div class="card-body"><i class="bi bi-bus-front"></i><span>Buses</span><strong>@Model.BusCount</strong></div></div>
@@ -41,5 +48,7 @@
         <div class="col-md-4"><a asp-area="" asp-controller="Buses" asp-action="Index" class="card admin-action-card border-0 h-100 text-decoration-none"><div class="card-body p-4"><i class="bi bi-bus-front"></i><h3 class="h5">Manage Buses</h3><p>Review fleet records, status, and capacity.</p><span>Open buses <i class="bi bi-arrow-right"></i></span></div></a></div>
         <div class="col-md-4"><a asp-area="" asp-controller="BusRoutes" asp-action="Index" class="card admin-action-card border-0 h-100 text-decoration-none"><div class="card-body p-4"><i class="bi bi-signpost-split"></i><h3 class="h5">Manage Routes</h3><p>Maintain routes and their ordered stations.</p><span>Open routes <i class="bi bi-arrow-right"></i></span></div></a></div>
         <div class="col-md-4"><a asp-area="" asp-controller="Stations" asp-action="Index" class="card admin-action-card border-0 h-100 text-decoration-none"><div class="card-body p-4"><i class="bi bi-geo-alt"></i><h3 class="h5">Manage Stations</h3><p>Maintain transportation stops and coordinates.</p><span>Open stations <i class="bi bi-arrow-right"></i></span></div></a></div>
+        <div class="col-md-4"><a asp-area="" asp-controller="Drivers" asp-action="Index" class="card admin-action-card border-0 h-100 text-decoration-none"><div class="card-body p-4"><i class="bi bi-person-badge"></i><h3 class="h5">Manage Drivers</h3><p>Assign user accounts and maintain driver availability.</p><span>Open drivers <i class="bi bi-arrow-right"></i></span></div></a></div>
+        <div class="col-md-4"><a asp-area="" asp-controller="Trips" asp-action="Index" class="card admin-action-card border-0 h-100 text-decoration-none"><div class="card-body p-4"><i class="bi bi-calendar2-week"></i><h3 class="h5">Manage Trips</h3><p>Schedule assignments and manage trip progress.</p><span>Open trips <i class="bi bi-arrow-right"></i></span></div></a></div>
     </div>
 </section>

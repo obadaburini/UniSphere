@@ -16,4 +16,5 @@ public class BusRoute
     public bool IsActive { get; set; } = true;
 
     public ICollection<RouteStation> RouteStations { get; set; } = [];
+    public ICollection<Trip> Trips { get; set; } = [];
 }

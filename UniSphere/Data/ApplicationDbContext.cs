@@ -16,6 +16,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<BusRoute> BusRoutes => Set<BusRoute>();
     public DbSet<Station> Stations => Set<Station>();
     public DbSet<RouteStation> RouteStations => Set<RouteStation>();
+    public DbSet<DriverProfile> DriverProfiles => Set<DriverProfile>();
+    public DbSet<Trip> Trips => Set<Trip>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -35,6 +37,22 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .WithMany(station => station.RouteStations)
                 .HasForeignKey(item => item.StationId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<DriverProfile>(entity =>
+        {
+            entity.HasIndex(x => x.ApplicationUserId).IsUnique();
+            entity.HasIndex(x => x.LicenseNumber).IsUnique();
+            entity.HasOne(x => x.ApplicationUser).WithOne(x => x.DriverProfile)
+                .HasForeignKey<DriverProfile>(x => x.ApplicationUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<Trip>(entity =>
+        {
+            entity.HasIndex(x => new { x.BusId, x.DepartureDateTime, x.ExpectedArrivalDateTime });
+            entity.HasIndex(x => new { x.DriverProfileId, x.DepartureDateTime, x.ExpectedArrivalDateTime });
+            entity.HasOne(x => x.Bus).WithMany(x => x.Trips).HasForeignKey(x => x.BusId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.BusRoute).WithMany(x => x.Trips).HasForeignKey(x => x.BusRouteId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.DriverProfile).WithMany(x => x.Trips).HasForeignKey(x => x.DriverProfileId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

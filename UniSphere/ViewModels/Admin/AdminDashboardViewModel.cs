@@ -6,4 +6,9 @@ public class AdminDashboardViewModel
     public int RouteCount { get; set; }
     public int StationCount { get; set; }
     public int UserCount { get; set; }
+    public int TotalDrivers { get; set; }
+    public int ActiveDrivers { get; set; }
+    public int ScheduledTrips { get; set; }
+    public int InProgressTrips { get; set; }
+    public int CompletedTrips { get; set; }
 }

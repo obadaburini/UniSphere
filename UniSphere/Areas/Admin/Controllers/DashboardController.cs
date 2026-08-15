@@ -6,6 +6,7 @@ using UniSphere.Constants;
 using UniSphere.Data;
 using UniSphere.Models;
 using UniSphere.ViewModels.Admin;
+using UniSphere.Models.Transportation;
 
 namespace UniSphere.Areas.Admin.Controllers;
 
@@ -31,7 +32,12 @@ public class DashboardController : Controller
             BusCount = await _context.Buses.CountAsync(),
             RouteCount = await _context.BusRoutes.CountAsync(),
             StationCount = await _context.Stations.CountAsync(),
-            UserCount = await _userManager.Users.CountAsync()
+            UserCount = await _userManager.Users.CountAsync(),
+            TotalDrivers = await _context.DriverProfiles.CountAsync(),
+            ActiveDrivers = await _context.DriverProfiles.CountAsync(x => x.IsActive),
+            ScheduledTrips = await _context.Trips.CountAsync(x => x.Status == TripStatus.Scheduled),
+            InProgressTrips = await _context.Trips.CountAsync(x => x.Status == TripStatus.InProgress),
+            CompletedTrips = await _context.Trips.CountAsync(x => x.Status == TripStatus.Completed)
         };
 
         return View(model);

@@ -21,4 +21,5 @@ public class Bus
 
     [EnumDataType(typeof(BusStatus))]
     public BusStatus Status { get; set; } = BusStatus.Available;
+    public ICollection<Trip> Trips { get; set; } = [];
 }

@@ -9,8 +9,8 @@
             <div class="card-body p-4 p-md-5">
                 <div class="feature-mark mb-3">U</div>
                 <span class="eyebrow">Join the platform</span>
-                <h1 class="h2 mb-2">Create your account</h1>
-                <p class="text-secondary mb-4">Register as a UniSphere student to access campus services.</p>
+                <h1 class="h2 mb-2">Create your student account</h1>
+                <p class="text-secondary mb-4">Student registration gives you secure access to UniSphere campus services. Driver accounts are created by an administrator.</p>
 
                 <form asp-action="Register" method="post">
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
@@ -39,7 +39,7 @@
                         <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
                     </div>
 
-                    <button type="submit" class="btn btn-primary w-100">Create account</button>
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-person-plus"></i> Create Student Account</button>
                 </form>
                 <p class="text-center text-secondary mt-4 mb-0">Already registered? <a asp-action="Login">Sign in</a></p>
             </div>

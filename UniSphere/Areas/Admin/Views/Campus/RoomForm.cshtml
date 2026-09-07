@@ -1,0 +1,11 @@
+@model RoomFormViewModel
+@{ ViewData["Title"] = Model.Id == 0 ? "Create Room" : "Edit Room"; }
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Campus</a></li><li class="breadcrumb-item"><a asp-action="BuildingDetails" asp-route-id="@Model.BuildingId">@Model.BuildingName</a></li><li class="breadcrumb-item"><a asp-action="FloorDetails" asp-route-id="@Model.FloorId">@Model.FloorName</a></li><li class="breadcrumb-item active">@ViewData["Title"]</li></ol></nav>
+<section class="admin-hero"><span class="eyebrow">Campus Management</span><h1>@ViewData["Title"]</h1><p>Maintain campus locations and their availability.</p></section>
+<form asp-action="@(Model.Id == 0 ? "CreateRoom" : "EditRoom")" asp-route-id="@Model.Id" method="post" class="card border-0 shadow-sm"><div class="card-body p-4"><div asp-validation-summary="All" class="text-danger" role="alert"></div><input asp-for="Id" type="hidden" />
+<input asp-for="FloorId" type="hidden" /><div class="row g-3"><div class="col-md-6"><label asp-for="RoomNumber" class="form-label"></label><input asp-for="RoomNumber" class="form-control" /><span asp-validation-for="RoomNumber" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="RoomType" class="form-label"></label><select asp-for="RoomType" asp-items="Html.GetEnumSelectList<RoomType>()" class="form-select"></select><span asp-validation-for="RoomType" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="3"></textarea><span asp-validation-for="Description" class="text-danger"></span></div>
+</div><div class="form-check my-4"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label">Active</label></div><button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Save</button> <a asp-action="FloorDetails" asp-route-id="@Model.FloorId" class="btn btn-outline-secondary">Cancel</a></div></form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

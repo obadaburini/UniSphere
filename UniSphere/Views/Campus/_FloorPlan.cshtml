@@ -1,0 +1,6 @@
+@model Floor
+@if (!string.IsNullOrWhiteSpace(Model.FloorPlanImagePath))
+{
+    <figure class="card border-0 shadow-sm p-3"><div class="campus-floor-plan" data-floor-id="@Model.Id" data-coordinate-system="normalized"><img src="@Model.FloorPlanImagePath" alt="Floor plan for @Model.Building.Name, @Model.Name" /><svg class="campus-path-overlay" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"></svg></div><figcaption class="text-muted mt-2">@Model.Building.Name · @Model.Name</figcaption></figure>
+}
+else { <div class="alert alert-light border"><i class="bi bi-map"></i> A floor plan is not available yet.</div> }

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using UniSphere.Models;
 using UniSphere.Models.Transportation;
+using UniSphere.Models.Campus;
 
 namespace UniSphere.Data;
 
@@ -18,10 +19,16 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<RouteStation> RouteStations => Set<RouteStation>();
     public DbSet<DriverProfile> DriverProfiles => Set<DriverProfile>();
     public DbSet<Trip> Trips => Set<Trip>();
+    public DbSet<Building> Buildings => Set<Building>();
+    public DbSet<Floor> Floors => Set<Floor>();
+    public DbSet<Room> Rooms => Set<Room>();
+    public DbSet<NavigationNode> NavigationNodes => Set<NavigationNode>();
+    public DbSet<NavigationEdge> NavigationEdges => Set<NavigationEdge>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.ConfigureCampus();
 
         builder.Entity<RouteStation>(entity =>
         {

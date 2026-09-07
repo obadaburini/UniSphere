@@ -224,6 +224,206 @@ namespace UniSphere.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("UniSphere.Models.Campus.Building", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .UseCollation("Latin1_General_100_CI_AS");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ImagePath")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Buildings", t =>
+                        {
+                            t.HasCheckConstraint("CK_Building_Coordinates", "([Latitude] IS NULL AND [Longitude] IS NULL) OR ([Latitude] IS NOT NULL AND [Longitude] IS NOT NULL AND [Latitude] BETWEEN -90 AND 90 AND [Longitude] BETWEEN -180 AND 180)");
+                        });
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Campus.Floor", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BuildingId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FloorNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FloorPlanImagePath")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuildingId", "FloorNumber")
+                        .IsUnique();
+
+                    b.ToTable("Floors");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Campus.NavigationEdge", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<double>("Distance")
+                        .HasColumnType("float");
+
+                    b.Property<int>("FromNodeId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsAccessible")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ToNodeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ToNodeId");
+
+                    b.HasIndex("FromNodeId", "ToNodeId")
+                        .IsUnique();
+
+                    b.ToTable("NavigationEdges", t =>
+                        {
+                            t.HasCheckConstraint("CK_NavigationEdge_Distance", "[Distance] >= 0");
+
+                            t.HasCheckConstraint("CK_NavigationEdge_NoSelfConnection", "[FromNodeId] <> [ToNodeId]");
+                        });
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Campus.NavigationNode", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("FloorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("NodeType")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RoomId")
+                        .HasColumnType("int");
+
+                    b.Property<double>("X")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Y")
+                        .HasColumnType("float");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FloorId");
+
+                    b.HasIndex("RoomId", "FloorId");
+
+                    b.ToTable("NavigationNodes", t =>
+                        {
+                            t.HasCheckConstraint("CK_NavigationNode_Position", "[X] BETWEEN 0 AND 1 AND [Y] BETWEEN 0 AND 1");
+                        });
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Campus.Room", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("FloorId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("RoomNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .UseCollation("Latin1_General_100_CI_AS");
+
+                    b.Property<int>("RoomType")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FloorId", "RoomNumber")
+                        .IsUnique();
+
+                    b.ToTable("Rooms");
+                });
+
             modelBuilder.Entity("UniSphere.Models.Transportation.Bus", b =>
                 {
                     b.Property<int>("Id")
@@ -460,6 +660,66 @@ namespace UniSphere.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("UniSphere.Models.Campus.Floor", b =>
+                {
+                    b.HasOne("UniSphere.Models.Campus.Building", "Building")
+                        .WithMany("Floors")
+                        .HasForeignKey("BuildingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Building");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Campus.NavigationEdge", b =>
+                {
+                    b.HasOne("UniSphere.Models.Campus.NavigationNode", "FromNode")
+                        .WithMany()
+                        .HasForeignKey("FromNodeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("UniSphere.Models.Campus.NavigationNode", "ToNode")
+                        .WithMany()
+                        .HasForeignKey("ToNodeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FromNode");
+
+                    b.Navigation("ToNode");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Campus.NavigationNode", b =>
+                {
+                    b.HasOne("UniSphere.Models.Campus.Floor", "Floor")
+                        .WithMany("NavigationNodes")
+                        .HasForeignKey("FloorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("UniSphere.Models.Campus.Room", "Room")
+                        .WithMany()
+                        .HasForeignKey("RoomId", "FloorId")
+                        .HasPrincipalKey("Id", "FloorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Floor");
+
+                    b.Navigation("Room");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Campus.Room", b =>
+                {
+                    b.HasOne("UniSphere.Models.Campus.Floor", "Floor")
+                        .WithMany("Rooms")
+                        .HasForeignKey("FloorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Floor");
+                });
+
             modelBuilder.Entity("UniSphere.Models.Transportation.DriverProfile", b =>
                 {
                     b.HasOne("UniSphere.Models.ApplicationUser", "ApplicationUser")
@@ -520,6 +780,18 @@ namespace UniSphere.Data.Migrations
             modelBuilder.Entity("UniSphere.Models.ApplicationUser", b =>
                 {
                     b.Navigation("DriverProfile");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Campus.Building", b =>
+                {
+                    b.Navigation("Floors");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Campus.Floor", b =>
+                {
+                    b.Navigation("NavigationNodes");
+
+                    b.Navigation("Rooms");
                 });
 
             modelBuilder.Entity("UniSphere.Models.Transportation.Bus", b =>

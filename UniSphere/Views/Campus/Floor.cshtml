@@ -1,0 +1,8 @@
+@model FloorDetailsViewModel
+@{ var f = Model.Floor; ViewData["Title"] = f.Name; }
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Campus</a></li><li class="breadcrumb-item"><a asp-action="Index" asp-route-buildingId="@f.BuildingId">@f.Building.Name</a></li><li class="breadcrumb-item active">@f.Name</li></ol></nav>
+<section class="admin-hero"><span class="eyebrow">@f.Building.Name</span><h1>@f.Name</h1></section>
+<partial name="_FloorPlan" model="f" />
+<h2 class="h4 mt-4">Rooms on this floor</h2>
+@if (Model.Rooms.Count == 0) { <p class="alert alert-light">No active rooms are available on this floor yet.</p> }
+<div class="list-group">@foreach (var r in Model.Rooms) { <a asp-action="Location" asp-route-id="@r.Id" class="list-group-item list-group-item-action">@r.RoomNumber · @r.Name <span class="text-muted">@CampusLabels.RoomTypeName(r.RoomType)</span></a> }</div>

@@ -1,0 +1,10 @@
+@model CampusManagementViewModel
+@{ ViewData["Title"] = "Campus Management"; }
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-controller="Dashboard" asp-action="Index">Admin</a></li><li class="breadcrumb-item active">Campus</li></ol></nav>
+<section class="admin-hero"><span class="eyebrow">Smart Campus Assistant</span><h1>Campus Management</h1><p>Organize buildings, floors, and rooms.</p><a asp-action="CreateBuilding" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add Building</a></section>
+@if (Model.Buildings.Count == 0) { <div class="card border-0 shadow-sm p-4 text-center"><i class="bi bi-buildings fs-1"></i><h2 class="h5">Your campus starts here</h2><p>Add a building, then its floors and rooms.</p></div> }
+<div class="row g-4">
+@foreach (var b in Model.Buildings) {
+<div class="col-md-6 col-xl-4"><div class="card border-0 shadow-sm h-100"><div class="card-body p-4"><span class="badge @(b.IsActive ? "bg-success" : "bg-secondary")">@(b.IsActive ? "Active" : "Inactive")</span><h2 class="h5 mt-3">@b.Name</h2><p class="text-muted">@b.Code</p><p>@b.Description</p><a asp-action="BuildingDetails" asp-route-id="@b.Id" class="btn btn-outline-primary">Details &amp; Floors</a></div></div></div>
+}
+</div>

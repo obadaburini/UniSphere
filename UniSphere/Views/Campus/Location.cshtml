@@ -1,0 +1,7 @@
+@model RoomDetailsViewModel
+@{ var r = Model.Room; ViewData["Title"] = r.RoomNumber + " · " + r.Name; }
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Campus</a></li><li class="breadcrumb-item"><a asp-action="Index" asp-route-buildingId="@r.Floor.BuildingId">@r.Floor.Building.Name</a></li><li class="breadcrumb-item"><a asp-action="Floor" asp-route-id="@r.FloorId">@r.Floor.Name</a></li><li class="breadcrumb-item active">@r.RoomNumber</li></ol></nav>
+<section class="admin-hero"><span class="eyebrow">@CampusLabels.RoomTypeName(r.RoomType)</span><h1>@r.RoomNumber · @r.Name</h1><p>@r.Floor.Building.Name (@r.Floor.Building.Code) · @r.Floor.Name</p><p>@r.Description</p></section>
+<h2 class="h4">Building location</h2><partial name="_Map" model="@(new List<Building> { r.Floor.Building })" />
+<h2 class="h4 mt-4">Floor plan</h2><partial name="_FloorPlan" model="r.Floor" />
+@section Scripts { <partial name="_MapScripts" /> }

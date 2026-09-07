@@ -1,0 +1,6 @@
+@model IReadOnlyList<Building>
+@{ var markers = Model.Where(b => b.Latitude.HasValue && b.Longitude.HasValue).Select(b => new { b.Name, b.Code, b.Description, b.Latitude, b.Longitude, url = Url.Action("Index", "Campus", new { area = "", buildingId = b.Id }) }).ToList(); }
+@if (markers.Count > 0) {
+<div id="campus-map" class="campus-map rounded shadow-sm" aria-label="Campus building map"></div><p id="campus-map-status" class="small text-muted mt-2" role="status">Loading map…</p>
+<script id="campus-map-data" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(markers))</script>
+} else { <div class="alert alert-light border">Building markers will appear when campus coordinates are available.</div> }

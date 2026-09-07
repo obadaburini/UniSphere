@@ -1,0 +1,13 @@
+@model BuildingFormViewModel
+@{ ViewData["Title"] = Model.Id == 0 ? "Create Building" : "Edit Building"; }
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Campus</a></li><li class="breadcrumb-item active">@ViewData["Title"]</li></ol></nav>
+<section class="admin-hero"><span class="eyebrow">Campus Management</span><h1>@ViewData["Title"]</h1><p>Maintain campus locations and their availability.</p></section>
+<form asp-action="@(Model.Id == 0 ? "CreateBuilding" : "EditBuilding")" asp-route-id="@Model.Id" method="post" class="card border-0 shadow-sm"><div class="card-body p-4"><div asp-validation-summary="All" class="text-danger" role="alert"></div><input asp-for="Id" type="hidden" />
+<div class="row g-3"><div class="col-md-6"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="Code" class="form-label"></label><input asp-for="Code" class="form-control" /><span asp-validation-for="Code" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="3"></textarea><span asp-validation-for="Description" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="Latitude" class="form-label"></label><input asp-for="Latitude" class="form-control" step="any" /><span asp-validation-for="Latitude" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="Longitude" class="form-label"></label><input asp-for="Longitude" class="form-control" step="any" /><span asp-validation-for="Longitude" class="text-danger"></span></div>
+<div class="col-md-6"><label asp-for="ImagePath" class="form-label"></label><input asp-for="ImagePath" class="form-control" /><span asp-validation-for="ImagePath" class="text-danger"></span></div>
+</div><div class="form-check my-4"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label">Active</label></div><p class="text-muted small">Image paths refer to files in wwwroot, for example /images/campus/plan.png. Deactivation hides this location and its descendants from student Campus pages.</p><button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> Save</button> <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a></div></form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

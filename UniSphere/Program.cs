@@ -28,6 +28,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<UniSphere.Services.ICampusNavigationService, UniSphere.Services.CampusNavigationService>();
 
 var app = builder.Build();
 

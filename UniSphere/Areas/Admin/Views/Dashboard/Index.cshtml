@@ -1,54 +1,12 @@
 @model AdminDashboardViewModel
-@{
-    ViewData["Title"] = "Admin Dashboard";
-}
-
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a asp-area="" asp-controller="Home" asp-action="Index">Home</a></li>
-        <li class="breadcrumb-item active">Admin Dashboard</li>
-    </ol>
-</nav>
-
-<section class="admin-hero">
-    <span class="eyebrow">System Administration</span>
-    <h1>Admin Dashboard</h1>
-    <p>Manage UniSphere's current platform resources from one secure workspace.</p>
-</section>
-
-<section class="row g-4 mb-5" aria-label="Transportation operations">
-    <div class="col-sm-6 col-xl-3"><div class="card admin-stat-card border-0 h-100"><div class="card-body"><i class="bi bi-person-badge"></i><span>Drivers (active)</span><strong>@Model.ActiveDrivers / @Model.TotalDrivers</strong></div></div></div>
-    <div class="col-sm-6 col-xl-3"><div class="card admin-stat-card border-0 h-100"><div class="card-body"><i class="bi bi-calendar-event"></i><span>Scheduled trips</span><strong>@Model.ScheduledTrips</strong></div></div></div>
-    <div class="col-sm-6 col-xl-3"><div class="card admin-stat-card border-0 h-100"><div class="card-body"><i class="bi bi-play-circle"></i><span>In progress</span><strong>@Model.InProgressTrips</strong></div></div></div>
-    <div class="col-sm-6 col-xl-3"><div class="card admin-stat-card border-0 h-100"><div class="card-body"><i class="bi bi-check-circle"></i><span>Completed trips</span><strong>@Model.CompletedTrips</strong></div></div></div>
-</section>
-
-<section class="row g-4 mb-5" aria-label="Platform summary">
-    <div class="col-sm-6 col-xl-3">
-        <div class="card admin-stat-card border-0 h-100"><div class="card-body"><i class="bi bi-bus-front"></i><span>Buses</span><strong>@Model.BusCount</strong></div></div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="card admin-stat-card border-0 h-100"><div class="card-body"><i class="bi bi-signpost-split"></i><span>Routes</span><strong>@Model.RouteCount</strong></div></div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="card admin-stat-card border-0 h-100"><div class="card-body"><i class="bi bi-geo-alt"></i><span>Stations</span><strong>@Model.StationCount</strong></div></div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="card admin-stat-card border-0 h-100"><div class="card-body"><i class="bi bi-people"></i><span>Registered users</span><strong>@Model.UserCount</strong></div></div>
-    </div>
-</section>
-
-<section aria-labelledby="management-heading">
-    <div class="section-heading mb-4">
-        <span class="eyebrow">Quick Management</span>
-        <h2 id="management-heading" class="h3">Transportation resources</h2>
-        <p>Open an existing management area. No user or administrator creation is available here.</p>
-    </div>
-    <div class="row g-4">
-        <div class="col-md-4"><a asp-area="" asp-controller="Buses" asp-action="Index" class="card admin-action-card border-0 h-100 text-decoration-none"><div class="card-body p-4"><i class="bi bi-bus-front"></i><h3 class="h5">Manage Buses</h3><p>Review fleet records, status, and capacity.</p><span>Open buses <i class="bi bi-arrow-right"></i></span></div></a></div>
-        <div class="col-md-4"><a asp-area="" asp-controller="BusRoutes" asp-action="Index" class="card admin-action-card border-0 h-100 text-decoration-none"><div class="card-body p-4"><i class="bi bi-signpost-split"></i><h3 class="h5">Manage Routes</h3><p>Maintain routes and their ordered stations.</p><span>Open routes <i class="bi bi-arrow-right"></i></span></div></a></div>
-        <div class="col-md-4"><a asp-area="" asp-controller="Stations" asp-action="Index" class="card admin-action-card border-0 h-100 text-decoration-none"><div class="card-body p-4"><i class="bi bi-geo-alt"></i><h3 class="h5">Manage Stations</h3><p>Maintain transportation stops and coordinates.</p><span>Open stations <i class="bi bi-arrow-right"></i></span></div></a></div>
-        <div class="col-md-4"><a asp-area="" asp-controller="Drivers" asp-action="Index" class="card admin-action-card border-0 h-100 text-decoration-none"><div class="card-body p-4"><i class="bi bi-person-badge"></i><h3 class="h5">Manage Drivers</h3><p>Assign user accounts and maintain driver availability.</p><span>Open drivers <i class="bi bi-arrow-right"></i></span></div></a></div>
-        <div class="col-md-4"><a asp-area="" asp-controller="Trips" asp-action="Index" class="card admin-action-card border-0 h-100 text-decoration-none"><div class="card-body p-4"><i class="bi bi-calendar2-week"></i><h3 class="h5">Manage Trips</h3><p>Schedule assignments and manage trip progress.</p><span>Open trips <i class="bi bi-arrow-right"></i></span></div></a></div>
-    </div>
-</section>
+@{ ViewData["Title"] = "Admin Dashboard"; }
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-area="" asp-controller="Home" asp-action="Index">Home</a></li><li class="breadcrumb-item active">Admin Dashboard</li></ol></nav>
+<section class="dashboard-welcome"><div><span class="eyebrow">YOUR ADMIN WORKSPACE</span><h1>Campus at a glance.</h1><p>Keep your university locations and transportation running smoothly.</p></div><a asp-controller="Campus" asp-action="Index" class="btn btn-primary"><i class="bi bi-buildings" aria-hidden="true"></i> Campus Management</a></section>
+<div class="section-title-row compact"><div><h2>Transportation overview</h2><p>Your fleet, people, and service network.</p></div><a asp-area="" asp-controller="Trips" asp-action="Index" class="back-link">View all trips <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+<section class="row g-3 mb-4" aria-label="Platform summary">
+<div class="col-6 col-xl-3"><div class="overview-stat"><span class="overview-icon"><i class="bi bi-bus-front" aria-hidden="true"></i></span><span class="overview-label">Buses</span><strong>@Model.BusCount</strong></div></div>
+<div class="col-6 col-xl-3"><div class="overview-stat"><span class="overview-icon"><i class="bi bi-signpost-split" aria-hidden="true"></i></span><span class="overview-label">Routes</span><strong>@Model.RouteCount</strong></div></div>
+<div class="col-6 col-xl-3"><div class="overview-stat"><span class="overview-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span><span class="overview-label">Stations</span><strong>@Model.StationCount</strong></div></div>
+<div class="col-6 col-xl-3"><div class="overview-stat"><span class="overview-icon"><i class="bi bi-people" aria-hidden="true"></i></span><span class="overview-label">Registered users</span><strong>@Model.UserCount</strong></div></div>
+</section><section class="operations-strip" aria-label="Transportation operations"><div><span class="operation-dot dot-teal"></span><span>Active drivers<strong>@Model.ActiveDrivers <small>/ @Model.TotalDrivers</small></strong></span></div><div><span class="operation-dot dot-blue"></span><span>Scheduled trips<strong>@Model.ScheduledTrips</strong></span></div><div><span class="operation-dot dot-amber"></span><span>In progress<strong>@Model.InProgressTrips</strong></span></div><div><span class="operation-dot dot-green"></span><span>Completed trips<strong>@Model.CompletedTrips</strong></span></div></section>
+<section class="dashboard-campus" aria-labelledby="campus-overview-heading"><div class="section-title-row compact"><div><span class="eyebrow">CAMPUS DIRECTORY</span><h2 id="campus-overview-heading">Every place, organized.</h2></div><a asp-controller="Campus" asp-action="Index" class="btn btn-outline-primary">Manage locations <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div><div class="campus-stat-grid"><div><strong>@Model.TotalBuildings</strong><span>Total buildings</span></div><div><strong>@Model.ActiveBuildings</strong><span>Active buildings</span></div><div><strong>@Model.TotalFloors</strong><span>Total floors</span></div><div><strong>@Model.TotalRooms</strong><span>Total rooms</span></div><div><strong>@Model.ActiveRooms</strong><span>Active rooms</span></div></div></section><section aria-labelledby="management-heading"><div class="section-title-row compact"><div><span class="eyebrow">QUICK ACCESS</span><h2 id="management-heading">Your management tools</h2><p>Go straight to the resources you need.</p></div></div><div class="row g-3"><div class="col-md-6 col-xl-4"><a asp-area="" asp-controller="Buses" asp-action="Index" class="management-link"><span class="management-icon"><i class="bi bi-bus-front" aria-hidden="true"></i></span><span><strong>Manage Buses</strong><small>Fleet records, capacity, and availability.</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div><div class="col-md-6 col-xl-4"><a asp-area="" asp-controller="BusRoutes" asp-action="Index" class="management-link"><span class="management-icon"><i class="bi bi-signpost-split" aria-hidden="true"></i></span><span><strong>Manage Routes</strong><small>Routes and their ordered stations.</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div><div class="col-md-6 col-xl-4"><a asp-area="" asp-controller="Stations" asp-action="Index" class="management-link"><span class="management-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span><span><strong>Manage Stations</strong><small>Transportation stops and coordinates.</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div><div class="col-md-6 col-xl-4"><a asp-area="" asp-controller="Drivers" asp-action="Index" class="management-link"><span class="management-icon"><i class="bi bi-person-badge" aria-hidden="true"></i></span><span><strong>Manage Drivers</strong><small>Driver accounts and assignment availability.</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div><div class="col-md-6 col-xl-4"><a asp-area="" asp-controller="Trips" asp-action="Index" class="management-link"><span class="management-icon"><i class="bi bi-calendar2-week" aria-hidden="true"></i></span><span><strong>Manage Trips</strong><small>Schedules, assignments, and trip progress.</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div><div class="col-md-6 col-xl-4"><a asp-controller="Campus" asp-action="Index" class="management-link"><span class="management-icon"><i class="bi bi-buildings" aria-hidden="true"></i></span><span><strong>Manage Campus</strong><small>Buildings, floors, rooms, and availability.</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div></div></section>

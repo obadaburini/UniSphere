@@ -1,0 +1,22 @@
+@model BuildingFormViewModel
+@{ ViewData["Title"] = Model.Id == 0 ? "Add Building" : "Edit Building"; }
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-area="" asp-controller="Home" asp-action="Index">Home</a></li><li class="breadcrumb-item"><a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Admin</a></li><li class="breadcrumb-item"><a asp-action="Index">Campus</a></li><li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li></ol></nav>
+<partial name="_BackLink" model='@((Url.Action("Index", "Campus", new { area = "Admin" }), "Back to Buildings"))' />
+<div class="form-page">
+    <section class="page-heading"><span class="eyebrow">Campus Management</span><h1>@ViewData["Title"]</h1><p>Keep your campus directory accurate and easy to explore.</p></section>
+    <form asp-action="@(Model.Id == 0 ? "CreateBuilding" : "EditBuilding")" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="card form-card border-0">
+        <div class="card-body p-4 p-md-5">
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            <input asp-for="Id" type="hidden" />
+            <h2 class="h5 mb-4">Building information</h2>
+            <div class="row g-3"><div class="col-md-6"><label asp-for="Name" class="form-label">Building name</label><input asp-for="Name" class="form-control" placeholder="e.g. Engineering Building" /><span asp-validation-for="Name" class="text-danger"></span></div><div class="col-md-6"><label asp-for="Code" class="form-label">Building code</label><input asp-for="Code" class="form-control" placeholder="e.g. ENG" /><span asp-validation-for="Code" class="text-danger"></span></div><div class="col-12"><label asp-for="Description" class="form-label">Description</label><textarea asp-for="Description" class="form-control" rows="3" placeholder="Add useful information about this location"></textarea><span asp-validation-for="Description" class="text-danger"></span></div></div>
+            <fieldset class="form-section mt-4"><legend><i class="bi bi-geo-alt" aria-hidden="true"></i> Map location</legend><p class="form-text mb-3">Enter both coordinates to show a building marker, or leave both empty.</p><div class="row g-3"><div class="col-md-6"><label asp-for="Latitude" class="form-label">Latitude</label><input asp-for="Latitude" class="form-control" step="any" placeholder="-90 to 90" /><span asp-validation-for="Latitude" class="text-danger"></span></div><div class="col-md-6"><label asp-for="Longitude" class="form-label">Longitude</label><input asp-for="Longitude" class="form-control" step="any" placeholder="-180 to 180" /><span asp-validation-for="Longitude" class="text-danger"></span></div></div></fieldset><div class="mt-4"><label asp-for="ImageUpload" class="form-label"></label><input asp-for="ImageUpload" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" data-image-preview="campus-image-preview" data-image-message="campus-image-message" aria-describedby="campus-image-help" /><span asp-validation-for="ImageUpload" class="text-danger"></span><p id="campus-image-help" class="form-text">JPG, PNG, or WebP. Maximum 5 MB. Leave empty to keep the existing image.</p><img id="campus-image-preview" src="@Model.ImagePath" hidden="@(string.IsNullOrWhiteSpace(Model.ImagePath))" alt="Current image preview" class="campus-upload-preview" /><p id="campus-image-message" class="form-text" role="status"></p></div>
+            <div class="form-section mt-4"><div class="form-check form-switch"><input asp-for="IsActive" class="form-check-input" aria-describedby="availability-help" /><label asp-for="IsActive" class="form-check-label fw-semibold">Active building</label></div><p id="availability-help" class="form-text mb-0 mt-2">Inactive locations and their rooms are hidden from student Campus pages.</p></div>
+            <div class="form-actions">
+                <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Cancel</a>
+                <button class="btn btn-primary" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> @(Model.Id == 0 ? "Add Building" : "Save Changes")</button>
+            </div>
+        </div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /><script src="~/js/campus-upload.js" asp-append-version="true"></script> }

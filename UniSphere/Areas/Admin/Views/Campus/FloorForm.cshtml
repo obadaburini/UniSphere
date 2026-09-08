@@ -1,0 +1,22 @@
+@model FloorFormViewModel
+@{ ViewData["Title"] = Model.Id == 0 ? "Add Floor" : "Edit Floor"; }
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-area="" asp-controller="Home" asp-action="Index">Home</a></li><li class="breadcrumb-item"><a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Admin</a></li><li class="breadcrumb-item"><a asp-action="Index">Campus</a></li><li class="breadcrumb-item"><a asp-action="BuildingDetails" asp-route-id="@Model.BuildingId">@Model.BuildingName</a></li><li class="breadcrumb-item active" aria-current="page">@ViewData["Title"]</li></ol></nav>
+<partial name="_BackLink" model='@((Url.Action("BuildingDetails", "Campus", new { area = "Admin", id = Model.BuildingId }), "Back to Building"))' />
+<div class="form-page">
+    <section class="page-heading"><span class="eyebrow">Campus Management</span><h1>@ViewData["Title"]</h1><p>Keep your campus directory accurate and easy to explore.</p></section>
+    <form asp-action="@(Model.Id == 0 ? "CreateFloor" : "EditFloor")" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="card form-card border-0">
+        <div class="card-body p-4 p-md-5">
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            <input asp-for="Id" type="hidden" /><input asp-for="BuildingId" type="hidden" />
+            <h2 class="h5 mb-4">Floor information</h2>
+            <div class="row g-3"><div class="col-md-6"><label asp-for="Name" class="form-label">Floor name</label><input asp-for="Name" class="form-control" placeholder="e.g. Second Floor" /><span asp-validation-for="Name" class="text-danger"></span></div><div class="col-md-6"><label asp-for="FloorNumber" class="form-label">Floor number</label><input asp-for="FloorNumber" class="form-control"  /><span asp-validation-for="FloorNumber" class="text-danger"></span></div></div>
+            <div class="mt-4"><label asp-for="ImageUpload" class="form-label"></label><input asp-for="ImageUpload" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" data-image-preview="campus-image-preview" data-image-message="campus-image-message" aria-describedby="campus-image-help" /><span asp-validation-for="ImageUpload" class="text-danger"></span><p id="campus-image-help" class="form-text">JPG, PNG, or WebP. Maximum 5 MB. Leave empty to keep the existing image.</p><img id="campus-image-preview" src="@Model.FloorPlanImagePath" hidden="@(string.IsNullOrWhiteSpace(Model.FloorPlanImagePath))" alt="Current image preview" class="campus-upload-preview" /><p id="campus-image-message" class="form-text" role="status"></p></div>
+            <div class="form-section mt-4"><div class="form-check form-switch"><input asp-for="IsActive" class="form-check-input" aria-describedby="availability-help" /><label asp-for="IsActive" class="form-check-label fw-semibold">Active floor</label></div><p id="availability-help" class="form-text mb-0 mt-2">Inactive locations and their rooms are hidden from student Campus pages.</p></div>
+            <div class="form-actions">
+                <a asp-action="BuildingDetails" asp-route-id="@Model.BuildingId" class="btn btn-outline-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Cancel</a>
+                <button class="btn btn-primary" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> @(Model.Id == 0 ? "Add Floor" : "Save Changes")</button>
+            </div>
+        </div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /><script src="~/js/campus-upload.js" asp-append-version="true"></script> }

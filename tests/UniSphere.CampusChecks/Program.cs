@@ -18,12 +18,20 @@ using UniSphere.ViewModels.Campus;
 using AdminCampusController = UniSphere.Areas.Admin.Controllers.CampusController;
 using StudentCampusController = UniSphere.Controllers.CampusController;
 
+if (args.Contains("--ui-render"))
+{
+    await UiRenderChecks.RunAsync();
+    return;
+}
+
 var checks = 0;
 void Check(bool condition, string name)
 {
     if (!condition) throw new InvalidOperationException("FAILED: " + name);
     Console.WriteLine("PASS: " + name); checks++;
 }
+using var uploads = new UploadTestContext();
+await AdvancedCampusChecks.RunFileChecksAsync(uploads, Check);
 var nodes = Enumerable.Range(1, 5).Select(id => new NavigationNode { Id = id, Name = $"Node {id}" }).ToArray();
 NavigationEdge Edge(int from, int to, double distance, bool accessible = true) => new() { FromNodeId = from, ToNodeId = to, Distance = distance, IsAccessible = accessible };
 var edges = new[] { Edge(1, 2, 1, false), Edge(2, 4, 1), Edge(1, 3, 3), Edge(3, 4, 2), Edge(1, 4, 10), Edge(3, 1, 0) };
@@ -101,7 +109,7 @@ if (args.Contains("--database"))
             Check(await controller.Location(room.Id) is NotFoundResult, "Inactive " + level + " blocks direct location URL");
         }
         room.IsActive = floor.IsActive = building.IsActive = true; await db.SaveChangesAsync();
-        var admin = new AdminCampusController(db);
+        var admin = new AdminCampusController(db, uploads);
         var duplicate = await admin.CreateBuilding(new BuildingFormViewModel { Name = "Duplicate", Code = building.Code.ToLowerInvariant() });
         Check(duplicate is ViewResult && !admin.ModelState.IsValid, "Duplicate building code shows validation");
         admin.ModelState.Clear();
@@ -173,6 +181,7 @@ if (args.Contains("--database"))
         var dashboardModel = (UniSphere.ViewModels.Admin.AdminDashboardViewModel)((ViewResult)await dashboard.Index()).Model!;
         Check(dashboardModel.TotalBuildings > 0 && dashboardModel.TotalFloors > 0 && dashboardModel.TotalRooms > 0, "Admin dashboard loads Campus and Transportation counts");
         Check(await db.Buses.CountAsync() >= 0 && await db.Trips.CountAsync() >= 0 && await db.Users.CountAsync() >= 0, "Existing transportation and Identity tables query successfully");
+        await AdvancedCampusChecks.RunDatabaseChecksAsync(db, uploads, Check);
     }
     finally { await transaction.RollbackAsync(); }
     Console.WriteLine("Database fixture transaction rolled back.");

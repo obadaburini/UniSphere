@@ -482,3 +482,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Campus images uploaded by administrators
+/UniSphere/wwwroot/uploads/campus/

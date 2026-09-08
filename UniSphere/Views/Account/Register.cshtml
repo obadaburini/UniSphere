@@ -3,11 +3,11 @@
     ViewData["Title"] = "Register";
 }
 
-<div class="auth-page row justify-content-center align-items-center">
-    <div class="col-md-8 col-lg-6 col-xl-5">
+<div class="account-layout"><partial name="_AccountIntro" /><div class="account-form-side">
+    <div class="account-form-wrap">
         <div class="card auth-card border-0">
             <div class="card-body p-4 p-md-5">
-                <div class="feature-mark mb-3">U</div>
+                <a asp-controller="Home" asp-action="Index" class="back-link mb-4"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to home</a><br />
                 <span class="eyebrow">Join the platform</span>
                 <h1 class="h2 mb-2">Create your student account</h1>
                 <p class="text-secondary mb-4">Student registration gives you secure access to UniSphere campus services. Driver accounts are created by an administrator.</p>
@@ -39,7 +39,7 @@
                         <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
                     </div>
 
-                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-person-plus"></i> Create Student Account</button>
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-person-plus" aria-hidden="true"></i> Create Student Account</button>
                 </form>
                 <p class="text-center text-secondary mt-4 mb-0">Already registered? <a asp-action="Login">Sign in</a></p>
             </div>
@@ -47,6 +47,7 @@
     </div>
 </div>
 
+</div>
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

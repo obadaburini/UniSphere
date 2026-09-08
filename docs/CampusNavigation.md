@@ -1,5 +1,7 @@
 # Campus Navigation foundation
 
+The foundation has been extended with uploads, interactive floor plans, and an admin graph editor. See [Campus Navigation upgrade](CampusNavigationUpgrade.md) for the current workflow and verification report. Descriptions below of missing upload/editor features describe the original foundation only.
+
 Campus is available at `/Campus`; management is at `/Admin/Campus` and requires the existing Admin role. Building details list floors; floor details list and search rooms. All activation changes use protected POST requests. Deactivating a parent hides its descendants from public Campus pages and routing without changing their individual active flags.
 
 ## Setup

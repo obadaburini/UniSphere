@@ -8,8 +8,8 @@ public class Building
     [Required, StringLength(150)] public string Name { get; set; } = "";
     [Required, StringLength(30)] public string Code { get; set; } = "";
     [StringLength(2000)] public string Description { get; set; } = "";
-    [Range(-90, 90)] public double? Latitude { get; set; }
-    [Range(-180, 180)] public double? Longitude { get; set; }
+    [Range(-90.0, 90.0)] public double? Latitude { get; set; }
+    [Range(-180.0, 180.0)] public double? Longitude { get; set; }
     [StringLength(500)] public string? ImagePath { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -60,8 +60,8 @@ public class NavigationNode
     public Floor Floor { get; set; } = null!;
     [Required, StringLength(150)] public string Name { get; set; } = "";
     // Normalized coordinates: (0,0) is top-left; (1,1) is bottom-right.
-    [Range(0, 1)] public double X { get; set; }
-    [Range(0, 1)] public double Y { get; set; }
+    [Range(0.0, 1.0)] public double X { get; set; }
+    [Range(0.0, 1.0)] public double Y { get; set; }
     public NodeType NodeType { get; set; }
     public int? RoomId { get; set; }
     public Room? Room { get; set; }

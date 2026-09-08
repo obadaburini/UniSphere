@@ -5,12 +5,12 @@
     var statusText = Model.Status == BusStatus.InTrip ? "In Trip" : Model.Status.ToString();
 }
 
-<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-action="Index">Buses</a></li><li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.Id">Details</a></li><li class="breadcrumb-item active">Delete</li></ol></nav>
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-area="" asp-controller="Home" asp-action="Index">Home</a></li><li class="breadcrumb-item">Transportation</li><li class="breadcrumb-item"><a asp-action="Index">Buses</a></li><li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.Id">Details</a></li><li class="breadcrumb-item active" aria-current="page">Delete</li></ol></nav>
 <div class="form-page">
-    <a asp-action="Details" asp-route-id="@Model.Id" class="back-link"><i class="bi bi-arrow-left"></i> Back to Bus Details</a>
+    <partial name="_BackLink" model='@((Url.Action("Details", "Buses", new { area = "", id = Model.Id }), "Back to Bus Details"))' />
     <div class="card form-card border-0 mt-3 border-top border-danger border-4">
         <div class="card-body p-4 p-md-5">
-            <span class="eyebrow text-danger">Confirm Deletion</span>
+            <div class="confirmation-icon"><i class="bi bi-trash3" aria-hidden="true"></i></div><span class="eyebrow text-danger">Confirm Deletion</span>
             <h1 class="h2 mb-2">Delete @Model.BusNumber?</h1>
             <p class="text-secondary mb-4">This will permanently remove the bus from the university fleet.</p>
 
@@ -23,10 +23,10 @@
                 <dd class="col-sm-8">@statusText</dd>
             </dl>
 
-            <form asp-action="Delete" method="post" class="d-flex flex-wrap gap-2 mt-4">
+            <form asp-action="Delete" method="post" class="form-actions">
                 <input type="hidden" asp-for="Id" />
-                <button type="submit" class="btn btn-danger">Delete Bus</button>
-                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Cancel</a>
+                <button type="submit" class="btn btn-danger"><i class="bi bi-trash3" aria-hidden="true"></i> Delete Bus</button>
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Cancel</a>
             </form>
         </div>
     </div>

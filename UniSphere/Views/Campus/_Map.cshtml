@@ -1,6 +1,14 @@
-@model IReadOnlyList<Building>
-@{ var markers = Model.Where(b => b.Latitude.HasValue && b.Longitude.HasValue).Select(b => new { b.Name, b.Code, b.Description, b.Latitude, b.Longitude, url = Url.Action("Index", "Campus", new { area = "", buildingId = b.Id }) }).ToList(); }
-@if (markers.Count > 0) {
-<div id="campus-map" class="campus-map rounded shadow-sm" aria-label="Campus building map"></div><p id="campus-map-status" class="small text-muted mt-2" role="status">Loading map…</p>
-<script id="campus-map-data" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(markers))</script>
-} else { <div class="alert alert-light border">Building markers will appear when campus coordinates are available.</div> }
+@model CampusMapViewModel
+@if (Model.Markers.Count > 0)
+{
+    <div class="campus-map-panel">
+        <div class="action-toolbar mb-3"><button id="campus-locate" type="button" class="btn btn-sm btn-outline-primary" hidden><i class="bi bi-crosshair" aria-hidden="true"></i> Use My Location</button><button id="campus-map-reset" type="button" class="btn btn-sm btn-outline-secondary" hidden>Show Buildings</button></div>
+        <div id="campus-map" class="campus-map rounded" aria-label="Campus building map"></div>
+        <p id="campus-map-status" class="small text-muted mt-2" role="status">Loading map...</p>
+        <script id="campus-map-data" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Markers.Select(b => new { b.Name, b.Code, b.Description, b.Latitude, b.Longitude, buildingUrl = Url.Action("Building", "Campus", new { area = "", id = b.Id }), roomsUrl = Url.Action("Index", "Campus", new { area = "", buildingId = b.Id }) })))</script>
+    </div>
+}
+else
+{
+    <div class="empty-state-inline"><i class="bi bi-map" aria-hidden="true"></i><div><strong>Campus map locations are not available yet</strong><p>Buildings will appear here when valid coordinates are added. You can still browse the campus directory.</p></div></div>
+}

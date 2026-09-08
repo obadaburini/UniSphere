@@ -6,13 +6,16 @@ using UniSphere.Constants;
 using UniSphere.Data;
 using UniSphere.Models.Campus;
 using UniSphere.ViewModels.Campus;
+using UniSphere.Services;
 
 namespace UniSphere.Areas.Admin.Controllers;
 
 [Area("Admin")]
 [Authorize(Roles = RoleNames.Admin)]
 [AutoValidateAntiforgeryToken]
-public class CampusController(ApplicationDbContext context) : Controller
+[RequestSizeLimit(6 * 1024 * 1024)]
+[RequestFormLimits(MultipartBodyLengthLimit = 6 * 1024 * 1024)]
+public class CampusController(ApplicationDbContext context, ICampusImageStorage images) : Controller
 {
     public async Task<IActionResult> Index() => View(new CampusManagementViewModel
     {
@@ -22,7 +25,8 @@ public class CampusController(ApplicationDbContext context) : Controller
     public async Task<IActionResult> BuildingDetails(int id)
     {
         var building = await context.Buildings.AsNoTracking().Include(b => b.Floors.OrderBy(f => f.FloorNumber)).SingleOrDefaultAsync(b => b.Id == id);
-        return building == null ? NotFound() : View(new BuildingDetailsViewModel { Building = building });
+        return building == null ? NotFound() : View(new BuildingDetailsViewModel { Building = building,
+            ActiveRoomCount = await context.Rooms.CountAsync(r => r.Floor.BuildingId == id && r.IsActive && r.Floor.IsActive && r.Floor.Building.IsActive) });
     }
 
     public IActionResult CreateBuilding() => View("BuildingForm", new BuildingFormViewModel());
@@ -30,13 +34,14 @@ public class CampusController(ApplicationDbContext context) : Controller
     [HttpPost]
     public async Task<IActionResult> CreateBuilding(BuildingFormViewModel model)
     {
+        model.ImagePath = null;
         model.Code = (model.Code?.Trim() ?? ""); model.Name = (model.Name?.Trim() ?? "");
         await ValidateBuilding(model);
         if (!ModelState.IsValid) return View("BuildingForm", model);
         var building = new Building();
         Apply(model, building);
         context.Buildings.Add(building);
-        if (!await SaveAsync()) return View("BuildingForm", model);
+        if (!await SaveWithImageAsync(model.ImageUpload, false, path => building.ImagePath = path)) return View("BuildingForm", model);
         return RedirectToAction(nameof(BuildingDetails), new { id = building.Id });
     }
 
@@ -52,11 +57,13 @@ public class CampusController(ApplicationDbContext context) : Controller
         if (id != model.Id) return BadRequest();
         var building = await context.Buildings.FindAsync(id);
         if (building == null) return NotFound();
+        model.ImagePath = building.ImagePath;
+        ModelState.Remove(nameof(model.ImagePath));
         model.Code = (model.Code?.Trim() ?? ""); model.Name = (model.Name?.Trim() ?? "");
         await ValidateBuilding(model);
         if (!ModelState.IsValid) return View("BuildingForm", model);
         Apply(model, building);
-        if (!await SaveAsync()) return View("BuildingForm", model);
+        if (!await SaveWithImageAsync(model.ImageUpload, false, path => building.ImagePath = path)) return View("BuildingForm", model);
         return RedirectToAction(nameof(BuildingDetails), new { id });
     }
 
@@ -70,7 +77,7 @@ public class CampusController(ApplicationDbContext context) : Controller
         return RedirectToAction(nameof(BuildingDetails), new { id });
     }
 
-    public async Task<IActionResult> FloorDetails(int id, string? search)
+    public async Task<IActionResult> FloorDetails(int id, string? search, [FromServices] CampusPlanService plans)
     {
         var floor = await context.Floors.AsNoTracking().Include(f => f.Building).SingleOrDefaultAsync(f => f.Id == id);
         if (floor == null) return NotFound();
@@ -80,7 +87,7 @@ public class CampusController(ApplicationDbContext context) : Controller
             var term = search.Trim().ToUpperInvariant();
             rooms = rooms.Where(r => r.RoomNumber.ToUpper().Contains(term) || r.Name.ToUpper().Contains(term));
         }
-        return View(new FloorDetailsViewModel { Floor = floor, Search = search, Rooms = await rooms.OrderBy(r => r.RoomNumber).ToListAsync() });
+        return View(new FloorDetailsViewModel { Floor = floor, Search = search, Plan = await plans.LoadAsync(floor, includeInactiveRooms: true), Rooms = await rooms.OrderBy(r => r.RoomNumber).ToListAsync() });
     }
 
     public async Task<IActionResult> CreateFloor(int buildingId)
@@ -92,12 +99,13 @@ public class CampusController(ApplicationDbContext context) : Controller
     [HttpPost]
     public async Task<IActionResult> CreateFloor(FloorFormViewModel model)
     {
+        model.FloorPlanImagePath = null;
         if (!await ValidateFloor(model)) return NotFound();
         if (!ModelState.IsValid) return View("FloorForm", model);
         var floor = new Floor { BuildingId = model.BuildingId };
         Apply(model, floor);
         context.Floors.Add(floor);
-        if (!await SaveAsync()) return View("FloorForm", model);
+        if (!await SaveWithImageAsync(model.ImageUpload, true, path => floor.FloorPlanImagePath = path)) return View("FloorForm", model);
         return RedirectToAction(nameof(FloorDetails), new { id = floor.Id });
     }
 
@@ -114,10 +122,12 @@ public class CampusController(ApplicationDbContext context) : Controller
         var floor = await context.Floors.FindAsync(id);
         if (floor == null) return NotFound();
         if (floor.BuildingId != model.BuildingId) return BadRequest();
+        model.FloorPlanImagePath = floor.FloorPlanImagePath;
+        ModelState.Remove(nameof(model.FloorPlanImagePath));
         if (!await ValidateFloor(model)) return NotFound();
         if (!ModelState.IsValid) return View("FloorForm", model);
         Apply(model, floor);
-        if (!await SaveAsync()) return View("FloorForm", model);
+        if (!await SaveWithImageAsync(model.ImageUpload, true, path => floor.FloorPlanImagePath = path)) return View("FloorForm", model);
         return RedirectToAction(nameof(FloorDetails), new { id });
     }
 
@@ -228,6 +238,36 @@ public class CampusController(ApplicationDbContext context) : Controller
         {
             ModelState.AddModelError("", "Another record already uses this code or number. Choose a unique value.");
             return false;
+        }
+    }
+
+    private async Task<bool> SaveWithImageAsync(IFormFile? upload, bool floorPlan, Action<string> setPath)
+    {
+        string? newPath = null;
+        var saved = false;
+        try
+        {
+            if (upload != null)
+            {
+                newPath = await images.SaveAsync(upload, floorPlan, HttpContext?.RequestAborted ?? default);
+                setPath(newPath);
+            }
+            saved = await SaveAsync();
+            return saved;
+        }
+        catch (CampusImageException exception)
+        {
+            ModelState.AddModelError("ImageUpload", exception.Message);
+            return false;
+        }
+        catch (IOException)
+        {
+            ModelState.AddModelError("ImageUpload", "The image could not be saved. Please try again.");
+            return false;
+        }
+        finally
+        {
+            if (!saved && newPath != null) images.DeleteNewUpload(newPath);
         }
     }
 

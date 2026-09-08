@@ -1,0 +1,108 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.ViewEngines;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using UniSphere.Models;
+using UniSphere.Models.Transportation;
+using UniSphere.ViewModels.Campus;
+
+// Render the real compiled views with isolated sample models and role principals.
+// This does not run controllers, authenticate users, or access the database.
+internal static class UiRenderChecks
+{
+    public static async Task RunAsync()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            ApplicationName = typeof(UniSphere.Controllers.HomeController).Assembly.GetName().Name,
+            ContentRootPath = System.IO.Path.GetFullPath("UniSphere")
+        });
+        builder.Logging.ClearProviders();
+        builder.Services.AddControllersWithViews();
+        builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
+        await using var app = builder.Build();
+        app.MapControllerRoute("areas", "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
+        app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
+        app.Urls.Add("http://127.0.0.1:0");
+        await app.StartAsync();
+        var output = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "unisphere-ui-render");
+        Directory.CreateDirectory(output);
+        var checks = 0;
+        void Check(bool value, string label)
+        {
+            if (!value) throw new InvalidOperationException(label);
+            Console.WriteLine("PASS: " + label);
+            checks++;
+        }
+        async Task<string> Render(string role, string controller, string action, object? model = null, string area = "")
+        {
+            using var scope = app.Services.CreateScope();
+            var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+            http.Request.Scheme = "http";
+            http.Request.Host = new HostString("127.0.0.1", 5188);
+            http.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+            {
+                new Claim(ClaimTypes.NameIdentifier, "ui-review-only"),
+                new Claim(ClaimTypes.Name, "campus.community.member@example.test"),
+                new Claim(ClaimTypes.Role, role)
+            }, "UiRenderFixture"));
+            var route = new RouteData();
+            route.Values["controller"] = controller;
+            route.Values["action"] = action;
+            route.Values["area"] = area;
+            http.Request.RouteValues = route.Values;
+            http.SetEndpoint(new Endpoint(null, new EndpointMetadataCollection(), "UI render fixture"));
+            var context = new ActionContext(http, route, new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor());
+            var engine = scope.ServiceProvider.GetRequiredService<ICompositeViewEngine>();
+            var view = engine.GetView(null, (area == "" ? "/Views/" : "/Areas/" + area + "/Views/") + controller + "/" + action + ".cshtml", true);
+            if (!view.Success) throw new InvalidOperationException(string.Join(",", view.SearchedLocations));
+            await using var writer = new StringWriter();
+            var data = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()) { Model = model };
+            var temp = new TempDataDictionary(http, scope.ServiceProvider.GetRequiredService<ITempDataProvider>());
+            await view.View.RenderAsync(new ViewContext(context, view.View, data, temp, writer, new HtmlHelperOptions()));
+            var html = writer.ToString();
+            // Saved artifacts use the existing preview for CSS, icons and Bootstrap.
+            await File.WriteAllTextAsync(System.IO.Path.Combine(output, role + "-" + area + controller + "-" + action + ".html"), html.Replace("<head>", "<head><base href=\"http://127.0.0.1:5188/\">"));
+            Check(html.Contains("product-footer"), "Shared layout renders: " + role + "/" + controller + "/" + action);
+            return html;
+        }
+        foreach (var role in new[] { "Student", "Admin", "Driver" })
+        {
+            var home = await Render(role, "Home", "Index");
+            Check(home.Contains("account-menu") && home.Contains("action=\"/Account/Logout\"") && home.Contains("__RequestVerificationToken"), role + " account dropdown preserves POST logout and antiforgery");
+            Check(home.Contains("admin-nav-link") == (role == "Admin"), role + " Admin navigation visibility");
+            Check(home.Contains("href=\"/Trips/MyTrips\"") == (role == "Driver"), role + " My Trips visibility");
+        }
+        var bus = new Bus { Id = 1, BusNumber = "U-01", PlateNumber = "Review vehicle", Capacity = 40 };
+        var routeModel = new BusRoute { Id = 1, Name = "University Route", Description = "UI review sample" };
+        var station = new Station { Id = 1, Name = "Main Gate" };
+        var trip = new Trip { Id = 1, Bus = bus, BusRoute = routeModel, DriverProfile = new DriverProfile { ApplicationUser = new ApplicationUser { FullName = "Review Driver" } }, DepartureDateTime = DateTime.Today.AddHours(8), ExpectedArrivalDateTime = DateTime.Today.AddHours(9) };
+        foreach (var role in new[] { "Student", "Admin" })
+        {
+            await Render(role, "Buses", "Index", new List<Bus> { bus });
+            await Render(role, "BusRoutes", "Index", new List<BusRoute> { routeModel });
+            await Render(role, "Stations", "Index", new List<Station> { station });
+            await Render(role, "Trips", "Index", new List<Trip> { trip });
+            foreach (var item in new (string Controller, object Model)[] { ("Buses", bus), ("BusRoutes", new UniSphere.ViewModels.Transportation.BusRouteDetailsViewModel { Route = routeModel }), ("Stations", station), ("Trips", trip) })
+            {
+                var html = await Render(role, item.Controller, "Details", item.Model);
+                Check(html.Contains("page-back") && html.Contains("aria-current=\"page\""), item.Controller + " has explicit back navigation and breadcrumbs");
+            }
+        }
+        var driverTrip = await Render("Driver", "Trips", "Details", trip);
+        Check(driverTrip.Contains("href=\"/Trips/MyTrips\" class=\"back-link page-back\""), "Driver trip back link returns to My Trips");
+        await Render("Admin", "Campus", "BuildingForm", new BuildingFormViewModel(), "Admin");
+        await app.StopAsync();
+        Console.WriteLine($"All {checks} Razor UI checks passed. Artifacts: {output}");
+    }
+}
+
+

@@ -7,10 +7,22 @@ namespace UniSphere.Services;
 public interface ICampusNavigationService
 {
     Task<IReadOnlyList<NavigationNode>> FindShortestPathAsync(int startNodeId, int destinationNodeId, bool accessible = false, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<NavigationNode>> FindFloorPathAsync(int floorId, int startNodeId, int destinationNodeId, bool accessible = false, CancellationToken cancellationToken = default);
 }
 
 public class CampusNavigationService(ApplicationDbContext context) : ICampusNavigationService
 {
+    // Limit preview queries to one floor, so a shortcut through another floor cannot be drawn on this image.
+    public async Task<IReadOnlyList<NavigationNode>> FindFloorPathAsync(int floorId, int startNodeId, int destinationNodeId, bool accessible = false, CancellationToken cancellationToken = default)
+    {
+        var nodes = await context.NavigationNodes.AsNoTracking()
+            .Where(n => n.FloorId == floorId && n.Floor.IsActive && n.Floor.Building.IsActive && (n.Room == null || n.Room.IsActive))
+            .ToListAsync(cancellationToken);
+        var edges = await context.NavigationEdges.AsNoTracking()
+            .Where(e => e.FromNode.FloorId == floorId && e.ToNode.FloorId == floorId && (!accessible || e.IsAccessible))
+            .ToListAsync(cancellationToken);
+        return FindShortestPath(nodes, edges, startNodeId, destinationNodeId, accessible);
+    }
     public async Task<IReadOnlyList<NavigationNode>> FindShortestPathAsync(int startNodeId, int destinationNodeId, bool accessible = false, CancellationToken cancellationToken = default)
     {
         var nodes = await context.NavigationNodes.AsNoTracking()

@@ -31,6 +31,7 @@ public static class DbInitializer
 
         await SeedAdminAsync(userManager, configuration, logger);
         await WarnIfMultipleAdminsAsync(userManager, logger);
+        await ZarqaCampusSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
     }
 
     private static async Task SeedAdminAsync(

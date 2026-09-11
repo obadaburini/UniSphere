@@ -79,7 +79,8 @@ internal static class UiRenderChecks
             var home = await Render(role, "Home", "Index");
             Check(home.Contains("account-menu") && home.Contains("action=\"/Account/Logout\"") && home.Contains("__RequestVerificationToken"), role + " account dropdown preserves POST logout and antiforgery");
             Check(home.Contains("admin-nav-link") == (role == "Admin"), role + " Admin navigation visibility");
-            Check(home.Contains("href=\"/Trips/MyTrips\"") == (role == "Driver"), role + " My Trips visibility");
+            Check(!home.Contains("href=\"/Trips/MyTrips\""), role + " My Trips hidden while Transportation disabled");
+            Check(!home.Contains("href=\"/Buses\"") && !home.Contains("href=\"/Trips\""), role + " Transportation links hidden");
         }
         var bus = new Bus { Id = 1, BusNumber = "U-01", PlateNumber = "Review vehicle", Capacity = 40 };
         var routeModel = new BusRoute { Id = 1, Name = "University Route", Description = "UI review sample" };
@@ -100,9 +101,15 @@ internal static class UiRenderChecks
         var driverTrip = await Render("Driver", "Trips", "Details", trip);
         Check(driverTrip.Contains("href=\"/Trips/MyTrips\" class=\"back-link page-back\""), "Driver trip back link returns to My Trips");
         await Render("Admin", "Campus", "BuildingForm", new BuildingFormViewModel(), "Admin");
+        await Render("Student", "Campus", "Map");
+        await Render("Student", "Campus", "Directory", Array.Empty<UniSphere.Services.CampusDestination>());
+        await Render("Student", "Campus", "Reference");
+        await Render("Student", "Campus", "FindRoom", new UniSphere.Services.RoomFinderResult());
+        var campusBuilding=new UniSphere.Models.Campus.Building {Id=1,Name="Directory review",Code="A"};
+        await Render("Admin","CampusDirectory","Index",campusBuilding,"Admin");
+        await Render("Admin","CampusDirectory","Edit",new UniSphere.ViewModels.Campus.DirectoryEntryViewModel{BuildingId=1,BuildingName=campusBuilding.Name},"Admin");
+        await Render("Admin","CampusDelete","Confirm",new UniSphere.Services.CampusDeletePlan(UniSphere.Services.CampusDeleteKind.Building,1,campusBuilding.Name,"/Admin/Campus","Contains dependent floors.",true,campusBuilding,null),"Admin");
         await app.StopAsync();
         Console.WriteLine($"All {checks} Razor UI checks passed. Artifacts: {output}");
     }
 }
-
-

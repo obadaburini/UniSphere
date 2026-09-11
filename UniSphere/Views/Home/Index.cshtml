@@ -1,68 +1,9 @@
+﻿@inject Microsoft.Extensions.Options.IOptionsSnapshot<UniSphere.Services.ApplicationFeatureOptions> Features
 @{ ViewData["Title"] = "Smart Campus Assistant"; }
-<section class="landing-hero" aria-labelledby="welcome-heading">
-    <div class="landing-copy">
-        <span class="eyebrow"><span class="eyebrow-dot"></span> MADE FOR CAMPUS LIFE</span>
-        <h1 id="welcome-heading">Your University,<br /><span>All in One Place</span></h1>
-        <p>Navigate campus, access transportation, and recover lost items with UniSphere.</p>
-        <div class="action-toolbar hero-actions">
-            <a asp-controller="Campus" asp-action="Index" class="btn btn-primary btn-lg">Explore Campus <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
-            <a asp-controller="Trips" asp-action="Index" class="btn btn-outline-primary btn-lg"><i class="bi bi-bus-front" aria-hidden="true"></i> View Transportation</a>
-        </div>
-        <ul class="hero-values">
-            <li><i class="bi bi-stars" aria-hidden="true"></i> Smarter Campus Life</li>
-            <li><i class="bi bi-grid" aria-hidden="true"></i> One Connected Platform</li>
-            <li><i class="bi bi-people" aria-hidden="true"></i> Built for Our Community</li>
-        </ul>
-    </div>
-    <aside class="campus-preview" aria-label="Illustrated campus map preview">
-        <div class="preview-topline"><span><i class="bi bi-compass" aria-hidden="true"></i> YOUR CAMPUS, CONNECTED</span><span class="preview-demo">Illustration</span></div>
-        <a class="preview-search" asp-controller="Campus" asp-action="Index"><i class="bi bi-search" aria-hidden="true"></i><span>Find a building or room...</span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-        <div class="preview-chips" aria-label="Try a campus search">
-            @foreach (var term in new[] { "C203", "Library", "IT Building", "Cafeteria" })
-            {
-                <a asp-controller="Campus" asp-action="Index" asp-route-search="@term">@term</a>
-            }
-        </div>
-        <div class="preview-map" aria-hidden="true">
-            <svg viewBox="0 0 520 320" class="preview-map-art" xmlns="http://www.w3.org/2000/svg">
-                <defs><pattern id="map-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M 24 0 L 0 0 0 24" fill="none" stroke="#dce8e6" stroke-width="1"/></pattern></defs>
-                <rect width="520" height="320" fill="url(#map-grid)"/>
-                <path d="M-20 235H165V115H540M355-20V340" stroke="#fff" stroke-width="28" fill="none"/>
-                <path d="M-20 235H165V115H540M355-20V340" stroke="#d3e0df" stroke-width="1.5" stroke-dasharray="5 7" fill="none"/>
-                <g fill="#d3e4e2" stroke="#b9d2d0" stroke-width="2">
-                    <rect x="30" y="30" width="100" height="68" rx="9"/><rect x="205" y="24" width="110" height="65" rx="9"/>
-                    <rect x="210" y="160" width="106" height="120" rx="9"/><rect x="398" y="164" width="98" height="70" rx="9"/>
-                    <rect x="38" y="142" width="84" height="55" rx="9"/><rect x="394" y="24" width="96" height="65" rx="9"/>
-                </g>
-                <g fill="#eaf3ef"><rect x="220" y="34" width="80" height="45" rx="4"/><rect x="225" y="177" width="76" height="85" rx="4"/></g>
-                <g fill="#c3ddc9"><circle cx="65" cy="286" r="20"/><circle cx="111" cy="280" r="15"/><circle cx="450" cy="284" r="23"/></g>
-                <path d="M75 235H165V115H260V83" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>
-                <path d="M75 235H165V115H260V83" fill="none" stroke="#12857e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 7"/>
-                <circle cx="75" cy="235" r="10" fill="#12857e" stroke="#fff" stroke-width="4"/>
-                <circle cx="260" cy="80" r="20" fill="#102a43" stroke="#fff" stroke-width="4"/>
-                <path d="M260 68c-6 0-10 4-10 9 0 8 10 16 10 16s10-8 10-16c0-5-4-9-10-9z" fill="#fff"/><circle cx="260" cy="77" r="3" fill="#102a43"/>
-                <text x="222" y="221" fill="#55716f" font-size="12" font-family="sans-serif">LIBRARY</text>
-            </svg>
-            <div class="preview-destination"><span class="preview-card-icon"><i class="bi bi-buildings"></i></span><div><small>YOUR NEXT DESTINATION</small><strong>IT Building</strong><span>Find your way with UniSphere</span></div><i class="bi bi-check-circle-fill"></i></div>
-        </div>
-        <a class="preview-transport" asp-controller="Trips" asp-action="Index"><span class="preview-card-icon"><i class="bi bi-bus-front" aria-hidden="true"></i></span><span><strong>A smoother journey</strong><small>Explore university routes &amp; trips</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
-    </aside>
-</section>
-<section class="landing-services" aria-labelledby="services-heading">
-    <div class="landing-section-heading"><span class="eyebrow">OUR SERVICES</span><h2 id="services-heading">University Services</h2><p>Everything you need for a simpler campus day.</p></div>
-    <div class="row g-4">
-        <div class="col-md-4"><article class="service-card"><div class="service-card-top"><span class="service-icon"><i class="bi bi-map" aria-hidden="true"></i></span><span class="availability-tag">Available</span></div><h3>Campus Navigation</h3><p>Find buildings, rooms, classrooms, and facilities with interactive maps and smart search.</p><a asp-controller="Campus" asp-action="Index" class="service-link">Explore Campus <i class="bi bi-arrow-right" aria-hidden="true"></i></a></article></div>
-        <div class="col-md-4"><article class="service-card"><div class="service-card-top"><span class="service-icon"><i class="bi bi-bus-front" aria-hidden="true"></i></span><span class="availability-tag">Available</span></div><h3>University Transportation</h3><p>View university buses, routes, stations, and available trips.</p><a asp-controller="Trips" asp-action="Index" class="service-link">View Transportation <i class="bi bi-arrow-right" aria-hidden="true"></i></a></article></div>
-        <div class="col-md-4"><article class="service-card service-future"><div class="service-card-top"><span class="service-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><span class="availability-tag future">Coming Soon</span></div><h3>Smart Lost &amp; Found</h3><p>Report lost items, browse found items, and find possible matches within the university community.</p><span class="service-link service-unavailable" aria-disabled="true">Coming Soon <i class="bi bi-clock" aria-hidden="true"></i></span></article></div>
-    </div>
-</section>
-<section class="landing-features" aria-label="A simpler campus day">
-    <div><i class="bi bi-search" aria-hidden="true"></i><div><h2>Find rooms faster</h2><p>Your next classroom, a search away.</p></div></div>
-    <div><i class="bi bi-signpost-split" aria-hidden="true"></i><div><h2>Navigate with ease</h2><p>Explore buildings and floor plans.</p></div></div>
-    <div><i class="bi bi-calendar2-check" aria-hidden="true"></i><div><h2>Plan your day</h2><p>Find a trip that fits your schedule.</p></div></div>
-    <div><i class="bi bi-grid" aria-hidden="true"></i><div><h2>All in one place</h2><p>University services, connected.</p></div></div>
-</section>
-<section class="landing-cta" aria-labelledby="cta-heading">
-    <div><span class="eyebrow">A SMARTER TOMORROW</span><h2 id="cta-heading">Your campus, easier to navigate.</h2><p>Find buildings, rooms, routes, and university services from one place.</p></div>
-    <a asp-controller="Campus" asp-action="Index" class="btn btn-light btn-lg">Get Started <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-</section>
+<section class="landing-hero" aria-labelledby="welcome-heading"><div class="landing-copy"><span class="eyebrow"><span class="eyebrow-dot"></span> UNISPHERE · SMART CAMPUS ASSISTANT</span><h1 id="welcome-heading">Your campus.<br /><span>Easy to find.</span></h1><p>From your timetable to the right building. Discover a simpler way to navigate Zarqa University.</p><a asp-controller="Campus" asp-action="FindRoom" class="btn btn-primary btn-lg">Explore Campus <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a><ul class="hero-values"><li><i class="bi bi-compass" aria-hidden="true"></i> Find your way</li><li><i class="bi bi-mortarboard" aria-hidden="true"></i> Made for students</li></ul></div><aside class="campus-preview p-4 p-lg-5" aria-label="Campus at your fingertips"><span class="eyebrow">ONE CAMPUS, WITHIN REACH</span><div class="feature-mark my-4"><i class="bi bi-buildings" aria-hidden="true"></i></div><h2>Your next classroom starts here.</h2><p class="text-secondary">A building code and room number are all you need to get started.</p><a asp-controller="Campus" asp-action="FindRoom" class="preview-search"><i class="bi bi-search" aria-hidden="true"></i><span>Find your room</span><i class="bi bi-arrow-right" aria-hidden="true"></i></a><a asp-controller="Campus" asp-action="Map" class="service-link mt-4">Explore the campus map <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></aside></section>
+<section class="landing-services" aria-labelledby="services-heading"><div class="landing-section-heading"><span class="eyebrow">CAMPUS SERVICES</span><h2 id="services-heading">Make yourself at home.</h2><p>The essentials for finding your way around university.</p></div><div class="row g-4">
+<div class="col-md-4"><article class="service-card"><span class="service-icon"><i class="bi bi-door-open" aria-hidden="true"></i></span><h3 class="mt-4">Find your room</h3><p>Use the code and number on your timetable to identify your building and floor.</p><a asp-controller="Campus" asp-action="FindRoom" class="service-link">Find a room <i class="bi bi-arrow-right" aria-hidden="true"></i></a></article></div>
+<div class="col-md-4"><article class="service-card"><span class="service-icon"><i class="bi bi-map" aria-hidden="true"></i></span><h3 class="mt-4">Campus map</h3><p>See configured building locations and explore your university surroundings.</p><a asp-controller="Campus" asp-action="Map" class="service-link">Open map <i class="bi bi-arrow-right" aria-hidden="true"></i></a></article></div>
+<div class="col-md-4"><article class="service-card"><span class="service-icon"><i class="bi bi-buildings" aria-hidden="true"></i></span><h3 class="mt-4">Campus directory</h3><p>Browse building codes, faculties, and services in one clear directory.</p><a asp-controller="Campus" asp-action="Directory" class="service-link">Browse directory <i class="bi bi-arrow-right" aria-hidden="true"></i></a></article></div>
+@if(Features.Value.TransportationEnabled){<div class="col-md-4"><article class="service-card"><span class="service-icon"><i class="bi bi-bus-front" aria-hidden="true"></i></span><h3>University Transportation</h3><p>Explore university transportation services.</p><a asp-controller="Trips" asp-action="Index" class="service-link">View Transportation</a></article></div>}
+</div></section><section class="landing-features" aria-label="A simpler campus day"><div><i class="bi bi-search" aria-hidden="true"></i><div><h2>Less searching</h2><p>Start with your building code.</p></div></div><div><i class="bi bi-layers" aria-hidden="true"></i><div><h2>Clear floor information</h2><p>Understand where to go next.</p></div></div><div><i class="bi bi-compass" aria-hidden="true"></i><div><h2>Explore with confidence</h2><p>Buildings and reference maps together.</p></div></div></section><section class="landing-cta"><div><span class="eyebrow">READY FOR YOUR CAMPUS DAY</span><h2>Know where you are going.</h2><p>Find your next building with UniSphere.</p></div><a asp-controller="Campus" asp-action="FindRoom" class="btn btn-light btn-lg">Get Started <i class="bi bi-arrow-right" aria-hidden="true"></i></a></section>

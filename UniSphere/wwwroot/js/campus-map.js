@@ -7,7 +7,7 @@
     const buildings = JSON.parse(document.getElementById("campus-map-data").textContent)
         .filter(b => Number.isFinite(b.Latitude) && Number.isFinite(b.Longitude) && Math.abs(b.Latitude) <= 90 && Math.abs(b.Longitude) <= 180);
     if (!buildings.length) { element.hidden = true; status.textContent = "Building coordinates are not available yet."; return; }
-    const map = L.map(element);
+    const map = L.map(element, { minZoom: 13, maxZoom: 19, maxBounds: [[32.035, 36.125], [32.085, 36.185]], maxBoundsViscosity: 0.5 }).setView([32.05903, 36.15590], 17);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     }).on("tileerror", () => { status.textContent = "Map tiles are unavailable. Building markers and directory links remain available."; }).addTo(map);
@@ -24,7 +24,7 @@
         L.marker([b.Latitude, b.Longitude], { title: b.Name }).addTo(map).bindPopup(popup);
     });
     const fitBuildings = () => points.length === 1 ? map.setView(points[0], 17) : map.fitBounds(points, { padding: [35, 35], maxZoom: 17 });
-    fitBuildings();
+    // Always open at Zarqa University; building positions remain their own coordinates.
     const reset = document.getElementById("campus-map-reset"); reset.hidden = false; reset.addEventListener("click", fitBuildings);
     const locate = document.getElementById("campus-locate");
     let userMarker, accuracyCircle;

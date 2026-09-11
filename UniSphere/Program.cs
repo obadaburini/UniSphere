@@ -27,7 +27,11 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
+builder.Services.Configure<UniSphere.Services.ApplicationFeatureOptions>(builder.Configuration.GetSection("Features"));
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<UniSphere.Services.CampusDirectory>();
+builder.Services.AddScoped<UniSphere.Services.CampusDeletionService>();
+builder.Services.AddScoped<UniSphere.Services.IOutdoorRoutingService, UniSphere.Services.EstimatedOutdoorRoutingService>();
 builder.Services.AddScoped<UniSphere.Services.ICampusNavigationService, UniSphere.Services.CampusNavigationService>();
 builder.Services.AddScoped<UniSphere.Services.CampusPlanService>();
 builder.Services.AddScoped<UniSphere.Services.ICampusImageStorage, UniSphere.Services.CampusImageStorage>();
@@ -46,6 +50,7 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
+app.UseMiddleware<UniSphere.Services.TransportationFeatureMiddleware>();
 
 app.UseAuthentication();
 app.UseAuthorization();

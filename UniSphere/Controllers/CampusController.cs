@@ -9,6 +9,59 @@ namespace UniSphere.Controllers;
 
 public class CampusController(ApplicationDbContext context) : Controller
 {
+    public async Task<IActionResult> FindRoom(string? code, string? roomNumber, CancellationToken cancellationToken)
+    {
+        ViewData["Code"] = code; ViewData["RoomNumber"] = roomNumber;
+        ViewData["CodeBuildings"] = await CampusDirectory.WithStructure(context.Buildings.AsNoTracking().Where(b=>b.IsActive)).OrderBy(b=>b.Name).ToListAsync(cancellationToken);
+        var submitted = roomNumber != null || (HttpContext?.Request.Query.ContainsKey("roomNumber") ?? false);
+        var result = !submitted ? new RoomFinderResult() : await new RoomFinderService(context).FindAsync(code,roomNumber,cancellationToken);
+        return View(result);
+    }
+    public IActionResult Map(string? destination) { ViewData["Destination"] = destination; return View(); }
+    public IActionResult Reference() => View();
+    public async Task<IActionResult> Directory([FromServices] CampusDirectory directory, string? search, string? category, int page = 1, CancellationToken cancellationToken = default)
+    {
+        ViewData["Search"] = search; ViewData["Category"] = category; ViewData["Page"] = Math.Clamp(page,1,1000);
+        return View(await directory.SearchAsync(search, category, page, 24, cancellationToken, includeRooms: false));
+    }
+    [HttpGet]
+    public async Task<IActionResult> Suggestions([FromServices] CampusDirectory directory, string? search, CancellationToken cancellationToken, bool buildingsOnly = false)
+        => Json(await directory.SearchAsync(search, null, 1, 10, cancellationToken, includeRooms: !buildingsOnly));
+    [HttpGet]
+    public async Task<IActionResult> Markers(CancellationToken cancellationToken)
+    {
+        var buildings = await CampusDirectory.WithStructure(context.Buildings.AsNoTracking()).Where(b => b.IsActive && b.Latitude != null && b.Longitude != null).OrderBy(b => b.Id).Take(500).ToListAsync(cancellationToken);
+        return Json(buildings.Select(CampusDirectory.FromBuilding));
+    }
+    [HttpGet]
+    public async Task<IActionResult> Destination(string key, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(key)) return NotFound();
+        if (key.StartsWith("room-") && int.TryParse(key[5..], out var roomId)) {
+            var room = await context.Rooms.AsNoTracking().Include(r => r.Floor).ThenInclude(f => f.Building)
+                .SingleOrDefaultAsync(r => r.Id == roomId && r.IsActive && r.Floor.IsActive && r.Floor.Building.IsActive, cancellationToken);
+            return room == null ? NotFound() : Json(new CampusDestination(key,room.Floor.BuildingId,room.RoomNumber + " · " + room.Name,room.Floor.Building.Code,"Room",room.Floor.Building.Name + " · " + room.Floor.Name,room.Floor.Building.Latitude,room.Floor.Building.Longitude,"/Campus/Location/" + room.Id));
+        }
+        if (key.StartsWith("reference-")) {
+            var r = CampusDirectory.References.FirstOrDefault(r => "reference-" + r.Key == key);
+            return r == null ? NotFound() : Json(new CampusDestination(key,null,r.Name,r.Code,r.Category,r.Services,null,null,"/Campus/Reference"));
+        }
+        if (key.StartsWith("building-") && int.TryParse(key[9..], out var id)) {
+            var b = await CampusDirectory.WithStructure(context.Buildings.AsNoTracking()).SingleOrDefaultAsync(b => b.Id == id && b.IsActive,cancellationToken);
+            return b == null ? NotFound() : Json(CampusDirectory.FromBuilding(b));
+        }
+        return NotFound();
+    }
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> OutdoorRoute(int buildingId, double latitude, double longitude, [FromServices] IOutdoorRoutingService routing, CancellationToken cancellationToken)
+    {
+        var start = new GeographicPoint(latitude,longitude);
+        if (!ModelState.IsValid || !Request.HasFormContentType || !Request.Form.ContainsKey("latitude") || !Request.Form.ContainsKey("longitude") || !start.IsValid) return BadRequest(new { message = "Choose a valid starting point." });
+        var b = await context.Buildings.AsNoTracking().SingleOrDefaultAsync(b => b.Id == buildingId && b.IsActive,cancellationToken);
+        if (b?.Latitude == null || b.Longitude == null) return BadRequest(new { message = "This location has not been positioned on the campus map yet." });
+        return Json(await routing.RouteAsync(start,new(b.Latitude.Value,b.Longitude.Value),cancellationToken));
+    }
+
     public async Task<IActionResult> Index(string? search, int? buildingId, int page = 1)
     {
         page = Math.Clamp(page, 1, 100000);
@@ -23,7 +76,8 @@ public class CampusController(ApplicationDbContext context) : Controller
             var term = search.Trim().ToUpperInvariant();
             var types = Enum.GetValues<RoomType>().Where(t => CampusLabels.RoomTypeName(t).ToUpperInvariant().Contains(term)
                 || (term.Length >= 3 && ("FACILITY".Contains(term) || "FACILITIES".Contains(term)) && t is RoomType.Library or RoomType.Cafeteria or RoomType.Clinic or RoomType.Restroom or RoomType.PrayerRoom or RoomType.Other)).ToArray();
-            rooms = rooms.Where(r => r.RoomNumber.ToUpper().Contains(term) || r.Name.ToUpper().Contains(term)
+            var matchingIds = CampusDirectory.ApplySearch(context.Buildings.Where(b => b.IsActive),term).Select(b => b.Id);
+            rooms = rooms.Where(r => matchingIds.Contains(r.Floor.BuildingId) || r.RoomNumber.ToUpper().Contains(term) || r.Name.ToUpper().Contains(term)
                 || r.Floor.Name.ToUpper().Contains(term) || r.Floor.Building.Name.ToUpper().Contains(term) || r.Floor.Building.Code.ToUpper().Contains(term) || types.Contains(r.RoomType));
         }
         var results = await rooms.OrderBy(r => r.Floor.Building.Name).ThenBy(r => r.Floor.FloorNumber).ThenBy(r => r.RoomNumber).ThenBy(r => r.Id).Skip((page - 1) * 24).Take(25).ToListAsync();
@@ -41,10 +95,13 @@ public class CampusController(ApplicationDbContext context) : Controller
 
     public async Task<IActionResult> Building(int id)
     {
-        var building = await context.Buildings.AsNoTracking().Include(b => b.Floors.Where(f => f.IsActive).OrderBy(f => f.FloorNumber))
+        var building = await CampusDirectory.WithStructure(context.Buildings.AsNoTracking()).Include(b => b.Floors.Where(f => f.IsActive).OrderBy(f => f.FloorNumber))
             .SingleOrDefaultAsync(b => b.Id == id && b.IsActive);
         if (building == null) return NotFound();
         return View(new BuildingDetailsViewModel { Building = building,
+            AvailableFacilities = await context.Rooms.AsNoTracking().Where(r => r.Floor.BuildingId == id && r.IsActive && r.Floor.IsActive
+                && (r.RoomType == RoomType.Library || r.RoomType == RoomType.Cafeteria || r.RoomType == RoomType.Clinic || r.RoomType == RoomType.PrayerRoom || r.RoomType == RoomType.Restroom))
+                .Select(r => r.RoomType).Distinct().ToListAsync(),
             ActiveRoomCount = await context.Rooms.CountAsync(r => r.Floor.BuildingId == id && r.IsActive && r.Floor.IsActive) });
     }
 

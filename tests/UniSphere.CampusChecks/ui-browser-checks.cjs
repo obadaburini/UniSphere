@@ -37,7 +37,7 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
         const script = name => evaluate(fs.readFileSync(path.join(root, "UniSphere/wwwroot/js", name), "utf8"));
         const body = html => evaluate("document.body.innerHTML = " + JSON.stringify(html));
 
-        const routes = ["/", "/Campus", "/Account/Login", "/Account/Register"];
+        const routes = ["/", "/Campus", "/Campus/FindRoom", "/Campus/Directory", "/Campus/Map", "/Campus/Reference", "/Account/Login", "/Account/Register"];
         const campusHtml = await (await fetch(base + "/Campus")).text();
         const campusLinks = [...campusHtml.matchAll(/href="(\/Campus\/(?:Building|Floor|Location)\/\d+)"/g)].map(m => m[1]);
         for (const link of [...new Set(campusLinks)].slice(0, 3)) {
@@ -54,8 +54,8 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
                 check(await evaluate("document.querySelector('.product-footer') !== null"), "Shared footer " + route);
                 if (route === "/") {
                     check(await evaluate("document.querySelectorAll('.landing-services .service-card').length === 3"), "Exactly three services");
-                    check(await evaluate("document.querySelector('.service-unavailable').getAttribute('aria-disabled') === 'true'"), "Lost & Found remains unavailable");
-                    check(await evaluate("document.querySelector('.preview-chips a').href.includes('search=C203')"), "Search chips use real search");
+                    check(await evaluate("document.querySelector('a[href=\"/Trips\"]') === null"), "Transportation hidden on Home");
+                    check(await evaluate("document.querySelector('.landing-copy a').href.includes('/Campus/FindRoom')"), "Home prioritizes Room Finder");
                     if (width < 1200) {
                         await evaluate("document.querySelector('.navbar-toggler').click()"); await delay(400);
                         check(await evaluate("document.querySelector('.navbar-collapse').classList.contains('show')"), "Mobile menu opens at " + width);
@@ -66,7 +66,7 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
                     const heights = await evaluate("[...document.querySelectorAll('.landing-services .service-card')].map(x=>Math.round(x.getBoundingClientRect().height))");
                     if (width >= 768) check(Math.max(...heights)-Math.min(...heights)<=1, "Service card heights match");
                 }
-                if (route.includes("/Campus/")) {
+                if (/\/Campus\/(Building|Floor|Location)\//.test(route)) {
                     check(await evaluate("document.querySelector('.page-back')?.getAttribute('href')?.startsWith('/Campus') && document.querySelector('[aria-current=page]') !== null"), "Explicit campus back link and breadcrumb");
                 }
                 if ((route === "/" || route === "/Campus") && (width === 390 || width === 1440)) {
@@ -78,7 +78,7 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
         }
         for (const route of ["/Buses", "/BusRoutes", "/Stations", "/Trips", "/Admin/Dashboard", "/Admin/Campus", "/Trips/MyTrips"]) {
             const response=await fetch(base+route,{redirect:"manual"});
-            check(response.status===302 && response.headers.get("location").includes("/Account/Login"), "Authentication redirect preserved: "+route);
+            check(route.startsWith("/Admin") ? response.status===302 && response.headers.get("location").includes("/Account/Login") : response.status===404, "Feature gate / authentication: "+route);
         }
 
         const renders = path.join(os.tmpdir(), "unisphere-ui-render");

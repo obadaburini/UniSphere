@@ -1,4 +1,5 @@
-﻿<!DOCTYPE html>
+@inject Microsoft.Extensions.Options.IOptionsSnapshot<UniSphere.Services.ApplicationFeatureOptions> Features
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -8,9 +9,10 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/UniSphere.styles.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/ui.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ui.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/campus-navigation.css" asp-append-version="true" />
 </head>
 @{
+    var transportationEnabled = Features.Value.TransportationEnabled;
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
     var transportationActive = currentController is "Buses" or "BusRoutes" or "Stations" or "Trips" or "Drivers";
@@ -34,17 +36,17 @@
                             <a class="nav-link @(currentController == "Home" && string.IsNullOrEmpty(currentArea) ? "active" : null)" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link @(currentController == "Campus" && string.IsNullOrEmpty(currentArea) ? "active" : null)" asp-area="" asp-controller="Campus" asp-action="Index"><i class="bi bi-buildings" aria-hidden="true"></i> Campus</a>
+                            <a class="nav-link @(currentController == "Campus" && string.IsNullOrEmpty(currentArea) ? "active" : null)" asp-area="" asp-controller="Campus" asp-action="FindRoom"><i class="bi bi-buildings" aria-hidden="true"></i> Campus</a>
                         </li>
-                        <li class="nav-item dropdown">
+                        @if (transportationEnabled) { <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle @(transportationActive ? "active" : null)" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-bus-front" aria-hidden="true"></i> Transportation</a>
                             <ul class="dropdown-menu">
-                                <li><a class="dropdown-item" asp-area="" asp-controller="Buses" asp-action="Index"><i class="bi bi-bus-front" aria-hidden="true"></i> Buses</a></li>
-                                <li><a class="dropdown-item" asp-area="" asp-controller="BusRoutes" asp-action="Index"><i class="bi bi-signpost-split" aria-hidden="true"></i> Routes</a></li>
-                                <li><a class="dropdown-item" asp-area="" asp-controller="Stations" asp-action="Index"><i class="bi bi-geo-alt" aria-hidden="true"></i> Stations</a></li>
-                                <li><a class="dropdown-item" asp-area="" asp-controller="Trips" asp-action="Index"><i class="bi bi-calendar2-week" aria-hidden="true"></i> Trips</a></li>
+                                <li>@if (transportationEnabled) { <a class="dropdown-item" asp-area="" asp-controller="Buses" asp-action="Index"><i class="bi bi-bus-front" aria-hidden="true"></i> Buses</a> }</li>
+                                <li>@if (transportationEnabled) { <a class="dropdown-item" asp-area="" asp-controller="BusRoutes" asp-action="Index"><i class="bi bi-signpost-split" aria-hidden="true"></i> Routes</a> }</li>
+                                <li>@if (transportationEnabled) { <a class="dropdown-item" asp-area="" asp-controller="Stations" asp-action="Index"><i class="bi bi-geo-alt" aria-hidden="true"></i> Stations</a> }</li>
+                                <li>@if (transportationEnabled) { <a class="dropdown-item" asp-area="" asp-controller="Trips" asp-action="Index"><i class="bi bi-calendar2-week" aria-hidden="true"></i> Trips</a> }</li>
                             </ul>
-                        </li>
+                        </li> }
                     </ul>
                     <ul class="navbar-nav align-items-lg-center gap-lg-1 auth-nav">
                         @if (User.Identity?.IsAuthenticated == true)
@@ -55,9 +57,9 @@
                                     <a class="nav-link admin-nav-link @(currentArea == "Admin" ? "active" : null)" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-speedometer2" aria-hidden="true"></i> Admin</a>
                                 </li>
                             }
-                            @if (User.IsInRole(UniSphere.Constants.RoleNames.Driver))
+                            @if (transportationEnabled && User.IsInRole(UniSphere.Constants.RoleNames.Driver))
                             {
-                                <li class="nav-item"><a class="nav-link @(currentController == "Trips" && ViewContext.RouteData.Values["action"]?.ToString() == "MyTrips" ? "active" : null)" asp-area="" asp-controller="Trips" asp-action="MyTrips"><i class="bi bi-person-workspace" aria-hidden="true"></i> My Trips</a></li>
+                                <li class="nav-item">@if (transportationEnabled) { <a class="nav-link @(currentController == "Trips" && ViewContext.RouteData.Values["action"]?.ToString() == "MyTrips" ? "active" : null)" asp-area="" asp-controller="Trips" asp-action="MyTrips"><i class="bi bi-person-workspace" aria-hidden="true"></i> My Trips</a> }</li>
                             }
                             <li class="nav-item dropdown account-menu">
                                 <button class="nav-link dropdown-toggle account-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Open account menu">
@@ -84,7 +86,7 @@
             </div>
         </nav>
     </header>
-    @if (transportationActive || currentArea == "Admin")
+    @if ((transportationEnabled && transportationActive) || currentArea == "Admin")
     {
         <div class="workspace-bar"><div class="container workspace-bar-inner">
             <span class="workspace-label"><i class="bi @(currentArea == "Admin" ? "bi-grid-1x2" : "bi-bus-front")" aria-hidden="true"></i> @(currentArea == "Admin" ? "Admin workspace" : "Transportation")</span>
@@ -94,13 +96,13 @@
                     <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="@(currentController == "Dashboard" ? "current" : null)" aria-current="@(currentController == "Dashboard" ? "page" : null)">Overview</a>
                     <a asp-area="Admin" asp-controller="Campus" asp-action="Index" class="@(currentController is "Campus" or "CampusMap" ? "current" : null)" aria-current="@(currentController is "Campus" or "CampusMap" ? "page" : null)">Campus Management</a>
                 }
-                <a asp-area="" asp-controller="Buses" asp-action="Index" class="@(currentController == "Buses" ? "current" : null)">Buses</a>
-                <a asp-area="" asp-controller="BusRoutes" asp-action="Index" class="@(currentController == "BusRoutes" ? "current" : null)">Routes</a>
-                <a asp-area="" asp-controller="Stations" asp-action="Index" class="@(currentController == "Stations" ? "current" : null)">Stations</a>
-                <a asp-area="" asp-controller="Trips" asp-action="Index" class="@(currentController == "Trips" ? "current" : null)">Trips</a>
+                @if (transportationEnabled) { <a asp-area="" asp-controller="Buses" asp-action="Index" class="@(currentController == "Buses" ? "current" : null)">Buses</a> }
+                @if (transportationEnabled) { <a asp-area="" asp-controller="BusRoutes" asp-action="Index" class="@(currentController == "BusRoutes" ? "current" : null)">Routes</a> }
+                @if (transportationEnabled) { <a asp-area="" asp-controller="Stations" asp-action="Index" class="@(currentController == "Stations" ? "current" : null)">Stations</a> }
+                @if (transportationEnabled) { <a asp-area="" asp-controller="Trips" asp-action="Index" class="@(currentController == "Trips" ? "current" : null)">Trips</a> }
                 @if (User.IsInRole(UniSphere.Constants.RoleNames.Admin))
                 {
-                    <a asp-area="" asp-controller="Drivers" asp-action="Index" class="@(currentController == "Drivers" ? "current" : null)">Drivers</a>
+                    @if (transportationEnabled) { <a asp-area="" asp-controller="Drivers" asp-action="Index" class="@(currentController == "Drivers" ? "current" : null)">Drivers</a> }
                 }
             </nav>
         </div></div>
@@ -122,10 +124,10 @@
         <div class="container">
             <div class="footer-grid">
                 <div class="footer-intro"><a class="footer-logo" asp-area="" asp-controller="Home" asp-action="Index"><span class="brand-mark">U</span> UniSphere</a><span class="footer-subtitle">Smart Campus Assistant</span><p>A smarter way to navigate university life.</p></div>
-                <nav aria-label="Explore UniSphere"><h2>Explore</h2><a asp-area="" asp-controller="Home" asp-action="Index">Home</a><a asp-area="" asp-controller="Campus" asp-action="Index">Campus</a><a asp-area="" asp-controller="Trips" asp-action="Index">Transportation</a>
-                    @if (User.IsInRole(UniSphere.Constants.RoleNames.Driver)) { <a asp-area="" asp-controller="Trips" asp-action="MyTrips">My Trips</a> }
+                <nav aria-label="Explore UniSphere"><h2>Explore</h2><a asp-area="" asp-controller="Home" asp-action="Index">Home</a><a asp-area="" asp-controller="Campus" asp-action="Index">Campus</a>@if (transportationEnabled) { <a asp-area="" asp-controller="Trips" asp-action="Index">Transportation</a> }
+                    @if (transportationEnabled && User.IsInRole(UniSphere.Constants.RoleNames.Driver)) { @if (transportationEnabled) { <a asp-area="" asp-controller="Trips" asp-action="MyTrips">My Trips</a> } }
                 </nav>
-                <nav aria-label="University services"><h2>Services</h2><a asp-area="" asp-controller="Campus" asp-action="Index">Campus Navigation</a><a asp-area="" asp-controller="Trips" asp-action="Index">University Transportation</a><span>Lost &amp; Found <small class="footer-soon">Coming Soon</small></span></nav>
+                <nav aria-label="University services"><h2>Services</h2><a asp-area="" asp-controller="Campus" asp-action="Index">Campus Navigation</a>@if (transportationEnabled) { <a asp-area="" asp-controller="Trips" asp-action="Index">University Transportation</a> }<span>Lost &amp; Found <small class="footer-soon">Coming Soon</small></span></nav>
                 <div><h2>University / Project</h2><span>Zarqa University</span><span>Graduation Project</span><span class="footer-community"><i class="bi bi-mortarboard" aria-hidden="true"></i> Built for our community</span></div>
             </div>
             <div class="footer-bottom"><small>&copy; @DateTime.UtcNow.Year UniSphere. All rights reserved.</small><span>One campus. More possibilities.</span></div>

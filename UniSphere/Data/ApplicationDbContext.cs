@@ -20,6 +20,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<DriverProfile> DriverProfiles => Set<DriverProfile>();
     public DbSet<Trip> Trips => Set<Trip>();
     public DbSet<Building> Buildings => Set<Building>();
+    public DbSet<BuildingCode> BuildingCodes => Set<BuildingCode>();
+    public DbSet<BuildingContent> BuildingContents => Set<BuildingContent>();
+    public DbSet<BuildingAlias> BuildingAliases => Set<BuildingAlias>();
+    public DbSet<CampusSeedExclusion> CampusSeedExclusions => Set<CampusSeedExclusion>();
     public DbSet<Floor> Floors => Set<Floor>();
     public DbSet<Room> Rooms => Set<Room>();
     public DbSet<NavigationNode> NavigationNodes => Set<NavigationNode>();

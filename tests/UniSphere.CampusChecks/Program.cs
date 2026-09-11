@@ -31,6 +31,17 @@ void Check(bool condition, string name)
     Console.WriteLine("PASS: " + name); checks++;
 }
 using var uploads = new UploadTestContext();
+RealCampusChecks.Features(Check);
+var outdoor = new EstimatedOutdoorRoutingService();
+var estimate = await outdoor.RouteAsync(new(32.05903, 36.15590), new(32.06003, 36.15590), default);
+Check(estimate.DistanceMeters is > 110 and < 113 && estimate.DurationMinutes == null, "Outdoor estimate uses meters and does not invent walking time");
+Check(estimate.Points.Count == 2 && estimate.Label.Contains("Estimated"), "Outdoor fallback explicitly labels straight-line estimate");
+Check(!new GeographicPoint(double.NaN, 36).IsValid && !new GeographicPoint(91, 36).IsValid, "Outdoor rejects non-finite and out-of-range coordinates");
+Check(CampusDirectory.References.Count(r => r.Code.Length > 0) == 7, "Seven supplied official building-code groups");
+Check(CampusDirectory.References.Where(r => CampusDirectory.Matches(r, "IT")).Any(r => r.Key == "farouq"), "English IT alias maps to Farouq reference");
+Check(CampusDirectory.References.Where(r => CampusDirectory.Matches(r, "صيد")).Any(r => r.Key == "khwarizmi"), "Partial Arabic faculty search");
+Check(CampusDirectory.ReferenceFor(new Building { Code = "ه" })?.Key == "khwarizmi", "Arabic code normalization handles tatweel");
+Check(CampusDirectory.FromBuilding(new Building { Id = 1, Code = "ل" }).Latitude == null, "Reference enrichment never invents coordinates");
 await AdvancedCampusChecks.RunFileChecksAsync(uploads, Check);
 var nodes = Enumerable.Range(1, 5).Select(id => new NavigationNode { Id = id, Name = $"Node {id}" }).ToArray();
 NavigationEdge Edge(int from, int to, double distance, bool accessible = true) => new() { FromNodeId = from, ToNodeId = to, Distance = distance, IsAccessible = accessible };
@@ -85,6 +96,10 @@ if (args.Contains("--database"))
     await using var transaction = await db.Database.BeginTransactionAsync();
     try
     {
+        foreach(var roleName in new[]{"Student","Admin","Driver"})
+            if(!await db.Roles.AnyAsync(r=>r.Name==roleName)) db.Roles.Add(new IdentityRole(roleName){NormalizedName=roleName.ToUpperInvariant()});
+        await db.SaveChangesAsync();
+        await RealCampusChecks.Database(db, Check);
         var suffix = Guid.NewGuid().ToString("N")[..8];
         var building = new Building { Name = "Engineering " + suffix, Code = "CHECK-" + suffix };
         var floor = new Floor { Building = building, FloorNumber = 2, Name = "Second Floor" };
@@ -92,6 +107,12 @@ if (args.Contains("--database"))
         db.Rooms.Add(room);
         await db.SaveChangesAsync();
         var controller = new StudentCampusController(db);
+        var directory = new CampusDirectory(db);
+        var suggestions = await directory.SearchAsync("Teaching", null, 1, 10, default);
+        Check(suggestions.Any(d => d.Key == "room-" + room.Id), "Outdoor autocomplete queries stored room names in SQL");
+        Check((await directory.SearchAsync("IT", null, 1, 10, default)).Any(d => d.Key == "reference-farouq" || d.Code.Contains("أ")), "Outdoor autocomplete returns official IT faculty reference");
+        Check((await directory.SearchAsync(new string('x',151),null,1,10,default)).Count == 0, "Outdoor autocomplete rejects overlong input");
+        Check(await controller.Destination("room-" + room.Id,default) is JsonResult, "Room map deep link resolves active room and building");
         foreach (var term in new[] { "c203", "teaching", "engineering", building.Code.ToLowerInvariant(), "laboratory" })
         {
             var result = (ViewResult)await controller.Index(term, building.Id);

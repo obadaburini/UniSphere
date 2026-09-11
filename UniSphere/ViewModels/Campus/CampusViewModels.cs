@@ -7,6 +7,9 @@ namespace UniSphere.ViewModels.Campus;
 
 public class BuildingFormViewModel : IValidatableObject
 {
+    public bool OfficialNameConfirmed { get; set; } = true;
+    [Required, RegularExpression("^(Academic|Administration|Student Services|Health|Sports|Food|Transportation|Other)$")]
+    public string Category { get; set; } = "Other";
     public int Id { get; set; }
     [Required, StringLength(150)] public string Name { get; set; } = "";
     [Required, StringLength(30)] public string Code { get; set; } = "";
@@ -19,6 +22,8 @@ public class BuildingFormViewModel : IValidatableObject
     public bool IsActive { get; set; } = true;
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        if ((Code ?? "").IndexOfAny([',', '/', '،', '·', ';']) >= 0)
+            yield return new ValidationResult("Enter one primary code. Manage additional codes separately.", new[] { nameof(Code) });
         if (Latitude.HasValue != Longitude.HasValue)
             yield return new ValidationResult("Provide both latitude and longitude, or leave both empty.", new[] { nameof(Latitude), nameof(Longitude) });
     }
@@ -74,6 +79,7 @@ public class BuildingDetailsViewModel
     public CampusMapViewModel Map => CampusMapViewModel.FromBuildings(new[] { Building });
     public Building Building { get; set; } = null!;
     public int ActiveRoomCount { get; set; }
+    public IReadOnlyList<RoomType> AvailableFacilities { get; set; } = Array.Empty<RoomType>();
 }
 
 public class FloorDetailsViewModel

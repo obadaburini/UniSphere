@@ -45,6 +45,7 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
                 check(!await evaluate("document.body.textContent.includes('page@if')"), "No raw Razor text: " + route);
             }
         }
+        await require('./outdoor-browser-checks.cjs')({call,evaluate,check,delay,base});
         await call("Page.navigate", { url: base + "/Campus" }); await delay(1500);
         check(await evaluate("typeof L !== 'undefined'"), "Leaflet loads on the real Campus page");
 

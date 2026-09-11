@@ -24,7 +24,7 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
 
     public async Task<IActionResult> BuildingDetails(int id)
     {
-        var building = await context.Buildings.AsNoTracking().Include(b => b.Floors.OrderBy(f => f.FloorNumber)).SingleOrDefaultAsync(b => b.Id == id);
+        var building = await UniSphere.Services.CampusDirectory.WithStructure(context.Buildings.AsNoTracking()).Include(b => b.Floors.OrderBy(f => f.FloorNumber)).SingleOrDefaultAsync(b => b.Id == id);
         return building == null ? NotFound() : View(new BuildingDetailsViewModel { Building = building,
             ActiveRoomCount = await context.Rooms.CountAsync(r => r.Floor.BuildingId == id && r.IsActive && r.Floor.IsActive && r.Floor.Building.IsActive) });
     }
@@ -48,7 +48,7 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
     public async Task<IActionResult> EditBuilding(int id)
     {
         var b = await context.Buildings.FindAsync(id);
-        return b == null ? NotFound() : View("BuildingForm", new BuildingFormViewModel { Id = b.Id, Name = b.Name, Code = b.Code, Description = b.Description, Latitude = b.Latitude, Longitude = b.Longitude, ImagePath = b.ImagePath, IsActive = b.IsActive });
+        return b == null ? NotFound() : View("BuildingForm", new BuildingFormViewModel { Id = b.Id, Name = b.Name, Code = b.Code, Description = b.Description, Latitude = b.Latitude, Longitude = b.Longitude, ImagePath = b.ImagePath, IsActive = b.IsActive, OfficialNameConfirmed = b.OfficialNameConfirmed, Category = b.Category });
     }
 
     [HttpPost]
@@ -200,7 +200,7 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
 
     private async Task ValidateBuilding(BuildingFormViewModel model)
     {
-        if (await context.Buildings.AnyAsync(b => b.Id != model.Id && b.Code == model.Code))
+        if (await context.Buildings.AnyAsync(b => b.Id != model.Id && b.Code == model.Code) || await context.BuildingCodes.AnyAsync(c => c.Value == model.Code))
             ModelState.AddModelError(nameof(model.Code), "A building with this code already exists.");
     }
 
@@ -234,7 +234,7 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
     private async Task<bool> SaveAsync()
     {
         try { await context.SaveChangesAsync(); return true; }
-        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 })
+        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 or 51001 })
         {
             ModelState.AddModelError("", "Another record already uses this code or number. Choose a unique value.");
             return false;
@@ -273,6 +273,7 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
 
     private static void Apply(BuildingFormViewModel m, Building b)
     {
+        b.OfficialNameConfirmed = m.OfficialNameConfirmed; b.Category = m.Category;
         b.Name = m.Name.Trim(); b.Code = m.Code.Trim(); b.Description = m.Description?.Trim() ?? "";
         b.Latitude = m.Latitude; b.Longitude = m.Longitude; b.ImagePath = m.ImagePath; b.IsActive = m.IsActive;
     }

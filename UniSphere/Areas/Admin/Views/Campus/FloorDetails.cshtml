@@ -12,3 +12,5 @@
 <div class="list-group">@foreach (var r in Model.Rooms) { <a asp-action="RoomDetails" asp-route-id="@r.Id" class="list-group-item list-group-item-action"><strong>@r.RoomNumber</strong> · @r.Name <span class="text-muted">@CampusLabels.RoomTypeName(r.RoomType) · @(r.IsActive ? "Active" : "Inactive")</span></a> }</div>
 
 @section Scripts { <script src="~/js/floor-plan.js" asp-append-version="true"></script> }
+
+<section class="card mt-5"><div class="card-body"><h2 class="h5">Danger Zone</h2><a asp-controller="CampusDelete" asp-action="Confirm" asp-route-kind="Floor" asp-route-id="@Model.Floor.Id" class="btn btn-outline-danger">Delete Floor</a></div></section>

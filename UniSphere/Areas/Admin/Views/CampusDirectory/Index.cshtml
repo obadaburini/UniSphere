@@ -1,0 +1,13 @@
+@model UniSphere.Models.Campus.Building
+@{ ViewData["Title"] = "Manage directory"; }
+<section class="page-heading"><h1>Manage directory</h1><p dir="auto">@Model.Name · Primary code: @Model.Code</p><a asp-controller="Campus" asp-action="BuildingDetails" asp-route-id="@Model.Id">Back to Building</a></section>
+@foreach (var kind in new[] { "BuildingCode", "BuildingContent", "BuildingAlias" })
+{
+    var title = kind == "BuildingCode" ? "Additional building codes" : kind == "BuildingContent" ? "Faculties / Building entities" : "Search aliases";
+    var entries = kind == "BuildingCode" ? Model.AdditionalCodes.Select(c => (c.Id, c.Value)) : kind == "BuildingContent" ? Model.Contents.Select(c => (c.Id, c.Name)) : Model.Aliases.Select(c => (c.Id, c.Name));
+    <section class="card mb-4"><div class="card-body p-4"><h2 class="h4">@title</h2>
+    <ul class="list-group mb-3">@foreach (var entry in entries) { <li class="list-group-item d-flex justify-content-between gap-3"><span dir="auto">@entry.Item2</span><a asp-controller="CampusDelete" asp-action="Confirm" asp-route-kind="@kind" asp-route-id="@entry.Id" class="btn btn-sm btn-outline-danger">Delete</a></li> }</ul>
+    <form asp-action="Add" method="post" class="row g-3"><input type="hidden" name="buildingId" value="@Model.Id" /><input type="hidden" name="kind" value="@kind" /><div class="col-md-7"><label for="value-@kind" class="form-label">New @(kind == "BuildingCode" ? "code" : "name")</label><input id="value-@kind" name="value" required maxlength="@(kind == "BuildingCode" ? 30 : 150)" class="form-control" /></div>
+    @if (kind == "BuildingContent") { <div class="col-md-3"><label for="entity-type" class="form-label">Entity type</label><select id="entity-type" name="type" class="form-select" asp-items="Html.GetEnumSelectList<UniSphere.Models.Campus.BuildingContentType>()"></select></div> }
+    <div class="col-md-2 align-self-end"><button class="btn btn-primary">Add</button></div></form></div></section>
+}

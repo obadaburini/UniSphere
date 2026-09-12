@@ -1,0 +1,8 @@
+@model UniSphere.Services.CampusDeleteResult
+@{ ViewData["Title"] = "Delete Campus record"; }
+<section class="page-heading"><span class="eyebrow">CAMPUS ADMINISTRATION</span><h1>Delete @Model.Kind</h1><p>@Model.Name</p></section>
+<section class="card border-danger"><div class="card-body p-4">
+@if (Model.BlockReason != null) { <p class="alert alert-warning" role="alert">@Model.BlockReason</p> }
+else { <p>This permanently deletes this record. Uploaded image files are retained. This action cannot be undone.</p><form asp-action="Delete" method="post"><input type="hidden" name="kind" value="@Model.Kind" /><input type="hidden" name="id" value="@Model.Id" /><button type="submit" class="btn btn-danger">Confirm Delete</button></form> }
+<a asp-controller="Campus" asp-action="Index" class="btn btn-outline-secondary mt-3">Back to Campus administration</a>
+</div></section>

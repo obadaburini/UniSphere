@@ -35,6 +35,7 @@ internal static class UiRenderChecks
         await app.StartAsync();
         var output = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "unisphere-ui-render");
         Directory.CreateDirectory(output);
+        var renderedFiles = new List<string>();
         var checks = 0;
         void Check(bool value, string label)
         {
@@ -70,7 +71,9 @@ internal static class UiRenderChecks
             await view.View.RenderAsync(new ViewContext(context, view.View, data, temp, writer, new HtmlHelperOptions()));
             var html = writer.ToString();
             // Saved artifacts use the existing preview for CSS, icons and Bootstrap.
-            await File.WriteAllTextAsync(System.IO.Path.Combine(output, role + "-" + area + controller + "-" + action + ".html"), html.Replace("<head>", "<head><base href=\"http://127.0.0.1:5188/\">"));
+            var fileName = role + "-" + area + controller + "-" + action + ".html";
+            await File.WriteAllTextAsync(System.IO.Path.Combine(output, fileName), html.Replace("<head>", "<head><base href=\"http://127.0.0.1:5188/\">"));
+            renderedFiles.Add(fileName);
             Check(html.Contains("product-footer"), "Shared layout renders: " + role + "/" + controller + "/" + action);
             return html;
         }
@@ -107,9 +110,20 @@ internal static class UiRenderChecks
         await Render("Student", "Campus", "FindRoom", new UniSphere.Services.RoomFinderResult());
         var campusBuilding=new UniSphere.Models.Campus.Building {Id=1,Name="Directory review",Code="A"};
         await Render("Admin","CampusDirectory","Index",campusBuilding,"Admin");
-        await Render("Admin","CampusDirectory","Edit",new UniSphere.ViewModels.Campus.DirectoryEntryViewModel{BuildingId=1,BuildingName=campusBuilding.Name},"Admin");
-        await Render("Admin","CampusDelete","Confirm",new UniSphere.Services.CampusDeletePlan(UniSphere.Services.CampusDeleteKind.Building,1,campusBuilding.Name,"/Admin/Campus","Contains dependent floors.",true,campusBuilding,null),"Admin");
+        await Render("Admin","CampusDelete","Confirm",new UniSphere.Services.CampusDeleteResult("Building",1,campusBuilding.Name,"Contains dependent floors."),"Admin");
+        await Render("Student", "Home", "LostFound");
+        await Render("Admin", "Dashboard", "Index", new UniSphere.ViewModels.Admin.AdminDashboardViewModel(), "Admin");
+        await Render("Admin", "Campus", "Index", new CampusManagementViewModel { Buildings = new[] { campusBuilding } }, "Admin");
+        await Render("Admin", "Campus", "BuildingDetails", new BuildingDetailsViewModel { Building = campusBuilding }, "Admin");
+        var fixtureFloor = new UniSphere.Models.Campus.Floor { Id = 1, Building = campusBuilding, BuildingId = 1, Name = "First Floor", FloorNumber = 1 };
+        var fixtureRoom = new UniSphere.Models.Campus.Room { Id = 1, Floor = fixtureFloor, FloorId = 1, Name = "Registered room", RoomNumber = "105" };
+        await Render("Admin", "Campus", "FloorDetails", new FloorDetailsViewModel { Floor = fixtureFloor }, "Admin");
+        await Render("Admin", "Campus", "RoomDetails", new RoomDetailsViewModel { Room = fixtureRoom }, "Admin");
+        await Render("Admin", "CampusMap", "Index", new FloorDetailsViewModel { Floor = fixtureFloor }, "Admin");
+        await Render("Student", "Campus", "Building", new BuildingDetailsViewModel { Building = campusBuilding });
+        await Render("Student", "Campus", "FindRoom", new UniSphere.Services.RoomFinderResult { Building = campusBuilding, RoomNumber = 105, Message = "Detailed room information is not registered." });
         await app.StopAsync();
+        await File.WriteAllLinesAsync(System.IO.Path.Combine(output, "manifest.txt"), renderedFiles.Distinct());
         Console.WriteLine($"All {checks} Razor UI checks passed. Artifacts: {output}");
     }
 }

@@ -1,0 +1,10 @@
+.service-card { height: 100%; overflow-wrap: anywhere; }
+.action-toolbar { flex-wrap: wrap; }
+#campus-finder-map { isolation: isolate; }
+#map-results { max-height: 22rem; overflow-y: auto; }
+.finder-distance-overlay { background: white; color: #15364b; padding: .8rem 1rem; border-radius: 12px; box-shadow: 0 2px 12px #1233; max-width: min(260px, 65vw); font: 14px/1.5 system-ui, sans-serif; }
+.finder-distance-overlay strong, .finder-distance-overlay small { display: block; }
+.finder-distance-panel { padding: 1rem; margin: 1rem 0; background: #eef7f6; border-radius: 12px; }
+#campus-finder-map.picking-location { cursor: crosshair; }
+.coming-soon-badge { display: inline-block; color: #65512c; background: #fff4d8; border-radius: 2rem; padding: .3rem .7rem; font-size: .75rem; font-weight: 700; }
+@media (max-width: 575px) { #campus-finder-map { height: 400px !important; } }

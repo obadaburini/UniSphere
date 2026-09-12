@@ -1,0 +1,55 @@
+using Microsoft.EntityFrameworkCore;
+using UniSphere.Models.Campus;
+using UniSphere.Services;
+
+namespace UniSphere.Data;
+
+public static class ZarqaCampusSeeder
+{
+    public static async Task SeedAsync(ApplicationDbContext db)
+    {
+        // Serialize startup seeders, while allowing callers to own a test transaction.
+        var ownsTransaction = db.Database.CurrentTransaction == null;
+        await using var transaction = ownsTransaction ? await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable) : null;
+        await db.Database.ExecuteSqlRawAsync("""
+            DECLARE @result int;
+            EXEC @result = sp_getapplock @Resource = 'UniSphere.CampusDirectory.Seed', @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 15000;
+            IF @result < 0 THROW 51002, 'Campus directory initialization lock could not be acquired.', 1;
+            """);
+        var exclusions = (await db.CampusSeedExclusions.Select(e => e.Key).ToListAsync()).ToHashSet();
+        var buildings = await CampusDirectory.WithStructure(db.Buildings).ToListAsync();
+        foreach (var reference in CampusDirectory.References)
+        {
+            if (exclusions.Contains("building:" + reference.SeedReferenceKey)) continue;
+            var building = buildings.FirstOrDefault(b => b.ReferenceKey == reference.SeedReferenceKey)
+                ?? buildings.FirstOrDefault(b => b.DisplayCodes.Any(code => reference.Codes.Any(c => CampusDirectory.NormalizeCode(code) == CampusDirectory.NormalizeCode(c))));
+            if (building == null)
+            {
+                building = new Building { Name = reference.Name, Code = reference.Code, ReferenceKey = reference.SeedReferenceKey, Category = reference.Category, OfficialNameConfirmed = reference.OfficialNameConfirmed };
+                db.Buildings.Add(building); buildings.Add(building);
+            }
+            // Adopt known records without replacing Admin names, availability, images, floors or coordinates.
+            building.ReferenceKey ??= reference.SeedReferenceKey;
+            foreach (var code in reference.Codes)
+            {
+                var key = "code-" + code;
+                if (!exclusions.Contains(reference.SeedReferenceKey + ":" + key) && !buildings.Any(b => new[] { b.Code }.Concat(b.AdditionalCodes.Select(c => c.Value)).Any(c => CampusDirectory.NormalizeCode(c) == CampusDirectory.NormalizeCode(code))))
+                    building.AdditionalCodes.Add(new BuildingCode { Value = code, SeedKey = key });
+            }
+            foreach (var name in reference.Faculties)
+            {
+                var key = "content-" + Array.IndexOf(reference.Faculties, name);
+                if (!exclusions.Contains(reference.SeedReferenceKey + ":" + key) && !building.Contents.Any(c => c.SeedKey == key || c.Name == name))
+                    building.Contents.Add(new BuildingContent { Name = name, Type = BuildingContentType.Faculty, SeedKey = key });
+            }
+            foreach (var name in reference.Aliases)
+            {
+                var key = "alias-" + Array.IndexOf(reference.Aliases, name);
+                if (!exclusions.Contains(reference.SeedReferenceKey + ":" + key) && !building.Aliases.Any(a => a.SeedKey == key || CampusDirectory.Normalize(a.Name) == CampusDirectory.Normalize(name)))
+                    building.Aliases.Add(new BuildingAlias { Name = name, SeedKey = key });
+            }
+        }
+        await db.SaveChangesAsync();
+        if (transaction != null) await transaction.CommitAsync();
+    }
+}

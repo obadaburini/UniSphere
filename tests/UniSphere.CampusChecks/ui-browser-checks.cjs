@@ -53,7 +53,7 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
                 check(await evaluate("document.documentElement.scrollWidth <= innerWidth && innerWidth <= "+width+" && document.querySelectorAll('h1').length === 1"), "Layout " + route + " at " + width);
                 check(await evaluate("document.querySelector('.product-footer') !== null"), "Shared footer " + route);
                 if (route === "/") {
-                    check(await evaluate("document.querySelectorAll('.landing-services .service-card').length === 3"), "Exactly three services");
+                    check(await evaluate("document.querySelectorAll('.landing-services .service-card').length === 2"), "Campus and Lost & Found services");
                     check(await evaluate("document.querySelector('a[href=\"/Trips\"]') === null"), "Transportation hidden on Home");
                     check(await evaluate("document.querySelector('.landing-copy a').href.includes('/Campus/FindRoom')"), "Home prioritizes Room Finder");
                     if (width < 1200) {
@@ -83,7 +83,7 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
 
         const renders = path.join(os.tmpdir(), "unisphere-ui-render");
         if (fs.existsSync(renders)) {
-            const files = fs.readdirSync(renders).filter(f=>f.endsWith(".html"));
+            const files = fs.readFileSync(path.join(renders, "manifest.txt"), "utf8").trim().split(/\r?\n/).filter(f=>f.endsWith(".html"));
             await call("Page.navigate", {url:base}); await delay(500);
             const frameId = (await call("Page.getFrameTree")).frameTree.frame.id;
             for (const width of [390,768,1024,1440]) {

@@ -35,7 +35,7 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
     public async Task<IActionResult> CreateBuilding(BuildingFormViewModel model)
     {
         model.ImagePath = null;
-        model.Code = (model.Code?.Trim() ?? ""); model.Name = (model.Name?.Trim() ?? "");
+        model.Code = CampusDirectory.NormalizeCode(model.Code); model.Name = (model.Name?.Trim() ?? "");
         await ValidateBuilding(model);
         if (!ModelState.IsValid) return View("BuildingForm", model);
         var building = new Building();
@@ -59,7 +59,7 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
         if (building == null) return NotFound();
         model.ImagePath = building.ImagePath;
         ModelState.Remove(nameof(model.ImagePath));
-        model.Code = (model.Code?.Trim() ?? ""); model.Name = (model.Name?.Trim() ?? "");
+        model.Code = CampusDirectory.NormalizeCode(model.Code); model.Name = (model.Name?.Trim() ?? "");
         await ValidateBuilding(model);
         if (!ModelState.IsValid) return View("BuildingForm", model);
         Apply(model, building);
@@ -200,7 +200,9 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
 
     private async Task ValidateBuilding(BuildingFormViewModel model)
     {
-        if (await context.Buildings.AnyAsync(b => b.Id != model.Id && b.Code == model.Code) || await context.BuildingCodes.AnyAsync(c => c.Value == model.Code))
+        var codes = (await context.Buildings.Where(b => b.Id != model.Id).Select(b => b.Code).ToListAsync())
+            .Concat(await context.BuildingCodes.Select(c => c.Value).ToListAsync());
+        if (codes.Any(code => CampusDirectory.NormalizeCode(code) == CampusDirectory.NormalizeCode(model.Code)))
             ModelState.AddModelError(nameof(model.Code), "A building with this code already exists.");
     }
 

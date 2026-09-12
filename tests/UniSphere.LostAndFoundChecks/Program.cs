@@ -63,7 +63,6 @@ var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 var storage = scope.ServiceProvider.GetRequiredService<ILostAndFoundImageStorage>();
 try
 {
-    await LegacyLostAndFoundSchema.CreateAsync(db);
     await db.Database.MigrateAsync();
     Check(!db.Database.HasPendingModelChanges(), "EF model matches migration snapshot");
     db.Users.AddRange(new ApplicationUser { Id = "reporter", UserName = "reporter", NormalizedUserName = "REPORTER" },

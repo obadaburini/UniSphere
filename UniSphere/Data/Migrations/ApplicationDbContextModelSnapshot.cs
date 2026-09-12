@@ -574,6 +574,108 @@ namespace UniSphere.Data.Migrations
                     b.ToTable("Rooms");
                 });
 
+            modelBuilder.Entity("UniSphere.Models.LostAndFound.LostAndFoundItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CardOwnerFaculty")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("CardOwnerMajor")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("CardOwnerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("CardOwnerUniversityNumber")
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("FoundLocation")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ImagePath")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<bool>("IsUniversityCard")
+                        .HasColumnType("bit");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("SecurityOfficeId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StudentUniversityNumber")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("nvarchar(9)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CardOwnerUniversityNumber");
+
+                    b.HasIndex("SecurityOfficeId");
+
+                    b.HasIndex("StudentUniversityNumber");
+
+                    b.HasIndex("UserId", "Status");
+
+                    b.ToTable("LostAndFoundItems");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.LostAndFound.SecurityOffice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("SecurityOffices");
+                });
+
             modelBuilder.Entity("UniSphere.Models.Transportation.Bus", b =>
                 {
                     b.Property<int>("Id")
@@ -903,6 +1005,25 @@ namespace UniSphere.Data.Migrations
                     b.Navigation("Floor");
                 });
 
+            modelBuilder.Entity("UniSphere.Models.LostAndFound.LostAndFoundItem", b =>
+                {
+                    b.HasOne("UniSphere.Models.LostAndFound.SecurityOffice", "SecurityOffice")
+                        .WithMany("Items")
+                        .HasForeignKey("SecurityOfficeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("UniSphere.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("SecurityOffice");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("UniSphere.Models.Transportation.DriverProfile", b =>
                 {
                     b.HasOne("UniSphere.Models.ApplicationUser", "ApplicationUser")
@@ -981,6 +1102,11 @@ namespace UniSphere.Data.Migrations
                     b.Navigation("NavigationNodes");
 
                     b.Navigation("Rooms");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.LostAndFound.SecurityOffice", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("UniSphere.Models.Transportation.Bus", b =>

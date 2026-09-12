@@ -1,0 +1,376 @@
+using System.ComponentModel.DataAnnotations;
+using System.Net;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using UniSphere.Data;
+using UniSphere.Models;
+using UniSphere.Models.LostAndFound;
+using UniSphere.Services.LostAndFound;
+using UniSphere.ViewModels.LostAndFound;
+
+var checks = 0;
+void Check(bool value, string label)
+{
+    if (!value) throw new InvalidOperationException("FAILED: " + label);
+    Console.WriteLine("PASS: " + label);
+    checks++;
+}
+
+await ProviderChecks.Run(Check);
+var databaseName = "UniSphereLostAndFoundChecks_" + Guid.NewGuid().ToString("N");
+var connection = new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("UNISPHERE_CHECK_CONNECTION")
+    ?? "Server=(localdb)\\MSSQLLocalDB;Trusted_Connection=True;TrustServerCertificate=True") { InitialCatalog = databaseName };
+var root = Path.Combine(Path.GetTempPath(), databaseName);
+Directory.CreateDirectory(Path.Combine(root, "wwwroot"));
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    ApplicationName = typeof(UniSphere.Controllers.LostAndFoundController).Assembly.GetName().Name,
+    ContentRootPath = root, WebRootPath = Path.Combine(root, "wwwroot"), EnvironmentName = "Production"
+});
+builder.Logging.ClearProviders();
+builder.Services.AddControllersWithViews();
+builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
+builder.Services.AddAuthentication("Fixture").AddScheme<AuthenticationSchemeOptions, FixtureAuthentication>("Fixture", _ => { });
+builder.Services.AddAuthorization();
+var failure = new SaveFailure();
+builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(connection.ConnectionString).AddInterceptors(failure));
+var reader = new FixtureReader();
+builder.Services.AddSingleton<IUniversityCardReader>(reader);
+builder.Services.AddScoped<ILostAndFoundImageStorage, LostAndFoundImageStorage>();
+builder.Services.AddScoped<LostAndFoundWorkflow>();
+await using var app = builder.Build();
+app.UseStaticFiles();
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllerRoute("areas", "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
+app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
+app.Urls.Add("http://127.0.0.1:0");
+await using var scope = app.Services.CreateAsyncScope();
+var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+var storage = scope.ServiceProvider.GetRequiredService<ILostAndFoundImageStorage>();
+try
+{
+    await LegacyLostAndFoundSchema.CreateAsync(db);
+    await db.Database.MigrateAsync();
+    Check(!db.Database.HasPendingModelChanges(), "EF model matches migration snapshot");
+    db.Users.AddRange(new ApplicationUser { Id = "reporter", UserName = "reporter", NormalizedUserName = "REPORTER" },
+        new ApplicationUser { Id = "other", UserName = "other", NormalizedUserName = "OTHER" });
+    await db.SaveChangesAsync();
+    await app.StartAsync();
+    using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new CookieContainer() })
+    { BaseAddress = new Uri(app.Urls.Single()) };
+    string role = "Student", user = "reporter";
+    async Task<HttpResponseMessage> Send(string path, HttpContent? content = null)
+    {
+        using var request = new HttpRequestMessage(content == null ? HttpMethod.Get : HttpMethod.Post, path) { Content = content };
+        if (role.Length > 0) { request.Headers.Add("X-Fixture-Role", role); request.Headers.Add("X-Fixture-User", user); }
+        return await client.SendAsync(request);
+    }
+    async Task<string> Html(string path)
+    {
+        using var response = await Send(path);
+        Check(response.StatusCode == HttpStatusCode.OK, "GET " + path);
+        return await response.Content.ReadAsStringAsync();
+    }
+    string Input(string html, string name)
+    {
+        var tag = Regex.Match(html, "<input[^>]*name=\"" + name + "\"[^>]*>").Value;
+        return WebUtility.HtmlDecode(Regex.Match(tag, "value=\"([^\"]*)\"").Groups[1].Value);
+    }
+    async Task<HttpResponseMessage> Post(string path, Dictionary<string, string> values, string page,
+        byte[]? image = null, string filename = "card.png", bool antiforgery = true)
+    {
+        var html = await Html(page);
+        using var form = new MultipartFormDataContent();
+        foreach (var pair in values) form.Add(new StringContent(pair.Value), pair.Key);
+        if (antiforgery) form.Add(new StringContent(Input(html, "__RequestVerificationToken")), "__RequestVerificationToken");
+        if (!values.ContainsKey("RowVersion") && html.Contains("name=\"RowVersion\"")) form.Add(new StringContent(Input(html, "RowVersion")), "RowVersion");
+        if (image != null) form.Add(new ByteArrayContent(image), "Image", filename);
+        return await Send(path, form);
+    }
+    var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aN1cAAAAASUVORK5CYII=");
+    int Files() => Directory.GetFiles(root, "*", SearchOption.AllDirectories).Length;
+    async Task<List<LostAndFoundItem>> Items() { db.ChangeTracker.Clear(); return await db.LostAndFoundItems.AsNoTracking().ToListAsync(); }
+    Dictionary<string, string> Fields(bool? card = false, string number = "202301183")
+    {
+        var values = new Dictionary<string, string> { ["FoundLocation"] = "Library", ["SecurityOfficeId"] = "1", ["StudentUniversityNumber"] = number };
+        if (card != null) values["IsUniversityCard"] = card.Value.ToString();
+        return values;
+    }
+    var createHtml = await Html("/LostAndFound/Create");
+    // Export the actual Razor form with local assets for repeatable headless browser checks.
+    var browserDirectory = Path.GetFullPath("artifacts/lost-and-found-ui");
+    Directory.CreateDirectory(browserDirectory);
+    var assetRoot = new Uri(Path.GetFullPath("UniSphere/wwwroot") + Path.DirectorySeparatorChar).AbsoluteUri;
+    var browserScript = new Uri(Path.GetFullPath("tests/UniSphere.LostAndFoundChecks/BrowserChecks.js")).AbsoluteUri;
+    var browserHtml = Regex.Replace(createHtml, "(src|href)=\"/(css|js|lib)/", match => match.Groups[1].Value + "=\"" + assetRoot + match.Groups[2].Value + "/");
+    browserHtml = browserHtml.Replace("</body>", $"<script src=\"{browserScript}\"></script></body>");
+    await File.WriteAllTextAsync(Path.Combine(browserDirectory, "create.html"), browserHtml);
+    var studentHome = await Html("/");
+    Check(studentHome.Contains("href=\"/LostAndFound\"") && !studentHome.Contains("Coming Soon"), "Home activates student LostAndFound link");
+    Check(!Regex.IsMatch(createHtml, "<input[^>]*type=\"radio\"[^>]*checked"), "Create has no preselected Yes/No");
+    Check(createHtml.Contains("maxlength=\"9\"") && createHtml.Contains("data-university-number"), "Reporter input supports nine-digit client validation");
+    Check(!createHtml.Contains("name=\"CardOwner"), "Create has no editable extracted owner fields");
+    var firstField = Regex.Match(createHtml, "<input[^>]*name=\"(?!__RequestVerificationToken)([^\"]*)\"[^>]*>").Groups[1].Value;
+    Check(firstField == "IsUniversityCard" && createHtml.IndexOf("Is this item a university ID card?", StringComparison.Ordinal)
+        < createHtml.IndexOf("data-image-input", StringComparison.Ordinal), "University-card question is first Create field");
+    Check(createHtml.Contains("multipart/form-data") && createHtml.Contains("type=\"file\"") && createHtml.Contains("name=\"Image\"")
+        && createHtml.Contains("for=\"Image\"") && createHtml.Contains("aria-describedby=\"image-help image-filename\""), "Styled upload retains labeled native input and multipart submission");
+    Check(createHtml.Contains("data-submit-spinner") && createHtml.Contains("data-processing-status")
+        && createHtml.Contains("role=\"status\""), "Create provides accessible processing indicator");
+    role = "Admin";
+    Check((await Html("/")).Contains("href=\"/Admin/LostAndFound\""), "Home directs Admin to management");
+    using (var response = await Post("/Admin/LostAndFound/AddOffice", new() { ["Name"] = "Main security" }, "/Admin/LostAndFound/Setup"))
+        Check(response.StatusCode == HttpStatusCode.Redirect, "Admin adds security office");
+    Check(await db.SecurityOffices.CountAsync() == 1, "Office saved in database");
+    role = "Student";
+    var studentTokenPage = "/LostAndFound/Create";
+    foreach (var action in new[] { "AddOffice", "DeleteOffice/1", "Delete/1", "Delivered/1", "Edit/1" })
+    {
+        using var denied = await Post("/Admin/LostAndFound/" + action, new(), studentTokenPage);
+        Check(denied.StatusCode == HttpStatusCode.Forbidden, "Student denied Admin POST " + action);
+    }
+    foreach (var route in new[] { "/Admin/LostAndFound", "/Admin/LostAndFound/Setup", "/Admin/LostAndFound/CardImage/1" })
+    { using var response = await Send(route); Check(response.StatusCode == HttpStatusCode.Forbidden, "Student denied " + route); }
+    foreach (var bad in new[] { "12345678", "1234567890", "12345a789", "", "١٢٣٤٥٦٧٨٩", "123456789\n" })
+    {
+        using var response = await Post("/LostAndFound/Create", Fields(false, bad), "/LostAndFound/Create", png);
+        Check(response.StatusCode == HttpStatusCode.OK && (await Items()).Count == 0, "Reject invalid reporter number: " + bad.Replace("\n", "newline"));
+    }
+    using (var response = await Post("/LostAndFound/Create", Fields(null), "/LostAndFound/Create", png))
+        Check(response.StatusCode == HttpStatusCode.OK && (await Items()).Count == 0, "Missing Yes/No rejected");
+    using (var response = await Post("/LostAndFound/Create", Fields(), "/LostAndFound/Create"))
+        Check(response.StatusCode == HttpStatusCode.OK && (await Items()).Count == 0, "Image required");
+    using (var response = await Post("/LostAndFound/Create", Fields(), "/LostAndFound/Create", png, antiforgery: false))
+        Check(response.StatusCode == HttpStatusCode.BadRequest, "Create requires antiforgery token");
+    foreach (var invalid in new[] { (png, "card.svg"), (new byte[20], "card.png"), (new byte[5 * 1024 * 1024 + 1], "large.png") })
+    {
+        using var response = await Post("/LostAndFound/Create", Fields(), "/LostAndFound/Create", invalid.Item1, invalid.Item2);
+        Check(response.StatusCode == HttpStatusCode.OK && (await Items()).Count == 0 && Files() == 0, "Invalid upload rejected and not stored: " + invalid.Item2);
+    }
+    var normal = Fields();
+    var fullDescription = "Full description retained in Details: " + new string('x', 1200);
+    normal["Description"] = fullDescription;
+    normal["UserId"] = "other"; normal["Status"] = "Delivered"; normal["CreatedAt"] = "2000-01-01"; normal["CardOwnerName"] = "Injected owner";
+    using (var response = await Post("/LostAndFound/Create", normal, "/LostAndFound/Create", png))
+        Check(response.StatusCode == HttpStatusCode.Redirect, "Create normal item");
+    var normalItem = (await Items()).Single();
+    Check(normalItem.UserId == "reporter" && normalItem.Status == LostAndFoundStatus.Available && normalItem.CreatedAt.Year == DateTime.UtcNow.Year, "Sensitive POST values ignored");
+    Check(!normalItem.IsUniversityCard && normalItem.CardOwnerName == null && reader.Calls == 0, "No saves false and bypasses OCR");
+    using (var image = await Send(normalItem.ImagePath)) Check(image.StatusCode == HttpStatusCode.OK, "Normal image publicly served");
+    var baseline = Files();
+    foreach (var result in new[]
+    {
+        new UniversityCardReadResult(true, null, "202212345", "Computing", "Technology"),
+        new UniversityCardReadResult(true, "Owner name", null, "Computing", "Technology"),
+        new UniversityCardReadResult(true, "Owner name", "123", "Computing", "Technology"),
+        new UniversityCardReadResult(true, "Owner name", "202212345", null, "Technology"),
+        new UniversityCardReadResult(true, "Owner name", "202212345", "Computing", null),
+        new UniversityCardReadResult(false),
+        new UniversityCardReadResult(true, "Owner name", "202301183", "Computing", "Technology")
+    })
+    {
+        reader.Result = result;
+        using var response = await Post("/LostAndFound/Create", Fields(true), "/LostAndFound/Create", png);
+        Check(response.StatusCode == HttpStatusCode.OK && (await Items()).Count == 1 && Files() == baseline, "Invalid/missing OCR field or same reporter rejected without files: " + result);
+    }
+    reader.Throw = true;
+    using (var response = await Post("/LostAndFound/Create", Fields(true), "/LostAndFound/Create", png))
+        Check(response.StatusCode == HttpStatusCode.OK && Files() == baseline, "OCR exception handled gracefully without files");
+    reader.Throw = false; reader.Result = FixtureReader.Valid;
+    var callsBeforeNonCard = reader.Calls;
+    reader.Result = new(false);
+    using (var response = await Post("/LostAndFound/Create", Fields(true), "/LostAndFound/Create", png))
+        Check((await response.Content.ReadAsStringAsync()).Contains("does not appear to be a valid university ID card")
+            && reader.Calls == callsBeforeNonCard + 1 && (await Items()).Count == 1 && Files() == baseline,
+            "Non-card image reaches server reader and is rejected with clear message, no row or file");
+    reader.Result = FixtureReader.Valid;
+    var cardValues = Fields(true); cardValues["CardOwnerUniversityNumber"] = "999999999"; cardValues["CardOwnerMajor"] = "Injected major";
+    using (var response = await Post("/LostAndFound/Create", cardValues, "/LostAndFound/Create", png))
+        Check(response.StatusCode == HttpStatusCode.Redirect, "Valid card creates report");
+    var card = (await Items()).Single(x => x.IsUniversityCard);
+    using (var denied = await Send($"/Admin/LostAndFound/CardImage/{card.Id}"))
+        Check(denied.StatusCode == HttpStatusCode.Forbidden, "Student denied real existing private card image");
+    var checkedHtml = await Html($"/LostAndFound/Edit/{card.Id}");
+    var yesTag = Regex.Match(checkedHtml, "<input[^>]*id=\"card-yes\"[^>]*>").Value;
+    var noTag = Regex.Match(checkedHtml, "<input[^>]*id=\"card-no\"[^>]*>").Value;
+    Check(yesTag.Contains("checked") && !noTag.Contains("checked"), "Edit preselects saved Yes");
+    var invalidOffice = Fields(true); invalidOffice["SecurityOfficeId"] = "99999";
+    using (var response = await Post("/LostAndFound/Create", invalidOffice, "/LostAndFound/Create", png))
+        Check(response.StatusCode == HttpStatusCode.OK && (await Items()).Count == 2, "Invalid security office rejected");
+    Check(card.StudentUniversityNumber == "202301183" && card.CardOwnerUniversityNumber == "202212345" && card.CardOwnerMajor == "Computing", "OCR stored separately; client owner fields ignored");
+    Check(card.ImagePath.StartsWith("private/") && Directory.GetFiles(Path.Combine(root, "wwwroot"), "*", SearchOption.AllDirectories).Length == 1, "Card stored outside public web root");
+    foreach (var path in new[] { "/LostAndFound", $"/LostAndFound/Details/{card.Id}", $"/LostAndFound/Edit/{card.Id}" })
+    {
+        var html = await Html(path);
+        Check(!html.Contains(card.ImagePath) && !html.Contains("CardImage") && !html.Contains("202212345"), "Student HTML excludes private image and owner number: " + path);
+        if (!path.Contains("/Edit/", StringComparison.Ordinal))
+            foreach (var allowed in new[] { "Owner name", "Computing", "Technology" })
+                Check(html.Contains(allowed), "Student displays permitted owner field " + allowed + ": " + path);
+    }
+    var studentList = await Html("/LostAndFound");
+    Check(!studentList.Contains(fullDescription) && (await Html($"/LostAndFound/Details/{normalItem.Id}")).Contains(fullDescription), "Student list omits long description; Details retains it in full");
+    role = "Admin";
+    Check((await Html($"/Admin/LostAndFound/Details/{normalItem.Id}")).Contains(fullDescription), "Admin Details retains full long description");
+    role = "Student";
+    async Task ExportCardLayout(string html, string name)
+    {
+        var localHtml = Regex.Replace(html, "(src|href)=\"/(css|js|lib)/", match => match.Groups[1].Value + "=\"" + assetRoot + match.Groups[2].Value + "/");
+        var cardScript = new Uri(Path.GetFullPath("tests/UniSphere.LostAndFoundChecks/CardLayoutChecks.js")).AbsoluteUri;
+        await File.WriteAllTextAsync(Path.Combine(browserDirectory, name + ".html"), localHtml.Replace("</body>", $"<script src=\"{cardScript}\"></script></body>"));
+    }
+    await ExportCardLayout(studentList, "student-cards");
+    Check(studentList.Contains("col-12 col-md-6 col-xl-4") && studentList.Contains("lf-card") && !studentList.Contains("<table"), "Student list uses responsive report cards");
+    foreach (var action in new[] { "Details", "Edit", "Delete" })
+        Check(studentList.Contains($"/LostAndFound/{action}/{card.Id}"), "Student card includes " + action);
+    using (var response = await Send("/" + card.ImagePath)) Check(response.StatusCode == HttpStatusCode.NotFound, "Private storage key cannot be retrieved as static file");
+    user = "other";
+    foreach (var action in new[] { "Details", "Edit" })
+    { using var response = await Send($"/LostAndFound/{action}/{card.Id}"); Check(response.StatusCode == HttpStatusCode.NotFound, "Other user cannot " + action); }
+    using (var response = await Post($"/LostAndFound/Edit/{card.Id}", Fields(), "/LostAndFound/Create", png)) Check(response.StatusCode == HttpStatusCode.NotFound, "Other user cannot POST edit");
+    using (var response = await Post($"/LostAndFound/Delete/{card.Id}", new(), "/LostAndFound/Create")) Check(response.StatusCode == HttpStatusCode.NotFound, "Other user cannot POST delete");
+    user = "reporter";
+    var edit = Fields(true); edit["Description"] = "Updated report"; edit["StudentUniversityNumber"] = "999999999";
+    var staleVersion = Input(await Html($"/LostAndFound/Edit/{card.Id}"), "RowVersion");
+    using (var response = await Post($"/LostAndFound/Edit/{card.Id}", edit, $"/LostAndFound/Edit/{card.Id}")) Check(response.StatusCode == HttpStatusCode.Redirect, "Owner edits own card without replacing image");
+    Check((await Items()).Single(x => x.Id == card.Id).StudentUniversityNumber == "202301183", "Edit cannot change reporter identity number");
+    var staleEdit = Fields(true); staleEdit["RowVersion"] = staleVersion; staleEdit["Description"] = "Stale overwrite";
+    using (var response = await Post($"/LostAndFound/Edit/{card.Id}", staleEdit, $"/LostAndFound/Edit/{card.Id}", png))
+        Check(response.StatusCode == HttpStatusCode.OK && (await Items()).Single(x => x.Id == card.Id).Description == "Updated report", "Stale edit cannot overwrite current data");
+    reader.Result = FixtureReader.Valid with { Major = "New major" };
+    using (var response = await Post($"/LostAndFound/Edit/{card.Id}", Fields(true), $"/LostAndFound/Edit/{card.Id}", png)) Check(response.StatusCode == HttpStatusCode.Redirect, "Card replacement succeeds");
+    Check(await storage.ReadPrivateAsync(card.ImagePath, default) == null && (await Items()).Single(x => x.Id == card.Id).CardOwnerMajor == "New major", "Replacement removes old private image and refreshes owner data");
+    card = (await Items()).Single(x => x.Id == card.Id);
+    reader.Result = new(false);
+    using (var response = await Post($"/LostAndFound/Edit/{card.Id}", Fields(true), $"/LostAndFound/Edit/{card.Id}", png)) Check(response.StatusCode == HttpStatusCode.OK, "Failed OCR edit rejected");
+    Check((await Items()).Single(x => x.Id == card.Id).ImagePath == card.ImagePath && Files() == baseline + 1, "Failed OCR edit preserves original file and data");
+    reader.Result = FixtureReader.Valid;
+    using (var response = await Post($"/LostAndFound/Edit/{normalItem.Id}", Fields(true), $"/LostAndFound/Edit/{normalItem.Id}")) Check(response.StatusCode == HttpStatusCode.OK, "Normal-to-card transition requires new image");
+    using (var response = await Post($"/LostAndFound/Edit/{normalItem.Id}", Fields(true), $"/LostAndFound/Edit/{normalItem.Id}", png)) Check(response.StatusCode == HttpStatusCode.Redirect, "Normal-to-card transition extracts");
+    using (var response = await Send(normalItem.ImagePath)) Check(response.StatusCode == HttpStatusCode.NotFound, "Normal-to-card removes old public image");
+    using (var response = await Post($"/LostAndFound/Edit/{normalItem.Id}", Fields(), $"/LostAndFound/Edit/{normalItem.Id}")) Check(response.StatusCode == HttpStatusCode.OK, "Card-to-normal cannot expose existing card photo");
+    var converted = (await Items()).Single(x => x.Id == normalItem.Id);
+    using (var response = await Post($"/LostAndFound/Edit/{normalItem.Id}", Fields(), $"/LostAndFound/Edit/{normalItem.Id}", png)) Check(response.StatusCode == HttpStatusCode.Redirect, "Card-to-normal with replacement succeeds");
+    var cleared = (await Items()).Single(x => x.Id == normalItem.Id);
+    Check(cleared.CardOwnerName == null && cleared.CardOwnerUniversityNumber == null && cleared.CardOwnerMajor == null && cleared.CardOwnerFaculty == null && await storage.ReadPrivateAsync(converted.ImagePath, default) == null, "Card-to-normal clears all owner fields and removes private photo");
+    failure.Fail = true;
+    using (var response = await Post("/LostAndFound/Create", Fields(true), "/LostAndFound/Create", png)) Check(response.StatusCode == HttpStatusCode.OK, "Database save failure handled");
+    failure.Fail = false;
+    Check((await Items()).Count == 2 && Files() == baseline + 1, "Database failure removes newly stored file");
+    failure.Fail = true;
+    using (var response = await Post($"/LostAndFound/Edit/{card.Id}", Fields(true), $"/LostAndFound/Edit/{card.Id}", png))
+        Check(response.StatusCode == HttpStatusCode.OK, "Database replacement failure handled");
+    failure.Fail = false;
+    Check((await Items()).Single(x => x.Id == card.Id).ImagePath == card.ImagePath
+        && await storage.ReadPrivateAsync(card.ImagePath, default) != null && Files() == baseline + 1,
+        "Database replacement failure keeps original image and removes replacement");
+    var sentinel = Path.Combine(root, "sentinel.txt"); await File.WriteAllTextAsync(sentinel, "keep");
+    storage.Delete("private/../../sentinel.txt"); storage.Delete(sentinel); storage.Delete("/uploads/lost-and-found/../sentinel.txt");
+    Check(File.Exists(sentinel), "Storage rejects traversal and absolute paths");
+    File.Delete(sentinel);
+    role = "Admin";
+    foreach (var action in new[] { $"Delete/{card.Id}", $"Delivered/{card.Id}", "DeleteOffice/1", "AddOffice" })
+    {
+        using var response = await Send("/Admin/LostAndFound/" + action);
+        Check(response.StatusCode == HttpStatusCode.MethodNotAllowed, "Admin mutation requires POST: " + action);
+    }
+    foreach (var action in new[] { "DeleteOffice/1", "AddOffice" })
+    {
+        using var response = await Post("/Admin/LostAndFound/" + action, new() { ["Name"] = "Rejected office" }, "/Admin/LostAndFound/Setup", antiforgery: false);
+        Check(response.StatusCode == HttpStatusCode.BadRequest, "Office mutation requires antiforgery: " + action);
+    }
+    var adminHtml = await Html($"/Admin/LostAndFound/Details/{card.Id}");
+    var adminList = await Html("/Admin/LostAndFound");
+    Check(adminList.Contains("lf-card") && adminList.Contains("col-12 col-md-6 col-xl-4") && !adminList.Contains("<table"), "Admin list uses matching responsive cards, not a table");
+    Check(!adminList.Contains("202212345"), "Admin list excludes card-owner university number");
+    var detailedNormal = await Html($"/Admin/LostAndFound/Details/{normalItem.Id}");
+    Check(detailedNormal.Contains("Description") && !adminList.Contains("lf-description"), "Admin description remains in Details, not list cards");
+    await ExportCardLayout(adminList, "admin-cards");
+    foreach (var value in new[] { "Owner name", "New major", "Technology", $"/Admin/LostAndFound/CardImage/{card.Id}", "202301183" })
+        Check(adminList.Contains(value), "Admin list includes owner/reporter data and protected image: " + value);
+    foreach (var action in new[] { "Details", "Edit", "Delivered", "Delete" })
+        Check(adminList.Contains($"/Admin/LostAndFound/{action}/{card.Id}"), "Admin card includes " + action);
+    foreach (var value in new[] { "Reported By", "Card Owner", "Owner name", "202212345", "New major", "Technology", "CardImage" })
+        Check(adminHtml.Contains(value), "Admin sees " + value);
+    using (var response = await Send($"/Admin/LostAndFound/CardImage/{card.Id}"))
+        Check(response.StatusCode == HttpStatusCode.OK && (await response.Content.ReadAsByteArrayAsync()).SequenceEqual(png) && response.Headers.CacheControl?.NoStore == true, "Admin receives real private image with no-store");
+    foreach (var search in new[] { card.Id.ToString(), "202301183", "202212345" })
+        Check((await Html("/Admin/LostAndFound?search=" + search)).Contains($"/Admin/LostAndFound/Details/{card.Id}"), "Admin search matches " + search);
+    var sql = UniSphere.Areas.Admin.Controllers.LostAndFoundController.Search(db.LostAndFoundItems, "202212345").ToQueryString();
+    Check(sql.Contains("WHERE") && sql.Contains("StudentUniversityNumber") && sql.Contains("CardOwnerUniversityNumber"), "Search translated to SQL before materialization");
+    using (var response = await Post($"/Admin/LostAndFound/Delivered/{card.Id}", new(), $"/Admin/LostAndFound/Details/{card.Id}", antiforgery: false)) Check(response.StatusCode == HttpStatusCode.BadRequest, "Delivery requires antiforgery");
+    using (var response = await Post($"/Admin/LostAndFound/Delivered/{card.Id}", new(), $"/Admin/LostAndFound/Details/{card.Id}")) Check(response.StatusCode == HttpStatusCode.Redirect, "Admin marks Delivered");
+    Check((await Items()).Single(x => x.Id == card.Id).Status == LostAndFoundStatus.Delivered, "Delivered report retained in database");
+    role = "Student";
+    Check(!(await Html("/LostAndFound")).Contains($"/LostAndFound/Details/{card.Id}"), "Delivered report disappears from active student list");
+    using (var response = await Post($"/LostAndFound/Delete/{normalItem.Id}", new(), $"/LostAndFound/Details/{normalItem.Id}", antiforgery: false)) Check(response.StatusCode == HttpStatusCode.BadRequest, "Student delete requires antiforgery");
+    using (var response = await Post($"/LostAndFound/Delete/{normalItem.Id}", new(), $"/LostAndFound/Details/{normalItem.Id}")) Check(response.StatusCode == HttpStatusCode.Redirect, "Student deletes own item");
+    using (var response = await Send(cleared.ImagePath)) Check(response.StatusCode == HttpStatusCode.NotFound, "Student delete cleans public image");
+    role = "Admin";
+    using (var response = await Post("/Admin/LostAndFound/DeleteOffice/1", new(), "/Admin/LostAndFound/Setup")) Check(response.StatusCode == HttpStatusCode.OK && (await response.Content.ReadAsStringAsync()).Contains("currently used"), "Delivered reference blocks office deletion");
+    using (var response = await Post("/Admin/LostAndFound/DeleteOffice/99999", new(), "/Admin/LostAndFound/Setup")) Check(response.StatusCode == HttpStatusCode.NotFound, "Invalid office ID returns 404");
+    using (var response = await Post($"/Admin/LostAndFound/Edit/{card.Id}", Fields(true), $"/Admin/LostAndFound/Edit/{card.Id}")) Check(response.StatusCode == HttpStatusCode.Redirect, "Admin edits another user's report");
+    using (var response = await Post($"/Admin/LostAndFound/Delete/{card.Id}", new(), $"/Admin/LostAndFound/Details/{card.Id}")) Check(response.StatusCode == HttpStatusCode.Redirect, "Admin deletes any report");
+    Check((await Items()).Count == 0 && Files() == 0, "Admin deletion cleans protected image");
+    using (var response = await Post("/Admin/LostAndFound/DeleteOffice/1", new(), "/Admin/LostAndFound/Setup")) Check(response.StatusCode == HttpStatusCode.Redirect && await db.SecurityOffices.CountAsync() == 0, "Unused office deleted");
+    foreach (var deniedRole in new[] { "", "Driver" })
+    {
+        role = deniedRole;
+        using var response = await Send("/LostAndFound");
+        Check(response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden, "Anonymous/driver denied student reports");
+    }
+    Console.WriteLine($"All {checks} LostAndFound checks passed.");
+}
+finally
+{
+    await app.StopAsync();
+    // Only the unique database created by this process is eligible for removal.
+    if (db.Database.GetDbConnection().Database == databaseName && databaseName.StartsWith("UniSphereLostAndFoundChecks_"))
+        await db.Database.EnsureDeletedAsync();
+    var resolvedRoot = Path.GetFullPath(root);
+    if (Path.GetDirectoryName(resolvedRoot) == Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar)
+        && Path.GetFileName(resolvedRoot) == databaseName) Directory.Delete(resolvedRoot, true);
+}
+
+sealed class FixtureReader : IUniversityCardReader
+{
+    public static UniversityCardReadResult Valid => new(true, "Owner name", "202212345", "Computing", "Technology");
+    public UniversityCardReadResult Result { get; set; } = Valid;
+    public int Calls { get; private set; }
+    public bool Throw { get; set; }
+    public Task<UniversityCardReadResult> ReadAsync(byte[] image, string contentType, CancellationToken token)
+    { Calls++; return Throw ? throw new HttpRequestException("fixture") : Task.FromResult(Result); }
+}
+
+sealed class FixtureAuthentication(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+{
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        var role = Request.Headers["X-Fixture-Role"].ToString();
+        if (role.Length == 0) return Task.FromResult(AuthenticateResult.NoResult());
+        var user = Request.Headers["X-Fixture-User"].ToString();
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, user), new Claim(ClaimTypes.Name, user), new Claim(ClaimTypes.Role, role) }, Scheme.Name));
+        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name)));
+    }
+}
+
+sealed class SaveFailure : SaveChangesInterceptor
+{
+    public bool Fail { get; set; }
+    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        => Fail ? throw new DbUpdateException("Injected save failure") : base.SavingChangesAsync(eventData, result, cancellationToken);
+}

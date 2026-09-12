@@ -1,0 +1,24 @@
+@model UniSphere.Models.LostAndFound.LostAndFoundItem
+@{ ViewData["Title"] = $"Found item #{Model.Id}"; }
+<link rel="stylesheet" href="~/css/lost-and-found.css" asp-append-version="true" />
+<a asp-action="Index" class="back-link mb-3 d-inline-block"><i class="bi bi-arrow-left" aria-hidden="true"></i> Manage reports</a>
+<div class="card shadow-sm p-4">
+<div class="d-flex flex-wrap gap-2 mb-3"><span class="badge rounded-pill lf-type">@(Model.IsUniversityCard ? "University ID Card" : "Found Item")</span><span class="badge rounded-pill bg-light text-dark border">@Model.Status</span></div>
+<h1>Found item #@Model.Id</h1>
+@if (Model.IsUniversityCard) { <img src="@Url.Action("CardImage", new { id = Model.Id })" alt="Found university ID card (Admin only)" class="img-fluid rounded mb-4" style="max-height:400px" /> }
+else { <img src="@Model.ImagePath" alt="Found item" class="img-fluid rounded mb-4" style="max-height:400px" /> }
+<h2 class="h4">Reported By</h2><p><strong>Reporting Student University Number:</strong> @Model.StudentUniversityNumber</p>
+@if (Model.IsUniversityCard)
+{
+    <section class="lf-owner mb-4"><h2 class="h4">Card Owner</h2><dl class="row mb-0">
+        <dt class="col-sm-3">Name</dt><dd class="col-sm-9">@Model.CardOwnerName</dd>
+        <dt class="col-sm-3">University Number</dt><dd class="col-sm-9">@Model.CardOwnerUniversityNumber</dd>
+        <dt class="col-sm-3">Major</dt><dd class="col-sm-9">@Model.CardOwnerMajor</dd>
+        <dt class="col-sm-3">Faculty</dt><dd class="col-sm-9">@Model.CardOwnerFaculty</dd>
+    </dl></section>
+}
+<dl class="row"><dt class="col-sm-3">Found location</dt><dd class="col-sm-9">@Model.FoundLocation</dd><dt class="col-sm-3">Security office</dt><dd class="col-sm-9">@Model.SecurityOffice.Name</dd><dt class="col-sm-3">Description</dt><dd class="col-sm-9">@Model.Description</dd><dt class="col-sm-3">Status</dt><dd class="col-sm-9">@Model.Status</dd><dt class="col-sm-3">Created (UTC)</dt><dd class="col-sm-9">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd></dl>
+<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Edit</a> <a asp-action="Index" class="btn btn-outline-secondary">Back to reports</a>
+@if (Model.Status == UniSphere.Models.LostAndFound.LostAndFoundStatus.Available) { <form asp-action="Delivered" asp-route-id="@Model.Id" method="post" class="mt-3"><button type="submit" class="btn btn-success">Mark Delivered</button></form> }
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="mt-4"><p>Delete this report and its image permanently?</p><button class="btn btn-outline-danger" type="submit">Delete report</button></form>
+</div>

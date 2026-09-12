@@ -1,0 +1,97 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using UniSphere.Constants;
+using UniSphere.Data;
+using UniSphere.Models.LostAndFound;
+using UniSphere.Services.LostAndFound;
+using UniSphere.ViewModels.LostAndFound;
+
+namespace UniSphere.Controllers;
+
+[Authorize(Roles = RoleNames.Student + "," + RoleNames.Admin)]
+[AutoValidateAntiforgeryToken]
+public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflow workflow) : Controller
+{
+    private IQueryable<LostAndFoundItem> OwnItems() => db.LostAndFoundItems
+        .Where(x => x.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier));
+
+    public static IQueryable<LostAndFoundSummary> StudentProjection(IQueryable<LostAndFoundItem> query) => query.Select(x =>
+        new LostAndFoundSummary(x.Id, x.IsUniversityCard ? null : x.ImagePath, x.IsUniversityCard, x.Description,
+            x.FoundLocation, x.SecurityOffice.Name, x.StudentUniversityNumber, x.Status, x.CreatedAt,
+            x.IsUniversityCard ? x.CardOwnerName : null, x.IsUniversityCard ? x.CardOwnerMajor : null,
+            x.IsUniversityCard ? x.CardOwnerFaculty : null));
+
+    public async Task<IActionResult> Index(CancellationToken token) => View(await StudentProjection(OwnItems().AsNoTracking()
+        .Where(x => x.Status == LostAndFoundStatus.Available).OrderByDescending(x => x.CreatedAt)).ToListAsync(token));
+
+    public async Task<IActionResult> Details(int id, CancellationToken token)
+    {
+        var item = await StudentProjection(OwnItems().AsNoTracking().Where(x => x.Id == id)).SingleOrDefaultAsync(token);
+        return item == null ? NotFound() : View(item);
+    }
+
+    public async Task<IActionResult> Create(CancellationToken token) => await Form(new(), token);
+
+    [HttpPost, RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<IActionResult> Create(LostAndFoundForm form, CancellationToken token)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId)) return Forbid();
+        if (ModelState.IsValid)
+        {
+            var item = new LostAndFoundItem { UserId = userId };
+            var error = await workflow.SaveAsync(form, item, true, token);
+            if (error == null) return RedirectToAction(nameof(Details), new { id = item.Id });
+            ModelState.AddModelError("", error);
+        }
+        return await Form(form, token);
+    }
+
+    public async Task<IActionResult> Edit(int id, CancellationToken token)
+    {
+        var item = await OwnItems().SingleOrDefaultAsync(x => x.Id == id, token);
+        return item == null ? NotFound() : await Form(ToForm(item), token);
+    }
+
+    [HttpPost, RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<IActionResult> Edit(int id, LostAndFoundForm form, CancellationToken token)
+    {
+        var item = await OwnItems().SingleOrDefaultAsync(x => x.Id == id, token);
+        if (item == null) return NotFound();
+        form.Id = id;
+        form.StudentUniversityNumber = item.StudentUniversityNumber;
+        ModelState.Remove(nameof(form.StudentUniversityNumber));
+        if (ModelState.IsValid)
+        {
+            var error = await workflow.SaveAsync(form, item, false, token);
+            if (error == null) return RedirectToAction(nameof(Details), new { id });
+            ModelState.AddModelError("", error);
+        }
+        return await Form(form, token);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Delete(int id, CancellationToken token)
+    {
+        var item = await OwnItems().SingleOrDefaultAsync(x => x.Id == id, token);
+        if (item == null) return NotFound();
+        if (!await workflow.DeleteAsync(item, token)) return Conflict("The report changed. Reload and try again.");
+        return RedirectToAction(nameof(Index));
+    }
+
+    private async Task<IActionResult> Form(LostAndFoundForm form, CancellationToken token)
+    {
+        form.Offices = await db.SecurityOffices.OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync(token);
+        return View("Form", form);
+    }
+
+    public static LostAndFoundForm ToForm(LostAndFoundItem item) => new()
+    {
+        Id = item.Id, Description = item.Description, FoundLocation = item.FoundLocation,
+        SecurityOfficeId = item.SecurityOfficeId, StudentUniversityNumber = item.StudentUniversityNumber,
+        IsUniversityCard = item.IsUniversityCard, RowVersion = item.RowVersion
+    };
+}

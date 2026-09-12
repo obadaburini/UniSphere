@@ -1,0 +1,140 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using UniSphere.Constants;
+using UniSphere.Data;
+using UniSphere.Models.LostAndFound;
+using UniSphere.Services.LostAndFound;
+using UniSphere.ViewModels.LostAndFound;
+
+namespace UniSphere.Areas.Admin.Controllers;
+
+[Area("Admin"), Authorize(Roles = RoleNames.Admin), AutoValidateAntiforgeryToken]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflow workflow, ILostAndFoundImageStorage storage) : Controller
+{
+    public static IQueryable<LostAndFoundItem> Search(IQueryable<LostAndFoundItem> items, string? search)
+    {
+        if (string.IsNullOrWhiteSpace(search)) return items;
+        search = search.Trim();
+        var id = int.TryParse(search, out var parsed) ? parsed : -1;
+        return items.Where(x => x.Id == id || x.StudentUniversityNumber.Contains(search)
+            || (x.CardOwnerUniversityNumber != null && x.CardOwnerUniversityNumber.Contains(search)));
+    }
+
+    public async Task<IActionResult> Index(string? search, CancellationToken token)
+    {
+        ViewData["Search"] = search;
+        return View(await Search(db.LostAndFoundItems.AsNoTracking().Include(x => x.SecurityOffice), search)
+            .OrderByDescending(x => x.CreatedAt).ToListAsync(token));
+    }
+
+    public async Task<IActionResult> Details(int id, CancellationToken token)
+    {
+        var item = await db.LostAndFoundItems.AsNoTracking().Include(x => x.SecurityOffice).SingleOrDefaultAsync(x => x.Id == id, token);
+        return item == null ? NotFound() : View(item);
+    }
+
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> CardImage(int id, CancellationToken token)
+    {
+        var item = await db.LostAndFoundItems.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.IsUniversityCard, token);
+        if (item == null) return NotFound();
+        var bytes = await storage.ReadPrivateAsync(item.ImagePath, token);
+        if (bytes == null) return NotFound();
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return File(bytes, Path.GetExtension(item.ImagePath) switch { ".jpg" => "image/jpeg", ".png" => "image/png", _ => "image/webp" });
+    }
+
+    public async Task<IActionResult> Edit(int id, CancellationToken token)
+    {
+        var item = await db.LostAndFoundItems.FindAsync([id], token);
+        return item == null ? NotFound() : await Form(UniSphere.Controllers.LostAndFoundController.ToForm(item), token);
+    }
+
+    [HttpPost, RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<IActionResult> Edit(int id, LostAndFoundForm form, CancellationToken token)
+    {
+        var item = await db.LostAndFoundItems.FindAsync([id], token);
+        if (item == null) return NotFound();
+        form.Id = id;
+        form.StudentUniversityNumber = item.StudentUniversityNumber;
+        ModelState.Remove(nameof(form.StudentUniversityNumber));
+        if (ModelState.IsValid)
+        {
+            var error = await workflow.SaveAsync(form, item, false, token);
+            if (error == null) return RedirectToAction(nameof(Details), new { id });
+            ModelState.AddModelError("", error);
+        }
+        return await Form(form, token);
+    }
+
+    private async Task<IActionResult> Form(LostAndFoundForm form, CancellationToken token)
+    {
+        form.Offices = await db.SecurityOffices.OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync(token);
+        return View("~/Views/LostAndFound/Form.cshtml", form);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Delivered(int id, CancellationToken token)
+    {
+        var item = await db.LostAndFoundItems.FindAsync([id], token);
+        if (item == null) return NotFound();
+        item.Status = LostAndFoundStatus.Delivered;
+        item.UpdatedAt = DateTime.UtcNow;
+        try { await db.SaveChangesAsync(token); }
+        catch (DbUpdateException) { return Conflict("The report changed. Reload and try again."); }
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Delete(int id, CancellationToken token)
+    {
+        var item = await db.LostAndFoundItems.FindAsync([id], token);
+        if (item == null) return NotFound();
+        if (!await workflow.DeleteAsync(item, token)) return Conflict("The report changed. Reload and try again.");
+        return RedirectToAction(nameof(Index));
+    }
+
+    public async Task<IActionResult> Setup(CancellationToken token) => await Offices(new(), token);
+
+    [HttpPost]
+    public async Task<IActionResult> AddOffice(SecurityOfficeForm form, CancellationToken token)
+    {
+        if (ModelState.IsValid)
+        {
+            var office = new SecurityOffice { Name = form.Name.Trim() };
+            db.SecurityOffices.Add(office);
+            try { await db.SaveChangesAsync(token); return RedirectToAction(nameof(Setup)); }
+            catch (DbUpdateException)
+            {
+                db.Entry(office).State = EntityState.Detached;
+                ModelState.AddModelError("", "The office could not be added. Check whether that name already exists.");
+            }
+        }
+        return await Offices(form, token);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> DeleteOffice(int id, CancellationToken token)
+    {
+        var office = await db.SecurityOffices.FindAsync([id], token);
+        if (office == null) return NotFound();
+        const string used = "This security office cannot be deleted because it is currently used by Lost and Found items.";
+        if (await db.LostAndFoundItems.AnyAsync(x => x.SecurityOfficeId == id, token)) ModelState.AddModelError("", used);
+        else
+        {
+            db.SecurityOffices.Remove(office);
+            try { await db.SaveChangesAsync(token); return RedirectToAction(nameof(Setup)); }
+            catch (DbUpdateException) { db.Entry(office).State = EntityState.Unchanged; ModelState.AddModelError("", used); }
+        }
+        return await Offices(new(), token);
+    }
+
+    private async Task<IActionResult> Offices(SecurityOfficeForm form, CancellationToken token)
+    {
+        form.Offices = await db.SecurityOffices.AsNoTracking().OrderBy(x => x.Name).ToListAsync(token);
+        return View("Setup", form);
+    }
+}

@@ -23,7 +23,7 @@ namespace UniSphere.Controllers
             return View();
         }
 
-        public IActionResult LostFound() => View();
+        public IActionResult LostFound() => RedirectToAction("Index", "LostAndFound", new { area = User.IsInRole("Admin") ? "Admin" : "" });
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()

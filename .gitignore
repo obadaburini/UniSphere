@@ -485,3 +485,7 @@ $RECYCLE.BIN/
 
 # Campus images uploaded by administrators
 /UniSphere/wwwroot/uploads/campus/
+
+# Lost and Found uploads (including private university cards)
+/UniSphere/wwwroot/uploads/lost-and-found/
+/UniSphere/App_Data/LostAndFound/

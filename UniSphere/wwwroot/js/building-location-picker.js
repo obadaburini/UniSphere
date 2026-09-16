@@ -4,7 +4,7 @@
     if (!element) return;
     const latitude = document.getElementById("Latitude"), longitude = document.getElementById("Longitude"), status = document.getElementById("picker-status");
     if (!window.L) { status.textContent = "The map could not load. Enter verified coordinates in the fields below."; return; }
-    const map = L.map(element).setView([32.05903, 36.15590], 17);
+    const map = L.map(element).setView([32.0590, 36.1559], 17);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).on("tileerror", () => { status.textContent = "Map tiles are unavailable. Use verified coordinates or try again later."; }).addTo(map);
     let marker;
     function update() {

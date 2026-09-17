@@ -10,14 +10,17 @@ public record CampusReference(string Key, string Name, string Code, string[] Cod
     public string Services => string.Join(" · ", Faculties);
     public string SeedReferenceKey => Key switch { "farouq" => "zarqa-farouq", "khwarizmi" => "zarqa-khwarizmi", "building-l" => "zarqa-l", "building-s" => "zarqa-sad", "qasasbeh" => "zarqa-kasasbeh", "building-tah" => "zarqa-dentistry", "building-ta" => "zarqa-t", _ => Key };
 }
-public record CampusDestination(string Key, int? BuildingId, string Name, string Code, string Category, string Services, double? Latitude, double? Longitude, string Url);
+public record CampusDestination(string Key, int? BuildingId, string Name, string Code, string Category, string Services, double? Latitude, double? Longitude, string Url) {
+    public GoogleMapsLinks? GoogleMaps => GoogleMapsLinks.FromCoordinates(Latitude, Longitude);
+}
 
 public class CampusDirectory(ApplicationDbContext context)
 {
-    // Supplied, confirmed directory. Coordinates are deliberately maintained separately by Admin.
+    // Supplied directory. Verified coordinates are maintained by ZarqaCampusSeeder.
     public static IReadOnlyList<CampusReference> References { get; } = new CampusReference[]
     {
-        new("farouq", "مبنى الفاروق", "أ", ["أ", "ب"], ["كلية الشريعة", "كلية الآداب", "كلية تكنولوجيا المعلومات", "كلية العلوم التربوية"], ["IT", "Information Technology", "Farouq", "Sharia", "Arts", "Educational Sciences"]),
+        new("farouq", "مبنى الفاروق", "أ", ["أ"], ["كلية الشريعة", "كلية الآداب", "كلية تكنولوجيا المعلومات", "كلية العلوم التربوية"], ["IT", "Information Technology", "Farouq", "Sharia", "Arts", "Educational Sciences"]),
+        new("zarqa-farouq-b", "مبنى الفاروق", "ب", ["ب"], [], ["Farouq B"]),
         new("khwarizmi", "مبنى الخوارزمي", "د", ["د", "هـ"], ["كلية التمريض", "كلية الصيدلة", "كلية العلوم"], ["Nursing", "Pharmacy", "Science", "Khwarizmi"]),
         new("building-l", "مبنى كلية الهندسة", "ل", ["ل"], ["كلية الهندسة التكنولوجية", "كلية الفنون والتصميم"], ["Engineering", "Engineering Technology", "Arts and Design"]),
         new("building-s", "كلية الصحافة والإعلام", "ص", ["ص"], ["كلية الصحافة والإعلام", "كلية الحقوق"], ["Media", "Journalism", "Law"]),

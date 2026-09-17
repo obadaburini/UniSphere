@@ -18,6 +18,12 @@ using UniSphere.ViewModels.Campus;
 using AdminCampusController = UniSphere.Areas.Admin.Controllers.CampusController;
 using StudentCampusController = UniSphere.Controllers.CampusController;
 
+if (args.Contains("--google-maps-read-only"))
+{
+    await GoogleMapsChecks.RunAsync();
+    return;
+}
+
 if (args.Contains("--ui-render"))
 {
     await UiRenderChecks.RunAsync();
@@ -37,7 +43,7 @@ var estimate = await outdoor.RouteAsync(new(32.05903, 36.15590), new(32.06003, 3
 Check(estimate.DistanceMeters is > 110 and < 113 && estimate.DurationMinutes == null, "Outdoor estimate uses meters and does not invent walking time");
 Check(estimate.Points.Count == 2 && estimate.Label.Contains("Estimated"), "Outdoor fallback explicitly labels straight-line estimate");
 Check(!new GeographicPoint(double.NaN, 36).IsValid && !new GeographicPoint(91, 36).IsValid, "Outdoor rejects non-finite and out-of-range coordinates");
-Check(CampusDirectory.References.Count(r => r.Code.Length > 0) == 7, "Seven supplied official building-code groups");
+Check(CampusDirectory.References.Count(r => r.Code.Length > 0) == 8, "Eight supplied official building-code groups");
 Check(CampusDirectory.References.Where(r => CampusDirectory.Matches(r, "IT")).Any(r => r.Key == "farouq"), "English IT alias maps to Farouq reference");
 Check(CampusDirectory.References.Where(r => CampusDirectory.Matches(r, "صيد")).Any(r => r.Key == "khwarizmi"), "Partial Arabic faculty search");
 Check(CampusDirectory.ReferenceFor(new Building { Code = "ه" })?.Key == "khwarizmi", "Arabic code normalization handles tatweel");

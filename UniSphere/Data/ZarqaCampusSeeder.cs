@@ -18,20 +18,48 @@ public static class ZarqaCampusSeeder
             """);
         var exclusions = (await db.CampusSeedExclusions.Select(e => e.Key).ToListAsync()).ToHashSet();
         var buildings = await CampusDirectory.WithStructure(db.Buildings).ToListAsync();
+        var sharedFarouq = buildings.SingleOrDefault(b => CampusDirectory.NormalizeCode(b.Code) == "أ"
+            && b.AdditionalCodes.Any(c => CampusDirectory.NormalizeCode(c.Value) == "ب"));
+        var splitBlocked = sharedFarouq != null && (await db.Floors.AnyAsync(f => f.BuildingId == sharedFarouq.Id)
+            || exclusions.Contains("building:zarqa-farouq-b") || exclusions.Contains("building:zarqa-farouq"));
+        if (splitBlocked)
+            Console.Error.WriteLine("Campus seed: Farouq shares أ/ب and has floors or a seed exclusion. Review ownership before splitting; its coordinates were left unchanged.");
+        else if (sharedFarouq != null)
+        {
+            // Convert the secondary code to a primary code in the same transaction.
+            // Code-ownership triggers require removing the old representation first.
+            // Existing faculties and aliases remain on the original building ID.
+            var code = sharedFarouq.AdditionalCodes.Single(c => CampusDirectory.NormalizeCode(c.Value) == "ب");
+            var wing = new Building
+            {
+                Name = sharedFarouq.Name, Code = "ب", ReferenceKey = "zarqa-farouq-b",
+                Category = sharedFarouq.Category, OfficialNameConfirmed = sharedFarouq.OfficialNameConfirmed,
+                IsActive = sharedFarouq.IsActive && code.IsActive
+            };
+            sharedFarouq.AdditionalCodes.Remove(code);
+            db.BuildingCodes.Remove(code);
+            await db.SaveChangesAsync();
+            db.Buildings.Add(wing);
+            buildings.Add(wing);
+        }
         foreach (var reference in CampusDirectory.References)
         {
             if (exclusions.Contains("building:" + reference.SeedReferenceKey)) continue;
+            if (reference.SeedReferenceKey == "zarqa-farouq-b"
+                && (splitBlocked || exclusions.Contains("zarqa-farouq:code-ب") || exclusions.Contains("building:zarqa-farouq"))) continue;
             var building = buildings.FirstOrDefault(b => b.ReferenceKey == reference.SeedReferenceKey)
-                ?? buildings.FirstOrDefault(b => b.DisplayCodes.Any(code => reference.Codes.Any(c => CampusDirectory.NormalizeCode(code) == CampusDirectory.NormalizeCode(c))));
+                ?? buildings.FirstOrDefault(b => new[] { b.Code }.Concat(b.AdditionalCodes.Select(c => c.Value))
+                    .Any(code => reference.Codes.Any(c => CampusDirectory.NormalizeCode(code) == CampusDirectory.NormalizeCode(c))));
             (double Lat, double Lng)? coords = reference.SeedReferenceKey switch
             {
-                "zarqa-kasasbeh" or "qasasbeh" => (32.0585, 36.1552),
-                "zarqa-farouq" or "farouq" => (32.0592, 36.1565),
-                "zarqa-l" or "building-l" => (32.0598, 36.1560),
-                "zarqa-khwarizmi" or "khwarizmi" => (32.0594, 36.1553),
-                "zarqa-dentistry" or "building-tah" => (32.0588, 36.1568),
-                "zarqa-t" or "building-ta" => (32.0591, 36.1555),
-                "zarqa-sad" or "building-s" => (32.0587, 36.1561),
+                "zarqa-kasasbeh" or "qasasbeh" => (32.05785927684588, 36.1557267290934),
+                "zarqa-farouq" or "farouq" => (32.060526, 36.156108),
+                "zarqa-farouq-b" => (32.059900, 36.155890),
+                "zarqa-l" or "building-l" => (32.059412, 36.156550),
+                "zarqa-khwarizmi" or "khwarizmi" => (32.058942, 36.155241),
+                "zarqa-dentistry" or "building-tah" => (32.057875, 36.152122),
+                "zarqa-t" or "building-ta" => (32.058038, 36.154610),
+                "zarqa-sad" or "building-s" => (32.059852, 36.157694),
                 _ => null
             };
             if (building == null)
@@ -48,9 +76,9 @@ public static class ZarqaCampusSeeder
                 };
                 db.Buildings.Add(building); buildings.Add(building);
             }
-            // Adopt known records without replacing Admin names, availability, images, floors or coordinates.
+            // Preserve names and relationships; verified coordinates replace older values.
             building.ReferenceKey ??= reference.SeedReferenceKey;
-            if (coords != null && building.Latitude == null)
+            if (coords != null && !(building == sharedFarouq && splitBlocked))
             {
                 building.Latitude = coords.Value.Lat;
                 building.Longitude = coords.Value.Lng;
@@ -76,7 +104,7 @@ public static class ZarqaCampusSeeder
         }
         if (!exclusions.Contains("building:zarqa-technical"))
         {
-            var technical = buildings.FirstOrDefault(b => b.ReferenceKey == "zarqa-technical" || b.Name == "كلية الزرقاء التقنية المتوسطة");
+            var technical = buildings.FirstOrDefault(b => b.ReferenceKey == "zarqa-technical" || b.DisplayCodes.Any(c => CampusDirectory.NormalizeCode(c) == "ز") || b.Name == "كلية الزرقاء التقنية المتوسطة");
             if (technical == null)
             {
                 technical = new Building
@@ -86,17 +114,17 @@ public static class ZarqaCampusSeeder
                     ReferenceKey = "zarqa-technical",
                     Category = "Academic",
                     OfficialNameConfirmed = true,
-                    Latitude = 32.0579,
-                    Longitude = 36.1548
+                    Latitude = 32.058226,
+                    Longitude = 36.153927
                 };
                 technical.Contents.Add(new BuildingContent { Name = "كلية الزرقاء التقنية المتوسطة", Type = BuildingContentType.Faculty, SeedKey = "content-technical" });
                 db.Buildings.Add(technical);
                 buildings.Add(technical);
             }
-            else if (technical.Latitude == null)
+            else
             {
-                technical.Latitude = 32.0579;
-                technical.Longitude = 36.1548;
+                technical.Latitude = 32.058226;
+                technical.Longitude = 36.153927;
             }
         }
         await db.SaveChangesAsync();

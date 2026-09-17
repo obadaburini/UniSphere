@@ -122,6 +122,26 @@ internal static class UiRenderChecks
         await Render("Admin", "CampusMap", "Index", new FloorDetailsViewModel { Floor = fixtureFloor }, "Admin");
         await Render("Student", "Campus", "Building", new BuildingDetailsViewModel { Building = campusBuilding });
         await Render("Student", "Campus", "FindRoom", new UniSphere.Services.RoomFinderResult { Building = campusBuilding, RoomNumber = 105, Message = "Detailed room information is not registered." });
+        await Render("Student", "Campus", "Index", new CampusSearchViewModel());
+        await Render("Student", "Account", "Login", new UniSphere.ViewModels.Account.LoginViewModel());
+        foreach (var positioned in new[] { false, true })
+        {
+            // In-memory view models only; these are never stored in the campus database.
+            campusBuilding.Latitude = positioned ? 32.0592 : null;
+            campusBuilding.Longitude = positioned ? 36.1565 : null;
+            foreach (var (action, model) in new (string, object)[] {
+                ("Directory", new[] { UniSphere.Services.CampusDirectory.FromBuilding(campusBuilding) }),
+                ("Building", new BuildingDetailsViewModel { Building = campusBuilding }),
+                ("FindRoom", new UniSphere.Services.RoomFinderResult { Building = campusBuilding, RoomNumber = 105 }),
+                ("Location", new RoomDetailsViewModel { Room = fixtureRoom }) })
+            {
+                var html = await Render("Student", "Campus", action, model);
+                Check(html.Contains("Get Directions") == positioned && html.Contains("Open in Google Maps") == positioned, action + " coordinate-dependent actions: " + positioned);
+                Check(html.Contains("This building has not been positioned on the campus map yet.") != positioned, action + " missing-location message: " + positioned);
+                Check(html.Contains("View on Map") && html.Contains("destination=building-1"), action + " retains internal map destination");
+                if (positioned) Check(html.Contains("destination=32.0592%2C36.1565") && html.Contains("query=32.0592%2C36.1565") && html.Contains("rel=\"noopener noreferrer\""), action + " encoded building coordinates and secure external links");
+            }
+        }
         await app.StopAsync();
         await File.WriteAllLinesAsync(System.IO.Path.Combine(output, "manifest.txt"), renderedFiles.Distinct());
         Console.WriteLine($"All {checks} Razor UI checks passed. Artifacts: {output}");

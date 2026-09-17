@@ -7,5 +7,5 @@
 @if (Model.Building is {} building) {
 <section class="card"><div class="card-body p-4"><span class="eyebrow">YOUR DESTINATION</span><h2>Room @Model.RoomNumber</h2><p class="h4">@Model.FloorName</p><p class="h4" dir="auto">@building.Name</p>
 @if (Model.Room is {} room) { <h3 class="h5 mt-3">@room.Name</h3><p>@CampusLabels.RoomTypeName(room.RoomType)</p><p>@room.Description</p><a asp-action="Location" asp-route-id="@room.Id">View room details</a> }
-<p class="text-secondary mt-3">The map shows the building location. Locate your classroom using its floor and room number.</p><div class="action-toolbar"><a asp-action="Map" asp-route-destination="building-@building.Id" class="btn btn-primary">Show Building on Map</a><a asp-action="Building" asp-route-id="@building.Id" class="btn btn-outline-primary">View Building</a></div></div></section>
+<p class="text-secondary mt-3">The map shows the building location. Locate your classroom using its floor and room number.</p><div class="action-toolbar"><a asp-action="Map" asp-route-destination="building-@building.Id" class="btn btn-primary">View on Map</a><a asp-action="Building" asp-route-id="@building.Id" class="btn btn-outline-primary">View Building</a></div><partial name="_GoogleMapsActions" model="@(UniSphere.Services.CampusDirectory.FromBuilding(building))" /></div></section>
 }

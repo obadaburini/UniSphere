@@ -18,7 +18,7 @@ internal static class RealCampusChecks
             check(controller.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true).Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>().Any(a => a.Roles == "Admin") && controller.IsDefined(typeof(Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute), true), "Directory mutation authorization and anti-forgery: " + controller.Name);
         }
         check(typeof(UniSphere.Areas.Admin.Controllers.CampusDeleteController).GetMethod("Delete")!.IsDefined(typeof(Microsoft.AspNetCore.Mvc.HttpPostAttribute), true), "Campus deletion requires POST");
-        foreach (var (code, room, key, floor) in new[] { ("أ", "105", "farouq", 1), ("ب", "205", "farouq", 2), ("د", "305", "khwarizmi", 3), ("هـ", "101", "khwarizmi", 1), ("ل", "207", "building-l", 2), ("ق", "315", "qasasbeh", 3), ("ط", "105", "building-tah", 1) })
+        foreach (var (code, room, key, floor) in new[] { ("أ", "105", "farouq", 1), ("ب", "205", "zarqa-farouq-b", 2), ("د", "305", "khwarizmi", 3), ("هـ", "101", "khwarizmi", 1), ("ل", "207", "building-l", 2), ("ق", "315", "qasasbeh", 3), ("ط", "105", "building-tah", 1) })
             check(CampusDirectory.ReferenceFor(new Building { Code = code })?.Key == key && RoomFinderService.TryRoomNumber(room, out var n) && n / 100 == floor, "Requested room interpretation: " + code + " + " + room);
         check(CampusDirectory.NormalizeCode(" hـ ") == "ه" && CampusDirectory.NormalizeCode(" ا ") == "أ", "Whitespace, English case and Arabic normalization");
         check(RoomFinderService.TryRoomNumber("١٠٥", out var arabic) && arabic == 105, "Arabic room digits");
@@ -27,13 +27,20 @@ internal static class RealCampusChecks
     }
     public static async Task Database(ApplicationDbContext db, Action<bool, string> check)
     {
+        var originalBuildings = await db.Buildings.AsNoTracking().Select(b => new { b.Id, b.Name }).ToListAsync();
+        var originalContents = await db.BuildingContents.AsNoTracking().Select(c => new { c.Id, c.BuildingId, c.Name }).ToListAsync();
+        var originalAliases = await db.BuildingAliases.AsNoTracking().Select(a => new { a.Id, a.BuildingId, a.Name }).ToListAsync();
         await ZarqaCampusSeeder.SeedAsync(db);
+        check(originalBuildings.All(b => db.Buildings.Any(saved => saved.Id == b.Id && saved.Name == b.Name)), "Coordinate update preserves existing building IDs and names");
+        check(originalContents.All(c => db.BuildingContents.Any(saved => saved.Id == c.Id && saved.BuildingId == c.BuildingId && saved.Name == c.Name))
+            && originalAliases.All(a => db.BuildingAliases.Any(saved => saved.Id == a.Id && saved.BuildingId == a.BuildingId && saved.Name == a.Name)), "Farouq split preserves all existing faculties and aliases on their original IDs");
         await CampusUpdateChecks.RunAsync(db, check);
+        await VerifiedCoordinateChecks.RunAsync(db, check);
         var before = (await db.Buildings.CountAsync(), await db.BuildingCodes.CountAsync(), await db.BuildingContents.CountAsync(), await db.BuildingAliases.CountAsync());
         await ZarqaCampusSeeder.SeedAsync(db);
         check(before == (await db.Buildings.CountAsync(), await db.BuildingCodes.CountAsync(), await db.BuildingContents.CountAsync(), await db.BuildingAliases.CountAsync()), "Directory seeding is idempotent");
         var finder = new RoomFinderService(db);
-        foreach (var (code, number, key, floor) in new[] { ("أ", "105", "farouq", 1), ("ب", "205", "farouq", 2), ("د", "305", "khwarizmi", 3), ("هـ", "101", "khwarizmi", 1), ("ل", "207", "building-l", 2), ("ق", "315", "qasasbeh", 3), ("ط", "105", "building-tah", 1) })
+        foreach (var (code, number, key, floor) in new[] { ("أ", "105", "farouq", 1), ("ب", "205", "zarqa-farouq-b", 2), ("د", "305", "khwarizmi", 3), ("هـ", "101", "khwarizmi", 1), ("ل", "207", "building-l", 2), ("ق", "315", "qasasbeh", 3), ("ط", "105", "building-tah", 1) })
         {
             var found = await finder.FindAsync(code, number);
             check(found.Building?.ReferenceKey == CampusDirectory.References.Single(r => r.Key == key).SeedReferenceKey && found.FloorIndex == floor, "Database Room Finder: " + code + " + " + number);
@@ -47,8 +54,8 @@ internal static class RealCampusChecks
         var room = new Room { Floor = floorEntity, RoomNumber = "876501", Name = "Stored room", Description = "Real room details" };
         db.Rooms.Add(room); await db.SaveChangesAsync();
         await ZarqaCampusSeeder.SeedAsync(db);
-        check(farouq.Latitude == 32.06 && farouq.ImagePath.EndsWith("retained.png") && await db.Rooms.AnyAsync(r => r.Id == room.Id), "Seeder preserves Admin coordinates, images, floors and rooms");
-        var exact = await finder.FindAsync("ب", "876501");
+        check(farouq.Latitude == 32.060526 && farouq.ImagePath.EndsWith("retained.png") && await db.Rooms.AnyAsync(r => r.Id == room.Id), "Seeder applies verified coordinates and preserves images, floors and rooms");
+        var exact = await finder.FindAsync("أ", "876501");
         check(exact.Room?.Name == "Stored room" && exact.FloorName == "Stored floor name", "Exact room retains real stored details");
         foreach (var term in new[] { "أ", "الفاروق", "تكنولوجيا المعلومات", "IT", "الصيدلة", "Pharmacy", "Dentistry", "Law" })
             check((await new CampusDirectory(db).SearchAsync(term, null, 1, 24, default, false)).Count > 0, "Directory search: " + term);
@@ -66,11 +73,11 @@ internal static class RealCampusChecks
         check(await deletion.DeleteAsync("BuildingAlias", aliasId) == null, "Delete seeded alias");
         await ZarqaCampusSeeder.SeedAsync(db);
         check(!await db.BuildingAliases.AnyAsync(a => a.BuildingId == farouq.Id && a.Name == alias.Name), "Seeding respects intentional Admin deletions");
-        var codeEntry = await db.BuildingCodes.FirstAsync(c => c.BuildingId == farouq.Id);
+        var codeEntry = await db.BuildingCodes.FirstAsync(c => c.Value == "هـ");
         var contentEntry = await db.BuildingContents.FirstAsync(c => c.BuildingId == farouq.Id && c.Name == "كلية الشريعة");
         check(await deletion.DeleteAsync("BuildingCode", codeEntry.Id) == null && await deletion.DeleteAsync("BuildingContent", contentEntry.Id) == null, "Admin can delete building codes and faculties");
         await ZarqaCampusSeeder.SeedAsync(db);
-        check(!await db.BuildingCodes.AnyAsync(c => c.BuildingId == farouq.Id && c.Value == codeEntry.Value) && !await db.BuildingContents.AnyAsync(c => c.BuildingId == farouq.Id && c.Name == contentEntry.Name), "Deleted codes and faculties are not recreated");
+        check(!await db.BuildingCodes.AnyAsync(c => c.BuildingId == codeEntry.BuildingId && c.Value == codeEntry.Value) && !await db.BuildingContents.AnyAsync(c => c.BuildingId == farouq.Id && c.Name == contentEntry.Name), "Deleted codes and faculties are not recreated");
         var emptyBuilding = new Building { Name = "Disposable deletion fixture", Code = "DEL-" + Guid.NewGuid().ToString("N")[..8] };
         db.Buildings.Add(emptyBuilding); await db.SaveChangesAsync();
         check(await deletion.DeleteAsync("Building", emptyBuilding.Id) == null && !await db.Buildings.AnyAsync(b => b.Id == emptyBuilding.Id), "Empty building deletion succeeds");

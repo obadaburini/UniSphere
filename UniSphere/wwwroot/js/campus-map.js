@@ -21,6 +21,7 @@
             const link = document.createElement("a"); link.href = url; link.textContent = label; links.append(link);
         });
         popup.append(heading, description, links);
+        window.appendCampusGoogleMapsActions(popup, b.googleMaps);
         L.marker([b.Latitude, b.Longitude], { title: b.Name }).addTo(map).bindPopup(popup);
     });
     const fitBuildings = () => points.length === 1 ? map.setView(points[0], 17) : map.fitBounds(points, { padding: [35, 35], maxZoom: 17 });

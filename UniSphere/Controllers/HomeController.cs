@@ -15,6 +15,11 @@ namespace UniSphere.Controllers
 
         public IActionResult Index()
         {
+            if (User.Identity?.IsAuthenticated != true)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
             return View();
         }
 

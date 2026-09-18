@@ -2,6 +2,25 @@
 
 The module uses the existing Identity `Student` and `Admin` roles, `ApplicationDbContext`, SQL Server migrations, Bootstrap layout, and Admin area. Reporter university numbers belong only to reports. Student edits retain the original reporter number. Ownership always uses the authenticated Identity user ID.
 
+## Shared student feed (2026-09-18)
+
+`/LostAndFound` now lists every available report, newest first (with item ID as a deterministic tie-breaker). Previously both Index and Details used `OwnItems()`, limiting them to the authenticated reporter. The existing compact 3/2/1 card layout is retained, with Add Item opening the unchanged Create flow and a Bootstrap Filter dropdown providing exactly these GET filters:
+
+| Filter | Available reports shown |
+| --- | --- |
+| `all` (default) | All reporters |
+| `mine` | Authenticated `UserId` only |
+| `cards` | `IsUniversityCard == true`, all reporters |
+| `other` | `IsUniversityCard == false`, all reporters |
+
+Unknown filter values fall back to All Items. Each filter has its own empty message and an active label. Shared Details accepts available items from any reporter; delivered/missing items return 404. Admin retains delivered history. Edit GET/POST and Delete POST still use the original `OwnItems()` authorization query; management buttons appear only when the projected `IsOwner` flag matches the authenticated ID. Antiforgery remains enabled.
+
+The student summary now excludes the reporter number entirely, including for owners on list/details; owners still see it in their existing Edit form and Admin retains it. University-card projections continue to return a null image URL and omit the card-owner number and private storage key. Only name, major, and faculty are projected from extracted owner fields. Normal images remain unchanged. No schema, migration, Admin implementation, upload/storage, AI extraction, SecurityOffice, or workflow changes were needed.
+
+Validation: requested clean and build succeeded (zero warnings/errors after retrying package restore with network access); 290 LostAndFound HTTP/SQL/provider checks, 77 Campus checks, and 95 Razor UI checks passed. The HTTP suite uses two authenticated fixture identities and an isolated temporary database, including cross-user safe viewing, all filters, newest-first sorting, owner actions, denied cross-user writes, student view-model privacy, delivered visibility, and empty states. Existing checks also cover uploads, simulated AI acceptance/rejection, office management, antiforgery, protected-image authorization, Admin search/delivery, and file cleanup. Headless Chrome passed shared/owner/Admin card checks at effective widths 1422, 882, and 504 pixels, including equal heights, no overflow, 3/2/1 columns, and the student Filter dropdown. All 20 existing Create interaction checks passed.
+
+Manual acceptance remains: sign in with two real student accounts and an Admin, repeat the shared-feed/ownership scenario, check narrow mobile devices, and verify live Azure extraction using a clear university card and an invalid/non-card image. Automated provider fixtures do not establish live model accuracy or validate deployment credentials. The application's database and existing records were not modified by these checks.
+
 ## Setup
 
 From the repository root, apply the additive migration and configure the existing project user-secrets store:

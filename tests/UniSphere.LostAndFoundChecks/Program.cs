@@ -237,11 +237,42 @@ try
         Check(studentList.Contains($"/LostAndFound/{action}/{card.Id}"), "Student card includes " + action);
     using (var response = await Send("/" + card.ImagePath)) Check(response.StatusCode == HttpStatusCode.NotFound, "Private storage key cannot be retrieved as static file");
     user = "other";
-    foreach (var action in new[] { "Details", "Edit" })
+    var sharedList = await Html("/LostAndFound");
+    Check(sharedList.Contains($"/LostAndFound/Details/{card.Id}") && sharedList.Contains($"/LostAndFound/Details/{normalItem.Id}"), "Second student sees both shared available items");
+    Check(sharedList.IndexOf($"id=\"item-{card.Id}\"", StringComparison.Ordinal) < sharedList.IndexOf($"id=\"item-{normalItem.Id}\"", StringComparison.Ordinal), "Shared feed is newest first");
+    await ExportCardLayout(sharedList, "shared-cards");
+    foreach (var filter in new[] { "all", "mine", "cards", "other", "invalid" })
+    {
+        var html = await Html("/LostAndFound?filter=" + filter);
+        Check(html.Contains($"/LostAndFound/Details/{card.Id}") == (filter is "all" or "cards" or "invalid"), "Card filter membership: " + filter);
+        Check(html.Contains($"/LostAndFound/Details/{normalItem.Id}") == (filter is "all" or "other" or "invalid"), "Normal filter membership: " + filter);
+        Check(!html.Contains("202301183") && !html.Contains("202212345") && !html.Contains(card.ImagePath), "Shared filter excludes private data: " + filter);
+        Check(!html.Contains($"/LostAndFound/Edit/{card.Id}") && !html.Contains($"/LostAndFound/Delete/{normalItem.Id}"), "Shared filter omits other user's management actions: " + filter);
+        Check(html.Contains("aria-current=\"page\""), "Selected filter is indicated: " + filter);
+        if (filter == "mine") Check(html.Contains("You have not reported any available items yet."), "My Reports empty state");
+    }
+    foreach (var item in new[] { card, normalItem })
+    {
+        var html = await Html($"/LostAndFound/Details/{item.Id}");
+        Check(!html.Contains($"/LostAndFound/Edit/{item.Id}") && !html.Contains($"/LostAndFound/Delete/{item.Id}"), "Shared Details has no management actions");
+        Check(!html.Contains("202301183") && !html.Contains("202212345") && !html.Contains(card.ImagePath) && !html.Contains("CardImage"), "Shared Details excludes protected and reporter data");
+        using var deniedEdit = await Send($"/LostAndFound/Edit/{item.Id}");
+        Check(deniedEdit.StatusCode == HttpStatusCode.NotFound, "Second student cannot edit either item");
+        using var deniedDelete = await Post($"/LostAndFound/Delete/{item.Id}", new(), "/LostAndFound/Create");
+        Check(deniedDelete.StatusCode == HttpStatusCode.NotFound, "Second student cannot delete either item");
+    }
+    var projection = await UniSphere.Controllers.LostAndFoundController.StudentProjection(db.LostAndFoundItems, "other").ToListAsync();
+    var serialized = System.Text.Json.JsonSerializer.Serialize(projection);
+    Check(!serialized.Contains("202301183") && !serialized.Contains("202212345") && !serialized.Contains(card.ImagePath) && projection.All(x => !x.IsOwner), "Student view models exclude private data and compute ownership from UserId");
+    foreach (var action in new[] { "Edit" })
     { using var response = await Send($"/LostAndFound/{action}/{card.Id}"); Check(response.StatusCode == HttpStatusCode.NotFound, "Other user cannot " + action); }
     using (var response = await Post($"/LostAndFound/Edit/{card.Id}", Fields(), "/LostAndFound/Create", png)) Check(response.StatusCode == HttpStatusCode.NotFound, "Other user cannot POST edit");
     using (var response = await Post($"/LostAndFound/Delete/{card.Id}", new(), "/LostAndFound/Create")) Check(response.StatusCode == HttpStatusCode.NotFound, "Other user cannot POST delete");
     user = "reporter";
+    var myReports = await Html("/LostAndFound?filter=mine");
+    foreach (var item in new[] { card, normalItem })
+        foreach (var action in new[] { "Details", "Edit", "Delete" })
+            Check(myReports.Contains($"/LostAndFound/{action}/{item.Id}"), "Owner My Reports includes item and " + action);
     var edit = Fields(true); edit["Description"] = "Updated report"; edit["StudentUniversityNumber"] = "999999999";
     var staleVersion = Input(await Html($"/LostAndFound/Edit/{card.Id}"), "RowVersion");
     using (var response = await Post($"/LostAndFound/Edit/{card.Id}", edit, $"/LostAndFound/Edit/{card.Id}")) Check(response.StatusCode == HttpStatusCode.Redirect, "Owner edits own card without replacing image");
@@ -315,6 +346,15 @@ try
     Check((await Items()).Single(x => x.Id == card.Id).Status == LostAndFoundStatus.Delivered, "Delivered report retained in database");
     role = "Student";
     Check(!(await Html("/LostAndFound")).Contains($"/LostAndFound/Details/{card.Id}"), "Delivered report disappears from active student list");
+    foreach (var student in new[] { "reporter", "other" })
+    {
+        user = student;
+        foreach (var filter in new[] { "all", "mine", "cards", "other" })
+            Check(!(await Html("/LostAndFound?filter=" + filter)).Contains($"/LostAndFound/Details/{card.Id}"), "Delivered excluded for " + student + " filter " + filter);
+        using var response = await Send($"/LostAndFound/Details/{card.Id}");
+        Check(response.StatusCode == HttpStatusCode.NotFound, "Delivered Details hidden from students: " + student);
+    }
+    user = "reporter";
     using (var response = await Post($"/LostAndFound/Delete/{normalItem.Id}", new(), $"/LostAndFound/Details/{normalItem.Id}", antiforgery: false)) Check(response.StatusCode == HttpStatusCode.BadRequest, "Student delete requires antiforgery");
     using (var response = await Post($"/LostAndFound/Delete/{normalItem.Id}", new(), $"/LostAndFound/Details/{normalItem.Id}")) Check(response.StatusCode == HttpStatusCode.Redirect, "Student deletes own item");
     using (var response = await Send(cleared.ImagePath)) Check(response.StatusCode == HttpStatusCode.NotFound, "Student delete cleans public image");
@@ -324,6 +364,10 @@ try
     using (var response = await Post($"/Admin/LostAndFound/Edit/{card.Id}", Fields(true), $"/Admin/LostAndFound/Edit/{card.Id}")) Check(response.StatusCode == HttpStatusCode.Redirect, "Admin edits another user's report");
     using (var response = await Post($"/Admin/LostAndFound/Delete/{card.Id}", new(), $"/Admin/LostAndFound/Details/{card.Id}")) Check(response.StatusCode == HttpStatusCode.Redirect, "Admin deletes any report");
     Check((await Items()).Count == 0 && Files() == 0, "Admin deletion cleans protected image");
+    role = "Student";
+    foreach (var empty in new[] { ("all", "No available found items yet."), ("mine", "You have not reported any available items yet."), ("cards", "No available university cards were found."), ("other", "No other available items were found.") })
+        Check((await Html("/LostAndFound?filter=" + empty.Item1)).Contains(empty.Item2), "Filter empty state: " + empty.Item1);
+    role = "Admin";
     using (var response = await Post("/Admin/LostAndFound/DeleteOffice/1", new(), "/Admin/LostAndFound/Setup")) Check(response.StatusCode == HttpStatusCode.Redirect && await db.SecurityOffices.CountAsync() == 0, "Unused office deleted");
     foreach (var deniedRole in new[] { "", "Driver" })
     {

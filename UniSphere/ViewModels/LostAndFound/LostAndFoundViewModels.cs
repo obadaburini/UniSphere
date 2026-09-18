@@ -22,9 +22,9 @@ public class LostAndFoundForm
     [BindNever] public List<SelectListItem> Offices { get; set; } = [];
 }
 
-// Student projections include only permitted owner details, never the owner number or private paths.
+// Student projections exclude both university numbers, private paths, and reporter identity.
 public record LostAndFoundSummary(int Id, string? ImageUrl, bool IsUniversityCard, string? Description,
-    string FoundLocation, string SecurityOffice, string StudentUniversityNumber,
+    string FoundLocation, string SecurityOffice, bool IsOwner,
     LostAndFoundStatus Status, DateTime CreatedAt, string? CardOwnerName, string? CardOwnerMajor, string? CardOwnerFaculty);
 
 public class SecurityOfficeForm

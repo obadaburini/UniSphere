@@ -18,18 +18,34 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
     private IQueryable<LostAndFoundItem> OwnItems() => db.LostAndFoundItems
         .Where(x => x.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier));
 
-    public static IQueryable<LostAndFoundSummary> StudentProjection(IQueryable<LostAndFoundItem> query) => query.Select(x =>
+    public static IQueryable<LostAndFoundSummary> StudentProjection(IQueryable<LostAndFoundItem> query, string? userId = null) => query.Select(x =>
         new LostAndFoundSummary(x.Id, x.IsUniversityCard ? null : x.ImagePath, x.IsUniversityCard, x.Description,
-            x.FoundLocation, x.SecurityOffice.Name, x.StudentUniversityNumber, x.Status, x.CreatedAt,
+            x.FoundLocation, x.SecurityOffice.Name, userId != null && x.UserId == userId, x.Status, x.CreatedAt,
             x.IsUniversityCard ? x.CardOwnerName : null, x.IsUniversityCard ? x.CardOwnerMajor : null,
             x.IsUniversityCard ? x.CardOwnerFaculty : null));
 
-    public async Task<IActionResult> Index(CancellationToken token) => View(await StudentProjection(OwnItems().AsNoTracking()
-        .Where(x => x.Status == LostAndFoundStatus.Available).OrderByDescending(x => x.CreatedAt)).ToListAsync(token));
+    public async Task<IActionResult> Index(CancellationToken token, string? filter = null)
+    {
+        filter = filter?.Trim().ToLowerInvariant();
+        if (filter is not ("mine" or "cards" or "other")) filter = "all";
+        ViewData["Filter"] = filter;
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var items = db.LostAndFoundItems.AsNoTracking().Where(x => x.Status == LostAndFoundStatus.Available);
+        items = filter switch
+        {
+            "mine" => items.Where(x => x.UserId == userId),
+            "cards" => items.Where(x => x.IsUniversityCard),
+            "other" => items.Where(x => !x.IsUniversityCard),
+            _ => items
+        };
+        return View(await StudentProjection(items.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id), userId).ToListAsync(token));
+    }
 
     public async Task<IActionResult> Details(int id, CancellationToken token)
     {
-        var item = await StudentProjection(OwnItems().AsNoTracking().Where(x => x.Id == id)).SingleOrDefaultAsync(token);
+        var item = await StudentProjection(db.LostAndFoundItems.AsNoTracking()
+            .Where(x => x.Id == id && x.Status == LostAndFoundStatus.Available),
+            User.FindFirstValue(ClaimTypes.NameIdentifier)).SingleOrDefaultAsync(token);
         return item == null ? NotFound() : View(item);
     }
 

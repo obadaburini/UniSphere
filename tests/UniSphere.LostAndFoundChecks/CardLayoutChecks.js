@@ -6,6 +6,16 @@ window.addEventListener('load', () => {
         results.push(message);
     };
     try {
+        const filterButton = document.querySelector('.section-title-row .dropdown-toggle');
+        if (filterButton) {
+            filterButton.click();
+            const menu = filterButton.nextElementSibling;
+            check(menu.classList.contains('show') && filterButton.getAttribute('aria-expanded') === 'true', 'Filter dropdown opens');
+            check([...menu.querySelectorAll('a')].map(link => link.textContent.trim()).join('|') === 'All Items|My Reports|University Cards|Other Items', 'Exactly four filter options');
+            check(menu.querySelectorAll('[aria-current="page"]').length === 1, 'Active filter identified');
+            filterButton.click();
+            check(!menu.classList.contains('show'), 'Filter dropdown closes');
+        }
         const originals = [...document.querySelectorAll('.lf-card')];
         const grid = originals[0].parentElement.parentElement;
         for (let i = originals.length; i < 6; i++) grid.append(originals[i % originals.length].parentElement.cloneNode(true));

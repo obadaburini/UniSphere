@@ -1,6 +1,11 @@
 .service-card { height: 100%; overflow-wrap: anywhere; }
 .action-toolbar { flex-wrap: wrap; }
 #campus-finder-map { isolation: isolate; }
+#campus-map .leaflet-control-layers, #campus-finder-map .leaflet-control-layers { background: #fff; color: #15364b; border: 1px solid #b8d4de; border-radius: .6rem; box-shadow: 0 2px 12px #1233; font: 14px/1.5 system-ui, sans-serif; }
+#campus-map .leaflet-control-layers label, #campus-finder-map .leaflet-control-layers label { display: flex; align-items: center; gap: .4rem; min-height: 36px; margin: 0; cursor: pointer; }
+#campus-map .leaflet-control-layers input, #campus-finder-map .leaflet-control-layers input { accent-color: #176b87; }
+#campus-map .leaflet-bottom.leaflet-right, #campus-finder-map .leaflet-bottom.leaflet-right { max-width: calc(100% - 130px); }
+.campus-building-marker { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 1px 2px #15364b); }
 #map-results { max-height: 22rem; overflow-y: auto; }
 .finder-distance-overlay { background: white; color: #15364b; padding: .8rem 1rem; border-radius: 12px; box-shadow: 0 2px 12px #1233; max-width: min(260px, 65vw); font: 14px/1.5 system-ui, sans-serif; }
 .finder-distance-overlay strong, .finder-distance-overlay small { display: block; }

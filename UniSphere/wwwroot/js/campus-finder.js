@@ -6,12 +6,12 @@
     const center = [32.0590, 36.1559];
     const pickLocation = document.getElementById("finder-pick-location"), clearLocation = document.getElementById("finder-clear-location");
     const whereTo = document.getElementById("finder-where-to"), clearSelection = document.getElementById("finder-clear-selection");
-    let map, selected, userMarker, request, destination, origin, distanceLine, distanceOverlay;
+    let map, campusLayers, selected, userMarker, request, destination, origin, distanceLine, distanceOverlay;
     let pickingLocation = false, locationRequest = 0;
     const markers = new Map(), buildingLookup = new Map();
     if (window.L) {
         map = L.map(element).setView(center, 17);
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).on("tileerror", () => { status.textContent = "Map tiles are unavailable. You can still search and view building details."; }).addTo(map);
+        campusLayers = window.CampusMapLayers.initialize(map, status);
         const distanceControl = L.control({ position: "topright" });
         distanceControl.onAdd = () => {
             distanceOverlay = L.DomUtil.create("div", "finder-distance-overlay");
@@ -138,7 +138,7 @@
     }
     function addMarker(b) {
         const label = document.createElement("span"); label.textContent = b.name;
-        const marker = L.circleMarker([b.latitude, b.longitude], { radius: 9, color: "#176b87", fillColor: "#176b87", fillOpacity: .9, weight: 3, bubblingMouseEvents: false }).addTo(map).bindPopup(label).on("click", () => select(b));
+        const marker = L.circleMarker([b.latitude, b.longitude], { radius: 9, color: "#176b87", fillColor: "#176b87", fillOpacity: .9, weight: 3, bubblingMouseEvents: false, className: "campus-building-marker" }).addTo(map).bindPopup(label).on("click", () => select(b));
         markers.set(markerKey(b), marker); return marker;
     }
     function populateWhereTo(buildingsList) {

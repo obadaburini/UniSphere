@@ -46,7 +46,7 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
             }
         }
         await require('./outdoor-browser-checks.cjs')({call,evaluate,check,delay,base});
-        await call("Page.navigate", { url: base + "/Campus" }); await delay(1500);
+        await call("Page.navigate", { url: base + "/Campus/Map" }); await delay(1500);
         check(await evaluate("typeof L !== 'undefined'"), "Leaflet loads on the real Campus page");
 
         // DOM fixtures exercise the real client scripts, without writing sample map data to the user's database.

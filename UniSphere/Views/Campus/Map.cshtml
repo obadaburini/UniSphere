@@ -1,29 +1,19 @@
-@{ ViewData["Title"] = "Campus Map"; }
+﻿@{ ViewData["Title"] = "Campus Navigator"; }
 <div class="campus-page campus-navigation-page">
 <partial name="_CampusNav" />
-<header class="campus-page-heading"><div><span class="eyebrow">ZARQA UNIVERSITY</span><h1>Campus Map</h1></div><a asp-action="FindRoom" class="btn btn-sm btn-outline-secondary">Find a room</a></header>
-<div class="campus-navigation-layout">
-    <div class="campus-map-stage">
-        <div id="campus-finder-map" data-destination="@ViewData["Destination"]" aria-label="Campus building map"></div>
-        <button type="button" id="finder-recenter" class="btn btn-sm btn-light campus-recenter">Recenter Campus</button>
-    </div>
-    <aside class="campus-navigation-panel" aria-label="Campus navigation controls">
-        <form id="campus-finder-search" class="d-flex gap-2"><label for="map-search" class="visually-hidden">Search campus</label><input id="map-search" maxlength="150" class="form-control" placeholder="Building, faculty or room" /><button class="btn btn-outline-primary">Search</button></form>
-        <div id="map-results" class="list-group" aria-label="Search results"></div>
-        <label for="finder-where-to" class="form-label">Destination</label>
-        <select id="finder-where-to" class="form-select"><option value="">Choose a building or faculty</option></select>
-        <div class="campus-location-actions">
-            <button type="button" id="finder-locate" class="btn btn-primary" hidden>Use My Location</button>
-            <button type="button" id="finder-pick-location" class="btn btn-outline-secondary" aria-pressed="false">Set Location Manually</button>
-        </div>
-        <p id="finder-status" class="small text-secondary" role="status">Loading campus map...</p>
-        <partial name="_CampusWalkingRoute" />
-        <details class="campus-selection-details"><summary>Destination details &amp; options</summary>
-            <div id="finder-selection" hidden></div>
-            <div class="action-toolbar mt-2"><button type="button" id="finder-clear-selection" class="btn btn-sm btn-outline-secondary" hidden>Clear Selection</button><button type="button" id="finder-clear-location" class="btn btn-sm btn-outline-secondary" hidden>Clear My Location</button></div>
-        </details>
-        <partial name="_WalkingPathEditor" />
-    </aside>
+<header class="campus-page-heading"><div><span class="eyebrow">FIND YOUR WAY</span><h1>Campus Navigator</h1><p>Your next destination, one simple step away.</p></div></header>
+<div class="navigator-controls">
+<div class="navigator-fields">
+<div><label for="finder-where-to" class="form-label">Destination</label><select id="finder-where-to" class="form-select" dir="auto"><option value="">Select your destination</option></select></div>
+<div><label for="navigator-room" class="form-label">Room number <span class="text-secondary">(optional)</span></label><input id="navigator-room" value="@ViewData["RoomNumber"]" class="form-control" inputmode="numeric" maxlength="4" placeholder="e.g. 205" aria-describedby="navigator-room-note" /><small id="navigator-room-note">Floor guidance from your room number.</small></div>
 </div>
+<div class="action-toolbar mt-3"><button type="button" id="finder-locate" class="btn btn-outline-primary" hidden><i class="bi bi-crosshair" aria-hidden="true"></i> Use My Location</button><button type="button" id="navigator-start" class="btn btn-primary">Start Navigation <i class="bi bi-arrow-right" aria-hidden="true"></i></button><button type="button" id="finder-pick-location" class="btn btn-link" aria-pressed="false">Set Location Manually</button></div>
+<p id="finder-status" class="small text-secondary mt-3 mb-0" role="status">Loading campus destinations...</p>
+<div id="finder-selection" hidden></div><p id="navigator-room-result" class="room-guidance" role="status" hidden></p>
+<div class="action-toolbar"><button type="button" id="finder-clear-selection" class="btn btn-sm btn-link" hidden>Clear destination</button><button type="button" id="finder-clear-location" class="btn btn-sm btn-link" hidden>Clear my location</button></div>
+</div>
+<div class="navigator-map-shell"><div id="campus-finder-map" data-destination="@ViewData["Destination"]" data-code="@ViewData["Code"]" aria-label="Campus navigation map"></div><button type="button" id="finder-recenter" class="btn btn-sm btn-light campus-recenter">Recenter Campus</button></div>
+<partial name="_CampusWalkingRoute" />
+<partial name="_WalkingPathEditor" />
 </div>
 @section Scripts { <partial name="_MapScripts" /><script src="~/js/campus-routing.js" asp-append-version="true"></script><script src="~/js/campus-finder.js" asp-append-version="true"></script> }

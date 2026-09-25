@@ -16,6 +16,23 @@
                 });
             }
             baseLayers.Satellite.addTo(map);
+            let googleAdded = false;
+            const addGoogle = () => {
+                if (googleAdded || !window.google?.maps?.Map || !L.gridLayer.googleMutant) return;
+                googleAdded = true;
+                const road = L.gridLayer.googleMutant({ type: "roadmap", maxZoom: 21 });
+                const satellite = L.gridLayer.googleMutant({ type: "hybrid", maxZoom: 21 });
+                map.removeLayer(baseLayers.Satellite);
+                road.addTo(map);
+                L.control.layers({ "Google Map": road, "Google Satellite": satellite, "Satellite fallback": baseLayers.Satellite }, null, { position: "bottomleft" }).addTo(map);
+                window.addEventListener("campus:google-unavailable", () => {
+                    map.removeLayer(road); map.removeLayer(satellite);
+                    baseLayers.Satellite.addTo(map);
+                    status.textContent = "Google Maps is unavailable. The campus satellite map and navigation remain available.";
+                });
+            };
+            window.addEventListener("campus:google-ready", addGoogle);
+            addGoogle();
             if (!isAdmin) return { baseLayers };
 
             const walkingNetwork = { nodes: [], edges: [], buildingConnections: new Map() };

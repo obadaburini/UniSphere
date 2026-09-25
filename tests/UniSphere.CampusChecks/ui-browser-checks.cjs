@@ -54,12 +54,12 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
                 check(await evaluate("document.documentElement.scrollWidth <= innerWidth && innerWidth <= "+width+" && document.querySelectorAll('h1').length === 1"), "Layout " + route + " at " + width);
                 check(await evaluate("document.querySelector('.product-footer') !== null"), "Shared footer " + route);
                 if (route === '/Campus/Map') {
-                    check(await evaluate(`!document.querySelector('.leaflet-control-layers-base') && (() => { const map = document.getElementById('campus-finder-map').getBoundingClientRect(); const panel = document.querySelector('.campus-navigation-panel').getBoundingClientRect(); return ${width} <= 900 ? panel.top >= map.bottom - 1 && map.height >= 320 : panel.left >= map.right; })()`), 'Campus map and navigation panel remain unobstructed at ' + width);
+                    check(await evaluate("document.querySelector('.navigator-controls').getBoundingClientRect().bottom <= document.querySelector('.navigator-map-shell').getBoundingClientRect().top"), 'Navigator controls remain above the map at ' + width);
                 }
                 if (route === "/") {
-                    check(await evaluate("document.querySelectorAll('.landing-services .service-card').length === 2"), "Campus and Lost & Found services");
+                    check(await evaluate("document.querySelectorAll('.home-service').length === 2"), "Campus and Lost & Found services");
                     check(await evaluate("document.querySelector('a[href=\"/Trips\"]') === null"), "Transportation hidden on Home");
-                    check(await evaluate("document.querySelector('.landing-copy a').href.includes('/Campus/FindRoom')"), "Home prioritizes Room Finder");
+                    check(await evaluate("document.querySelector('.home-actions a').href.includes('/Campus/Directory')"), "Home opens Campus Directory");
                     if (width < 1200) {
                         await evaluate("document.querySelector('.navbar-toggler').click()"); await delay(400);
                         check(await evaluate("document.querySelector('.navbar-collapse').classList.contains('show')"), "Mobile menu opens at " + width);
@@ -67,7 +67,7 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
                         check(await evaluate("!document.querySelector('.navbar-collapse').classList.contains('show')"), "Mobile menu closes at " + width);
                     }
                     check(await evaluate("!document.querySelector('.admin-nav-link') && !document.querySelector('.account-menu')"), "Anonymous navigation hides privileged controls");
-                    const heights = await evaluate("[...document.querySelectorAll('.landing-services .service-card')].map(x=>Math.round(x.getBoundingClientRect().height))");
+                    const heights = await evaluate("[...document.querySelectorAll('.home-service')].map(x=>Math.round(x.getBoundingClientRect().height))");
                     if (width >= 768) check(Math.max(...heights)-Math.min(...heights)<=1, "Service card heights match");
                 }
                 if (/\/Campus\/(Building|Floor|Location)\//.test(route)) {

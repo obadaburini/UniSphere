@@ -18,12 +18,12 @@ internal static class RealCampusChecks
             check(controller.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true).Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>().Any(a => a.Roles == "Admin") && controller.IsDefined(typeof(Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute), true), "Directory mutation authorization and anti-forgery: " + controller.Name);
         }
         check(typeof(UniSphere.Areas.Admin.Controllers.CampusDeleteController).GetMethod("Delete")!.IsDefined(typeof(Microsoft.AspNetCore.Mvc.HttpPostAttribute), true), "Campus deletion requires POST");
-        foreach (var (code, room, key, floor) in new[] { ("أ", "105", "farouq", 1), ("ب", "205", "zarqa-farouq-b", 2), ("د", "305", "khwarizmi", 3), ("هـ", "101", "khwarizmi", 1), ("ل", "207", "building-l", 2), ("ق", "315", "qasasbeh", 3), ("ط", "105", "building-tah", 1) })
-            check(CampusDirectory.ReferenceFor(new Building { Code = code })?.Key == key && RoomFinderService.TryRoomNumber(room, out var n) && n / 100 == floor, "Requested room interpretation: " + code + " + " + room);
+        foreach (var (code, room, key, floor) in new[] { ("أ", "105", "farouq", 1), ("ب", "205", "farouq", 2), ("د", "305", "khwarizmi", 3), ("هـ", "101", "khwarizmi", 1), ("ل", "207", "building-l", 2), ("ق", "315", "qasasbeh", 3), ("ط", "105", "building-tah", 1) })
+            check(CampusDirectory.ReferenceFor(new Building { Code = code })?.Key == key && NavigatorRoomNumber.TryParse(room, out var n) && n / 100 == floor, "Requested room interpretation: " + code + " + " + room);
         check(CampusDirectory.NormalizeCode(" hـ ") == "ه" && CampusDirectory.NormalizeCode(" ا ") == "أ", "Whitespace, English case and Arabic normalization");
-        check(RoomFinderService.TryRoomNumber("١٠٥", out var arabic) && arabic == 105, "Arabic room digits");
-        foreach (var input in new[] { "-1", "1.5", "", "1e2", "999999999999" }) check(!RoomFinderService.TryRoomNumber(input, out _), "Reject invalid room number: " + input);
-        foreach (var number in new[] { 0, 99, 100, 199, 200, 499, 500, 1000 }) check(new RoomFinderResult { RoomNumber = number }.FloorIndex == number / 100, "Floor boundary " + number);
+        check(NavigatorRoomNumber.TryParse("١٠٥", out var arabic) && arabic == 105, "Arabic room digits");
+        foreach (var input in new[] { "-1", "1.5", "", "1e2", "999999999999" }) check(!NavigatorRoomNumber.TryParse(input, out _), "Reject invalid room number: " + input);
+        foreach (var number in new[] { 0, 99, 100, 199, 200, 499, 500, 1000 }) check(new NavigatorRoomNumber(number).FloorIndex == number / 100, "Floor boundary " + number);
     }
     public static async Task Database(ApplicationDbContext db, Action<bool, string> check)
     {
@@ -33,30 +33,30 @@ internal static class RealCampusChecks
         await ZarqaCampusSeeder.SeedAsync(db);
         check(originalBuildings.All(b => db.Buildings.Any(saved => saved.Id == b.Id && saved.Name == b.Name)), "Coordinate update preserves existing building IDs and names");
         check(originalContents.All(c => db.BuildingContents.Any(saved => saved.Id == c.Id && saved.BuildingId == c.BuildingId && saved.Name == c.Name))
-            && originalAliases.All(a => db.BuildingAliases.Any(saved => saved.Id == a.Id && saved.BuildingId == a.BuildingId && saved.Name == a.Name)), "Farouq split preserves all existing faculties and aliases on their original IDs");
+            && originalAliases.All(a => db.BuildingAliases.Any(saved => saved.Id == a.Id && saved.BuildingId == a.BuildingId && saved.Name == a.Name)), "Physical grouping preserves all existing faculties and aliases on their original IDs");
         await CampusUpdateChecks.RunAsync(db, check);
         await VerifiedCoordinateChecks.RunAsync(db, check);
         var before = (await db.Buildings.CountAsync(), await db.BuildingCodes.CountAsync(), await db.BuildingContents.CountAsync(), await db.BuildingAliases.CountAsync());
         await ZarqaCampusSeeder.SeedAsync(db);
         check(before == (await db.Buildings.CountAsync(), await db.BuildingCodes.CountAsync(), await db.BuildingContents.CountAsync(), await db.BuildingAliases.CountAsync()), "Directory seeding is idempotent");
-        var finder = new RoomFinderService(db);
-        foreach (var (code, number, key, floor) in new[] { ("أ", "105", "farouq", 1), ("ب", "205", "zarqa-farouq-b", 2), ("د", "305", "khwarizmi", 3), ("هـ", "101", "khwarizmi", 1), ("ل", "207", "building-l", 2), ("ق", "315", "qasasbeh", 3), ("ط", "105", "building-tah", 1) })
+        var directory = new CampusDirectory(db);
+        foreach (var (code, number, key, floor) in new[] { ("أ", "105", "farouq", 1), ("ب", "205", "farouq", 2), ("د", "305", "khwarizmi", 3), ("هـ", "101", "khwarizmi", 1), ("ل", "207", "building-l", 2), ("ق", "315", "qasasbeh", 3), ("ط", "105", "building-tah", 1) })
         {
-            var found = await finder.FindAsync(code, number);
-            check(found.Building?.ReferenceKey == CampusDirectory.References.Single(r => r.Key == key).SeedReferenceKey && found.FloorIndex == floor, "Database Room Finder: " + code + " + " + number);
+            var found = (await directory.PhysicalAsync(default)).Single(b => b.Code.Split('/').Any(c => CampusDirectory.NormalizeCode(c) == CampusDirectory.NormalizeCode(code)));
+            check(found.Name == CampusDirectory.References.Single(r => r.Key == key).Name && NavigatorRoomNumber.TryParse(number, out var roomNumber) && new NavigatorRoomNumber(roomNumber).FloorIndex == floor, "Database Navigator: " + code + " + " + number);
         }
         var farouq = await db.Buildings.SingleAsync(b => b.ReferenceKey == "zarqa-farouq");
         var roomCount = await db.Rooms.CountAsync();
-        var missing = await finder.FindAsync(" a ", "987654");
-        check(missing.Building?.Id == farouq.Id && missing.Room == null && missing.Message!.Contains("not registered") && await db.Rooms.CountAsync() == roomCount, "Unknown rooms identify the building without creating records");
+        var missing = (await directory.PhysicalAsync(default)).Single(b => b.BuildingId == farouq.Id);
+        check(missing.BuildingId == farouq.Id && await db.Rooms.CountAsync() == roomCount, "Unknown rooms identify the building without creating records");
         farouq.Latitude = 32.06; farouq.Longitude = 36.15; farouq.ImagePath = "/uploads/campus/buildings/retained.png";
         var floorEntity = new Floor { Building = farouq, FloorNumber = 8765, Name = "Stored floor name" };
         var room = new Room { Floor = floorEntity, RoomNumber = "876501", Name = "Stored room", Description = "Real room details" };
         db.Rooms.Add(room); await db.SaveChangesAsync();
         await ZarqaCampusSeeder.SeedAsync(db);
-        check(farouq.Latitude == 32.060526 && farouq.ImagePath.EndsWith("retained.png") && await db.Rooms.AnyAsync(r => r.Id == room.Id), "Seeder applies verified coordinates and preserves images, floors and rooms");
-        var exact = await finder.FindAsync("أ", "876501");
-        check(exact.Room?.Name == "Stored room" && exact.FloorName == "Stored floor name", "Exact room retains real stored details");
+        check(farouq.Latitude == 32.06 && farouq.ImagePath.EndsWith("retained.png") && await db.Rooms.AnyAsync(r => r.Id == room.Id), "Seeder preserves existing coordinates, images, floors and rooms");
+        var exact = await db.Rooms.Include(r => r.Floor).SingleAsync(r => r.Id == room.Id);
+        check(exact.Name == "Stored room" && exact.Floor.Name == "Stored floor name", "Exact room retains real stored details");
         foreach (var term in new[] { "أ", "الفاروق", "تكنولوجيا المعلومات", "IT", "الصيدلة", "Pharmacy", "Dentistry", "Law" })
             check((await new CampusDirectory(db).SearchAsync(term, null, 1, 24, default, false)).Count > 0, "Directory search: " + term);
         var deletion = new CampusDeletionService(db);

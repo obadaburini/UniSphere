@@ -24,6 +24,16 @@ var config = new ConfigurationBuilder().SetBasePath(Path.Combine(root!.FullName,
     .AddUserSecrets<ApplicationDbContext>(true).AddEnvironmentVariables().Build();
 await using var isolated = args.Contains("--isolated-localdb") ? await IsolatedRoutingDatabase.CreateAsync() : null;
 var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(isolated?.ConnectionString ?? config.GetConnectionString("DefaultConnection")).Options;
+if (args.Contains("--inspect-campus"))
+{
+    await using var inspect = new ApplicationDbContext(options);
+    var stored = await CampusDirectory.WithStructure(inspect.Buildings.AsNoTracking()).OrderBy(b => b.Id).ToListAsync();
+    foreach (var b in stored) Console.WriteLine($"Building {b.Id}: {b.Name}; codes {string.Join(" / ", b.DisplayCodes)}; active {b.IsActive}; coordinates {b.Latitude}, {b.Longitude}");
+    var grouped = CampusDirectory.PhysicalDestinations(stored);
+    Console.WriteLine($"Stored buildings: {stored.Count}; physical destinations: {grouped.Count}; rooms preserved: {await inspect.Rooms.CountAsync()}; Google Maps configuration present: {!string.IsNullOrWhiteSpace(config["GoogleMaps:ApiKey"])}");
+    foreach (var b in grouped) Console.WriteLine($"Destination {b.BuildingId}: {b.Name}; {b.Code}");
+    return;
+}
 // Read-only diagnosis of configured data; exits before fixtures, hosting, or writes.
 if (args.Contains("--inspect-network"))
 {
@@ -91,6 +101,7 @@ await using var httpTransaction = await httpDb.Database.BeginTransactionAsync();
 builder.Services.AddSingleton(httpDb);
 builder.Services.AddScoped<CampusPathService>();
 builder.Services.AddScoped<CampusRoutingService>();
+builder.Services.AddScoped<CampusDirectory>();
 builder.Services.AddAuthentication("Test").AddScheme<AuthenticationSchemeOptions, TestAuthentication>("Test", _ => { });
 builder.Services.AddAuthorization();
 builder.Services.AddControllersWithViews().AddApplicationPart(typeof(CampusPathsController).Assembly);
@@ -144,10 +155,34 @@ Check((await client.PostAsJsonAsync("/CampusPaths/Delete?id=" + joined.Id, new {
 Check((await client.GetAsync("/CampusRouting/Starts")).IsSuccessStatusCode, "Student can read starting nodes");
 Check((await client.PostAsJsonAsync("/CampusRouting/Route", new { })).StatusCode == HttpStatusCode.MethodNotAllowed, "Routing endpoint is GET-only");
 var actionsHtml = await client.GetStringAsync("/routing-check/actions/" + routeBuilding.Id);
-Check(actionsHtml.Contains("destination=building-" + routeBuilding.Id) && actionsHtml.Contains("walkingRoute=true") && actionsHtml.Contains("Navigate on Campus"), "Existing Razor actions pass building destination directly to campus map");
-Check(actionsHtml.Contains("Google Maps directions") && actionsHtml.Contains("Open in Google Maps") && actionsHtml.Contains("https://www.google.com/maps/dir/"), "Razor actions preserve both external Google Maps buttons");
+Check(actionsHtml.Contains("buildingId=" + routeBuilding.Id) && actionsHtml.Contains("Navigate on Campus"), "Existing Razor actions pass building destination directly to campus map");
+Check(!actionsHtml.Contains("Google Maps directions") && !actionsHtml.Contains("Open in Google Maps") && actionsHtml.Contains("buildingId="), "Razor actions offer internal navigation only");
 client.DefaultRequestHeaders.Remove("X-Test-Role");
 Check((await client.GetAsync("/CampusPaths/List")).IsSuccessStatusCode, "Public read-only paths available");
+if (isolated != null)
+{
+    var a = new UniSphere.Models.Campus.Building { Name = "مبنى الفاروق", Code = "أ", Latitude = 32.060526, Longitude = 36.156108 };
+    var b = new UniSphere.Models.Campus.Building { Name = "مبنى الفاروق", Code = "ب", Latitude = 32.059900, Longitude = 36.155890 };
+    var d = new UniSphere.Models.Campus.Building { Name = "مبنى الخوارزمي", Code = "د", Latitude = 32.058942, Longitude = 36.155241 };
+    d.AdditionalCodes.Add(new() { Value = "هـ" });
+    httpDb.Buildings.AddRange(a,b,d); await httpDb.SaveChangesAsync();
+    var markers = (await client.GetFromJsonAsync<CampusDestination[]>("/Campus/Markers"))!;
+    Check(markers.Count(x => x.Code == "أ / ب") == 1 && markers.Count(x => x.Code == "د / هـ") == 1, "HTTP markers group both multi-code physical buildings once");
+    var oldWing = (await client.GetFromJsonAsync<CampusDestination>("/Campus/Destination?key=building-" + b.Id))!;
+    Check(oldWing.BuildingId == a.Id && oldWing.Latitude == a.Latitude && oldWing.Longitude == a.Longitude, "Old Farouq B URL resolves to canonical A destination and verified point");
+    var directoryHtml = await client.GetStringAsync("/Campus/Directory");
+    Check(directoryHtml.Contains("buildingId=" + a.Id) && directoryHtml.Contains("buildingId=" + d.Id) && !directoryHtml.Contains("buildingId=" + b.Id), "Directory links preselect canonical destinations");
+    var navigatorHtml = await client.GetStringAsync("/Campus/Map?buildingId=" + d.Id + "&roomNumber=205");
+    Check(navigatorHtml.Contains("data-destination=\"building-" + d.Id + "\"") && navigatorHtml.Contains("value=\"205\"") && !navigatorHtml.Contains("campus-finder-search"), "Navigator HTTP renders preselection and optional room without duplicate search");
+    foreach (var url in new[] { "/Campus/FindRoom?code=B&roomNumber=205", "/Campus/Index?buildingId=" + a.Id })
+    {
+        var response = await client.GetAsync(url);
+        Check(response.StatusCode == HttpStatusCode.Redirect && response.Headers.Location!.ToString().Contains("/Campus/Map"), "Legacy student route redirects to Navigator: " + url);
+    }
+    var searchHtml = await client.GetStringAsync("/Campus/Directory?search=Pharmacy");
+    Check(searchHtml.Contains("buildingId=" + d.Id) && !searchHtml.Contains("buildingId=" + a.Id), "Directory retains English faculty alias search");
+    Check(await httpDb.Rooms.CountAsync() == 0, "Student navigation works with no room records");
+}
 await app.StopAsync();
 await httpTransaction.RollbackAsync();
 Console.WriteLine($"{checks} checks passed; database test fixtures rolled back.");
@@ -191,6 +226,6 @@ public sealed class RoutingActionsCheckController(ApplicationDbContext db) : Mic
     public async Task<Microsoft.AspNetCore.Mvc.IActionResult> Actions(int id)
     {
         var building = await db.Buildings.SingleAsync(b => b.Id == id);
-        return PartialView("~/Views/Campus/_GoogleMapsActions.cshtml", CampusDirectory.FromBuilding(building));
+        return PartialView("~/Views/Campus/_NavigatorAction.cshtml", CampusDirectory.FromBuilding(building));
     }
 }

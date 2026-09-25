@@ -2,305 +2,110 @@
     "use strict";
     const element = document.getElementById("campus-finder-map");
     if (!element) return;
-    const status = document.getElementById("finder-status"), results = document.getElementById("map-results"), selection = document.getElementById("finder-selection");
-    const center = [32.0590, 36.1559];
-    const pickLocation = document.getElementById("finder-pick-location"), clearLocation = document.getElementById("finder-clear-location");
-    const whereTo = document.getElementById("finder-where-to"), clearSelection = document.getElementById("finder-clear-selection");
-    const walkingRoute = document.getElementById("campus-walking-route");
-    let graphDistance = null;
-    let map, campusLayers, selected, userMarker, request, destination, origin, distanceLine, distanceOverlay;
-    let pickingLocation = false, locationRequest = 0;
-    const markers = new Map(), buildingLookup = new Map();
+    const status = document.getElementById("finder-status"), selection = document.getElementById("finder-selection");
+    const whereTo = document.getElementById("finder-where-to"), room = document.getElementById("navigator-room"), roomResult = document.getElementById("navigator-room-result");
+    const locate = document.getElementById("finder-locate"), pick = document.getElementById("finder-pick-location");
+    const clearLocation = document.getElementById("finder-clear-location"), clearSelection = document.getElementById("finder-clear-selection");
+    const start = document.getElementById("navigator-start"), center = [32.0590, 36.1559];
+    const valid = b => b && Number.isFinite(b.latitude) && Number.isFinite(b.longitude) && Math.abs(b.latitude) <= 90 && Math.abs(b.longitude) <= 180;
+    const markers = new Map(), buildings = new Map();
+    let map, selected, destination, userMarker, picking = false, locationRequest = 0;
     if (window.L) {
         map = L.map(element).setView(center, 17);
-        campusLayers = window.CampusMapLayers.initialize(map, status);
+        window.CampusMapLayers.initialize(map, status);
         window.CampusRouting?.initialize(map);
-        const distanceControl = L.control({ position: "topright" });
-        distanceControl.onAdd = () => {
-            distanceOverlay = L.DomUtil.create("div", "finder-distance-overlay");
-            distanceOverlay.setAttribute("aria-label", "Distance to selected building");
-            distanceOverlay.hidden = true;
-            L.DomEvent.disableClickPropagation(distanceOverlay);
-            return distanceOverlay;
-        };
-        if (!walkingRoute) distanceControl.addTo(map);
-        map.on("click", event => {
-            if (!pickingLocation || element.classList.contains("editing-walking-paths")) return;
-            locationRequest++; // Ignore any older browser location request after a manual selection.
-            document.getElementById("finder-locate").disabled = false;
-            setOrigin({ latitude: event.latlng.lat, longitude: event.latlng.lng }, "Your selected location");
+        map.on("click", e => {
+            if (!picking) return;
+            locationRequest++; locate.disabled = false;
+            setOrigin({ latitude:e.latlng.lat, longitude:e.latlng.lng }, "manual");
         });
-    } else { element.hidden = true; status.textContent = "The map could not load. Search and building details remain available."; }
-    pickLocation.disabled = !map;
-    const valid = b => b != null && Number.isFinite(b.latitude) && Number.isFinite(b.longitude) && Math.abs(b.latitude) <= 90 && Math.abs(b.longitude) <= 180;
-    const markerKey = b => "building-" + b.buildingId;
-    function setPicking(value) {
-        pickingLocation = value;
-        pickLocation.setAttribute("aria-pressed", String(value));
-        pickLocation.textContent = value ? "Cancel Location Selection" : "Set Location Manually";
-        element.classList.toggle("picking-location", value);
-    }
-    function updateDistance() {
-        if (distanceLine) { map.removeLayer(distanceLine); distanceLine = null; }
-        if (distanceOverlay) { distanceOverlay.hidden = true; distanceOverlay.replaceChildren(); }
-        const panel = document.getElementById("finder-distance-panel");
-        if (!panel) return;
-        panel.replaceChildren();
-        // The walking-route renderer owns the path and distance on the campus map.
-        // Never substitute an origin-to-building estimate, including on route failure.
-        if (walkingRoute) {
-            if (!graphDistance) { panel.textContent = "Use Campus Walking Route to calculate a route on saved paths."; return; }
-            for (const container of [panel, distanceOverlay].filter(Boolean)) {
-                const heading = document.createElement("strong");
-                heading.textContent = "Walking distance on saved paths: " + graphDistance;
-                const note = document.createElement("small");
-                note.textContent = "Gaps from your location and to the building are not included.";
-                container.append(heading, note); container.hidden = false;
-            }
-            return;
+    } else { status.textContent = "The map could not load. You can still select a destination and check floor guidance."; }
+    pick.disabled = !map; start.disabled = !map;
+    function roomGuidance() {
+        const number = room.value.trim().replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776));
+        roomResult.hidden = !number || !destination;
+        room.setCustomValidity(""); room.removeAttribute("aria-invalid");
+        if (!number) { roomResult.textContent = ""; return true; }
+        if (!/^\d{1,4}$/.test(number)) {
+            room.setCustomValidity("Enter a room number from 0 to 9999."); room.setAttribute("aria-invalid", "true");
+            roomResult.textContent = "Enter a room number from 0 to 9999."; return false;
         }
-        if (!valid(destination)) { panel.textContent = "Distance is unavailable until this building's location is configured."; return; }
-        if (!origin || !map) { panel.textContent = "Set your location to see the distance to this building."; return; }
-        const start = [origin.latitude, origin.longitude], end = [destination.latitude, destination.longitude];
-        // Leaflet's geodesic distance keeps this entirely in the browser; no routing provider is required.
-        const meters = map.distance(start, end);
-        const distance = meters < 1000 ? Math.round(meters) + " meters" : (meters / 1000).toFixed(2) + " km";
-        const minutes = Math.max(1, Math.ceil(meters / 80));
-        const distanceText = "Distance: " + distance + " (straight line)";
-        const timeText = "Estimated walking time: ~ " + minutes + (minutes === 1 ? " minute" : " minutes");
-        for (const container of [panel, distanceOverlay]) {
-            const heading = document.createElement("strong"); heading.textContent = distanceText;
-            const time = document.createElement("div"); time.textContent = timeText;
-            const note = document.createElement("small"); note.textContent = "Approx. 80 m/min; actual walking paths may be longer.";
-            container.append(heading, time, note); container.hidden = false;
-        }
-        distanceLine = L.polyline([start, end], { color: "#2563eb", weight: 3, dashArray: "8 8", interactive: false, className: "finder-distance-line" }).addTo(map);
+        const floor = Math.floor(Number(number) / 100);
+        const label = ["Ground Floor", "First Floor", "Second Floor", "Third Floor"][floor] || `Floor ${floor}`;
+        roomResult.textContent = `Room ${number} · ${label} (based on room numbering). Navigation ends at the building; classroom location is not verified.`;
+        return true;
     }
-    element.addEventListener("campus:route", event => {
-        graphDistance = event.detail?.distance ?? null;
-        updateDistance();
-    });
-    function setOrigin(point, label, source = "manual", persist = true) {
-        if (!valid(point) || !map) return;
-        origin = point; setPicking(false);
-        if (userMarker) map.removeLayer(userMarker);
-        userMarker = L.circleMarker([point.latitude, point.longitude], { color: "#ffffff", fillColor: "#2563eb", fillOpacity: 1, weight: 3, radius: 9, bubblingMouseEvents: false, className: "finder-user-marker" }).addTo(map).bindPopup(label);
-        clearLocation.hidden = false; updateDistance();
-        if (destination && valid(destination)) map.fitBounds([[point.latitude, point.longitude], [destination.latitude, destination.longitude]], { padding: [45, 45], maxZoom: 18 });
-        else map.setView([point.latitude, point.longitude], 17);
-        status.textContent = source === "manual" ? "Starting location set on the map." : "Your location is ready.";
-        if (persist) window.CampusLocation?.set(point, source);
-    }
-    window.addEventListener("campus:location", event => {
-        const point = event.detail.location;
-        if (point?.source !== "tracking" || !valid(point) || !map) return;
-        origin = point;
-        if (userMarker) userMarker.setLatLng([point.latitude, point.longitude]);
-        else userMarker = L.circleMarker([point.latitude, point.longitude], { color: "#fff", fillColor: "#2563eb", fillOpacity: 1, weight: 3, radius: 9, className: "finder-user-marker" }).addTo(map).bindPopup("Your current browser location");
+    room.addEventListener("input", roomGuidance);
+    function setPicking(value) { picking = value; pick.setAttribute("aria-pressed", String(value)); pick.textContent = value ? "Cancel Location Selection" : "Set Location Manually"; element.classList.toggle("picking-location", value); }
+    function showOrigin(point) {
+        if (!map || !valid(point)) return;
+        if (userMarker) userMarker.setLatLng([point.latitude,point.longitude]);
+        else userMarker = L.circleMarker([point.latitude,point.longitude], {color:"#fff",fillColor:"#2563eb",fillOpacity:1,weight:3,radius:9,className:"finder-user-marker"}).addTo(map).bindPopup("Your location");
         clearLocation.hidden = false;
-        // Keep the chosen camera/zoom during GPS updates.
-    });
-    pickLocation.addEventListener("click", () => {
-        if (element.classList.contains("editing-walking-paths")) return;
-        locationRequest++; document.getElementById("finder-locate").disabled = false;
-        setPicking(!pickingLocation);
-        status.textContent = pickingLocation ? "Click on the map to set your starting location." : "Location selection cancelled.";
-    });
-    element.addEventListener("campus:path-editing", event => {
-        locationRequest++;
-        setPicking(false);
-        document.getElementById("finder-locate").disabled = event.detail;
-    });
-    clearLocation.addEventListener("click", () => {
-        locationRequest++; origin = null; setPicking(false);
-        if (userMarker) { map.removeLayer(userMarker); userMarker = null; }
-        clearLocation.hidden = true; document.getElementById("finder-locate").disabled = false;
-        updateDistance(); status.textContent = "Your location has been cleared.";
-        window.CampusLocation?.clear();
-    });
-    function clearBuildingSelection() {
-        if (whereTo) whereTo.value = "";
-        if (selected) {
-            selected.setStyle({ color: "#176b87", radius: 9, fillColor: "#176b87" });
-            selected.closePopup();
-            selected = null;
-        }
-        destination = null;
-        element.dispatchEvent(new CustomEvent("campus:destination", { detail: null }));
-        selection.hidden = true;
-        selection.replaceChildren();
-        if (distanceLine) { map?.removeLayer(distanceLine); distanceLine = null; }
-        if (distanceOverlay) { distanceOverlay.hidden = true; distanceOverlay.replaceChildren(); }
-        if (clearSelection) clearSelection.hidden = true;
-        map?.setView(center, 17);
-        status.textContent = "Selection cleared. Select a building marker or search campus.";
     }
-    if (clearSelection) clearSelection.addEventListener("click", clearBuildingSelection);
+    function setOrigin(point, source) {
+        if (!valid(point) || !map) return;
+        setPicking(false); showOrigin(point); window.CampusLocation?.set(point,source);
+        if (valid(destination)) map.fitBounds([[point.latitude,point.longitude],[destination.latitude,destination.longitude]],{padding:[45,45],maxZoom:18});
+        else map.setView([point.latitude,point.longitude],17);
+        status.textContent = "Starting location ready. Choose Start Navigation when you're ready.";
+    }
+    window.addEventListener("campus:location", e => { if(e.detail.location) showOrigin(e.detail.location); });
+    pick.addEventListener("click", () => { locationRequest++; locate.disabled=false; setPicking(!picking); status.textContent=picking ? "Tap the map to set your starting location." : "Location selection cancelled."; });
+    clearLocation.addEventListener("click", () => { locationRequest++; setPicking(false); if(userMarker) map.removeLayer(userMarker); userMarker=null; clearLocation.hidden=true; locate.disabled=false; window.CampusLocation?.clear(); status.textContent="Your starting location has been cleared."; });
+    element.addEventListener("campus:path-editing", e => { locationRequest++; setPicking(false); pick.disabled=!!e.detail; locate.disabled=!!e.detail; start.disabled=!!e.detail; });
     function select(b) {
-        destination = b;
-        element.dispatchEvent(new CustomEvent("campus:destination", { detail: b }));
-        selection.hidden = false; selection.replaceChildren();
-        const body = document.createElement("div"); body.className = "campus-selection-body";
-        const heading = document.createElement("h2"); heading.className = "h4"; heading.dir = "auto"; heading.textContent = b.name + " · " + b.code;
-        const detail = document.createElement("p"); detail.dir = "auto"; detail.textContent = b.services;
-        const link = document.createElement("a"); link.href = b.url; link.className = "btn btn-sm btn-outline-secondary"; link.textContent = b.category === "Room" ? "View Room" : "View Building";
-        const distancePanel = document.createElement("div"); distancePanel.id = "finder-distance-panel"; distancePanel.className = "finder-distance-panel"; distancePanel.setAttribute("role", "status");
-        body.append(heading, detail); if (!walkingRoute) body.append(distancePanel); body.append(link); selection.append(body);
-        if (b.category === "Room") {
-            const buildingLink = document.createElement("a"); buildingLink.href = "/Campus/Building/" + b.buildingId; buildingLink.className = "btn btn-outline-primary ms-2"; buildingLink.textContent = "View Building"; body.append(buildingLink);
-        }
-        window.appendCampusGoogleMapsActions(body, b.googleMaps, walkingRoute ? null : b.campusWalkingRouteUrl);
-        if (selected) selected.setStyle({ color: "#176b87", radius: 9, fillColor: "#176b87" });
-        selected = null;
-        updateDistance();
-        if (whereTo && b) {
-            const key = markerKey(b);
-            const id = String(b.buildingId || "");
-            const matchingOption = Array.from(whereTo.options).find(o =>
-                o.value === key ||
-                o.value === id ||
-                o.dataset.key === key ||
-                o.dataset.id === id
-            );
-            if (matchingOption) {
-                whereTo.value = matchingOption.value;
-            }
-        }
-        if (clearSelection) clearSelection.hidden = false;
-        if (!valid(b)) { status.textContent = "This building has not been positioned on the campus map yet."; return; }
-        if (map) {
-            let marker = markers.get(markerKey(b));
-            if (!marker) { marker = addMarker(b); }
-            selected = marker; marker.setStyle({ color: "#b45309", fillColor: "#f59e0b", radius: 14 }); marker.openPopup(); map.setView([b.latitude, b.longitude], 18);
-            status.textContent = "Building selected. The marker shows the building location, not an exact classroom.";
-            if (origin) map.fitBounds([[origin.latitude, origin.longitude], [b.latitude, b.longitude]], { padding: [45, 45], maxZoom: 18 });
-        }
+        destination=b; selection.replaceChildren(); selection.hidden=!b;
+        if(selected) selected.setStyle({color:"#176b87",fillColor:"#176b87",radius:9});
+        selected=null; whereTo.value=b?.key || ""; clearSelection.hidden=!b;
+        element.dispatchEvent(new CustomEvent("campus:destination",{detail:b})); roomGuidance();
+        if(!b) return;
+        const body=document.createElement("div"); body.className="campus-selection-body";
+        const label=document.createElement("small"); label.textContent="Selected destination";
+        const heading=document.createElement("h2"); heading.dir="auto"; heading.textContent=`${b.name} · ${b.code}`;
+        body.append(label,heading); selection.append(body);
+        if(!valid(b)) { status.textContent="This destination has no verified map position yet."; return; }
+        if(map) { selected=markers.get(b.key); selected?.setStyle({color:"#b45309",fillColor:"#f59e0b",radius:14}); selected?.openPopup(); map.stop(); map.setView([b.latitude,b.longitude],18,{animate:false}); }
+        status.textContent=map ? "Destination selected. Navigation takes you to the building." : "Destination selected. The map is unavailable; refresh to try again.";
     }
-    function addMarker(b) {
-        const label = document.createElement("span"); label.textContent = b.name;
-        const marker = L.circleMarker([b.latitude, b.longitude], { radius: 9, color: "#176b87", fillColor: "#176b87", fillOpacity: .9, weight: 3, bubblingMouseEvents: false, className: "campus-building-marker" }).addTo(map).bindPopup(label).on("click", () => select(b));
-        markers.set(markerKey(b), marker); return marker;
-    }
-    function populateWhereTo(buildingsList) {
-        if (!whereTo) return;
-        whereTo.length = 1;
-        buildingLookup.clear();
-        const sorted = [...buildingsList].sort((a, b) => (a.name || "").localeCompare(b.name || "", "ar"));
-        for (const b of sorted) {
-            const key = markerKey(b);
-            buildingLookup.set(key, b);
-            if (b.buildingId != null) buildingLookup.set(String(b.buildingId), b);
-            if (valid(b)) buildingLookup.set(`${b.latitude},${b.longitude}`, b);
-
-            const opt = document.createElement("option");
-            opt.value = key;
-            opt.textContent = b.code ? `${b.name} (${b.code})` : b.name;
-            opt.dataset.key = key;
-            if (b.buildingId != null) opt.dataset.id = String(b.buildingId);
-            if (valid(b)) {
-                opt.dataset.lat = String(b.latitude);
-                opt.dataset.lng = String(b.longitude);
-            }
-            whereTo.appendChild(opt);
-
-            if (b.services) {
-                const faculties = b.services.split(" · ").map(s => s.trim()).filter(Boolean);
-                for (const f of faculties) {
-                    if (f.toLowerCase() === (b.name || "").toLowerCase()) continue;
-                    const fOpt = document.createElement("option");
-                    fOpt.value = key;
-                    fOpt.textContent = `${f} (${b.name})`;
-                    fOpt.dataset.key = key;
-                    if (b.buildingId != null) fOpt.dataset.id = String(b.buildingId);
-                    if (valid(b)) {
-                        fOpt.dataset.lat = String(b.latitude);
-                        fOpt.dataset.lng = String(b.longitude);
-                    }
-                    whereTo.appendChild(fOpt);
-                }
-            }
-        }
-    }
-    if (whereTo) {
-        whereTo.addEventListener("change", () => {
-            const val = whereTo.value;
-            if (!val) {
-                clearBuildingSelection();
-                return;
-            }
-            const opt = whereTo.selectedOptions?.[0];
-            let target = buildingLookup.get(val);
-            if (!target && opt) {
-                if (opt.dataset.key) target = buildingLookup.get(opt.dataset.key);
-                if (!target && opt.dataset.id) target = buildingLookup.get(opt.dataset.id) || buildingLookup.get("building-" + opt.dataset.id);
-                if (!target && opt.dataset.lat && opt.dataset.lng) target = buildingLookup.get(`${opt.dataset.lat},${opt.dataset.lng}`);
-            }
-            if (target) {
-                select(target);
-            }
-        });
-    }
-    async function json(url, signal) { const response = await fetch(url, { signal }); if (!response.ok) throw new Error("Request failed"); return response.json(); }
-    document.getElementById("campus-finder-search").addEventListener("submit", async event => {
-        event.preventDefault(); request?.abort(); request = new AbortController();
-        try {
-            const buildings = await json("/Campus/Suggestions?search=" + encodeURIComponent(document.getElementById("map-search").value), request.signal);
-            results.replaceChildren();
-            for (const b of buildings) {
-                const button = document.createElement("button"); button.type = "button"; button.className = "list-group-item list-group-item-action"; button.dir = "auto"; button.textContent = b.code + " · " + b.name; button.addEventListener("click", () => select(b)); results.append(button);
-            }
-            status.textContent = buildings.length ? "Select a building or room from the search results." : "No matching buildings or rooms found.";
-        } catch (error) { if (error.name !== "AbortError") status.textContent = "Campus search is unavailable. Please try again."; }
+    clearSelection.addEventListener("click",()=>select(null));
+    whereTo.addEventListener("change",()=>select(buildings.get(whereTo.value) || null));
+    start.addEventListener("click",()=> {
+        if(!destination) { status.textContent="Choose your destination first."; whereTo.focus(); return; }
+        if(!roomGuidance()) { room.reportValidity(); return; }
+        if(!valid(destination)) { status.textContent="This destination has no verified map position yet."; return; }
+        if(!window.CampusLocation?.get()) { status.textContent="Use My Location or set a starting point on the map."; locate.focus(); return; }
+        element.dispatchEvent(new CustomEvent("campus:start"));
     });
-    document.getElementById("finder-recenter").addEventListener("click", () => map?.setView(center, 17));
-    const locate = document.getElementById("finder-locate");
-    if (map) {
-        locate.hidden = false;
-        locate.addEventListener("click", () => {
+    document.getElementById("finder-recenter").addEventListener("click",()=>map?.setView(center,17));
+    if(map) {
+        locate.hidden=false;
+        locate.addEventListener("click",()=> {
             clearLocation.click();
-            const requestId = ++locationRequest;
-            locate.disabled = true;
-            status.textContent = "Requesting your location...";
-            window.CampusLocation?.clear(status.textContent);
-            const failed = error => {
-                if (requestId !== locationRequest) return;
-                locate.disabled = false;
-                status.textContent = error?.code === 1 ? "Location permission was denied. Allow location access in your browser and choose Use My Location again." :
-                    error?.code === 3 ? "Your location request timed out. Choose Use My Location to try again." :
-                    "Your location is unavailable. Use a secure HTTPS connection and enable device location, then try again.";
-                window.CampusLocation?.clear(status.textContent);
-            };
-            if (!navigator.geolocation || !window.isSecureContext) { failed(); return; }
-            try { navigator.geolocation.getCurrentPosition(position => {
-                if (requestId !== locationRequest) return;
-                locate.disabled = false;
-                const p = { latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy };
-                if (!valid(p)) { failed(); return; }
-                setOrigin(p, "Your current browser location", "browser");
-            }, failed, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }); } catch { failed(); }
+            const token=++locationRequest; locate.disabled=true; status.textContent="Requesting your location...";
+            const failed=error=> { if(token!==locationRequest)return; locate.disabled=false; status.textContent=error?.code===1 ? "Location permission was denied. You can set your starting point on the map instead." : "Location is unavailable. Try again or set your starting point on the map."; window.CampusLocation?.clear(status.textContent); };
+            if(!navigator.geolocation || !window.isSecureContext) {failed();return;}
+            try { navigator.geolocation.getCurrentPosition(p=> {if(token!==locationRequest)return; locate.disabled=false; const point={latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy}; if(!valid(point)){failed();return;} setOrigin(point,"browser");},failed,{enableHighAccuracy:true,timeout:15000,maximumAge:0}); } catch {failed();}
         });
     }
-    const savedLocation = window.CampusLocation?.get();
-    if (map && savedLocation) setOrigin(savedLocation, savedLocation.source === "manual" ? "Your selected map location" : "Your last browser location", savedLocation.source, false);
-    (async () => {
-        let buildings = [];
+    const saved=window.CampusLocation?.get(); if(saved) showOrigin(saved);
+    async function json(url) {const response=await fetch(url);if(!response.ok)throw new Error("Unavailable");return response.json();}
+    (async()=> {
         try {
-            buildings = await json("/Campus/Markers");
-        } catch {
-            status.textContent = "Building markers could not load. Try Campus Directory.";
-        }
-        const data = buildings || [];
-        if (map) {
-            data.filter(valid).forEach(addMarker);
-            status.textContent = data.length ? "Select a building marker or search campus." : "Explore Zarqa University. Building positions have not been configured yet.";
-        }
-        populateWhereTo(data);
-        if (element.dataset.destination) {
-            try {
-                select(await json("/Campus/Destination?key=" + encodeURIComponent(element.dataset.destination)));
-            } catch {
-                status.textContent = "This building is no longer available. Search for another building.";
+            const data=await json("/Campus/Markers");
+            for(const b of data) {
+                buildings.set(b.key,b);
+                const option=document.createElement("option"); option.value=b.key; option.textContent=`${b.services || b.name} (${b.name} — ${b.code})`; whereTo.append(option);
+                if(map && valid(b)) {const label=document.createElement("span");label.textContent=b.name;markers.set(b.key,L.circleMarker([b.latitude,b.longitude],{radius:9,color:"#176b87",fillColor:"#176b87",fillOpacity:.9,weight:3,bubblingMouseEvents:false}).addTo(map).bindPopup(label).on("click",()=>select(b)));}
             }
-        }
+            status.textContent=!map ? "The map could not load. You can still select a destination and check floor guidance." : data.length ? "Choose a destination to get started." : "No campus destinations are available yet.";
+            if(element.dataset.destination) select(await json("/Campus/Destination?key="+encodeURIComponent(element.dataset.destination)));
+            else if(element.dataset.code) {
+                const norm=s=>{const code=s.replace(/ـ/g,"").trim().toUpperCase();return ({A:"أ",B:"ب",D:"د",H:"ه",L:"ل",S:"ص",Q:"ق","ا":"أ","إ":"أ","آ":"أ"})[code] || code;};
+                const match=data.find(b=>b.code.split("/").some(c=>norm(c)===norm(element.dataset.code)));
+                if(match)select(match);
+                else status.textContent="That building code is unavailable. Choose a destination from the list.";
+            }
+        } catch {status.textContent="Campus destinations could not load. Please refresh or try the Directory.";}
     })();
 })();

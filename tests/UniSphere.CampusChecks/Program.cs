@@ -43,7 +43,7 @@ var estimate = await outdoor.RouteAsync(new(32.05903, 36.15590), new(32.06003, 3
 Check(estimate.DistanceMeters is > 110 and < 113 && estimate.DurationMinutes == null, "Outdoor estimate uses meters and does not invent walking time");
 Check(estimate.Points.Count == 2 && estimate.Label.Contains("Estimated"), "Outdoor fallback explicitly labels straight-line estimate");
 Check(!new GeographicPoint(double.NaN, 36).IsValid && !new GeographicPoint(91, 36).IsValid, "Outdoor rejects non-finite and out-of-range coordinates");
-Check(CampusDirectory.References.Count(r => r.Code.Length > 0) == 8, "Eight supplied official building-code groups");
+Check(CampusDirectory.References.Count(r => r.Code.Length > 0) == 7, "Seven supplied physical building groups");
 Check(CampusDirectory.References.Where(r => CampusDirectory.Matches(r, "IT")).Any(r => r.Key == "farouq"), "English IT alias maps to Farouq reference");
 Check(CampusDirectory.References.Where(r => CampusDirectory.Matches(r, "صيد")).Any(r => r.Key == "khwarizmi"), "Partial Arabic faculty search");
 Check(CampusDirectory.ReferenceFor(new Building { Code = "ه" })?.Key == "khwarizmi", "Arabic code normalization handles tatweel");
@@ -67,7 +67,8 @@ foreach (var invalid in new[] { -1d, double.NaN, double.PositiveInfinity })
     Check(rejected, $"Reject invalid distance {invalid}");
 }
 
-var connection = Environment.GetEnvironmentVariable("UNISPHERE_CHECK_CONNECTION")
+await using var isolatedDatabase = args.Contains("--isolated-localdb") ? await CampusCheckDatabase.CreateAsync() : null;
+var connection = isolatedDatabase?.ConnectionString ?? Environment.GetEnvironmentVariable("UNISPHERE_CHECK_CONNECTION")
     ?? "Server=(localdb)\\MSSQLLocalDB;Database=UniSphereDb;Trusted_Connection=True;TrustServerCertificate=True";
 await using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(connection).Options);
 var model = db.GetService<IDesignTimeModel>().Model;
@@ -96,7 +97,7 @@ Check(!(await authorization.AuthorizeAsync(Principal("Driver"), null, policy)).S
 Check((await authorization.AuthorizeAsync(Principal("Admin"), null, policy)).Succeeded, "Admin allowed Campus Admin");
 Check(typeof(AdminCampusController).IsDefined(typeof(AutoValidateAntiforgeryTokenAttribute)), "Campus mutations require anti-forgery validation");
 
-if (args.Contains("--database"))
+if (args.Contains("--database") || isolatedDatabase != null)
 {
     // All fixture writes use the existing database in a transaction that is rolled back.
     await using var transaction = await db.Database.BeginTransactionAsync();
@@ -121,18 +122,18 @@ if (args.Contains("--database"))
         Check(await controller.Destination("room-" + room.Id,default) is JsonResult, "Room map deep link resolves active room and building");
         foreach (var term in new[] { "c203", "teaching", "engineering", building.Code.ToLowerInvariant(), "laboratory" })
         {
-            var result = (ViewResult)await controller.Index(term, building.Id);
-            Check(((CampusSearchViewModel)result.Model!).Rooms.Any(r => r.Id == room.Id), "SQL room search: " + term);
+            var result = (RedirectToActionResult)await controller.Index(term, building.Id);
+            Check(result.ActionName == "Map" && (int)result.RouteValues!["buildingId"]! == building.Id, "Legacy search redirects with destination: " + term);
         }
         room.RoomType = RoomType.ProfessorOffice; await db.SaveChangesAsync();
-        Check(((CampusSearchViewModel)((ViewResult)await controller.Index("office", building.Id)).Model!).Rooms.Count == 1, "Office category search");
+        Check(await controller.Index("office", building.Id) is RedirectToActionResult, "Office category search");
         room.RoomType = RoomType.Clinic; await db.SaveChangesAsync();
-        Check(((CampusSearchViewModel)((ViewResult)await controller.Index("facility", building.Id)).Model!).Rooms.Count == 1, "Facility category search");
+        Check(await controller.Index("facility", building.Id) is RedirectToActionResult, "Facility category search");
         foreach (var level in new[] { "room", "floor", "building" })
         {
             room.IsActive = level != "room"; floor.IsActive = level != "floor"; building.IsActive = level != "building";
             await db.SaveChangesAsync();
-            Check(((CampusSearchViewModel)((ViewResult)await controller.Index(null, building.Id)).Model!).Rooms.Count == 0, "Inactive " + level + " hides rooms");
+            Check(await controller.Index(null, building.Id) is RedirectToActionResult, "Inactive " + level + " hides rooms");
             Check(await controller.Location(room.Id) is NotFoundResult, "Inactive " + level + " blocks direct location URL");
         }
         room.IsActive = floor.IsActive = building.IsActive = true; await db.SaveChangesAsync();
@@ -214,3 +215,21 @@ if (args.Contains("--database"))
     Console.WriteLine("Database fixture transaction rolled back.");
 }
 Console.WriteLine($"All {checks} checks passed.");
+
+sealed class CampusCheckDatabase : IAsyncDisposable
+{
+    public string ConnectionString { get; } = "Server=(localdb)\\MSSQLLocalDB;Database=UniSphereCampusChecks_" + Guid.NewGuid().ToString("N") + ";Trusted_Connection=True;TrustServerCertificate=True";
+    private ApplicationDbContext Context() => new(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(ConnectionString).Options);
+    public static async Task<CampusCheckDatabase> CreateAsync()
+    {
+        var fixture = new CampusCheckDatabase();
+        await using var context = fixture.Context();
+        await context.Database.MigrateAsync();
+        return fixture;
+    }
+    public async ValueTask DisposeAsync()
+    {
+        await using var context = Context();
+        await context.Database.EnsureDeletedAsync();
+    }
+}

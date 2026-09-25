@@ -11,6 +11,7 @@
             const overlay = L.layerGroup().addTo(map);
             let destination, request, generation = 0, editing = false;
             let timer = null, lastKey = null, busy = false, retry = false;
+            const explicitStart = !!document.getElementById("navigator-start");
             const walkingSpeed = Number(panel.dataset.walkingSpeed);
             const distanceLabel = document.getElementById("walking-route-distance"), timeLabel = document.getElementById("walking-route-time");
             const formatDistance = meters => meters < 1000 ? Math.round(meters) + " m" : (meters / 1000).toFixed(1) + " km";
@@ -100,6 +101,7 @@
                 } catch { failed(); }
             }
             function controls() {
+                panel.hidden = explicitStart && !navigation && !busy && !retry;
                 calculate.disabled = busy || editing || !destination?.buildingId || !window.CampusLocation?.get();
                 calculate.hidden = !retry || editing;
                 clearButton.hidden = !navigation && !busy;
@@ -179,14 +181,18 @@
                 if (event.detail.location?.source === "tracking") {
                     progress(event.detail.location); controls(); return;
                 }
-                if (event.detail.location) schedule();
+                if (event.detail.location && (!explicitStart || navigation)) schedule();
+                else if (event.detail.location) clear("Starting point ready. Choose Start Navigation.");
                 else clear(event.detail.message || "Set your starting location.");
             });
             element.addEventListener("campus:destination", event => {
+                if (destination?.buildingId && destination.buildingId === event.detail?.buildingId) return;
                 destination = event.detail;
                 name.textContent = destination?.name || "Choose a destination";
-                schedule();
+                if (explicitStart) clear("Choose Start Navigation when you are ready.");
+                else schedule();
             });
+            element.addEventListener("campus:start", () => schedule(true));
             element.addEventListener("campus:path-editing", event => {
                 editing = event.detail;
                 clear(editing ? "Routing is paused while walking paths are being edited." : "Walking path editing finished.");

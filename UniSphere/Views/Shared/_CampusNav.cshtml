@@ -1,1 +1,5 @@
-<nav class="action-toolbar mb-4" aria-label="Campus navigation"><a asp-area="" asp-controller="Campus" asp-action="FindRoom" class="btn btn-outline-primary">Room Finder</a><a asp-area="" asp-controller="Campus" asp-action="Directory" class="btn btn-outline-primary">Campus Directory</a><a asp-area="" asp-controller="Campus" asp-action="Map" class="btn btn-outline-primary">Campus Map</a></nav>
+﻿@{ var action = ViewContext.RouteData.Values["action"]?.ToString(); }
+<nav class="campus-tabs" aria-label="Campus navigation">
+<a asp-area="" asp-controller="Campus" asp-action="Directory" aria-current="@(action == "Directory" ? "page" : null)"><i class="bi bi-grid" aria-hidden="true"></i> Campus Directory</a>
+<a asp-area="" asp-controller="Campus" asp-action="Map" aria-current="@(action == "Map" ? "page" : null)"><i class="bi bi-compass" aria-hidden="true"></i> Campus Navigator</a>
+</nav>

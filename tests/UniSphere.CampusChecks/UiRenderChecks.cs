@@ -107,7 +107,6 @@ internal static class UiRenderChecks
         await Render("Student", "Campus", "Map");
         await Render("Student", "Campus", "Directory", Array.Empty<UniSphere.Services.CampusDestination>());
         await Render("Student", "Campus", "Reference");
-        await Render("Student", "Campus", "FindRoom", new UniSphere.Services.RoomFinderResult());
         var campusBuilding=new UniSphere.Models.Campus.Building {Id=1,Name="Directory review",Code="A"};
         await Render("Admin","CampusDirectory","Index",campusBuilding,"Admin");
         await Render("Admin","CampusDelete","Confirm",new UniSphere.Services.CampusDeleteResult("Building",1,campusBuilding.Name,"Contains dependent floors."),"Admin");
@@ -129,9 +128,8 @@ internal static class UiRenderChecks
             Check(!mapHtml.Contains(">Calculate Route<") && !mapHtml.Contains("Start Node"), role + " no calculate button or node selector");
         }
         await Render("Student", "Campus", "Building", new BuildingDetailsViewModel { Building = campusBuilding });
-        await Render("Student", "Campus", "FindRoom", new UniSphere.Services.RoomFinderResult { Building = campusBuilding, RoomNumber = 105, Message = "Detailed room information is not registered." });
-        await Render("Student", "Campus", "Index", new CampusSearchViewModel());
         await Render("Student", "Account", "Login", new UniSphere.ViewModels.Account.LoginViewModel());
+        await Render("Student", "Account", "Register", new UniSphere.ViewModels.Account.RegisterViewModel());
         foreach (var positioned in new[] { false, true })
         {
             // In-memory view models only; these are never stored in the campus database.
@@ -140,16 +138,16 @@ internal static class UiRenderChecks
             foreach (var (action, model) in new (string, object)[] {
                 ("Directory", new[] { UniSphere.Services.CampusDirectory.FromBuilding(campusBuilding) }),
                 ("Building", new BuildingDetailsViewModel { Building = campusBuilding }),
-                ("FindRoom", new UniSphere.Services.RoomFinderResult { Building = campusBuilding, RoomNumber = 105 }),
                 ("Location", new RoomDetailsViewModel { Room = fixtureRoom }) })
             {
                 var html = await Render("Student", "Campus", action, model);
-                Check(html.Contains("Google Maps directions") == positioned && html.Contains("Open in Google Maps") == positioned, action + " coordinate-dependent actions: " + positioned);
+                Check(!html.Contains("Google Maps directions") && !html.Contains("Open in Google Maps"), action + " coordinate-dependent actions: " + positioned);
                 Check(html.Contains("Navigate on Campus"), action + " always offers internal navigation");
-                Check(html.Contains("Navigate on Campus") && html.Contains("destination=building-1"), action + " retains internal map destination");
-                if (positioned) Check(html.Contains("destination=32.0592%2C36.1565") && html.Contains("query=32.0592%2C36.1565") && html.Contains("rel=\"noopener noreferrer\""), action + " encoded building coordinates and secure external links");
+                Check(html.Contains("Navigate on Campus") && html.Contains("buildingId=1"), action + " retains internal map destination");
             }
         }
+        var directoryBuildings = UniSphere.Services.CampusDirectory.References.Select((r,i) => new UniSphere.Models.Campus.Building { Id = i + 1, Code = r.Code, Name = r.Name }).ToArray();
+        await Render("Student", "Campus", "Directory", UniSphere.Services.CampusDirectory.PhysicalDestinations(directoryBuildings));
         await app.StopAsync();
         await File.WriteAllLinesAsync(System.IO.Path.Combine(output, "manifest.txt"), renderedFiles.Distinct());
         Console.WriteLine($"All {checks} Razor UI checks passed. Artifacts: {output}");

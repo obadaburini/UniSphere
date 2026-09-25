@@ -6,6 +6,7 @@ const path = require("node:path");
 const os = require("node:os");
 const root = path.resolve(__dirname, "../..");
 const base = process.env.UNISPHERE_CHECK_URL || "http://127.0.0.1:5188";
+const campusOnly = process.env.UNISPHERE_CAMPUS_ONLY === "1";
 const browser = process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 let checks = 0;
@@ -37,7 +38,7 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
         const script = name => evaluate(fs.readFileSync(path.join(root, "UniSphere/wwwroot/js", name), "utf8"));
         const body = html => evaluate("document.body.innerHTML = " + JSON.stringify(html));
 
-        const routes = ["/", "/Campus", "/Campus/FindRoom", "/Campus/Directory", "/Campus/Map", "/Campus/Reference", "/Account/Login", "/Account/Register"];
+        const routes = ["/", "/Campus", "/Campus/FindRoom", "/Campus/Directory", "/Campus/Map", "/Campus/Reference", "/Account/Login", "/Account/Register"].filter(route => !campusOnly || route.startsWith('/Campus'));
         const campusHtml = await (await fetch(base + "/Campus")).text();
         const campusLinks = [...campusHtml.matchAll(/href="(\/Campus\/(?:Building|Floor|Location)\/\d+)"/g)].map(m => m[1]);
         for (const link of [...new Set(campusLinks)].slice(0, 3)) {
@@ -52,6 +53,9 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
                 await call("Page.navigate", {url:base + route}); await delay(650);
                 check(await evaluate("document.documentElement.scrollWidth <= innerWidth && innerWidth <= "+width+" && document.querySelectorAll('h1').length === 1"), "Layout " + route + " at " + width);
                 check(await evaluate("document.querySelector('.product-footer') !== null"), "Shared footer " + route);
+                if (route === '/Campus/Map') {
+                    check(await evaluate(`!document.querySelector('.leaflet-control-layers-base') && (() => { const map = document.getElementById('campus-finder-map').getBoundingClientRect(); const panel = document.querySelector('.campus-navigation-panel').getBoundingClientRect(); return ${width} <= 900 ? panel.top >= map.bottom - 1 && map.height >= 320 : panel.left >= map.right; })()`), 'Campus map and navigation panel remain unobstructed at ' + width);
+                }
                 if (route === "/") {
                     check(await evaluate("document.querySelectorAll('.landing-services .service-card').length === 2"), "Campus and Lost & Found services");
                     check(await evaluate("document.querySelector('a[href=\"/Trips\"]') === null"), "Transportation hidden on Home");
@@ -83,7 +87,7 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
 
         const renders = path.join(os.tmpdir(), "unisphere-ui-render");
         if (fs.existsSync(renders)) {
-            const files = fs.readFileSync(path.join(renders, "manifest.txt"), "utf8").trim().split(/\r?\n/).filter(f=>f.endsWith(".html"));
+            const files = fs.readFileSync(path.join(renders, "manifest.txt"), "utf8").trim().split(/\r?\n/).filter(f=>f.endsWith(".html") && (!campusOnly || f.includes('Campus')));
             await call("Page.navigate", {url:base}); await delay(500);
             const frameId = (await call("Page.getFrameTree")).frameTree.frame.id;
             for (const width of [390,768,1024,1440]) {
@@ -91,6 +95,11 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
                 for (const file of files) {
                     await call("Page.setDocumentContent",{frameId,html:fs.readFileSync(path.join(renders,file),"utf8")}); await delay(150);
                     check(await evaluate("document.documentElement.scrollWidth <= innerWidth && innerWidth <= "+width+" && document.querySelectorAll('h1').length === 1"), "Role fixture layout: "+file+" at "+width);
+                    if (/^(Student|Admin)-Campus-Map\.html$/.test(file) && (width === 390 || width === 1440)) {
+                        const metrics = await call('Page.getLayoutMetrics');
+                        const shot = await call('Page.captureScreenshot', {format:'png', captureBeyondViewport:true, clip:{x:0,y:0,width,height:metrics.cssContentSize.height,scale:1}});
+                        fs.writeFileSync(path.join(directory,file.replace('.html','-')+width+'.png'),Buffer.from(shot.data,'base64'));
+                    }
                     if (file.includes("Home-Index")) {
                         if(width<1200){await evaluate("document.querySelector('.navbar-toggler').click()");await delay(350);}
                         await evaluate("document.querySelector('.account-toggle').click()");await delay(100);

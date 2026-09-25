@@ -12,6 +12,7 @@ public record CampusReference(string Key, string Name, string Code, string[] Cod
 }
 public record CampusDestination(string Key, int? BuildingId, string Name, string Code, string Category, string Services, double? Latitude, double? Longitude, string Url) {
     public GoogleMapsLinks? GoogleMaps => GoogleMapsLinks.FromCoordinates(Latitude, Longitude);
+    public string? CampusWalkingRouteUrl => BuildingId.HasValue ? "/Campus/Map?destination=building-" + BuildingId.Value + "&walkingRoute=true" : null;
 }
 
 public class CampusDirectory(ApplicationDbContext context)

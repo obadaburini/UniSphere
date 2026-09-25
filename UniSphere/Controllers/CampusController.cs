@@ -17,7 +17,7 @@ public class CampusController(ApplicationDbContext context) : Controller
         var result = !submitted ? new RoomFinderResult() : await new RoomFinderService(context).FindAsync(code,roomNumber,cancellationToken);
         return View(result);
     }
-    public IActionResult Map(string? destination) { ViewData["Destination"] = destination; return View(); }
+    public IActionResult Map(string? destination, bool walkingRoute = false) { ViewData["Destination"] = destination; ViewData["WalkingRoute"] = walkingRoute; return View(); }
     public IActionResult Reference() => View();
     public async Task<IActionResult> Directory([FromServices] CampusDirectory directory, string? search, string? category, int page = 1, CancellationToken cancellationToken = default)
     {

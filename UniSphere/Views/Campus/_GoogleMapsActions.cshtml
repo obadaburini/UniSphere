@@ -1,20 +1,24 @@
 ﻿@model UniSphere.Services.CampusDestination
 
-@if (Model.GoogleMaps is { } links)
-{
-    <div class="action-toolbar mt-3">
+<div class="action-toolbar campus-destination-actions mt-2">
+    @if (Model.BuildingId.HasValue)
+    {
+        <a asp-area="" asp-controller="Campus" asp-action="Map" asp-route-destination="building-@Model.BuildingId" asp-route-walkingRoute="true" class="btn btn-primary">Navigate on Campus</a>
+    }
+    @if (Model.GoogleMaps is { } links)
+    {
         <a href="@links.DirectionsUrl"
            target="_blank"
            rel="noopener noreferrer"
-           class="btn btn-primary">
-            Get Directions
+           class="btn btn-sm btn-link campus-external-link">
+            Google Maps directions
         </a>
 
         <a href="@links.LocationUrl"
            target="_blank"
            rel="noopener noreferrer"
-           class="btn btn-outline-primary">
+           class="btn btn-sm btn-link campus-external-link">
             Open in Google Maps
         </a>
-    </div>
-}
+    }
+</div>

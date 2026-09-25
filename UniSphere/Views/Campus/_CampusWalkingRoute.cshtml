@@ -1,0 +1,15 @@
+<section id="campus-walking-route" class="campus-route-panel" hidden data-walking-speed="1.4"
+         data-route-url="@Url.Action("Route", "CampusRouting", new { area = "" })" aria-label="Walking navigation">
+    <span class="small text-secondary">Your destination</span>
+    <h2 id="walking-route-destination" class="h5" dir="auto">Choose a destination</h2>
+    <dl class="campus-route-metrics" aria-live="polite" aria-atomic="true">
+        <div><dt>Remaining</dt><dd id="walking-route-distance">—</dd></div>
+        <div><dt>Estimated time</dt><dd id="walking-route-time">—</dd></div>
+    </dl>
+    <p id="walking-route-status" class="small" role="status">Choose a destination and set your starting location.</p>
+    <div class="action-toolbar">
+        <button id="walking-route-calculate" type="button" class="btn btn-sm btn-primary" hidden disabled>Recalculate Route</button>
+        <button id="walking-route-clear" type="button" class="btn btn-sm btn-outline-secondary" hidden>Clear Route</button>
+    </div>
+    <p class="campus-route-note">Walking estimates end at the campus path near your building.</p>
+</section>

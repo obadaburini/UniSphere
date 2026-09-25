@@ -1,0 +1,29 @@
+using Microsoft.AspNetCore.Mvc;
+using UniSphere.Services;
+
+namespace UniSphere.Controllers;
+
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public sealed class CampusRoutingController(CampusRoutingService routing) : Controller
+{
+    [HttpGet]
+    public async Task<IActionResult> Starts(CancellationToken ct) => Json(await routing.GetStartsAsync(ct));
+    [HttpGet]
+    public async Task<IActionResult> Route(string? destination, double? latitude, double? longitude, int? startNodeId, CancellationToken ct)
+    {
+        if (!ModelState.IsValid) return BadRequest(new { message = "Set My Location to provide valid current coordinates." });
+        try
+        {
+            // Coordinates always take precedence, even if a testing node was also supplied.
+            if (latitude.HasValue || longitude.HasValue)
+                return Json(await routing.RouteFromLocationAsync(destination, latitude, longitude, ct));
+            if (User.IsInRole(UniSphere.Constants.RoleNames.Admin))
+            {
+                var fallback = startNodeId ?? (await routing.GetStartsAsync(ct)).DefaultStartNodeId;
+                if (fallback.HasValue) return Json(await routing.RouteAsync(destination, fallback.Value, ct));
+            }
+            return BadRequest(new { message = "Click Set My Location before calculating a campus walking route." });
+        }
+        catch (ArgumentException error) { return BadRequest(new { message = error.Message }); }
+    }
+}

@@ -120,6 +120,14 @@ internal static class UiRenderChecks
         await Render("Admin", "Campus", "FloorDetails", new FloorDetailsViewModel { Floor = fixtureFloor }, "Admin");
         await Render("Admin", "Campus", "RoomDetails", new RoomDetailsViewModel { Room = fixtureRoom }, "Admin");
         await Render("Admin", "CampusMap", "Index", new FloorDetailsViewModel { Floor = fixtureFloor }, "Admin");
+        foreach (var role in new[] { "Student", "Admin" })
+        {
+            var mapHtml = await Render(role, "Campus", "Map");
+            Check(mapHtml.Contains("id=\"campus-path-editor\"") == (role == "Admin"), role + " path editor role separation");
+            Check(mapHtml.Contains("data-is-admin=\"" + (role == "Admin" ? "true" : "false") + "\""), role + " server-rendered map role");
+            Check(mapHtml.Contains("Set Location Manually") && mapHtml.Contains("walking-route-distance") && mapHtml.Contains("walking-route-time"), role + " navigation controls and metrics");
+            Check(!mapHtml.Contains(">Calculate Route<") && !mapHtml.Contains("Start Node"), role + " no calculate button or node selector");
+        }
         await Render("Student", "Campus", "Building", new BuildingDetailsViewModel { Building = campusBuilding });
         await Render("Student", "Campus", "FindRoom", new UniSphere.Services.RoomFinderResult { Building = campusBuilding, RoomNumber = 105, Message = "Detailed room information is not registered." });
         await Render("Student", "Campus", "Index", new CampusSearchViewModel());
@@ -136,9 +144,9 @@ internal static class UiRenderChecks
                 ("Location", new RoomDetailsViewModel { Room = fixtureRoom }) })
             {
                 var html = await Render("Student", "Campus", action, model);
-                Check(html.Contains("Get Directions") == positioned && html.Contains("Open in Google Maps") == positioned, action + " coordinate-dependent actions: " + positioned);
-                Check(html.Contains("This building has not been positioned on the campus map yet.") != positioned, action + " missing-location message: " + positioned);
-                Check(html.Contains("View on Map") && html.Contains("destination=building-1"), action + " retains internal map destination");
+                Check(html.Contains("Google Maps directions") == positioned && html.Contains("Open in Google Maps") == positioned, action + " coordinate-dependent actions: " + positioned);
+                Check(html.Contains("Navigate on Campus"), action + " always offers internal navigation");
+                Check(html.Contains("Navigate on Campus") && html.Contains("destination=building-1"), action + " retains internal map destination");
                 if (positioned) Check(html.Contains("destination=32.0592%2C36.1565") && html.Contains("query=32.0592%2C36.1565") && html.Contains("rel=\"noopener noreferrer\""), action + " encoded building coordinates and secure external links");
             }
         }

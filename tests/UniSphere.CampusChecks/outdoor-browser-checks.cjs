@@ -7,6 +7,9 @@ module.exports = async ({call, evaluate, check, delay, base}) => {
     check(await evaluate("document.querySelectorAll('#map-results button').length > 0"), "Map search finds Pharmacy building");
     await evaluate("document.querySelector('#map-results button').click()");
     check(await evaluate("!document.getElementById('finder-selection').hidden && document.querySelector('#finder-selection a').getAttribute('href').startsWith('/Campus/Building/')"), "Search selection links to a real building");
+    // Start fixtures in a fresh document so the previous navigation page's window
+    // location listeners cannot update elements belonging to the fixture.
+    await call("Page.navigate", {url: base + "/Campus"}); await delay(1000);
     await require('./campus-distance-browser-checks.cjs')({evaluate,check,delay});
     // Isolated DOM fixture uses real Leaflet and the production picker; it does not save coordinates.
     await evaluate("document.body.innerHTML='<div id=\"building-location-picker\" style=\"height:300px\"></div><input id=\"Latitude\" value=\"32.05903\"><input id=\"Longitude\" value=\"36.1559\"><p id=\"picker-status\"></p><button id=\"clear-building-location\">Clear</button>';window.originalMap=L.map;L.map=(...args)=>window.pickerTestMap=window.originalMap(...args)");
@@ -20,6 +23,8 @@ module.exports = async ({call, evaluate, check, delay, base}) => {
         await call("Page.navigate", {url:base+'/Campus/FindRoom?code='+encodeURIComponent(code)+'&roomNumber='+number}); await delay(300);
         check(await evaluate("document.body.textContent.includes("+JSON.stringify(floor)+") && document.body.textContent.includes('Room "+number+"') && document.querySelector('a[href*=\"destination=building-\"]') !== null"), 'Room Finder browser result: '+code+' + '+number);
     }
-    await call("Page.navigate", {url:base+'/Home/LostFound'}); await delay(300);
-    check(await evaluate("document.querySelector('h1').textContent === 'Lost & Found' && document.body.textContent.includes('COMING SOON') && !document.querySelector('main form')"), "Lost & Found is Coming Soon without fake forms");
+    if (process.env.UNISPHERE_CAMPUS_ONLY !== '1') {
+        await call("Page.navigate", {url:base+'/Home/LostFound'}); await delay(300);
+        check(await evaluate("document.querySelector('h1').textContent === 'Lost & Found' && document.body.textContent.includes('COMING SOON') && !document.querySelector('main form')"), "Lost & Found is Coming Soon without fake forms");
+    }
 };

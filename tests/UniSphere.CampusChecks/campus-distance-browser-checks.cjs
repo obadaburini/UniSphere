@@ -27,7 +27,7 @@ module.exports = async ({ evaluate, check, delay }) => {
     await evaluate('document.querySelectorAll("#map-results button")[1].click()');
     check(await evaluate('document.querySelectorAll(".finder-distance-line").length===0 && document.querySelector(".finder-distance-overlay").hidden && document.getElementById("finder-distance-panel").textContent.includes("unavailable")'), 'Unpositioned building clears old distance and never invents coordinates');
     await evaluate('document.getElementById("finder-locate").click();window.locationFailure({code:1})');
-    check(await evaluate('document.getElementById("finder-status").textContent.includes("Set My Location on Map") && !document.getElementById("finder-locate").disabled'), 'Location permission denial offers map-click fallback');
+    check(await evaluate('document.getElementById("finder-status").textContent.includes("Location permission was denied") && document.getElementById("finder-status").textContent.includes("Use My Location again") && !document.getElementById("finder-locate").disabled'), 'Location permission denial explains how to retry');
     await evaluate('document.querySelectorAll("#map-results button")[0].click();document.getElementById("finder-locate").click();window.locationSuccess({coords:{latitude:32.06,longitude:36.15}})');
     check(await evaluate('document.getElementById("finder-distance-panel").textContent.includes("222 meters")'), 'Browser location success recalculates the selected building distance');
     await evaluate('document.getElementById("finder-locate").click();document.getElementById("finder-pick-location").click();window.auditMap.fire("click",{latlng:L.latLng(32.061,36.15)});window.locationSuccess({coords:{latitude:31,longitude:35}});void 0');

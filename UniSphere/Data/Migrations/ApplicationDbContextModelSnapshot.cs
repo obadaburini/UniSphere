@@ -414,6 +414,72 @@ namespace UniSphere.Data.Migrations
                     b.ToTable("BuildingContents");
                 });
 
+            modelBuilder.Entity("UniSphere.Models.Campus.CampusEdge", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double>("DistanceMeters")
+                        .HasColumnType("float");
+
+                    b.Property<int>("EndNodeId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("StartNodeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EndNodeId");
+
+                    b.HasIndex("StartNodeId", "EndNodeId")
+                        .IsUnique();
+
+                    b.ToTable("CampusEdges", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CampusEdges_Distance", "[DistanceMeters] > 0");
+
+                            t.HasCheckConstraint("CK_CampusEdges_NodeOrder", "[StartNodeId] < [EndNodeId]");
+                        });
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Campus.CampusNode", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("float");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CampusNodes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CampusNodes_Coordinates", "[Latitude] BETWEEN -90 AND 90 AND [Longitude] BETWEEN -180 AND 180");
+                        });
+                });
+
             modelBuilder.Entity("UniSphere.Models.Campus.CampusSeedExclusion", b =>
                 {
                     b.Property<string>("Key")
@@ -943,6 +1009,25 @@ namespace UniSphere.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Building");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Campus.CampusEdge", b =>
+                {
+                    b.HasOne("UniSphere.Models.Campus.CampusNode", "EndNode")
+                        .WithMany()
+                        .HasForeignKey("EndNodeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("UniSphere.Models.Campus.CampusNode", "StartNode")
+                        .WithMany()
+                        .HasForeignKey("StartNodeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("EndNode");
+
+                    b.Navigation("StartNode");
                 });
 
             modelBuilder.Entity("UniSphere.Models.Campus.Floor", b =>

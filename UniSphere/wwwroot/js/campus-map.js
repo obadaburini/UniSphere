@@ -8,9 +8,7 @@
         .filter(b => Number.isFinite(b.Latitude) && Number.isFinite(b.Longitude) && Math.abs(b.Latitude) <= 90 && Math.abs(b.Longitude) <= 180);
     if (!buildings.length) { element.hidden = true; status.textContent = "Building coordinates are not available yet."; return; }
     const map = L.map(element, { minZoom: 13, maxZoom: 19, maxBounds: [[32.035, 36.125], [32.085, 36.185]], maxBoundsViscosity: 0.5 }).setView([32.0590, 36.1559], 17);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }).on("tileerror", () => { status.textContent = "Map tiles are unavailable. Building markers and directory links remain available."; }).addTo(map);
+    const campusLayers = window.CampusMapLayers.initialize(map, status);
     const points = buildings.map(b => [b.Latitude, b.Longitude]);
     buildings.forEach(b => {
         const popup = document.createElement("div");
@@ -21,7 +19,6 @@
             const link = document.createElement("a"); link.href = url; link.textContent = label; links.append(link);
         });
         popup.append(heading, description, links);
-        window.appendCampusGoogleMapsActions(popup, b.googleMaps);
         L.marker([b.Latitude, b.Longitude], { title: b.Name }).addTo(map).bindPopup(popup);
     });
     const fitBuildings = () => points.length === 1 ? map.setView(points[0], 17) : map.fitBounds(points, { padding: [35, 35], maxZoom: 17 });
@@ -33,9 +30,11 @@
         locate.hidden = false;
         locate.addEventListener("click", () => {
             locate.disabled = true; status.textContent = "Requesting your location...";
+            window.CampusLocation?.clear(status.textContent);
             const failed = error => {
                 locate.disabled = false;
                 status.textContent = error.code === 1 ? "Location permission was denied. You can still explore the campus map." : error.code === 3 ? "The location request timed out. Please try again." : "Your location is unavailable. You can still explore the campus map.";
+                window.CampusLocation?.clear(status.textContent);
             };
             try {
                 navigator.geolocation.getCurrentPosition(position => {
@@ -47,6 +46,7 @@
                     userMarker = L.circleMarker([latitude, longitude], { radius: 8, color: "#ffffff", weight: 3, fillColor: "#176b87", fillOpacity: 1 }).addTo(map).bindPopup("Your approximate location");
                     if (Number.isFinite(accuracy) && accuracy >= 0) accuracyCircle = L.circle([latitude, longitude], { radius: accuracy, color: "#176b87", weight: 1, fillOpacity: 0.08 }).addTo(map);
                     map.setView([latitude, longitude], 17);
+                    window.CampusLocation?.set({ latitude, longitude }, "browser");
                     status.textContent = "Your approximate location is shown. It is not continuously tracked.";
                 }, failed, { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 });
             } catch { failed({ code: 2 }); }

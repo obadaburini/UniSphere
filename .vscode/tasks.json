@@ -7,9 +7,7 @@
             "type": "process",
             "args": [
                 "build",
-                "${workspaceFolder}/UniSphere.sln",
-                "/property:GenerateFullPaths=true",
-                "/consoleloggerparameters:NoSummary;ForceNoAlign"
+                "${workspaceFolder}/UniSphere/UniSphere.csproj"
             ],
             "problemMatcher": "$msCompile"
         },
@@ -19,9 +17,7 @@
             "type": "process",
             "args": [
                 "publish",
-                "${workspaceFolder}/UniSphere.sln",
-                "/property:GenerateFullPaths=true",
-                "/consoleloggerparameters:NoSummary;ForceNoAlign"
+                "${workspaceFolder}/UniSphere/UniSphere.csproj"
             ],
             "problemMatcher": "$msCompile"
         },
@@ -33,7 +29,7 @@
                 "watch",
                 "run",
                 "--project",
-                "${workspaceFolder}/UniSphere.sln"
+                "${workspaceFolder}/UniSphere/UniSphere.csproj"
             ],
             "problemMatcher": "$msCompile"
         }

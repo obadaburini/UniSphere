@@ -47,6 +47,8 @@ builder.Services.AddHttpClient<UniSphere.Services.LostAndFound.IUniversityCardRe
 builder.Services.AddScoped<UniSphere.Services.LostAndFound.ILostAndFoundImageStorage, UniSphere.Services.LostAndFound.LostAndFoundImageStorage>();
 builder.Services.AddScoped<UniSphere.Services.LostAndFound.LostAndFoundWorkflow>();
 builder.Services.AddScoped<UniSphere.Services.CampusDirectory>();
+builder.Services.AddScoped<UniSphere.Services.CampusPathService>();
+builder.Services.AddScoped<UniSphere.Services.CampusRoutingService>();
 builder.Services.AddScoped<UniSphere.Services.CampusDeletionService>();
 builder.Services.AddScoped<UniSphere.Services.IOutdoorRoutingService, UniSphere.Services.EstimatedOutdoorRoutingService>();
 builder.Services.AddScoped<UniSphere.Services.ICampusNavigationService, UniSphere.Services.CampusNavigationService>();

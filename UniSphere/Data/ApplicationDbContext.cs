@@ -8,6 +8,8 @@ namespace UniSphere.Data;
 
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
+    public DbSet<CampusNode> CampusNodes => Set<CampusNode>();
+    public DbSet<CampusEdge> CampusEdges => Set<CampusEdge>();
     public DbSet<UniSphere.Models.LostAndFound.LostAndFoundItem> LostAndFoundItems => Set<UniSphere.Models.LostAndFound.LostAndFoundItem>();
     public DbSet<UniSphere.Models.LostAndFound.SecurityOffice> SecurityOffices => Set<UniSphere.Models.LostAndFound.SecurityOffice>();
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
@@ -35,6 +37,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         base.OnModelCreating(builder);
         builder.ConfigureCampus();
+        builder.ConfigureCampusPaths();
         builder.ConfigureLostAndFound();
 
         builder.Entity<RouteStation>(entity =>

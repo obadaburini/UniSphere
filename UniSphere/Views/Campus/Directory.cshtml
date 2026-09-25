@@ -1,7 +1,14 @@
 @model IReadOnlyList<UniSphere.Services.CampusDestination>
 @{ ViewData["Title"] = "Campus Directory"; var page = (int?)ViewData["Page"] ?? 1; }
-<partial name="_CampusNav" /><section class="page-heading"><span class="eyebrow">ZARQA UNIVERSITY</span><h1>Campus Directory</h1><p>Find buildings by code, name, faculty, or service.</p></section>
-<form method="get" class="d-flex gap-2 mb-4"><label for="directory-search" class="visually-hidden">Search Campus Directory</label><input id="directory-search" name="search" value="@ViewData["Search"]" maxlength="150" class="form-control" placeholder="Building code, faculty, or name" /><button class="btn btn-primary">Search</button></form>
+<div class="campus-page">
+<partial name="_CampusNav" />
+<header class="directory-heading"><span class="eyebrow">CAMPUS DIRECTORY</span><h1>A place for every possibility.</h1><p>Explore Zarqa University's buildings and the faculties that call them home.</p></header>
+<form method="get" class="directory-search-bar"><label for="directory-search" class="visually-hidden">Search Campus Directory</label><i class="bi bi-search" aria-hidden="true"></i><input id="directory-search" name="search" value="@ViewData["Search"]" maxlength="150" class="form-control" placeholder="Search by building, faculty or code" /><button class="btn btn-primary">Search</button></form>
 @if (Model.Count == 0) { <p class="alert alert-info">No matching buildings. Try another code or faculty name.</p> }
-<div class="row g-4">@foreach (var b in Model) { <div class="col-md-6 col-xl-4"><article class="service-card"><span class="eyebrow" dir="auto">@b.Code</span><h2 class="h4" dir="auto">@b.Name</h2><p dir="auto">@b.Services</p><div class="action-toolbar"><a href="@b.Url" class="btn btn-outline-primary">View Building</a><a asp-action="Map" asp-route-destination="@b.Key" class="btn btn-primary">View on Map</a></div><partial name="_GoogleMapsActions" model="b" /></article></div> }</div>
-<nav class="action-toolbar mt-4" aria-label="Directory pages">@if(page > 1) { <a asp-action="Directory" asp-route-search="@ViewData["Search"]" asp-route-category="@ViewData["Category"]" asp-route-page="@(page-1)">Previous</a> }@if(Model.Count == 24) { <a asp-action="Directory" asp-route-search="@ViewData["Search"]" asp-route-category="@ViewData["Category"]" asp-route-page="@(page+1)">Next</a> }</nav>
+<div class="directory-grid">
+@foreach (var b in Model) {
+<article class="directory-card"><div class="directory-photo"><img src="@(b.Code.Contains("أ") ? Url.Content("~/images/campus/farouq-building.jpg") : Url.Content("~/images/campus/zarqa-campus-view.jpg"))" alt="@(b.Code.Contains("أ") ? "Farouq building at Zarqa University" : "Zarqa University courtyard — general campus photograph")" width="1280" height="853" loading="lazy" /><span>@(b.Code.Contains("أ") ? "Farouq building" : "General campus photograph")</span></div><div class="directory-card-body"><span class="building-code" dir="rtl">@b.Code</span><h2 dir="rtl">@b.Name</h2><ul dir="rtl">@foreach(var faculty in b.Services.Split(" · ", StringSplitOptions.RemoveEmptyEntries)) { <li>@faculty</li> }</ul><partial name="_NavigatorAction" model="b" /></div></article>
+}
+</div>
+<nav class="action-toolbar mt-4" aria-label="Directory pages">@if(page > 1) { <a asp-action="Directory" asp-route-search="@ViewData["Search"]" asp-route-page="@(page-1)">Previous</a> }@if(Model.Count == 24) { <a asp-action="Directory" asp-route-search="@ViewData["Search"]" asp-route-page="@(page+1)">Next</a> }</nav>
+</div>

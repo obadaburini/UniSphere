@@ -1,0 +1,27 @@
+using Microsoft.EntityFrameworkCore;
+using UniSphere.Models.Campus;
+
+namespace UniSphere.Data;
+
+public static class CampusPathConfiguration
+{
+    public static void ConfigureCampusPaths(this ModelBuilder builder)
+    {
+        builder.Entity<CampusNode>(e =>
+        {
+            e.ToTable("CampusNodes", t => t.HasCheckConstraint("CK_CampusNodes_Coordinates", "[Latitude] BETWEEN -90 AND 90 AND [Longitude] BETWEEN -180 AND 180"));
+        });
+        builder.Entity<CampusEdge>(e =>
+        {
+            e.HasOne(x => x.StartNode).WithMany().HasForeignKey(x => x.StartNodeId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.EndNode).WithMany().HasForeignKey(x => x.EndNodeId).OnDelete(DeleteBehavior.Restrict);
+            // Canonical node ordering makes A-B and B-A one physical segment.
+            e.HasIndex(x => new { x.StartNodeId, x.EndNodeId }).IsUnique();
+            e.ToTable("CampusEdges", t =>
+            {
+                t.HasCheckConstraint("CK_CampusEdges_NodeOrder", "[StartNodeId] < [EndNodeId]");
+                t.HasCheckConstraint("CK_CampusEdges_Distance", "[DistanceMeters] > 0");
+            });
+        });
+    }
+}

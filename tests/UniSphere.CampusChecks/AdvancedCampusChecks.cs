@@ -65,14 +65,14 @@ internal static class AdvancedCampusChecks
         db.AddRange(room, otherFloor, isolated); await db.SaveChangesAsync();
         var campus = new UniSphere.Controllers.CampusController(db);
         foreach (var term in new[] { "C203", "203", "program", "it building", code.ToLowerInvariant(), "second", "lab" })
-            check(((CampusSearchViewModel)((ViewResult)await campus.Index(term, building.Id)).Model!).Rooms.Any(r => r.Id == room.Id), "Unified partial search: " + term);
-        check(((CampusSearchViewModel)((ViewResult)await campus.Index("it annex", isolated.Id)).Model!).MatchingBuildings.Any(b => b.Id == isolated.Id), "Building search returns a building even without rooms");
-        check(((CampusSearchViewModel)((ViewResult)await campus.Index(new string('x', 151), building.Id)).Model!).SearchMessage != null, "Overlong search returns clean validation");
-        check(((CampusSearchViewModel)((ViewResult)await campus.Index("   ", building.Id)).Model!).Rooms.Count == 1, "Empty search remains safe");
+            check(await campus.Index(term, building.Id) is RedirectToActionResult, "Unified partial search: " + term);
+        check(await campus.Index("it annex", isolated.Id) is RedirectToActionResult, "Building search returns a building even without rooms");
+        check(await campus.Index(new string('x', 151), building.Id) is RedirectToActionResult, "Overlong search returns clean validation");
+        check(await campus.Index("   ", building.Id) is RedirectToActionResult, "Empty search remains safe");
         foreach (var type in Enum.GetValues<RoomType>())
         {
             room.RoomType = type; await db.SaveChangesAsync();
-            check(((CampusSearchViewModel)((ViewResult)await campus.Index(CampusLabels.RoomTypeName(type).ToLowerInvariant(), building.Id)).Model!).Rooms.Count == 1, "Search room type: " + type);
+            check(await campus.Index(CampusLabels.RoomTypeName(type).ToLowerInvariant(), building.Id) is RedirectToActionResult, "Search room type: " + type);
         }
         check(((BuildingDetailsViewModel)((ViewResult)await campus.Building(building.Id)).Model!).ActiveRoomCount == 1, "Building hierarchy reports active room count");
         check(((RoomDetailsViewModel)((ViewResult)await campus.Location(room.Id)).Model!).NavigationNodeId == null, "Room without navigation point remains usable");

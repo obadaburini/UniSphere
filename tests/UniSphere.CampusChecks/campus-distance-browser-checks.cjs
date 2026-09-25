@@ -1,38 +1,30 @@
-const fs = require('node:fs');
-const path = require('node:path');
-
-module.exports = async ({ evaluate, check, delay }) => {
-    const html = '<form id="campus-finder-search"><input id="map-search"><button>Search</button></form><div id="map-results"></div><button id="finder-recenter">Recenter</button><button id="finder-locate">My Location</button><button id="finder-pick-location">Set My Location</button><button id="finder-clear-location" hidden>Clear</button><p id="finder-status"></p><div id="campus-finder-map" data-destination="building-9001" style="height:400px"></div><div id="finder-selection" hidden></div>';
-    await evaluate('document.body.innerHTML=' + JSON.stringify(html));
-    const fixtures = [
-        {key:'building-9001',buildingId:9001,name:'Building One',code:'ل',category:'Academic',services:'Engineering',latitude:32.06,longitude:36.15,url:'/Campus/Building/9001'},
-        {key:'building-9002',buildingId:9002,name:'Building Two',code:'ت',category:'Academic',services:'Sciences',latitude:32.062,longitude:36.15,url:'/Campus/Building/9002'},
-        {key:'building-9003',buildingId:9003,name:'Unpositioned',code:'ص',category:'Academic',services:'Media',latitude:null,longitude:null,url:'/Campus/Building/9003'},
-        {key:'room-9004',buildingId:9002,name:'105 · Registered room',code:'ت',category:'Room',services:'Building Two · First Floor',latitude:32.062,longitude:36.15,url:'/Campus/Location/9004'}
-    ];
-    await evaluate('window.distanceFixtures=' + JSON.stringify(fixtures) + ';window.auditOriginalMap=L.map;L.map=(...args)=>window.auditMap=window.auditOriginalMap(...args);window.locationCalls=0;Object.defineProperty(navigator,"geolocation",{configurable:true,value:{getCurrentPosition(success,error){window.locationCalls++;window.locationSuccess=success;window.locationFailure=error;}}});window.fetch=async url=>({ok:true,json:async()=>url.includes("Markers")?window.distanceFixtures.slice(0,2):url.includes("Destination")?window.distanceFixtures[0]:window.distanceFixtures.slice(1)});void 0');
-    await evaluate(fs.readFileSync(path.resolve(__dirname,'../../UniSphere/wwwroot/js/campus-finder.js'),'utf8'));
-    await delay(100);
-    check(await evaluate('window.locationCalls===0 && document.getElementById("finder-distance-panel").textContent.includes("Set your location")'), 'Location requires explicit user action');
-    await evaluate('document.getElementById("finder-pick-location").click();window.auditMap.fire("click",{latlng:L.latLng(32.059,36.15)});void 0');
-    check(await evaluate('document.querySelectorAll(".finder-user-marker").length===1 && document.querySelectorAll(".finder-distance-line").length===1 && document.getElementById("finder-distance-panel").textContent.includes("111 meters")'), 'Manual location draws a user marker and correct straight-line distance');
-    check(await evaluate('document.querySelector(".finder-distance-overlay").textContent===document.getElementById("finder-distance-panel").textContent && document.querySelector(".finder-distance-overlay").textContent.includes("~ 2 minutes")'), 'Distance and estimated walking time match in map overlay and information panel');
-    await evaluate('document.getElementById("map-search").value="fixture";document.getElementById("campus-finder-search").requestSubmit()'); await delay(50);
-    await evaluate('document.querySelectorAll("#map-results button")[0].click()');
-    check(await evaluate('document.getElementById("finder-distance-panel").textContent.includes("334 meters") && document.querySelectorAll(".finder-distance-line").length===1'), 'Selecting another building replaces the line and updates distance');
-    await evaluate('document.getElementById("finder-pick-location").click();window.auditMap.fire("click",{latlng:L.latLng(32.061,36.15)});void 0');
-    check(await evaluate('document.getElementById("finder-distance-panel").textContent.includes("111 meters")'), 'Moving the user location recalculates distance');
-    await evaluate('document.querySelectorAll("#map-results button")[2].click()');
-    check(await evaluate('document.querySelector("#finder-selection a").textContent==="View Room" && document.getElementById("finder-distance-panel").textContent.includes("111 meters")'), 'Room selection uses its building coordinates and retains the room details link');
-    await evaluate('document.querySelectorAll("#map-results button")[1].click()');
-    check(await evaluate('document.querySelectorAll(".finder-distance-line").length===0 && document.querySelector(".finder-distance-overlay").hidden && document.getElementById("finder-distance-panel").textContent.includes("unavailable")'), 'Unpositioned building clears old distance and never invents coordinates');
-    await evaluate('document.getElementById("finder-locate").click();window.locationFailure({code:1})');
-    check(await evaluate('document.getElementById("finder-status").textContent.includes("Set My Location on Map") && !document.getElementById("finder-locate").disabled'), 'Location permission denial offers map-click fallback');
-    await evaluate('document.querySelectorAll("#map-results button")[0].click();document.getElementById("finder-locate").click();window.locationSuccess({coords:{latitude:32.06,longitude:36.15}})');
-    check(await evaluate('document.getElementById("finder-distance-panel").textContent.includes("222 meters")'), 'Browser location success recalculates the selected building distance');
-    await evaluate('document.getElementById("finder-locate").click();document.getElementById("finder-pick-location").click();window.auditMap.fire("click",{latlng:L.latLng(32.061,36.15)});window.locationSuccess({coords:{latitude:31,longitude:35}});void 0');
-    check(await evaluate('document.getElementById("finder-distance-panel").textContent.includes("111 meters")'), 'Late browser location response cannot override a newer manual selection');
-    await evaluate('document.getElementById("finder-clear-location").click()');
-    check(await evaluate('document.querySelectorAll(".finder-distance-line,.finder-user-marker").length===0 && document.querySelector(".finder-distance-overlay").hidden'), 'Clear location removes the marker, line, and distance overlay');
-    await evaluate('L.map=window.auditOriginalMap;void 0');
+// Navigator regression checks: isolated DOM/API fixtures, production script, real Leaflet.
+const fs=require('node:fs');const path=require('node:path');
+module.exports=async({evaluate,check,delay})=>{
+ const html='<select id="finder-where-to"><option value="">Choose</option></select><input id="navigator-room"><p id="navigator-room-result"></p><button id="navigator-start">Start Navigation</button><button id="finder-clear-selection"></button><button id="finder-recenter"></button><button id="finder-locate"></button><button id="finder-pick-location"></button><button id="finder-clear-location"></button><p id="finder-status"></p><div id="campus-finder-map" data-destination="building-9001" style="height:400px"></div><div id="finder-selection"></div>';
+ await evaluate('document.body.innerHTML='+JSON.stringify(html));
+ const fixtures=[{key:'building-9001',buildingId:9001,name:'مبنى الفاروق',code:'أ / ب',services:'كلية الآداب · كلية تكنولوجيا المعلومات',latitude:32.060526,longitude:36.156108},{key:'building-9002',buildingId:9002,name:'مبنى الخوارزمي',code:'د / هـ',services:'كلية التمريض · كلية الصيدلة · كلية العلوم',latitude:32.058942,longitude:36.155241},{key:'building-9003',buildingId:9003,name:'Unpositioned',code:'X',latitude:null,longitude:null}];
+ await evaluate('window.distanceFixtures='+JSON.stringify(fixtures)+';window.auditOriginalMap=L.map;L.map=(...args)=>window.auditMap=window.auditOriginalMap(...args);window.locationCalls=0;Object.defineProperty(navigator,"geolocation",{configurable:true,value:{getCurrentPosition(success,error){window.locationCalls++;window.locationSuccess=success;window.locationFailure=error;}}});window.fetch=async url=>({ok:true,json:async()=>url.includes("Markers")?distanceFixtures:distanceFixtures[0]});void 0');
+ await evaluate(fs.readFileSync(path.resolve(__dirname,'../../UniSphere/wwwroot/js/campus-finder.js'),'utf8'));await delay(150);
+ check(await evaluate('locationCalls===0 && document.getElementById("finder-where-to").value==="building-9001" && auditMap.getCenter().equals([32.060526,36.156108])'),'Directory preselects Farouq and focuses its verified point without requesting location');
+ check(await evaluate('document.querySelectorAll("#finder-where-to option").length===4'),'One destination per physical building, no faculty duplicates');
+ await evaluate('document.getElementById("finder-where-to").value="building-9002";document.getElementById("finder-where-to").dispatchEvent(new Event("change"));document.getElementById("navigator-room").value="205";document.getElementById("navigator-room").dispatchEvent(new Event("input"));');
+ await delay(400);
+ check(await evaluate('document.getElementById("navigator-room-result").textContent.includes("Room 205 · Second Floor") && auditMap.distance(auditMap.getCenter(),[32.058942,36.155241]) < 2'),'Khwarizmi 205 derives Second Floor and keeps building coordinates');
+ for(const [value,label] of [['0','Ground Floor'],['99','Ground Floor'],['100','First Floor'],['199','First Floor'],['٢٠٥','Second Floor'],['315','Third Floor'],['9999','Floor 99']]){
+  await evaluate('document.getElementById("navigator-room").value='+JSON.stringify(value)+';document.getElementById("navigator-room").dispatchEvent(new Event("input"));');
+  check(await evaluate('document.getElementById("navigator-room-result").textContent.includes('+JSON.stringify(label)+')'),'Floor convention '+value);
+ }
+ for(const invalid of ['-1','2.5','1e2','abc']){await evaluate('document.getElementById("navigator-room").value='+JSON.stringify(invalid)+';document.getElementById("navigator-room").dispatchEvent(new Event("input"));');check(await evaluate('!document.getElementById("navigator-room").checkValidity()'),'Reject invalid room '+invalid);}
+ await evaluate('document.getElementById("navigator-room").value="";document.getElementById("navigator-room").dispatchEvent(new Event("input"));document.getElementById("navigator-start").click();');
+ check(await evaluate('document.getElementById("navigator-room-result").hidden && document.getElementById("finder-status").textContent.includes("starting point")'),'Empty room supports normal building navigation and missing origin has guidance');
+ await evaluate('document.getElementById("finder-locate").click();locationFailure({code:1});');
+ check(await evaluate('document.getElementById("finder-status").textContent.includes("permission was denied") && !document.getElementById("finder-pick-location").disabled'),'Denied location leaves manual starting point available');
+ await evaluate('document.getElementById("finder-pick-location").click();auditMap.fire("click",{latlng:L.latLng(32.059,36.15)});window.starts=0;document.getElementById("campus-finder-map").addEventListener("campus:start",()=>starts++);document.getElementById("navigator-start").click();');
+ check(await evaluate('starts===1 && CampusLocation.get().latitude===32.059 && document.querySelectorAll(".finder-user-marker").length===1'),'Manual origin and explicit Start Navigation work with room empty');
+ await evaluate('document.getElementById("finder-locate").click();document.getElementById("finder-pick-location").click();auditMap.fire("click",{latlng:L.latLng(32.061,36.15)});locationSuccess({coords:{latitude:31,longitude:35}});');
+ check(await evaluate('CampusLocation.get().latitude===32.061'),'Late GPS response cannot replace a newer manual origin');
+ check(await evaluate('!document.querySelector("a[target=_blank]") && !document.querySelector("#campus-finder-search")'),'No external handoff or duplicate search');
+ await evaluate('document.getElementById("finder-where-to").value="building-9003";document.getElementById("finder-where-to").dispatchEvent(new Event("change"));document.getElementById("navigator-start").click();');
+ check(await evaluate('starts===1 && document.getElementById("finder-status").textContent.includes("no verified")'),'Unpositioned building remains selectable without inventing a route');
 };

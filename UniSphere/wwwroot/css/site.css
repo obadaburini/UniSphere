@@ -868,25 +868,7 @@ textarea.form-control {
 .campus-floor-plan img { display: block; width: 100%; height: auto; }
 .campus-path-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .campus-building-image { max-height: 360px; object-fit: contain; }
-/* Product presentation: shared public pages and the campus landing experience. */
-body {
-  --us-blue: #087d78;
-  --us-blue-dark: #06615e;
-  --us-muted: #536b7e;
-  background: #f7f9fb;
-}
-body .container { max-width: 1240px; padding-right: 24px; padding-left: 24px; }
-body .site-main { padding-top: 2rem; padding-bottom: 4rem; }
-body .site-header .navbar { min-height: 76px; padding: .65rem 0; }
-body .navbar .nav-link { font-size: .85rem; }
-body .navbar .nav-link.active { color: #076f6b; background: #e8f4f1; }
-body .brand-mark { background: #087d78; border-radius: 12px; }
-body .brand-wordmark small { letter-spacing: .09em; font-size: .54rem; }
-body .btn-primary { --bs-btn-bg: #087d78; --bs-btn-border-color: #087d78; --bs-btn-hover-bg: #06615e; --bs-btn-hover-border-color: #06615e; background: #087d78; border-color: #087d78; }
-body .btn-primary:hover { background: #06615e; border-color: #06615e; }
-body .btn-outline-primary { color: #096c69; border-color: #bad5d2; background: #fff; }
-body .btn-outline-primary:hover { background: #edf7f5; border-color: #5eaaa4; }
-body a:focus-visible, body button:focus-visible, body [tabindex]:focus-visible { outline: 3px solid #178b87; outline-offset: 4px; }
+/* Legacy module layout; theme colors are centralized in theme.css. */
 .account-toggle { display: flex; align-items: center; gap: .5rem; background: #fff; border: 1px solid #dce5ec; border-radius: 10px; }
 .account-name { display: inline-block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-summary { padding: .5rem .75rem; max-width: 270px; overflow-wrap: anywhere; }

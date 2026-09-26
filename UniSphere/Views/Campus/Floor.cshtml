@@ -1,11 +1,11 @@
 @model FloorDetailsViewModel
 @{ var f = Model.Floor; ViewData["Title"] = f.Name; }
-<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-area="" asp-controller="Home" asp-action="Index">Home</a></li><li class="breadcrumb-item"><a asp-action="Index">Campus</a></li><li class="breadcrumb-item"><a asp-action="Building" asp-route-id="@f.BuildingId">@f.Building.Name</a></li><li class="breadcrumb-item active" aria-current="page">@f.Name</li></ol></nav>
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-area="" asp-controller="Home" asp-action="Index">@T["Home"]</a></li><li class="breadcrumb-item"><a asp-action="Index">@T["Campus"]</a></li><li class="breadcrumb-item"><a asp-action="Building" asp-route-id="@f.BuildingId">@T[f.Building.Name]</a></li><li class="breadcrumb-item active" aria-current="page">@f.Name</li></ol></nav>
 <partial name="_BackLink" model='@((Url.Action("Building", "Campus", new { area = "", id = f.BuildingId }), "Back to Building"))' />
-<section class="page-heading"><span class="eyebrow">@f.Building.Name / FLOOR @f.FloorNumber</span><h1>@f.Name</h1><p>Explore rooms and preview your route on this floor.</p></section>
+<section class="page-heading"><span class="eyebrow">@T[f.Building.Name] / @T["Floor"] @f.FloorNumber</span><h1>@f.Name</h1><p>@T["Explore rooms and preview your route on this floor."]</p></section>
 <partial name="_RoutePreview" model="Model.Plan" />
 <partial name="_FloorPlan" model="Model.Plan" />
-<div class="section-title-row compact mt-4"><div><h2>Rooms on this floor</h2><p>@Model.Rooms.Count active rooms</p></div></div>
-@if (Model.Rooms.Count == 0) { <p class="alert alert-light">No active rooms are available on this floor yet.</p> }
+<div class="section-title-row compact mt-4"><div><h2>@T["Rooms on this floor"]</h2><p>@T["{0} active rooms", Model.Rooms.Count]</p></div></div>
+@if (Model.Rooms.Count == 0) { <p class="alert alert-light">@T["No active rooms are available on this floor yet."]</p> }
 <div class="list-group">@foreach (var r in Model.Rooms) { <a asp-action="Location" asp-route-id="@r.Id" class="list-group-item list-group-item-action d-flex justify-content-between gap-3"><span><strong>@r.RoomNumber</strong> &middot; @r.Name</span><span class="text-muted">@CampusLabels.RoomTypeName(r.RoomType) <i class="bi bi-chevron-right" aria-hidden="true"></i></span></a> }</div>
 @section Scripts { <script src="~/js/floor-plan.js" asp-append-version="true"></script> }

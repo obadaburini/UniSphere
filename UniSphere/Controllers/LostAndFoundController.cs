@@ -61,7 +61,7 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
             var item = new LostAndFoundItem { UserId = userId };
             var error = await workflow.SaveAsync(form, item, true, token);
             if (error == null) return RedirectToAction(nameof(Details), new { id = item.Id });
-            ModelState.AddModelError("", error);
+            ModelState.AddModelError("", HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[error]);
         }
         return await Form(form, token);
     }
@@ -84,7 +84,7 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         {
             var error = await workflow.SaveAsync(form, item, false, token);
             if (error == null) return RedirectToAction(nameof(Details), new { id });
-            ModelState.AddModelError("", error);
+            ModelState.AddModelError("", HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[error]);
         }
         return await Form(form, token);
     }

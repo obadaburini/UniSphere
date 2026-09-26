@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging;
 using UniSphere.Models;
 using UniSphere.Models.Transportation;
 using UniSphere.ViewModels.Campus;
+using UniSphere.Services;
 
 // Render the real compiled views with isolated sample models and role principals.
 // This does not run controllers, authenticate users, or access the database.
@@ -26,11 +27,17 @@ internal static class UiRenderChecks
             ContentRootPath = System.IO.Path.GetFullPath("UniSphere")
         });
         builder.Logging.ClearProviders();
-        builder.Services.AddControllersWithViews();
+        builder.Services.AddUniSphereLocalization();
+        builder.Services.AddControllersWithViews().AddDataAnnotationsLocalization(options =>
+            options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(UniSphere.SharedResource)));
         builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
         await using var app = builder.Build();
+        app.UseRequestLocalization();
         app.MapControllerRoute("areas", "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
         app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
+        app.MapGet("/ui-culture-check", (Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery, HttpContext context) =>
+            Results.Json(new { culture = System.Globalization.CultureInfo.CurrentUICulture.Name,
+                token = antiforgery.GetAndStoreTokens(context).RequestToken }));
         app.Urls.Add("http://127.0.0.1:0");
         await app.StartAsync();
         var output = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "unisphere-ui-render");
@@ -72,8 +79,11 @@ internal static class UiRenderChecks
             var html = writer.ToString();
             // Saved artifacts use the existing preview for CSS, icons and Bootstrap.
             var fileName = role + "-" + area + controller + "-" + action + ".html";
-            await File.WriteAllTextAsync(System.IO.Path.Combine(output, fileName), html.Replace("<head>", "<head><base href=\"http://127.0.0.1:5188/\">"));
+            if (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en")
+                await File.WriteAllTextAsync(System.IO.Path.Combine(output, fileName), html.Replace("<head>", "<head><base href=\"http://127.0.0.1:5188/\">"));
             renderedFiles.Add(fileName);
+            await File.WriteAllTextAsync(System.IO.Path.Combine(output,
+                System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName + "-" + fileName), html);
             Check(html.Contains("product-footer"), "Shared layout renders: " + role + "/" + controller + "/" + action);
             return html;
         }
@@ -148,6 +158,42 @@ internal static class UiRenderChecks
         }
         var directoryBuildings = UniSphere.Services.CampusDirectory.References.Select((r,i) => new UniSphere.Models.Campus.Building { Id = i + 1, Code = r.Code, Name = r.Name }).ToArray();
         await Render("Student", "Campus", "Directory", UniSphere.Services.CampusDirectory.PhysicalDestinations(directoryBuildings));
+        foreach (var culture in new[] { "en", "ar" })
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new(culture);
+            System.Globalization.CultureInfo.CurrentUICulture = new(culture);
+            foreach (var (controller, action, model) in new (string, string, object?)[] {
+                ("Home", "Index", null),
+                ("Campus", "Directory", CampusDirectory.PhysicalDestinations(directoryBuildings)),
+                ("Campus", "Map", null),
+                ("Account", "Login", new UniSphere.ViewModels.Account.LoginViewModel()),
+                ("Account", "Register", new UniSphere.ViewModels.Account.RegisterViewModel()),
+                ("LostAndFound", "Index", new List<UniSphere.ViewModels.LostAndFound.LostAndFoundSummary>()),
+                ("LostAndFound", "Form", new UniSphere.ViewModels.LostAndFound.LostAndFoundForm { Id = 1 }) })
+            {
+                var html = await Render("Student", controller, action, model);
+                var decoded = System.Net.WebUtility.HtmlDecode(html);
+                Check(html.Contains($"lang=\"{culture}\"") && html.Contains($"dir=\"{(culture == "ar" ? "rtl" : "ltr")}\""), culture + " direction: " + controller + "/" + action);
+                Check(decoded.Contains(culture == "ar" ? "جامعة الزرقاء" : "Zarqa University"), culture + " real resource lookup: " + controller + "/" + action);
+                Check(html.IndexOf("theme-init.js", StringComparison.Ordinal) < html.IndexOf("site.css", StringComparison.Ordinal), "Theme initialization precedes styles");
+                if (controller == "LostAndFound" && action == "Form") Check(html.Contains("action=\"/LostAndFound/Edit/1\""), "Localized form preserves Edit route");
+                if (controller == "Campus" && action == "Directory") Check(decoded.Contains(culture == "ar" ? "مبنى الفاروق" : "Al-Farouq Building"), culture + " building labels");
+            }
+        }
+        System.Globalization.CultureInfo.CurrentCulture = new("en");
+        System.Globalization.CultureInfo.CurrentUICulture = new("en");
+        // Exercise cookie persistence, antiforgery and redirect validation through the real middleware/controller.
+        using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new System.Net.CookieContainer() }) { BaseAddress = new Uri(app.Urls.First()) };
+        var probe = System.Text.Json.JsonDocument.Parse(await client.GetStringAsync("/ui-culture-check"));
+        var token = probe.RootElement.GetProperty("token").GetString()!;
+        async Task<HttpResponseMessage> SetCulture(string culture, string returnUrl, bool withToken = true) => await client.PostAsync("/Culture/Set", new FormUrlEncodedContent(new Dictionary<string, string> {
+            ["culture"] = culture, ["returnUrl"] = returnUrl, ["__RequestVerificationToken"] = withToken ? token : "" }));
+        var switched = await SetCulture("ar", "/Campus/Map?buildingId=3&roomNumber=205");
+        Check(switched.StatusCode == System.Net.HttpStatusCode.Redirect && switched.Headers.Location?.OriginalString == "/Campus/Map?buildingId=3&roomNumber=205", "Language switch retains destination and room query");
+        Check((await client.GetStringAsync("/ui-culture-check")).Contains("\"ar\""), "Culture cookie persists across requests");
+        Check((await SetCulture("fr", "/")).StatusCode == System.Net.HttpStatusCode.BadRequest, "Unsupported culture rejected");
+        Check((await SetCulture("en", "https://example.com")).Headers.Location?.OriginalString == "/", "External redirect rejected");
+        Check((await SetCulture("en", "/", false)).StatusCode == System.Net.HttpStatusCode.BadRequest, "Culture POST requires antiforgery token");
         await app.StopAsync();
         await File.WriteAllLinesAsync(System.IO.Path.Combine(output, "manifest.txt"), renderedFiles.Distinct());
         Console.WriteLine($"All {checks} Razor UI checks passed. Artifacts: {output}");

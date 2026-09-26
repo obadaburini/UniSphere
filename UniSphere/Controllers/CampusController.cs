@@ -4,6 +4,7 @@ using UniSphere.Data;
 using UniSphere.Models.Campus;
 using UniSphere.ViewModels.Campus;
 using UniSphere.Services;
+using Microsoft.Extensions.Localization;
 
 namespace UniSphere.Controllers;
 
@@ -31,7 +32,8 @@ public class CampusController(ApplicationDbContext context) : Controller
     [HttpGet]
     public async Task<IActionResult> Markers(CancellationToken cancellationToken)
     {
-        return Json(await new CampusDirectory(context).PhysicalAsync(cancellationToken));
+        var text = HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResource>>();
+        return Json((await new CampusDirectory(context).PhysicalAsync(cancellationToken)).Select(b => b.Localize(text)));
     }
     [HttpGet]
     public async Task<IActionResult> Destination(string key, CancellationToken cancellationToken)
@@ -48,7 +50,7 @@ public class CampusController(ApplicationDbContext context) : Controller
         }
         if (key.StartsWith("building-") && int.TryParse(key[9..], out var id)) {
             var b = await new CampusDirectory(context).PhysicalDestinationAsync(id, cancellationToken);
-            return b == null ? NotFound() : Json(b);
+            return b == null ? NotFound() : Json(b.Localize(HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResource>>()));
         }
         return NotFound();
     }

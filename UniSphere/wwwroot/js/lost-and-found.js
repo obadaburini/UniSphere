@@ -1,3 +1,4 @@
+const reportText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, (m, i) => args[i] ?? m));
 document.querySelectorAll('[data-university-number]').forEach(input => {
     input.addEventListener('input', () => { input.value = input.value.replace(/[^0-9]/g, '').slice(0, 9); });
 });
@@ -13,7 +14,7 @@ document.querySelectorAll('[data-report-form]').forEach(form => {
     let processing = false;
     const isCard = () => form.querySelector('input[name="IsUniversityCard"]:checked')?.value === 'true';
     const showSelection = () => {
-        filename.textContent = image.files?.[0]?.name || 'No image selected';
+        filename.textContent = image.files?.[0]?.name || reportText("No image selected");
         hint.hidden = !isCard();
     };
     image.addEventListener('change', showSelection);
@@ -28,15 +29,15 @@ document.querySelectorAll('[data-report-form]').forEach(form => {
         processing = true;
         button.disabled = true;
         spinner.hidden = false;
-        label.textContent = isCard() ? 'Reading university card...' : 'Saving report...';
-        status.textContent = isCard() ? 'Analyzing card image. Please wait before submitting again.' : 'Saving your report. Please wait.';
+        label.textContent = isCard() ? reportText("Reading university card...") : reportText("Saving report...");
+        status.textContent = isCard() ? reportText("Analyzing card image. Please wait before submitting again.") : reportText("Saving your report. Please wait.");
         form.setAttribute('aria-busy', 'true');
     });
     window.addEventListener('pageshow', () => {
         processing = false;
         button.disabled = false;
         spinner.hidden = true;
-        label.textContent = 'Save report';
+        label.textContent = reportText("Save report");
         status.textContent = '';
         form.removeAttribute('aria-busy');
         showSelection();

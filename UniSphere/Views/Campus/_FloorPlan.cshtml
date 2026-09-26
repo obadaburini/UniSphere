@@ -2,16 +2,16 @@
 <section class="floor-viewer" id="floor-viewer-@Model.FloorId" data-selected-node="@Model.SelectedNodeId">
 @if (!string.IsNullOrWhiteSpace(Model.ImagePath))
 {
-    <div class="floor-plan-scroll"><div class="floor-plan-stage"><img src="@Model.ImagePath" alt="Floor plan for @Model.Title" class="floor-plan-image" /><svg class="floor-route-layer" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><polyline class="floor-route-line" points=""></polyline></svg><div class="floor-node-layer"></div></div></div>
-    <p class="floor-image-status small text-muted mt-2" role="status">@Model.Title. Select a point to view its name.</p>
-    <div class="floor-legend" aria-label="Navigation point legend"><span><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Entrance</span><span><i class="bi bi-dash" aria-hidden="true"></i> Hallway</span><span><i class="bi bi-signpost-split" aria-hidden="true"></i> Junction</span><span><i class="bi bi-door-open" aria-hidden="true"></i> Room</span><span><i class="bi bi-chevron-double-up" aria-hidden="true"></i> Stairs</span><span><i class="bi bi-arrows-vertical" aria-hidden="true"></i> Elevator</span><span><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Exit</span></div>
+    <div class="floor-plan-scroll"><div class="floor-plan-stage"><img src="@Model.ImagePath" alt="@T["Floor plan for {0}", Model.Title]" class="floor-plan-image" /><svg class="floor-route-layer" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><polyline class="floor-route-line" points=""></polyline></svg><div class="floor-node-layer"></div></div></div>
+    <p class="floor-image-status small text-muted mt-2" role="status">@Model.Title. @T["Select a point to view its name."]</p>
+    <div class="floor-legend" aria-label="@T["Navigation point legend"]"><span><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> @T["Entrance"]</span><span><i class="bi bi-dash" aria-hidden="true"></i> @T["Hallway"]</span><span><i class="bi bi-signpost-split" aria-hidden="true"></i> @T["Junction"]</span><span><i class="bi bi-door-open" aria-hidden="true"></i> @T["Room"]</span><span><i class="bi bi-chevron-double-up" aria-hidden="true"></i> @T["Stairs"]</span><span><i class="bi bi-arrows-vertical" aria-hidden="true"></i> @T["Elevator"]</span><span><i class="bi bi-box-arrow-right" aria-hidden="true"></i> @T["Exit"]</span></div>
     <p class="floor-selected-info small mt-3" role="status"></p>
-    @if (Model.Nodes.Count == 0) { <p class="alert alert-light mt-3">Navigation points have not been added to this floor yet.</p> }
+    @if (Model.Nodes.Count == 0) { <p class="alert alert-light mt-3">@T["Navigation points have not been added to this floor yet."]</p> }
     <script type="application/json" class="floor-node-data">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Nodes))</script>
-    <noscript><p>Enable JavaScript to see navigation points and route previews.</p></noscript>
+    <noscript><p>@T["Enable JavaScript to see navigation points and route previews."]</p></noscript>
 }
 else
 {
-    <div class="empty-state-inline"><i class="bi bi-map" aria-hidden="true"></i><div><strong>A floor plan is not available yet</strong><p>You can still browse the rooms below.</p></div></div>
+    <div class="empty-state-inline"><i class="bi bi-map" aria-hidden="true"></i><div><strong>@T["A floor plan is not available yet"]</strong><p>@T["You can still browse the rooms below."]</p></div></div>
 }
 </section>

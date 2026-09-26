@@ -104,6 +104,7 @@ builder.Services.AddScoped<CampusRoutingService>();
 builder.Services.AddScoped<CampusDirectory>();
 builder.Services.AddAuthentication("Test").AddScheme<AuthenticationSchemeOptions, TestAuthentication>("Test", _ => { });
 builder.Services.AddAuthorization();
+builder.Services.AddUniSphereLocalization();
 builder.Services.AddControllersWithViews().AddApplicationPart(typeof(CampusPathsController).Assembly);
 await using var app = builder.Build();
 app.UseAuthentication(); app.UseAuthorization();

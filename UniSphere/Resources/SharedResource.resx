@@ -1,0 +1,380 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+<resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+<resheader name="version"><value>2.0</value></resheader>
+<data name="Home" xml:space="preserve"><value>Home</value></data>
+<data name="Campus" xml:space="preserve"><value>Campus</value></data>
+<data name="Campus Directory" xml:space="preserve"><value>Campus Directory</value></data>
+<data name="Campus Navigator" xml:space="preserve"><value>Campus Navigator</value></data>
+<data name="Lost &amp; Found" xml:space="preserve"><value>Lost &amp; Found</value></data>
+<data name="Services" xml:space="preserve"><value>Services</value></data>
+<data name="Transportation" xml:space="preserve"><value>Transportation</value></data>
+<data name="University Transportation" xml:space="preserve"><value>University Transportation</value></data>
+<data name="Buses" xml:space="preserve"><value>Buses</value></data>
+<data name="Routes" xml:space="preserve"><value>Routes</value></data>
+<data name="Stations" xml:space="preserve"><value>Stations</value></data>
+<data name="Trips" xml:space="preserve"><value>Trips</value></data>
+<data name="Drivers" xml:space="preserve"><value>Drivers</value></data>
+<data name="My Trips" xml:space="preserve"><value>My Trips</value></data>
+<data name="Admin" xml:space="preserve"><value>Admin</value></data>
+<data name="Overview" xml:space="preserve"><value>Overview</value></data>
+<data name="Campus Management" xml:space="preserve"><value>Campus Management</value></data>
+<data name="Zarqa University" xml:space="preserve"><value>Zarqa University</value></data>
+<data name="Your Campus. Smarter." xml:space="preserve"><value>Your Campus. Smarter.</value></data>
+<data name="Skip to content" xml:space="preserve"><value>Skip to content</value></data>
+<data name="Main navigation" xml:space="preserve"><value>Main navigation</value></data>
+<data name="Toggle navigation" xml:space="preserve"><value>Toggle navigation</value></data>
+<data name="Open account menu" xml:space="preserve"><value>Open account menu</value></data>
+<data name="Signed in as" xml:space="preserve"><value>Signed in as</value></data>
+<data name="Sign out" xml:space="preserve"><value>Sign out</value></data>
+<data name="Login" xml:space="preserve"><value>Login</value></data>
+<data name="Sign in" xml:space="preserve"><value>Sign in</value></data>
+<data name="Create account" xml:space="preserve"><value>Create account</value></data>
+<data name="Close" xml:space="preserve"><value>Close</value></data>
+<data name="Explore UniSphere" xml:space="preserve"><value>Explore UniSphere</value></data>
+<data name="Explore" xml:space="preserve"><value>Explore</value></data>
+<data name="University services" xml:space="preserve"><value>University services</value></data>
+<data name="University / Project" xml:space="preserve"><value>University / Project</value></data>
+<data name="Graduation Project" xml:space="preserve"><value>Graduation Project</value></data>
+<data name="Built for our community" xml:space="preserve"><value>Built for our community</value></data>
+<data name="Made for life at Zarqa University." xml:space="preserve"><value>Made for life at Zarqa University.</value></data>
+<data name="One campus. More possibilities." xml:space="preserve"><value>One campus. More possibilities.</value></data>
+<data name="All rights reserved." xml:space="preserve"><value>All rights reserved.</value></data>
+<data name="Language" xml:space="preserve"><value>Language</value></data>
+<data name="Dark mode" xml:space="preserve"><value>Dark mode</value></data>
+<data name="Get Started" xml:space="preserve"><value>Get Started</value></data>
+<data name="Explore Services" xml:space="preserve"><value>Explore Services</value></data>
+<data name="All the tools you need in one place. Find your way, stay connected, and make the most of university life at Zarqa University." xml:space="preserve"><value>All the tools you need in one place. Find your way, stay connected, and make the most of university life at Zarqa University.</value></data>
+<data name="Navigate campus, find buildings and rooms easily." xml:space="preserve"><value>Navigate campus, find buildings and rooms easily.</value></data>
+<data name="Report or find lost items on campus." xml:space="preserve"><value>Report or find lost items on campus.</value></data>
+<data name="Plan your journey to and from university." xml:space="preserve"><value>Plan your journey to and from university.</value></data>
+<data name="Your campus essentials" xml:space="preserve"><value>Your campus essentials</value></data>
+<data name="A place to learn, connect, and find your own direction. Make yourself at home with UniSphere." xml:space="preserve"><value>A place to learn, connect, and find your own direction. Make yourself at home with UniSphere.</value></data>
+<data name="Learning" xml:space="preserve"><value>Learning</value></data>
+<data name="Community" xml:space="preserve"><value>Community</value></data>
+<data name="Campus life" xml:space="preserve"><value>Campus life</value></data>
+<data name="Your everyday companion" xml:space="preserve"><value>Your everyday companion</value></data>
+<data name="Find your next destination, reunite someone with their belongings, or manage your student account." xml:space="preserve"><value>Find your next destination, reunite someone with their belongings, or manage your student account.</value></data>
+<data name="Your account" xml:space="preserve"><value>Your account</value></data>
+<data name="Find your way" xml:space="preserve"><value>Find your way</value></data>
+<data name="Explore Zarqa University buildings and faculties." xml:space="preserve"><value>Explore Zarqa University buildings and faculties.</value></data>
+<data name="Search by building, faculty or code" xml:space="preserve"><value>Search by building, faculty or code</value></data>
+<data name="Search Campus Directory" xml:space="preserve"><value>Search Campus Directory</value></data>
+<data name="Search" xml:space="preserve"><value>Search</value></data>
+<data name="Buildings" xml:space="preserve"><value>Buildings</value></data>
+<data name="Faculties" xml:space="preserve"><value>Faculties</value></data>
+<data name="No matching buildings. Try another code or faculty name." xml:space="preserve"><value>No matching buildings. Try another code or faculty name.</value></data>
+<data name="General campus photograph" xml:space="preserve"><value>General campus photograph</value></data>
+<data name="Farouq building" xml:space="preserve"><value>Farouq building</value></data>
+<data name="Farouq building at Zarqa University" xml:space="preserve"><value>Farouq building at Zarqa University</value></data>
+<data name="Zarqa University courtyard — general campus photograph" xml:space="preserve"><value>Zarqa University courtyard — general campus photograph</value></data>
+<data name="Building code" xml:space="preserve"><value>Building code</value></data>
+<data name="Navigate on Campus" xml:space="preserve"><value>Navigate on Campus</value></data>
+<data name="Directory pages" xml:space="preserve"><value>Directory pages</value></data>
+<data name="Previous" xml:space="preserve"><value>Previous</value></data>
+<data name="Next" xml:space="preserve"><value>Next</value></data>
+<data name="Campus navigation" xml:space="preserve"><value>Campus navigation</value></data>
+<data name="Your next destination, one simple step away." xml:space="preserve"><value>Your next destination, one simple step away.</value></data>
+<data name="Find Room &amp; Location" xml:space="preserve"><value>Find Room &amp; Location</value></data>
+<data name="Select a building and optionally enter a room number." xml:space="preserve"><value>Select a building and optionally enter a room number.</value></data>
+<data name="Destination" xml:space="preserve"><value>Destination</value></data>
+<data name="Select your destination" xml:space="preserve"><value>Select your destination</value></data>
+<data name="Room number" xml:space="preserve"><value>Room number</value></data>
+<data name="(optional)" xml:space="preserve"><value>(optional)</value></data>
+<data name="e.g. 205" xml:space="preserve"><value>e.g. 205</value></data>
+<data name="Floor guidance from your room number." xml:space="preserve"><value>Floor guidance from your room number.</value></data>
+<data name="Use My Location" xml:space="preserve"><value>Use My Location</value></data>
+<data name="Start Navigation" xml:space="preserve"><value>Start Navigation</value></data>
+<data name="Set Location Manually" xml:space="preserve"><value>Set Location Manually</value></data>
+<data name="Loading campus destinations..." xml:space="preserve"><value>Loading campus destinations...</value></data>
+<data name="Clear destination" xml:space="preserve"><value>Clear destination</value></data>
+<data name="Clear my location" xml:space="preserve"><value>Clear my location</value></data>
+<data name="Campus navigation map" xml:space="preserve"><value>Campus navigation map</value></data>
+<data name="Recenter Campus" xml:space="preserve"><value>Recenter Campus</value></data>
+<data name="Room numbering guide" xml:space="preserve"><value>Room numbering guide</value></data>
+<data name="100 — First Floor" xml:space="preserve"><value>100 — First Floor</value></data>
+<data name="200 — Second Floor" xml:space="preserve"><value>200 — Second Floor</value></data>
+<data name="300 — Third Floor" xml:space="preserve"><value>300 — Third Floor</value></data>
+<data name="Navigation ends at the building. Follow room signs inside; floor guidance is based on room numbering." xml:space="preserve"><value>Navigation ends at the building. Follow room signs inside; floor guidance is based on room numbering.</value></data>
+<data name="Walking navigation" xml:space="preserve"><value>Walking navigation</value></data>
+<data name="Route progress" xml:space="preserve"><value>Route progress</value></data>
+<data name="Choose a destination" xml:space="preserve"><value>Choose a destination</value></data>
+<data name="Remaining" xml:space="preserve"><value>Remaining</value></data>
+<data name="Estimated time" xml:space="preserve"><value>Estimated time</value></data>
+<data name="Choose a destination and set your starting location." xml:space="preserve"><value>Choose a destination and set your starting location.</value></data>
+<data name="Recalculate Route" xml:space="preserve"><value>Recalculate Route</value></data>
+<data name="Clear Route" xml:space="preserve"><value>Clear Route</value></data>
+<data name="Walking estimates end at the campus path near your building." xml:space="preserve"><value>Walking estimates end at the campus path near your building.</value></data>
+<data name="Back to home" xml:space="preserve"><value>Back to home</value></data>
+<data name="Welcome back" xml:space="preserve"><value>Welcome back</value></data>
+<data name="Sign in to UniSphere" xml:space="preserve"><value>Sign in to UniSphere</value></data>
+<data name="Access your university campus platform." xml:space="preserve"><value>Access your university campus platform.</value></data>
+<data name="Email" xml:space="preserve"><value>Email</value></data>
+<data name="Password" xml:space="preserve"><value>Password</value></data>
+<data name="Remember me" xml:space="preserve"><value>Remember me</value></data>
+<data name="New student?" xml:space="preserve"><value>New student?</value></data>
+<data name="Create a student account" xml:space="preserve"><value>Create a student account</value></data>
+<data name="Join the platform" xml:space="preserve"><value>Join the platform</value></data>
+<data name="Create your student account" xml:space="preserve"><value>Create your student account</value></data>
+<data name="Student registration gives you secure access to UniSphere campus services. Driver accounts are created by an administrator." xml:space="preserve"><value>Student registration gives you secure access to UniSphere campus services. Driver accounts are created by an administrator.</value></data>
+<data name="Full name" xml:space="preserve"><value>Full name</value></data>
+<data name="Confirm password" xml:space="preserve"><value>Confirm password</value></data>
+<data name="Create Student Account" xml:space="preserve"><value>Create Student Account</value></data>
+<data name="Already registered?" xml:space="preserve"><value>Already registered?</value></data>
+<data name="Register" xml:space="preserve"><value>Register</value></data>
+<data name="WELCOME TO UNISPHERE" xml:space="preserve"><value>WELCOME TO UNISPHERE</value></data>
+<data name="A better campus day" xml:space="preserve"><value>A better campus day</value></data>
+<data name="starts with you." xml:space="preserve"><value>starts with you.</value></data>
+<data name="Your places. Your journeys. Your university community." xml:space="preserve"><value>Your places. Your journeys. Your university community.</value></data>
+<data name="Buildings, classrooms, and campus facilities." xml:space="preserve"><value>Buildings, classrooms, and campus facilities.</value></data>
+<data name="Explore your campus" xml:space="preserve"><value>Explore your campus</value></data>
+<data name="Building locations and campus reference maps." xml:space="preserve"><value>Building locations and campus reference maps.</value></data>
+<data name="Stay connected" xml:space="preserve"><value>Stay connected</value></data>
+<data name="One account for your campus services." xml:space="preserve"><value>One account for your campus services.</value></data>
+<data name="Smart Campus Assistant" xml:space="preserve"><value>Smart Campus Assistant</value></data>
+<data name="Access Denied" xml:space="preserve"><value>Access Denied</value></data>
+<data name="All Items" xml:space="preserve"><value>All Items</value></data>
+<data name="My Reports" xml:space="preserve"><value>My Reports</value></data>
+<data name="University Cards" xml:space="preserve"><value>University Cards</value></data>
+<data name="Other Items" xml:space="preserve"><value>Other Items</value></data>
+<data name="You have not reported any available items yet." xml:space="preserve"><value>You have not reported any available items yet.</value></data>
+<data name="No available university cards were found." xml:space="preserve"><value>No available university cards were found.</value></data>
+<data name="No other available items were found." xml:space="preserve"><value>No other available items were found.</value></data>
+<data name="No available found items yet." xml:space="preserve"><value>No available found items yet.</value></data>
+<data name="Browse available found items from across campus." xml:space="preserve"><value>Browse available found items from across campus.</value></data>
+<data name="Add Item" xml:space="preserve"><value>Add Item</value></data>
+<data name="Filter" xml:space="preserve"><value>Filter</value></data>
+<data name="Found something on campus? Add an item to help it reach its owner." xml:space="preserve"><value>Found something on campus? Add an item to help it reach its owner.</value></data>
+<data name="Card image visible to administrators only." xml:space="preserve"><value>Card image visible to administrators only.</value></data>
+<data name="University ID Card" xml:space="preserve"><value>University ID Card</value></data>
+<data name="Found Item" xml:space="preserve"><value>Found Item</value></data>
+<data name="Name" xml:space="preserve"><value>Name</value></data>
+<data name="Major" xml:space="preserve"><value>Major</value></data>
+<data name="Faculty" xml:space="preserve"><value>Faculty</value></data>
+<data name="Found location" xml:space="preserve"><value>Found location</value></data>
+<data name="Security office" xml:space="preserve"><value>Security office</value></data>
+<data name="Details" xml:space="preserve"><value>Details</value></data>
+<data name="Edit" xml:space="preserve"><value>Edit</value></data>
+<data name="Delete" xml:space="preserve"><value>Delete</value></data>
+<data name="Report a found item" xml:space="preserve"><value>Report a found item</value></data>
+<data name="Edit found item" xml:space="preserve"><value>Edit found item</value></data>
+<data name="Report an item you found and select the security office receiving it." xml:space="preserve"><value>Report an item you found and select the security office receiving it.</value></data>
+<data name="Is this item a university ID card?" xml:space="preserve"><value>Is this item a university ID card?</value></data>
+<data name="Yes" xml:space="preserve"><value>Yes</value></data>
+<data name="No" xml:space="preserve"><value>No</value></data>
+<data name="Card images and the card owner's university number are visible to administrators only." xml:space="preserve"><value>Card images and the card owner's university number are visible to administrators only.</value></data>
+<data name="Choose image" xml:space="preserve"><value>Choose image</value></data>
+<data name="(required)" xml:space="preserve"><value>(required)</value></data>
+<data name="replacement" xml:space="preserve"><value>replacement</value></data>
+<data name="JPG, PNG, or WebP · up to 5 MB" xml:space="preserve"><value>JPG, PNG, or WebP · up to 5 MB</value></data>
+<data name="No image selected" xml:space="preserve"><value>No image selected</value></data>
+<data name="A new image is required when changing the card answer. Existing card photos are never made public." xml:space="preserve"><value>A new image is required when changing the card answer. Existing card photos are never made public.</value></data>
+<data name="Your image will be analyzed before the report is saved. Use a clear image of the full university card." xml:space="preserve"><value>Your image will be analyzed before the report is saved. Use a clear image of the full university card.</value></data>
+<data name="The reporting student's own number, separate from the number on a found card." xml:space="preserve"><value>The reporting student's own number, separate from the number on a found card.</value></data>
+<data name="Select a security office" xml:space="preserve"><value>Select a security office</value></data>
+<data name="No security offices are available. An administrator must add one before you can report an item." xml:space="preserve"><value>No security offices are available. An administrator must add one before you can report an item.</value></data>
+<data name="Description (optional)" xml:space="preserve"><value>Description (optional)</value></data>
+<data name="Save report" xml:space="preserve"><value>Save report</value></data>
+<data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+<data name="University ID card image is visible to administrators only." xml:space="preserve"><value>University ID card image is visible to administrators only.</value></data>
+<data name="Card Owner" xml:space="preserve"><value>Card Owner</value></data>
+<data name="Description" xml:space="preserve"><value>Description</value></data>
+<data name="Status" xml:space="preserve"><value>Status</value></data>
+<data name="Created (UTC)" xml:space="preserve"><value>Created (UTC)</value></data>
+<data name="Back to items" xml:space="preserve"><value>Back to items</value></data>
+<data name="Delete this report and its image permanently?" xml:space="preserve"><value>Delete this report and its image permanently?</value></data>
+<data name="Delete report" xml:space="preserve"><value>Delete report</value></data>
+<data name="Available" xml:space="preserve"><value>Available</value></data>
+<data name="Returned" xml:space="preserve"><value>Returned</value></data>
+<data name="Claimed" xml:space="preserve"><value>Claimed</value></data>
+<data name="Student university number" xml:space="preserve"><value>Student university number</value></data>
+<data name="The {0} field is required." xml:space="preserve"><value>The {0} field is required.</value></data>
+<data name="The {0} field is not a valid e-mail address." xml:space="preserve"><value>The {0} field is not a valid e-mail address.</value></data>
+<data name="The field {0} must be a string with a minimum length of {2} and a maximum length of {1}." xml:space="preserve"><value>The field {0} must be a string with a minimum length of {2} and a maximum length of {1}.</value></data>
+<data name="The field {0} must be a string with a maximum length of {1}." xml:space="preserve"><value>The field {0} must be a string with a maximum length of {1}.</value></data>
+<data name="The password and confirmation password do not match." xml:space="preserve"><value>The password and confirmation password do not match.</value></data>
+<data name="Invalid login attempt." xml:space="preserve"><value>Invalid login attempt.</value></data>
+<data name="The map could not load. You can still select a destination and check floor guidance." xml:space="preserve"><value>The map could not load. You can still select a destination and check floor guidance.</value></data>
+<data name="Enter a room number from 0 to 9999." xml:space="preserve"><value>Enter a room number from 0 to 9999.</value></data>
+<data name="Ground Floor" xml:space="preserve"><value>Ground Floor</value></data>
+<data name="First Floor" xml:space="preserve"><value>First Floor</value></data>
+<data name="Second Floor" xml:space="preserve"><value>Second Floor</value></data>
+<data name="Third Floor" xml:space="preserve"><value>Third Floor</value></data>
+<data name="Floor {0}" xml:space="preserve"><value>Floor {0}</value></data>
+<data name="Room {0} · {1} (based on room numbering). Navigation ends at the building; classroom location is not verified." xml:space="preserve"><value>Room {0} · {1} (based on room numbering). Navigation ends at the building; classroom location is not verified.</value></data>
+<data name="Cancel Location Selection" xml:space="preserve"><value>Cancel Location Selection</value></data>
+<data name="Your location" xml:space="preserve"><value>Your location</value></data>
+<data name="Starting location ready. Choose Start Navigation when you're ready." xml:space="preserve"><value>Starting location ready. Choose Start Navigation when you're ready.</value></data>
+<data name="Tap the map to set your starting location." xml:space="preserve"><value>Tap the map to set your starting location.</value></data>
+<data name="Location selection cancelled." xml:space="preserve"><value>Location selection cancelled.</value></data>
+<data name="Your starting location has been cleared." xml:space="preserve"><value>Your starting location has been cleared.</value></data>
+<data name="Selected destination" xml:space="preserve"><value>Selected destination</value></data>
+<data name="This destination has no verified map position yet." xml:space="preserve"><value>This destination has no verified map position yet.</value></data>
+<data name="Destination selected. Navigation takes you to the building." xml:space="preserve"><value>Destination selected. Navigation takes you to the building.</value></data>
+<data name="Destination selected. The map is unavailable; refresh to try again." xml:space="preserve"><value>Destination selected. The map is unavailable; refresh to try again.</value></data>
+<data name="Choose your destination first." xml:space="preserve"><value>Choose your destination first.</value></data>
+<data name="Use My Location or set a starting point on the map." xml:space="preserve"><value>Use My Location or set a starting point on the map.</value></data>
+<data name="Requesting your location..." xml:space="preserve"><value>Requesting your location...</value></data>
+<data name="Location permission was denied. You can set your starting point on the map instead." xml:space="preserve"><value>Location permission was denied. You can set your starting point on the map instead.</value></data>
+<data name="Location is unavailable. Try again or set your starting point on the map." xml:space="preserve"><value>Location is unavailable. Try again or set your starting point on the map.</value></data>
+<data name="Choose a destination to get started." xml:space="preserve"><value>Choose a destination to get started.</value></data>
+<data name="No campus destinations are available yet." xml:space="preserve"><value>No campus destinations are available yet.</value></data>
+<data name="That building code is unavailable. Choose a destination from the list." xml:space="preserve"><value>That building code is unavailable. Choose a destination from the list.</value></data>
+<data name="Campus destinations could not load. Please refresh or try the Directory." xml:space="preserve"><value>Campus destinations could not load. Please refresh or try the Directory.</value></data>
+<data name="Arrived" xml:space="preserve"><value>Arrived</value></data>
+<data name="Follow the blue walking route." xml:space="preserve"><value>Follow the blue walking route.</value></data>
+<data name="You have arrived" xml:space="preserve"><value>You have arrived</value></data>
+<data name="GPS accuracy is low. Waiting for a more accurate location before updating route progress." xml:space="preserve"><value>GPS accuracy is low. Waiting for a more accurate location before updating route progress.</value></data>
+<data name="You are off the walking route. Return to the saved path or choose Recalculate Route from your current location." xml:space="preserve"><value>You are off the walking route. Return to the saved path or choose Recalculate Route from your current location.</value></data>
+<data name=" Live navigation requires browser location access over HTTPS." xml:space="preserve"><value> Live navigation requires browser location access over HTTPS.</value></data>
+<data name="Location permission was denied. Allow location access and choose Recalculate Route to resume navigation." xml:space="preserve"><value>Location permission was denied. Allow location access and choose Recalculate Route to resume navigation.</value></data>
+<data name="Live location is unavailable. Route progress is paused until GPS updates resume." xml:space="preserve"><value>Live location is unavailable. Route progress is paused until GPS updates resume.</value></data>
+<data name="Google Maps is unavailable. The campus satellite map and navigation remain available." xml:space="preserve"><value>Google Maps is unavailable. The campus satellite map and navigation remain available.</value></data>
+<data name="Google Map" xml:space="preserve"><value>Google Map</value></data>
+<data name="Google Satellite" xml:space="preserve"><value>Google Satellite</value></data>
+<data name="Satellite fallback" xml:space="preserve"><value>Satellite fallback</value></data>
+<data name="Walking Paths" xml:space="preserve"><value>Walking Paths</value></data>
+<data name="Reading university card..." xml:space="preserve"><value>Reading university card...</value></data>
+<data name="Saving report..." xml:space="preserve"><value>Saving report...</value></data>
+<data name="Analyzing card image. Please wait before submitting again." xml:space="preserve"><value>Analyzing card image. Please wait before submitting again.</value></data>
+<data name="Saving your report. Please wait." xml:space="preserve"><value>Saving your report. Please wait.</value></data>
+<data name="Item #{0}" xml:space="preserve"><value>Item #{0}</value></data>
+<data name="Found item #{0}" xml:space="preserve"><value>Found item #{0}</value></data>
+<data name="Delete report {0}" xml:space="preserve"><value>Delete report {0}</value></data>
+<data name="Zarqa University campus courtyard" xml:space="preserve"><value>Zarqa University campus courtyard</value></data>
+<data name="The main entrance to Zarqa University" xml:space="preserve"><value>The main entrance to Zarqa University</value></data>
+<data name="Zarqa University, Jordan" xml:space="preserve"><value>Zarqa University, Jordan</value></data>
+<data name="مبنى الفاروق" xml:space="preserve"><value>Al-Farouq Building</value></data>
+<data name="مبنى الخوارزمي" xml:space="preserve"><value>Al-Khwarizmi Building</value></data>
+<data name="مبنى كلية الهندسة" xml:space="preserve"><value>Engineering Building</value></data>
+<data name="مبنى الشهيد معاذ الكساسبة" xml:space="preserve"><value>Muath Al-Kasasbeh Building</value></data>
+<data name="كلية الصحافة والإعلام" xml:space="preserve"><value>Faculty of Journalism and Media</value></data>
+<data name="كلية طب الأسنان" xml:space="preserve"><value>Faculty of Dentistry</value></data>
+<data name="كلية العلوم المساندة" xml:space="preserve"><value>Faculty of Supporting Sciences</value></data>
+<data name="كلية الآداب" xml:space="preserve"><value>Faculty of Arts</value></data>
+<data name="كلية الشريعة" xml:space="preserve"><value>Faculty of Sharia</value></data>
+<data name="كلية تكنولوجيا المعلومات" xml:space="preserve"><value>Faculty of Information Technology</value></data>
+<data name="كلية العلوم التربوية" xml:space="preserve"><value>Faculty of Educational Sciences</value></data>
+<data name="كلية التمريض" xml:space="preserve"><value>Faculty of Nursing</value></data>
+<data name="كلية الصيدلة" xml:space="preserve"><value>Faculty of Pharmacy</value></data>
+<data name="كلية العلوم" xml:space="preserve"><value>Faculty of Science</value></data>
+<data name="كلية الهندسة التكنولوجية" xml:space="preserve"><value>Faculty of Engineering Technology</value></data>
+<data name="كلية الفنون والتصميم" xml:space="preserve"><value>Faculty of Arts and Design</value></data>
+<data name="كلية الحقوق" xml:space="preserve"><value>Faculty of Law</value></data>
+<data name="كلية الاقتصاد والعلوم الإدارية" xml:space="preserve"><value>Faculty of Economics and Administrative Sciences</value></data>
+<data name="كلية الدراسات العليا" xml:space="preserve"><value>Faculty of Graduate Studies</value></data>
+<data name="Use My Location or set your starting location manually." xml:space="preserve"><value>Use My Location or set your starting location manually.</value></data>
+<data name="Choose a destination." xml:space="preserve"><value>Choose a destination.</value></data>
+<data name="Calculating route..." xml:space="preserve"><value>Calculating route...</value></data>
+<data name="Campus routing is unavailable. Please try again." xml:space="preserve"><value>Campus routing is unavailable. Please try again.</value></data>
+<data name="The saved walking route has no valid points." xml:space="preserve"><value>The saved walking route has no valid points.</value></data>
+<data name="Route from your selected location. Choose Use My Location for live guidance." xml:space="preserve"><value>Route from your selected location. Choose Use My Location for live guidance.</value></data>
+<data name="Your starting location is too far from a campus walking path. Choose a closer location and try again." xml:space="preserve"><value>Your starting location is too far from a campus walking path. Choose a closer location and try again.</value></data>
+<data name="No walking route is available from this location to your destination. Try another starting location." xml:space="preserve"><value>No walking route is available from this location to your destination. Try another starting location.</value></data>
+<data name="Starting point ready. Choose Start Navigation." xml:space="preserve"><value>Starting point ready. Choose Start Navigation.</value></data>
+<data name="Set your starting location." xml:space="preserve"><value>Set your starting location.</value></data>
+<data name="Choose Start Navigation when you are ready." xml:space="preserve"><value>Choose Start Navigation when you are ready.</value></data>
+<data name="Routing is paused while walking paths are being edited." xml:space="preserve"><value>Routing is paused while walking paths are being edited.</value></data>
+<data name="Walking path editing finished." xml:space="preserve"><value>Walking path editing finished.</value></data>
+<data name="Walking paths changed." xml:space="preserve"><value>Walking paths changed.</value></data>
+<data name="Route cleared. Select a destination or update your location to start again." xml:space="preserve"><value>Route cleared. Select a destination or update your location to start again.</value></data>
+<data name="Navigation paused. Update your location to resume." xml:space="preserve"><value>Navigation paused. Update your location to resume.</value></data>
+<data name="{0} m" xml:space="preserve"><value>{0} m</value></data>
+<data name="{0} km" xml:space="preserve"><value>{0} km</value></data>
+<data name="{0} min" xml:space="preserve"><value>{0} min</value></data>
+<data name="&lt; 1 min" xml:space="preserve"><value>&lt; 1 min</value></data>
+<data name="Map tiles are unavailable. Building markers and navigation remain available." xml:space="preserve"><value>Map tiles are unavailable. Building markers and navigation remain available.</value></data>
+<data name="Access Restricted" xml:space="preserve"><value>Access Restricted</value></data>
+<data name="You don't have permission to access this page. Please contact an administrator if you believe this is a mistake." xml:space="preserve"><value>You don't have permission to access this page. Please contact an administrator if you believe this is a mistake.</value></data>
+<data name="Return Home" xml:space="preserve"><value>Return Home</value></data>
+<data name="Go Back" xml:space="preserve"><value>Go Back</value></data>
+<data name="If you need access, please contact your system administrator." xml:space="preserve"><value>If you need access, please contact your system administrator.</value></data>
+<data name="Enter exactly 9 digits." xml:space="preserve"><value>Enter exactly 9 digits.</value></data>
+<data name="Choose Yes or No." xml:space="preserve"><value>Choose Yes or No.</value></data>
+<data name="Reporting student university number" xml:space="preserve"><value>Reporting student university number</value></data>
+<data name="The field {0} must be a string or array type with a maximum length of '{1}'." xml:space="preserve"><value>The field {0} must be a string or array type with a maximum length of '{1}'.</value></data>
+<data name="The field {0} must be between {1} and {2}." xml:space="preserve"><value>The field {0} must be between {1} and {2}.</value></data>
+<data name="Admin workspace" xml:space="preserve"><value>Admin workspace</value></data>
+<data name="Admin navigation" xml:space="preserve"><value>Admin navigation</value></data>
+<data name="Transportation navigation" xml:space="preserve"><value>Transportation navigation</value></data>
+<data name="Back to Campus" xml:space="preserve"><value>Back to Campus</value></data>
+<data name="Back to Building" xml:space="preserve"><value>Back to Building</value></data>
+<data name="Back to Floor" xml:space="preserve"><value>Back to Floor</value></data>
+<data name="Displayed by building code; official building name not configured." xml:space="preserve"><value>Displayed by building code; official building name not configured.</value></data>
+<data name="Faculties / Services" xml:space="preserve"><value>Faculties / Services</value></data>
+<data name="Explore this building" xml:space="preserve"><value>Explore this building</value></data>
+<data name="View Rooms" xml:space="preserve"><value>View Rooms</value></data>
+<data name="View Building" xml:space="preserve"><value>View Building</value></data>
+<data name="Available facilities" xml:space="preserve"><value>Available facilities</value></data>
+<data name="Floors" xml:space="preserve"><value>Floors</value></data>
+<data name="No active floors are available yet." xml:space="preserve"><value>No active floors are available yet.</value></data>
+<data name="Building location" xml:space="preserve"><value>Building location</value></data>
+<data name="Building" xml:space="preserve"><value>Building</value></data>
+<data name="Floor" xml:space="preserve"><value>Floor</value></data>
+<data name="Explore rooms and preview your route on this floor." xml:space="preserve"><value>Explore rooms and preview your route on this floor.</value></data>
+<data name="Rooms on this floor" xml:space="preserve"><value>Rooms on this floor</value></data>
+<data name="No active rooms are available on this floor yet." xml:space="preserve"><value>No active rooms are available on this floor yet.</value></data>
+<data name="Room information" xml:space="preserve"><value>Room information</value></data>
+<data name="Room type" xml:space="preserve"><value>Room type</value></data>
+<data name="No additional description is available." xml:space="preserve"><value>No additional description is available.</value></data>
+<data name="Show on Floor Map" xml:space="preserve"><value>Show on Floor Map</value></data>
+<data name="A navigation point has not been added for this room yet." xml:space="preserve"><value>A navigation point has not been added for this room yet.</value></data>
+<data name="View Floor" xml:space="preserve"><value>View Floor</value></data>
+<data name="Campus Reference" xml:space="preserve"><value>Campus Reference</value></data>
+<data name="Find confirmed Zarqa University building codes and faculties in the Campus Directory." xml:space="preserve"><value>Find confirmed Zarqa University building codes and faculties in the Campus Directory.</value></data>
+<data name="Building locations are added after verification. A campus reference image has not been configured yet." xml:space="preserve"><value>Building locations are added after verification. A campus reference image has not been configured yet.</value></data>
+<data name="Open Campus Directory" xml:space="preserve"><value>Open Campus Directory</value></data>
+<data name="Show Buildings" xml:space="preserve"><value>Show Buildings</value></data>
+<data name="Campus building map" xml:space="preserve"><value>Campus building map</value></data>
+<data name="Loading map..." xml:space="preserve"><value>Loading map...</value></data>
+<data name="Campus map locations are not available yet" xml:space="preserve"><value>Campus map locations are not available yet</value></data>
+<data name="Buildings will appear here when valid coordinates are added. You can still browse the campus directory." xml:space="preserve"><value>Buildings will appear here when valid coordinates are added. You can still browse the campus directory.</value></data>
+<data name="Preview a route on this floor" xml:space="preserve"><value>Preview a route on this floor</value></data>
+<data name="Choose where to start and the room you want to reach." xml:space="preserve"><value>Choose where to start and the room you want to reach.</value></data>
+<data name="Route previews will be available when a floor plan, starting points, and room points are added." xml:space="preserve"><value>Route previews will be available when a floor plan, starting points, and room points are added.</value></data>
+<data name="Start" xml:space="preserve"><value>Start</value></data>
+<data name="Select starting point" xml:space="preserve"><value>Select starting point</value></data>
+<data name="Select destination room" xml:space="preserve"><value>Select destination room</value></data>
+<data name="Find Route" xml:space="preserve"><value>Find Route</value></data>
+<data name="Accessible route" xml:space="preserve"><value>Accessible route</value></data>
+<data name="Route points" xml:space="preserve"><value>Route points</value></data>
+<data name="Navigation point legend" xml:space="preserve"><value>Navigation point legend</value></data>
+<data name="Entrance" xml:space="preserve"><value>Entrance</value></data>
+<data name="Hallway" xml:space="preserve"><value>Hallway</value></data>
+<data name="Junction" xml:space="preserve"><value>Junction</value></data>
+<data name="Room" xml:space="preserve"><value>Room</value></data>
+<data name="Stairs" xml:space="preserve"><value>Stairs</value></data>
+<data name="Elevator" xml:space="preserve"><value>Elevator</value></data>
+<data name="Exit" xml:space="preserve"><value>Exit</value></data>
+<data name="Point" xml:space="preserve"><value>Point</value></data>
+<data name="Navigation points have not been added to this floor yet." xml:space="preserve"><value>Navigation points have not been added to this floor yet.</value></data>
+<data name="Enable JavaScript to see navigation points and route previews." xml:space="preserve"><value>Enable JavaScript to see navigation points and route previews.</value></data>
+<data name="A floor plan is not available yet" xml:space="preserve"><value>A floor plan is not available yet</value></data>
+<data name="You can still browse the rooms below." xml:space="preserve"><value>You can still browse the rooms below.</value></data>
+<data name="Floor plan for {0}" xml:space="preserve"><value>Floor plan for {0}</value></data>
+<data name="Select a point to view its name." xml:space="preserve"><value>Select a point to view its name.</value></data>
+<data name="{0} active rooms" xml:space="preserve"><value>{0} active rooms</value></data>
+<data name="{0} active floors · {1} active rooms" xml:space="preserve"><value>{0} active floors · {1} active rooms</value></data>
+<data name="The map could not load. You can still browse the campus directory." xml:space="preserve"><value>The map could not load. You can still browse the campus directory.</value></data>
+<data name="Building coordinates are not available yet." xml:space="preserve"><value>Building coordinates are not available yet.</value></data>
+<data name="Location permission was denied. You can still explore the campus map." xml:space="preserve"><value>Location permission was denied. You can still explore the campus map.</value></data>
+<data name="The location request timed out. Please try again." xml:space="preserve"><value>The location request timed out. Please try again.</value></data>
+<data name="Your location is unavailable. You can still explore the campus map." xml:space="preserve"><value>Your location is unavailable. You can still explore the campus map.</value></data>
+<data name="Your approximate location" xml:space="preserve"><value>Your approximate location</value></data>
+<data name="Your approximate location is shown. It is not continuously tracked." xml:space="preserve"><value>Your approximate location is shown. It is not continuously tracked.</value></data>
+<data name="Select a building marker to view its details or rooms." xml:space="preserve"><value>Select a building marker to view its details or rooms.</value></data>
+<data name="This floor plan image could not load. The room directory is still available." xml:space="preserve"><value>This floor plan image could not load. The room directory is still available.</value></data>
+<data name="Finding a route..." xml:space="preserve"><value>Finding a route...</value></data>
+<data name="The route could not be loaded. Refresh the page and try again." xml:space="preserve"><value>The route could not be loaded. Refresh the page and try again.</value></data>
+<data name="Check your starting point and destination." xml:space="preserve"><value>Check your starting point and destination.</value></data>
+<data name="This route is no longer available on the current floor plan. Refresh the page." xml:space="preserve"><value>This route is no longer available on the current floor plan. Refresh the page.</value></data>
+<data name="The route could not be loaded. Please try again." xml:space="preserve"><value>The route could not be loaded. Please try again.</value></data>
+<data name=" (start)" xml:space="preserve"><value> (start)</value></data>
+<data name=" (destination)" xml:space="preserve"><value> (destination)</value></data>
+<data name=" Start: green. Destination: orange. Path: teal." xml:space="preserve"><value> Start: green. Destination: orange. Path: teal.</value></data>
+<data name="Select a valid security office." xml:space="preserve"><value>Select a valid security office.</value></data>
+<data name="Upload a new image when creating a report or changing whether it is a university card." xml:space="preserve"><value>Upload a new image when creating a report or changing whether it is a university card.</value></data>
+<data name="This report has changed. Reload it before editing." xml:space="preserve"><value>This report has changed. Reload it before editing.</value></data>
+<data name="The university number on the uploaded card cannot be the same as your university number." xml:space="preserve"><value>The university number on the uploaded card cannot be the same as your university number.</value></data>
+<data name="The report could not be saved. It may have changed; reload the page and try again." xml:space="preserve"><value>The report could not be saved. It may have changed; reload the page and try again.</value></data>
+</root>

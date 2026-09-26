@@ -1,47 +1,47 @@
 @model UniSphere.ViewModels.Account.RegisterViewModel
 @{
-    ViewData["Title"] = "Register";
+    ViewData["Title"] = T["Register"];
 }
 
 <div class="account-layout"><partial name="_AccountIntro" /><div class="account-form-side">
     <div class="account-form-wrap">
         <div class="card auth-card border-0">
             <div class="card-body p-4 p-md-5">
-                <a asp-controller="Home" asp-action="Index" class="back-link mb-4"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to home</a><br />
-                <span class="eyebrow">Join the platform</span>
-                <h1 class="h2 mb-2">Create your student account</h1>
-                <p class="text-secondary mb-4">Student registration gives you secure access to UniSphere campus services. Driver accounts are created by an administrator.</p>
+                <a asp-controller="Home" asp-action="Index" class="back-link mb-4"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to home"]</a><br />
+                <span class="eyebrow">@T["Join the platform"]</span>
+                <h1 class="h2 mb-2">@T["Create your student account"]</h1>
+                <p class="text-secondary mb-4">@T["Student registration gives you secure access to UniSphere campus services. Driver accounts are created by an administrator."]</p>
 
                 <form asp-action="Register" method="post">
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
                     <div class="mb-3">
-                        <label asp-for="FullName" class="form-label"></label>
+                        <label asp-for="FullName" class="form-label">@T["Full name"]</label>
                         <input asp-for="FullName" class="form-control" autocomplete="name" />
                         <span asp-validation-for="FullName" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
-                        <label asp-for="Email" class="form-label"></label>
+                        <label asp-for="Email" class="form-label">@T["Email"]</label>
                         <input asp-for="Email" class="form-control" autocomplete="email" placeholder="name@university.edu" />
                         <span asp-validation-for="Email" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
-                        <label asp-for="Password" class="form-label"></label>
+                        <label asp-for="Password" class="form-label">@T["Password"]</label>
                         <input asp-for="Password" class="form-control" autocomplete="new-password" />
                         <span asp-validation-for="Password" class="text-danger"></span>
                     </div>
 
                     <div class="mb-4">
-                        <label asp-for="ConfirmPassword" class="form-label"></label>
+                        <label asp-for="ConfirmPassword" class="form-label">@T["Confirm password"]</label>
                         <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
                         <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
                     </div>
 
-                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-person-plus" aria-hidden="true"></i> Create Student Account</button>
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-person-plus" aria-hidden="true"></i> @T["Create Student Account"]</button>
                 </form>
-                <p class="text-center text-secondary mt-4 mb-0">Already registered? <a asp-action="Login">Sign in</a></p>
+                <p class="text-center text-secondary mt-4 mb-0">@T["Already registered?"] <a asp-action="Login">@T["Sign in"]</a></p>
             </div>
         </div>
     </div>

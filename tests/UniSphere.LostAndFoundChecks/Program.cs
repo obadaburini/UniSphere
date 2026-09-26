@@ -18,6 +18,7 @@ using UniSphere.Data;
 using UniSphere.Models;
 using UniSphere.Models.LostAndFound;
 using UniSphere.Services.LostAndFound;
+using UniSphere.Services;
 using UniSphere.ViewModels.LostAndFound;
 
 var checks = 0;
@@ -40,6 +41,7 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
     ContentRootPath = root, WebRootPath = Path.Combine(root, "wwwroot"), EnvironmentName = "Production"
 });
 builder.Logging.ClearProviders();
+builder.Services.AddUniSphereLocalization();
 builder.Services.AddControllersWithViews();
 builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
 builder.Services.AddAuthentication("Fixture").AddScheme<AuthenticationSchemeOptions, FixtureAuthentication>("Fixture", _ => { });
@@ -123,7 +125,8 @@ try
     Check(!Regex.IsMatch(createHtml, "<input[^>]*type=\"radio\"[^>]*checked"), "Create has no preselected Yes/No");
     Check(createHtml.Contains("maxlength=\"9\"") && createHtml.Contains("data-university-number"), "Reporter input supports nine-digit client validation");
     Check(!createHtml.Contains("name=\"CardOwner"), "Create has no editable extracted owner fields");
-    var firstField = Regex.Match(createHtml, "<input[^>]*name=\"(?!__RequestVerificationToken)([^\"]*)\"[^>]*>").Groups[1].Value;
+    var reportForm = Regex.Match(createHtml, "<form[^>]*data-report-form[^>]*>[\\s\\S]*?</form>").Value;
+    var firstField = Regex.Match(reportForm, "<input[^>]*name=\"(?!__RequestVerificationToken)([^\"]*)\"[^>]*>").Groups[1].Value;
     Check(firstField == "IsUniversityCard" && createHtml.IndexOf("Is this item a university ID card?", StringComparison.Ordinal)
         < createHtml.IndexOf("data-image-input", StringComparison.Ordinal), "University-card question is first Create field");
     Check(createHtml.Contains("multipart/form-data") && createHtml.Contains("type=\"file\"") && createHtml.Contains("name=\"Image\"")

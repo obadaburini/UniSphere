@@ -1,31 +1,31 @@
 @model UniSphere.ViewModels.LostAndFound.LostAndFoundSummary
-@{ ViewData["Title"] = $"Found item #{Model.Id}"; }
+@{ ViewData["Title"] = T["Found item #{0}", Model.Id]; }
 <link rel="stylesheet" href="~/css/lost-and-found.css" asp-append-version="true" />
-<a asp-action="Index" class="back-link mb-3 d-inline-block"><i class="bi bi-arrow-left" aria-hidden="true"></i> Lost &amp; Found</a>
+<a asp-action="Index" class="back-link mb-3 d-inline-block"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Lost & Found"]</a>
 <div class="card shadow-sm p-4">
-<div class="d-flex flex-wrap gap-2 mb-3"><span class="badge rounded-pill lf-type">@(Model.IsUniversityCard ? "University ID Card" : "Found Item")</span><span class="badge rounded-pill bg-light text-dark border">@Model.Status</span></div>
-<h1>Found item #@Model.Id</h1>
+<div class="d-flex flex-wrap gap-2 mb-3"><span class="badge rounded-pill lf-type">@(Model.IsUniversityCard ? T["University ID Card"].Value : T["Found Item"].Value)</span><span class="badge rounded-pill bg-light text-dark border">@T[Model.Status.ToString()]</span></div>
+<h1>@T["Found item #{0}", Model.Id]</h1>
 @if (Model.IsUniversityCard)
 {
-    <div class="row g-4 my-1 mb-4"><div class="col-md-5"><div class="lf-private rounded"><i class="bi bi-person-vcard fs-1 mb-2" aria-hidden="true"></i><p class="mb-0">University ID card image is visible to administrators only.</p></div></div>
-    <div class="col-md-7"><section class="lf-owner h-100"><h2 class="h5">Card Owner</h2><dl class="mb-0">
-        @if (!string.IsNullOrWhiteSpace(Model.CardOwnerName)) { <dt>Name</dt><dd>@Model.CardOwnerName</dd> }
-        @if (!string.IsNullOrWhiteSpace(Model.CardOwnerMajor)) { <dt>Major</dt><dd>@Model.CardOwnerMajor</dd> }
-        @if (!string.IsNullOrWhiteSpace(Model.CardOwnerFaculty)) { <dt>Faculty</dt><dd>@Model.CardOwnerFaculty</dd> }
+    <div class="row g-4 my-1 mb-4"><div class="col-md-5"><div class="lf-private rounded"><i class="bi bi-person-vcard fs-1 mb-2" aria-hidden="true"></i><p class="mb-0">@T["University ID card image is visible to administrators only."]</p></div></div>
+    <div class="col-md-7"><section class="lf-owner h-100"><h2 class="h5">@T["Card Owner"]</h2><dl class="mb-0">
+        @if (!string.IsNullOrWhiteSpace(Model.CardOwnerName)) { <dt>@T["Name"]</dt><dd>@Model.CardOwnerName</dd> }
+        @if (!string.IsNullOrWhiteSpace(Model.CardOwnerMajor)) { <dt>@T["Major"]</dt><dd>@Model.CardOwnerMajor</dd> }
+        @if (!string.IsNullOrWhiteSpace(Model.CardOwnerFaculty)) { <dt>@T["Faculty"]</dt><dd>@Model.CardOwnerFaculty</dd> }
     </dl></section></div></div>
 }
-else { <img src="@Model.ImageUrl" alt="Found item" class="lf-detail-image rounded mb-4" /> }
+else { <img src="@Model.ImageUrl" alt="@T["Found item"]" class="lf-detail-image rounded mb-4" /> }
 <dl class="row">
-    <dt class="col-sm-4">Found location</dt><dd class="col-sm-8">@Model.FoundLocation</dd>
-    <dt class="col-sm-4">Security office</dt><dd class="col-sm-8">@Model.SecurityOffice</dd>
-    @if (!string.IsNullOrWhiteSpace(Model.Description)) { <dt class="col-sm-4">Description</dt><dd class="col-sm-8">@Model.Description</dd> }
-    <dt class="col-sm-4">Status</dt><dd class="col-sm-8">@Model.Status</dd>
-    <dt class="col-sm-4">Created (UTC)</dt><dd class="col-sm-8">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
+    <dt class="col-sm-4">@T["Found location"]</dt><dd class="col-sm-8">@Model.FoundLocation</dd>
+    <dt class="col-sm-4">@T["Security office"]</dt><dd class="col-sm-8">@Model.SecurityOffice</dd>
+    @if (!string.IsNullOrWhiteSpace(Model.Description)) { <dt class="col-sm-4">@T["Description"]</dt><dd class="col-sm-8">@Model.Description</dd> }
+    <dt class="col-sm-4">@T["Status"]</dt><dd class="col-sm-8">@T[Model.Status.ToString()]</dd>
+    <dt class="col-sm-4">@T["Created (UTC)"]</dt><dd class="col-sm-8">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
 </dl>
-<a asp-action="Index" class="btn btn-outline-secondary">Back to items</a>
+<a asp-action="Index" class="btn btn-outline-secondary">@T["Back to items"]</a>
 @if (Model.IsOwner)
 {
-<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Edit</a>
-<form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="mt-4"><p>Delete this report and its image permanently?</p><button class="btn btn-outline-danger" type="submit">Delete report</button></form>
+<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">@T["Edit"]</a>
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="mt-4"><p>@T["Delete this report and its image permanently?"]</p><button class="btn btn-outline-danger" type="submit">@T["Delete report"]</button></form>
 }
 </div>

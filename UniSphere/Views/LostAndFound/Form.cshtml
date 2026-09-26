@@ -1,42 +1,42 @@
 @model UniSphere.ViewModels.LostAndFound.LostAndFoundForm
-@{ ViewData["Title"] = Model.Id == null ? "Report a found item" : "Edit found item"; }
+@{ ViewData["Title"] = Model.Id == null ? T["Report a found item"].Value : T["Edit found item"].Value; }
 <link rel="stylesheet" href="~/css/lost-and-found.css" asp-append-version="true" />
-<span class="eyebrow">LOST &amp; FOUND</span>
+<span class="eyebrow">@T["Lost & Found"]</span>
 <h1>@ViewData["Title"]</h1>
-<p>Report an item you found and select the security office receiving it.</p>
+<p>@T["Report an item you found and select the security office receiving it."]</p>
 <form asp-action="@(Model.Id == null ? "Create" : "Edit")" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="card shadow-sm p-4 lf-form" data-report-form>
     <div asp-validation-summary="All" class="text-danger" role="alert"></div>
     @if (Model.Id != null) { <input asp-for="RowVersion" type="hidden" /> }
     <fieldset class="mb-4 pb-3 border-bottom">
-        <legend class="fs-5 fw-semibold">Is this item a university ID card?</legend>
-        <div class="form-check form-check-inline"><input asp-for="IsUniversityCard" type="radio" value="true" id="card-yes" required class="form-check-input" /><label for="card-yes" class="form-check-label">Yes</label></div>
-        <div class="form-check form-check-inline"><input asp-for="IsUniversityCard" type="radio" value="false" id="card-no" required class="form-check-input" /><label for="card-no" class="form-check-label">No</label></div>
+        <legend class="fs-5 fw-semibold">@T["Is this item a university ID card?"]</legend>
+        <div class="form-check form-check-inline"><input asp-for="IsUniversityCard" type="radio" value="true" id="card-yes" required class="form-check-input" /><label for="card-yes" class="form-check-label">@T["Yes"]</label></div>
+        <div class="form-check form-check-inline"><input asp-for="IsUniversityCard" type="radio" value="false" id="card-no" required class="form-check-input" /><label for="card-no" class="form-check-label">@T["No"]</label></div>
         <span asp-validation-for="IsUniversityCard" class="text-danger"></span>
-        <p class="form-text mb-0">Card images and the card owner's university number are visible to administrators only.</p>
+        <p class="form-text mb-0">@T["Card images and the card owner's university number are visible to administrators only."]</p>
     </fieldset>
     <div class="mb-4">
-        <label asp-for="Image" class="form-label fw-semibold">Choose image @(Model.Id == null ? "(required)" : "replacement")</label>
+        <label asp-for="Image" class="form-label fw-semibold">@T["Choose image"] @(Model.Id == null ? T["(required)"].Value : T["replacement"].Value)</label>
         <div class="lf-upload">
             <input asp-for="Image" type="file" accept=".jpg,.jpeg,.png,.webp" required="@(Model.Id == null)" class="lf-upload-input" aria-describedby="image-help image-filename" data-image-input />
-            <div aria-hidden="true"><i class="bi bi-cloud-arrow-up fs-2 d-block text-primary mb-2"></i><span class="btn btn-outline-primary">Choose image</span><span class="d-block text-secondary small mt-2">JPG, PNG, or WebP · up to 5 MB</span></div>
+            <div aria-hidden="true"><i class="bi bi-cloud-arrow-up fs-2 d-block text-primary mb-2"></i><span class="btn btn-outline-primary">@T["Choose image"]</span><span class="d-block text-secondary small mt-2">@T["JPG, PNG, or WebP · up to 5 MB"]</span></div>
         </div>
-        <p id="image-filename" data-file-name class="small text-secondary mt-2 mb-1" aria-live="polite">No image selected</p>
+        <p id="image-filename" data-file-name class="small text-secondary mt-2 mb-1" aria-live="polite">@T["No image selected"]</p>
         <span asp-validation-for="Image" class="text-danger"></span>
-        <p id="image-help" class="form-text">A new image is required when changing the card answer. Existing card photos are never made public.</p>
-        <p data-card-hint class="alert alert-info mb-0" hidden><i class="bi bi-person-vcard me-2" aria-hidden="true"></i>Your image will be analyzed before the report is saved. Use a clear image of the full university card.</p>
+        <p id="image-help" class="form-text">@T["A new image is required when changing the card answer. Existing card photos are never made public."]</p>
+        <p data-card-hint class="alert alert-info mb-0" hidden><i class="bi bi-person-vcard me-2" aria-hidden="true"></i>@T["Your image will be analyzed before the report is saved. Use a clear image of the full university card."]</p>
     </div>
-    <div class="mb-3"><label asp-for="StudentUniversityNumber" class="form-label"></label>
+    <div class="mb-3"><label asp-for="StudentUniversityNumber" class="form-label">@T["Student university number"]</label>
     @if (Model.Id == null)
     {
         <input asp-for="StudentUniversityNumber" type="text" inputmode="numeric" pattern="[0-9]{9}" maxlength="9" required class="form-control" data-university-number />
     }
     else { <input asp-for="StudentUniversityNumber" type="text" readonly class="form-control" /> }
-    <span asp-validation-for="StudentUniversityNumber" class="text-danger"></span><p class="form-text">The reporting student's own number, separate from the number on a found card.</p></div>
-    <div class="mb-3"><label asp-for="FoundLocation" class="form-label"></label><input asp-for="FoundLocation" class="form-control" required maxlength="200" /><span asp-validation-for="FoundLocation" class="text-danger"></span></div>
-    <div class="mb-3"><label asp-for="SecurityOfficeId" class="form-label"></label><select asp-for="SecurityOfficeId" asp-items="Model.Offices" class="form-select" required><option value="">Select a security office</option></select><span asp-validation-for="SecurityOfficeId" class="text-danger"></span>
-    @if (Model.Offices.Count == 0) { <p class="text-danger">No security offices are available. An administrator must add one before you can report an item.</p> }</div>
-    <div class="mb-3"><label asp-for="Description" class="form-label">Description (optional)</label><textarea asp-for="Description" maxlength="2000" class="form-control" rows="3"></textarea></div>
-    <div class="d-flex flex-wrap gap-2"><button type="submit" class="btn btn-primary" data-submit-report><span class="spinner-border spinner-border-sm" aria-hidden="true" data-submit-spinner hidden></span><span data-submit-text>Save report</span></button> <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a></div>
+    <span asp-validation-for="StudentUniversityNumber" class="text-danger"></span><p class="form-text">@T["The reporting student's own number, separate from the number on a found card."]</p></div>
+    <div class="mb-3"><label asp-for="FoundLocation" class="form-label">@T["Found location"]</label><input asp-for="FoundLocation" class="form-control" required maxlength="200" /><span asp-validation-for="FoundLocation" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="SecurityOfficeId" class="form-label">@T["Security office"]</label><select asp-for="SecurityOfficeId" asp-items="Model.Offices" class="form-select" required><option value="">@T["Select a security office"]</option></select><span asp-validation-for="SecurityOfficeId" class="text-danger"></span>
+    @if (Model.Offices.Count == 0) { <p class="text-danger">@T["No security offices are available. An administrator must add one before you can report an item."]</p> }</div>
+    <div class="mb-3"><label asp-for="Description" class="form-label">@T["Description (optional)"]</label><textarea asp-for="Description" maxlength="2000" class="form-control" rows="3"></textarea></div>
+    <div class="d-flex flex-wrap gap-2"><button type="submit" class="btn btn-primary" data-submit-report><span class="spinner-border spinner-border-sm" aria-hidden="true" data-submit-spinner hidden></span><span data-submit-text>@T["Save report"]</span></button> <a asp-action="Index" class="btn btn-outline-secondary">@T["Cancel"]</a></div>
     <p class="small text-secondary mt-3 mb-0" data-processing-status role="status" aria-live="polite"></p>
 </form>
 @section Scripts {

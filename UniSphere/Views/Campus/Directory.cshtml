@@ -1,14 +1,13 @@
 @model IReadOnlyList<UniSphere.Services.CampusDestination>
-@{ ViewData["Title"] = "Campus Directory"; var page = (int?)ViewData["Page"] ?? 1; }
+@{ ViewData["Title"] = T["Campus Directory"]; var page = (int?)ViewData["Page"] ?? 1; }
+<link rel="stylesheet" href="~/css/campus-directory.css" asp-append-version="true" />
 <div class="campus-page">
-<partial name="_CampusNav" />
-<header class="directory-heading"><span class="eyebrow">CAMPUS DIRECTORY</span><h1>A place for every possibility.</h1><p>Explore Zarqa University's buildings and the faculties that call them home.</p></header>
-<form method="get" class="directory-search-bar"><label for="directory-search" class="visually-hidden">Search Campus Directory</label><i class="bi bi-search" aria-hidden="true"></i><input id="directory-search" name="search" value="@ViewData["Search"]" maxlength="150" class="form-control" placeholder="Search by building, faculty or code" /><button class="btn btn-primary">Search</button></form>
-@if (Model.Count == 0) { <p class="alert alert-info">No matching buildings. Try another code or faculty name.</p> }
+<header class="directory-hero"><div class="directory-heading"><span class="home-kicker"><i class="bi bi-map" aria-hidden="true"></i> @T["Campus"]</span><h1>@T["Campus Directory"]</h1><p>@T["Explore Zarqa University buildings and faculties."]</p></div>
+<form method="get" class="directory-search-bar"><label for="directory-search" class="visually-hidden">@T["Search Campus Directory"]</label><i class="bi bi-search" aria-hidden="true"></i><input id="directory-search" name="search" value="@ViewData["Search"]" maxlength="150" class="form-control" placeholder="@T["Search by building, faculty or code"]" /><button class="btn btn-primary">@T["Search"]</button></form><partial name="_CampusNav" /></header>
+@if (Model.Count == 0) { <p class="alert alert-info">@T["No matching buildings. Try another code or faculty name."]</p> }
 <div class="directory-grid">
 @foreach (var b in Model) {
-<article class="directory-card"><div class="directory-photo"><img src="@(b.Code.Contains("أ") ? Url.Content("~/images/campus/farouq-building.jpg") : Url.Content("~/images/campus/zarqa-campus-view.jpg"))" alt="@(b.Code.Contains("أ") ? "Farouq building at Zarqa University" : "Zarqa University courtyard — general campus photograph")" width="1280" height="853" loading="lazy" /><span>@(b.Code.Contains("أ") ? "Farouq building" : "General campus photograph")</span></div><div class="directory-card-body"><span class="building-code" dir="rtl">@b.Code</span><h2 dir="rtl">@b.Name</h2><ul dir="rtl">@foreach(var faculty in b.Services.Split(" · ", StringSplitOptions.RemoveEmptyEntries)) { <li>@faculty</li> }</ul><partial name="_NavigatorAction" model="b" /></div></article>
+var farouq = b.Code.Contains("أ");
+<article class="directory-card"><div class="directory-photo"><img src="@(Url.Content(farouq ? "~/images/campus/farouq-building.jpg" : "~/images/campus/zarqa-campus-view.jpg"))" alt="@T[farouq ? "Farouq building at Zarqa University" : "Zarqa University courtyard — general campus photograph"]" width="1280" height="853" loading="lazy" /><span>@T[farouq ? "Farouq building" : "General campus photograph"]</span></div><div class="directory-card-body"><div class="directory-card-title"><span class="building-icon"><i class="bi bi-buildings" aria-hidden="true"></i></span><div><h2>@T[b.Name]</h2><span class="building-code">@T["Building code"]: <bdi>@b.Code</bdi></span></div></div><ul>@foreach(var faculty in b.Services.Split(" · ", StringSplitOptions.RemoveEmptyEntries)) { <li><i class="bi bi-mortarboard" aria-hidden="true"></i> @T[faculty]</li> }</ul><partial name="_NavigatorAction" model="b" /></div></article>
 }
-</div>
-<nav class="action-toolbar mt-4" aria-label="Directory pages">@if(page > 1) { <a asp-action="Directory" asp-route-search="@ViewData["Search"]" asp-route-page="@(page-1)">Previous</a> }@if(Model.Count == 24) { <a asp-action="Directory" asp-route-search="@ViewData["Search"]" asp-route-page="@(page+1)">Next</a> }</nav>
-</div>
+</div><nav class="action-toolbar mt-4" aria-label="@T["Directory pages"]">@if(page > 1) { <a asp-action="Directory" asp-route-search="@ViewData["Search"]" asp-route-page="@(page-1)">@T["Previous"]</a> }@if(Model.Count == 24) { <a asp-action="Directory" asp-route-search="@ViewData["Search"]" asp-route-page="@(page+1)">@T["Next"]</a> }</nav></div>

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using UniSphere.Data;
 using UniSphere.Models;
+using UniSphere.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,7 +41,9 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.Configure<UniSphere.Services.ApplicationFeatureOptions>(builder.Configuration.GetSection("Features"));
-builder.Services.AddControllersWithViews();
+builder.Services.AddUniSphereLocalization();
+builder.Services.AddControllersWithViews().AddDataAnnotationsLocalization(options =>
+    options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(UniSphere.SharedResource)));
 builder.Services.Configure<UniSphere.Services.LostAndFound.UniversityCardReaderOptions>(builder.Configuration.GetSection("UniversityCardReader"));
 builder.Services.AddHttpClient<UniSphere.Services.LostAndFound.IUniversityCardReader, UniSphere.Services.LostAndFound.AzureUniversityCardReader>()
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
@@ -69,6 +72,7 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
+app.UseRequestLocalization();
 app.UseMiddleware<UniSphere.Services.TransportationFeatureMiddleware>();
 
 app.UseAuthentication();

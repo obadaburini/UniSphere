@@ -1,5 +1,5 @@
 @{
-    ViewData["Title"] = "Access Denied";
+    ViewData["Title"] = T["Access Denied"];
 }
 
 <div class="access-denied-page">
@@ -16,15 +16,14 @@
 
         <!-- Status -->
         <div class="access-status">
-            403 ? FORBIDDEN
+            403
         </div>
 
         <!-- Main Title -->
-        <h1>Access Restricted</h1>
+        <h1>@T["Access Restricted"]</h1>
 
         <p class="access-description">
-            You don't have permission to access this page.
-            Please contact an administrator if you believe this is a mistake.
+            @T["You don't have permission to access this page. Please contact an administrator if you believe this is a mistake."]
         </p>
 
         <!-- Divider -->
@@ -37,14 +36,14 @@
                asp-action="Index"
                class="btn btn-primary access-home-btn">
                 <i class="bi bi-house-door-fill" aria-hidden="true"></i>
-                Return Home
+                @T["Return Home"]
             </a>
 
             <button type="button"
                     class="btn access-back-btn"
                     onclick="history.back()">
                 <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                Go Back
+                @T["Go Back"]
             </button>
 
         </div>
@@ -52,7 +51,7 @@
         <!-- Small message -->
         <div class="access-footer">
             <i class="bi bi-info-circle" aria-hidden="true"></i>
-            If you need access, please contact your system administrator.
+            @T["If you need access, please contact your system administrator."]
         </div>
 
     </div>

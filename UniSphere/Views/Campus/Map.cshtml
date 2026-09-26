@@ -1,19 +1,20 @@
-﻿@{ ViewData["Title"] = "Campus Navigator"; }
+﻿@{ ViewData["Title"] = T["Campus Navigator"]; }
 <div class="campus-page campus-navigation-page">
 <partial name="_CampusNav" />
-<header class="campus-page-heading"><div><span class="eyebrow">FIND YOUR WAY</span><h1>Campus Navigator</h1><p>Your next destination, one simple step away.</p></div></header>
-<div class="navigator-controls">
+<header class="campus-page-heading"><div><span class="eyebrow">@T["Find your way"]</span><h1>@T["Campus Navigator"]</h1><p>@T["Your next destination, one simple step away."]</p></div></header>
+<div class="navigator-workspace"><aside class="navigator-controls"><h2><i class="bi bi-search" aria-hidden="true"></i> @T["Find Room & Location"]</h2><p class="text-secondary">@T["Select a building and optionally enter a room number."]</p>
 <div class="navigator-fields">
-<div><label for="finder-where-to" class="form-label">Destination</label><select id="finder-where-to" class="form-select" dir="auto"><option value="">Select your destination</option></select></div>
-<div><label for="navigator-room" class="form-label">Room number <span class="text-secondary">(optional)</span></label><input id="navigator-room" value="@ViewData["RoomNumber"]" class="form-control" inputmode="numeric" maxlength="4" placeholder="e.g. 205" aria-describedby="navigator-room-note" /><small id="navigator-room-note">Floor guidance from your room number.</small></div>
+<div><label for="finder-where-to" class="form-label">@T["Destination"]</label><select id="finder-where-to" class="form-select" dir="auto"><option value="">@T["Select your destination"]</option></select></div>
+<div><label for="navigator-room" class="form-label">@T["Room number"] <span class="text-secondary">@T["(optional)"]</span></label><input id="navigator-room" value="@ViewData["RoomNumber"]" class="form-control" inputmode="numeric" maxlength="4" placeholder="@T["e.g. 205"]" aria-describedby="navigator-room-note" /><small id="navigator-room-note">@T["Floor guidance from your room number."]</small></div>
 </div>
-<div class="action-toolbar mt-3"><button type="button" id="finder-locate" class="btn btn-outline-primary" hidden><i class="bi bi-crosshair" aria-hidden="true"></i> Use My Location</button><button type="button" id="navigator-start" class="btn btn-primary">Start Navigation <i class="bi bi-arrow-right" aria-hidden="true"></i></button><button type="button" id="finder-pick-location" class="btn btn-link" aria-pressed="false">Set Location Manually</button></div>
-<p id="finder-status" class="small text-secondary mt-3 mb-0" role="status">Loading campus destinations...</p>
+<div class="action-toolbar mt-3"><button type="button" id="finder-locate" class="btn btn-outline-primary" hidden><i class="bi bi-crosshair" aria-hidden="true"></i> @T["Use My Location"]</button><button type="button" id="navigator-start" class="btn btn-primary">@T["Start Navigation"] <i class="bi bi-arrow-right" aria-hidden="true"></i></button><button type="button" id="finder-pick-location" class="btn btn-link" aria-pressed="false">@T["Set Location Manually"]</button></div>
+<p id="finder-status" class="small text-secondary mt-3 mb-0" role="status">@T["Loading campus destinations..."]</p>
 <div id="finder-selection" hidden></div><p id="navigator-room-result" class="room-guidance" role="status" hidden></p>
-<div class="action-toolbar"><button type="button" id="finder-clear-selection" class="btn btn-sm btn-link" hidden>Clear destination</button><button type="button" id="finder-clear-location" class="btn btn-sm btn-link" hidden>Clear my location</button></div>
-</div>
-<div class="navigator-map-shell"><div id="campus-finder-map" data-destination="@ViewData["Destination"]" data-code="@ViewData["Code"]" aria-label="Campus navigation map"></div><button type="button" id="finder-recenter" class="btn btn-sm btn-light campus-recenter">Recenter Campus</button></div>
+<div class="action-toolbar"><button type="button" id="finder-clear-selection" class="btn btn-sm btn-link" hidden>@T["Clear destination"]</button><button type="button" id="finder-clear-location" class="btn btn-sm btn-link" hidden>@T["Clear my location"]</button></div>
+</aside>
+<div class="navigator-main"><div class="navigator-map-shell"><div id="campus-finder-map" data-destination="@ViewData["Destination"]" data-code="@ViewData["Code"]" aria-label="@T["Campus navigation map"]"></div><button type="button" id="finder-recenter" class="btn btn-sm btn-light campus-recenter">@T["Recenter Campus"]</button></div>
 <partial name="_CampusWalkingRoute" />
+<aside class="navigator-guide"><i class="bi bi-info-circle" aria-hidden="true"></i><div><h2>@T["Room numbering guide"]</h2><ul><li>@T["100 — First Floor"]</li><li>@T["200 — Second Floor"]</li><li>@T["300 — Third Floor"]</li></ul><p>@T["Navigation ends at the building. Follow room signs inside; floor guidance is based on room numbering."]</p></div></aside></div></div>
 <partial name="_WalkingPathEditor" />
 </div>
 @section Scripts { <partial name="_MapScripts" /><script src="~/js/campus-routing.js" asp-append-version="true"></script><script src="~/js/campus-finder.js" asp-append-version="true"></script> }

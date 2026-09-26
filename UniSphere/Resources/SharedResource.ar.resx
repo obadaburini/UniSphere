@@ -1,0 +1,380 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+<resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+<resheader name="version"><value>2.0</value></resheader>
+<data name="Home" xml:space="preserve"><value>الرئيسية</value></data>
+<data name="Campus" xml:space="preserve"><value>الحرم الجامعي</value></data>
+<data name="Campus Directory" xml:space="preserve"><value>دليل الحرم الجامعي</value></data>
+<data name="Campus Navigator" xml:space="preserve"><value>التنقل في الحرم الجامعي</value></data>
+<data name="Lost &amp; Found" xml:space="preserve"><value>المفقودات والموجودات</value></data>
+<data name="Services" xml:space="preserve"><value>الخدمات</value></data>
+<data name="Transportation" xml:space="preserve"><value>المواصلات</value></data>
+<data name="University Transportation" xml:space="preserve"><value>مواصلات الجامعة</value></data>
+<data name="Buses" xml:space="preserve"><value>الحافلات</value></data>
+<data name="Routes" xml:space="preserve"><value>المسارات</value></data>
+<data name="Stations" xml:space="preserve"><value>المحطات</value></data>
+<data name="Trips" xml:space="preserve"><value>الرحلات</value></data>
+<data name="Drivers" xml:space="preserve"><value>السائقون</value></data>
+<data name="My Trips" xml:space="preserve"><value>رحلاتي</value></data>
+<data name="Admin" xml:space="preserve"><value>الإدارة</value></data>
+<data name="Overview" xml:space="preserve"><value>نظرة عامة</value></data>
+<data name="Campus Management" xml:space="preserve"><value>إدارة الحرم الجامعي</value></data>
+<data name="Zarqa University" xml:space="preserve"><value>جامعة الزرقاء</value></data>
+<data name="Your Campus. Smarter." xml:space="preserve"><value>حرمك الجامعي. أكثر ذكاءً.</value></data>
+<data name="Skip to content" xml:space="preserve"><value>انتقل إلى المحتوى</value></data>
+<data name="Main navigation" xml:space="preserve"><value>التنقل الرئيسي</value></data>
+<data name="Toggle navigation" xml:space="preserve"><value>إظهار قائمة التنقل</value></data>
+<data name="Open account menu" xml:space="preserve"><value>فتح قائمة الحساب</value></data>
+<data name="Signed in as" xml:space="preserve"><value>تم تسجيل الدخول باسم</value></data>
+<data name="Sign out" xml:space="preserve"><value>تسجيل الخروج</value></data>
+<data name="Login" xml:space="preserve"><value>تسجيل الدخول</value></data>
+<data name="Sign in" xml:space="preserve"><value>تسجيل الدخول</value></data>
+<data name="Create account" xml:space="preserve"><value>إنشاء حساب</value></data>
+<data name="Close" xml:space="preserve"><value>إغلاق</value></data>
+<data name="Explore UniSphere" xml:space="preserve"><value>استكشف UniSphere</value></data>
+<data name="Explore" xml:space="preserve"><value>استكشف</value></data>
+<data name="University services" xml:space="preserve"><value>خدمات الجامعة</value></data>
+<data name="University / Project" xml:space="preserve"><value>الجامعة والمشروع</value></data>
+<data name="Graduation Project" xml:space="preserve"><value>مشروع تخرج</value></data>
+<data name="Built for our community" xml:space="preserve"><value>صُمم لمجتمعنا الجامعي</value></data>
+<data name="Made for life at Zarqa University." xml:space="preserve"><value>لحياة جامعية أفضل في جامعة الزرقاء.</value></data>
+<data name="One campus. More possibilities." xml:space="preserve"><value>حرم واحد. فرص أكثر.</value></data>
+<data name="All rights reserved." xml:space="preserve"><value>جميع الحقوق محفوظة.</value></data>
+<data name="Language" xml:space="preserve"><value>اللغة</value></data>
+<data name="Dark mode" xml:space="preserve"><value>الوضع الداكن</value></data>
+<data name="Get Started" xml:space="preserve"><value>ابدأ الآن</value></data>
+<data name="Explore Services" xml:space="preserve"><value>استكشف الخدمات</value></data>
+<data name="All the tools you need in one place. Find your way, stay connected, and make the most of university life at Zarqa University." xml:space="preserve"><value>كل الأدوات التي تحتاجها في مكان واحد. اعرف طريقك، وتواصل مع مجتمعك، واستفد من تجربتك الجامعية في جامعة الزرقاء.</value></data>
+<data name="Navigate campus, find buildings and rooms easily." xml:space="preserve"><value>تعرّف على مباني الحرم الجامعي واعثر على وجهتك بسهولة.</value></data>
+<data name="Report or find lost items on campus." xml:space="preserve"><value>أبلغ عن الموجودات أو ابحث عن أغراضك المفقودة في الحرم الجامعي.</value></data>
+<data name="Plan your journey to and from university." xml:space="preserve"><value>خطط لرحلتك من الجامعة وإليها.</value></data>
+<data name="Your campus essentials" xml:space="preserve"><value>خدماتك الجامعية الأساسية</value></data>
+<data name="A place to learn, connect, and find your own direction. Make yourself at home with UniSphere." xml:space="preserve"><value>مكان للتعلم والتواصل واكتشاف طريقك. كن جزءًا من مجتمعك الجامعي مع UniSphere.</value></data>
+<data name="Learning" xml:space="preserve"><value>التعلم</value></data>
+<data name="Community" xml:space="preserve"><value>المجتمع الجامعي</value></data>
+<data name="Campus life" xml:space="preserve"><value>الحياة الجامعية</value></data>
+<data name="Your everyday companion" xml:space="preserve"><value>رفيقك في كل يوم</value></data>
+<data name="Find your next destination, reunite someone with their belongings, or manage your student account." xml:space="preserve"><value>اعثر على وجهتك التالية، أو ساعد في إعادة غرض لصاحبه، أو أدر حسابك الطلابي.</value></data>
+<data name="Your account" xml:space="preserve"><value>حسابك</value></data>
+<data name="Find your way" xml:space="preserve"><value>اعرف طريقك</value></data>
+<data name="Explore Zarqa University buildings and faculties." xml:space="preserve"><value>استكشف مباني جامعة الزرقاء وكلياتها.</value></data>
+<data name="Search by building, faculty or code" xml:space="preserve"><value>ابحث باسم المبنى أو الكلية أو الرمز</value></data>
+<data name="Search Campus Directory" xml:space="preserve"><value>البحث في دليل الحرم الجامعي</value></data>
+<data name="Search" xml:space="preserve"><value>بحث</value></data>
+<data name="Buildings" xml:space="preserve"><value>المباني</value></data>
+<data name="Faculties" xml:space="preserve"><value>الكليات</value></data>
+<data name="No matching buildings. Try another code or faculty name." xml:space="preserve"><value>لا توجد مبانٍ مطابقة. جرّب رمزًا أو اسم كلية آخر.</value></data>
+<data name="General campus photograph" xml:space="preserve"><value>صورة عامة للحرم الجامعي</value></data>
+<data name="Farouq building" xml:space="preserve"><value>مبنى الفاروق</value></data>
+<data name="Farouq building at Zarqa University" xml:space="preserve"><value>مبنى الفاروق في جامعة الزرقاء</value></data>
+<data name="Zarqa University courtyard — general campus photograph" xml:space="preserve"><value>ساحة جامعة الزرقاء — صورة عامة للحرم الجامعي</value></data>
+<data name="Building code" xml:space="preserve"><value>رمز المبنى</value></data>
+<data name="Navigate on Campus" xml:space="preserve"><value>التنقل في الحرم الجامعي</value></data>
+<data name="Directory pages" xml:space="preserve"><value>صفحات الدليل</value></data>
+<data name="Previous" xml:space="preserve"><value>السابق</value></data>
+<data name="Next" xml:space="preserve"><value>التالي</value></data>
+<data name="Campus navigation" xml:space="preserve"><value>التنقل في الحرم الجامعي</value></data>
+<data name="Your next destination, one simple step away." xml:space="preserve"><value>وجهتك التالية على بُعد خطوة بسيطة.</value></data>
+<data name="Find Room &amp; Location" xml:space="preserve"><value>اعثر على القاعة والموقع</value></data>
+<data name="Select a building and optionally enter a room number." xml:space="preserve"><value>اختر المبنى وأدخل رقم القاعة إذا رغبت.</value></data>
+<data name="Destination" xml:space="preserve"><value>الوجهة</value></data>
+<data name="Select your destination" xml:space="preserve"><value>اختر وجهتك</value></data>
+<data name="Room number" xml:space="preserve"><value>رقم القاعة</value></data>
+<data name="(optional)" xml:space="preserve"><value>(اختياري)</value></data>
+<data name="e.g. 205" xml:space="preserve"><value>مثال: 205</value></data>
+<data name="Floor guidance from your room number." xml:space="preserve"><value>تعرّف على الطابق من رقم القاعة.</value></data>
+<data name="Use My Location" xml:space="preserve"><value>استخدم موقعي</value></data>
+<data name="Start Navigation" xml:space="preserve"><value>ابدأ التنقل</value></data>
+<data name="Set Location Manually" xml:space="preserve"><value>حدد الموقع يدويًا</value></data>
+<data name="Loading campus destinations..." xml:space="preserve"><value>جارٍ تحميل وجهات الحرم الجامعي...</value></data>
+<data name="Clear destination" xml:space="preserve"><value>مسح الوجهة</value></data>
+<data name="Clear my location" xml:space="preserve"><value>مسح موقعي</value></data>
+<data name="Campus navigation map" xml:space="preserve"><value>خريطة التنقل في الحرم الجامعي</value></data>
+<data name="Recenter Campus" xml:space="preserve"><value>توسيط الحرم الجامعي</value></data>
+<data name="Room numbering guide" xml:space="preserve"><value>دليل أرقام القاعات</value></data>
+<data name="100 — First Floor" xml:space="preserve"><value>100 — الطابق الأول</value></data>
+<data name="200 — Second Floor" xml:space="preserve"><value>200 — الطابق الثاني</value></data>
+<data name="300 — Third Floor" xml:space="preserve"><value>300 — الطابق الثالث</value></data>
+<data name="Navigation ends at the building. Follow room signs inside; floor guidance is based on room numbering." xml:space="preserve"><value>ينتهي التنقل عند المبنى. اتبع لوحات القاعات داخله؛ إرشاد الطابق مبني على ترقيم القاعات.</value></data>
+<data name="Walking navigation" xml:space="preserve"><value>التنقل سيرًا على الأقدام</value></data>
+<data name="Route progress" xml:space="preserve"><value>تقدم المسار</value></data>
+<data name="Choose a destination" xml:space="preserve"><value>اختر وجهة</value></data>
+<data name="Remaining" xml:space="preserve"><value>المسافة المتبقية</value></data>
+<data name="Estimated time" xml:space="preserve"><value>الوقت المتوقع</value></data>
+<data name="Choose a destination and set your starting location." xml:space="preserve"><value>اختر وجهة وحدد نقطة الانطلاق.</value></data>
+<data name="Recalculate Route" xml:space="preserve"><value>إعادة حساب المسار</value></data>
+<data name="Clear Route" xml:space="preserve"><value>مسح المسار</value></data>
+<data name="Walking estimates end at the campus path near your building." xml:space="preserve"><value>تنتهي تقديرات المشي عند المسار الجامعي القريب من المبنى.</value></data>
+<data name="Back to home" xml:space="preserve"><value>العودة إلى الرئيسية</value></data>
+<data name="Welcome back" xml:space="preserve"><value>مرحبًا بعودتك</value></data>
+<data name="Sign in to UniSphere" xml:space="preserve"><value>تسجيل الدخول إلى UniSphere</value></data>
+<data name="Access your university campus platform." xml:space="preserve"><value>ادخل إلى منصتك الجامعية.</value></data>
+<data name="Email" xml:space="preserve"><value>البريد الإلكتروني</value></data>
+<data name="Password" xml:space="preserve"><value>كلمة المرور</value></data>
+<data name="Remember me" xml:space="preserve"><value>تذكرني</value></data>
+<data name="New student?" xml:space="preserve"><value>طالب جديد؟</value></data>
+<data name="Create a student account" xml:space="preserve"><value>إنشاء حساب طالب</value></data>
+<data name="Join the platform" xml:space="preserve"><value>انضم إلى المنصة</value></data>
+<data name="Create your student account" xml:space="preserve"><value>أنشئ حسابك الطلابي</value></data>
+<data name="Student registration gives you secure access to UniSphere campus services. Driver accounts are created by an administrator." xml:space="preserve"><value>يتيح تسجيل الطلاب دخولًا آمنًا إلى خدمات UniSphere. تُنشأ حسابات السائقين بواسطة الإدارة.</value></data>
+<data name="Full name" xml:space="preserve"><value>الاسم الكامل</value></data>
+<data name="Confirm password" xml:space="preserve"><value>تأكيد كلمة المرور</value></data>
+<data name="Create Student Account" xml:space="preserve"><value>إنشاء حساب طالب</value></data>
+<data name="Already registered?" xml:space="preserve"><value>لديك حساب؟</value></data>
+<data name="Register" xml:space="preserve"><value>إنشاء حساب</value></data>
+<data name="WELCOME TO UNISPHERE" xml:space="preserve"><value>مرحبًا بك في UNISPHERE</value></data>
+<data name="A better campus day" xml:space="preserve"><value>يوم جامعي أفضل</value></data>
+<data name="starts with you." xml:space="preserve"><value>يبدأ بك.</value></data>
+<data name="Your places. Your journeys. Your university community." xml:space="preserve"><value>أماكنك. رحلاتك. مجتمعك الجامعي.</value></data>
+<data name="Buildings, classrooms, and campus facilities." xml:space="preserve"><value>المباني والقاعات والمرافق الجامعية.</value></data>
+<data name="Explore your campus" xml:space="preserve"><value>استكشف حرمك الجامعي</value></data>
+<data name="Building locations and campus reference maps." xml:space="preserve"><value>مواقع المباني وخرائط الحرم الجامعي.</value></data>
+<data name="Stay connected" xml:space="preserve"><value>ابقَ على تواصل</value></data>
+<data name="One account for your campus services." xml:space="preserve"><value>حساب واحد لخدماتك الجامعية.</value></data>
+<data name="Smart Campus Assistant" xml:space="preserve"><value>مساعدك الجامعي الذكي</value></data>
+<data name="Access Denied" xml:space="preserve"><value>غير مصرح بالدخول</value></data>
+<data name="All Items" xml:space="preserve"><value>جميع الموجودات</value></data>
+<data name="My Reports" xml:space="preserve"><value>بلاغاتي</value></data>
+<data name="University Cards" xml:space="preserve"><value>البطاقات الجامعية</value></data>
+<data name="Other Items" xml:space="preserve"><value>أغراض أخرى</value></data>
+<data name="You have not reported any available items yet." xml:space="preserve"><value>لم تبلغ عن أي موجودات متاحة بعد.</value></data>
+<data name="No available university cards were found." xml:space="preserve"><value>لا توجد بطاقات جامعية متاحة.</value></data>
+<data name="No other available items were found." xml:space="preserve"><value>لا توجد أغراض أخرى متاحة.</value></data>
+<data name="No available found items yet." xml:space="preserve"><value>لا توجد موجودات متاحة حتى الآن.</value></data>
+<data name="Browse available found items from across campus." xml:space="preserve"><value>تصفح الموجودات المتاحة من أنحاء الحرم الجامعي.</value></data>
+<data name="Add Item" xml:space="preserve"><value>إضافة غرض</value></data>
+<data name="Filter" xml:space="preserve"><value>تصفية</value></data>
+<data name="Found something on campus? Add an item to help it reach its owner." xml:space="preserve"><value>وجدت شيئًا في الجامعة؟ أضفه للمساعدة في إعادته لصاحبه.</value></data>
+<data name="Card image visible to administrators only." xml:space="preserve"><value>صورة البطاقة متاحة للإدارة فقط.</value></data>
+<data name="University ID Card" xml:space="preserve"><value>بطاقة جامعية</value></data>
+<data name="Found Item" xml:space="preserve"><value>غرض معثور عليه</value></data>
+<data name="Name" xml:space="preserve"><value>الاسم</value></data>
+<data name="Major" xml:space="preserve"><value>التخصص</value></data>
+<data name="Faculty" xml:space="preserve"><value>الكلية</value></data>
+<data name="Found location" xml:space="preserve"><value>مكان العثور</value></data>
+<data name="Security office" xml:space="preserve"><value>مكتب الأمن</value></data>
+<data name="Details" xml:space="preserve"><value>التفاصيل</value></data>
+<data name="Edit" xml:space="preserve"><value>تعديل</value></data>
+<data name="Delete" xml:space="preserve"><value>حذف</value></data>
+<data name="Report a found item" xml:space="preserve"><value>الإبلاغ عن غرض معثور عليه</value></data>
+<data name="Edit found item" xml:space="preserve"><value>تعديل بلاغ عن غرض</value></data>
+<data name="Report an item you found and select the security office receiving it." xml:space="preserve"><value>أبلغ عن غرض عثرت عليه وحدد مكتب الأمن المستلم.</value></data>
+<data name="Is this item a university ID card?" xml:space="preserve"><value>هل هذا الغرض بطاقة جامعية؟</value></data>
+<data name="Yes" xml:space="preserve"><value>نعم</value></data>
+<data name="No" xml:space="preserve"><value>لا</value></data>
+<data name="Card images and the card owner's university number are visible to administrators only." xml:space="preserve"><value>صور البطاقات والرقم الجامعي لصاحب البطاقة متاحة للإدارة فقط.</value></data>
+<data name="Choose image" xml:space="preserve"><value>اختر صورة</value></data>
+<data name="(required)" xml:space="preserve"><value>(مطلوب)</value></data>
+<data name="replacement" xml:space="preserve"><value>بديلة</value></data>
+<data name="JPG, PNG, or WebP · up to 5 MB" xml:space="preserve"><value>JPG أو PNG أو WebP · حتى 5 ميغابايت</value></data>
+<data name="No image selected" xml:space="preserve"><value>لم تُحدد صورة</value></data>
+<data name="A new image is required when changing the card answer. Existing card photos are never made public." xml:space="preserve"><value>عند تغيير إجابة البطاقة، يجب رفع صورة جديدة. لا تُنشر صور البطاقات الحالية للعامة.</value></data>
+<data name="Your image will be analyzed before the report is saved. Use a clear image of the full university card." xml:space="preserve"><value>ستُحلل الصورة قبل حفظ البلاغ. استخدم صورة واضحة للبطاقة الجامعية كاملة.</value></data>
+<data name="The reporting student's own number, separate from the number on a found card." xml:space="preserve"><value>الرقم الجامعي للطالب المُبلّغ، وليس الرقم الموجود على البطاقة المعثور عليها.</value></data>
+<data name="Select a security office" xml:space="preserve"><value>اختر مكتب الأمن</value></data>
+<data name="No security offices are available. An administrator must add one before you can report an item." xml:space="preserve"><value>لا توجد مكاتب أمن متاحة. يجب على الإدارة إضافة مكتب قبل تقديم البلاغ.</value></data>
+<data name="Description (optional)" xml:space="preserve"><value>الوصف (اختياري)</value></data>
+<data name="Save report" xml:space="preserve"><value>حفظ البلاغ</value></data>
+<data name="Cancel" xml:space="preserve"><value>إلغاء</value></data>
+<data name="University ID card image is visible to administrators only." xml:space="preserve"><value>صورة البطاقة الجامعية متاحة للإدارة فقط.</value></data>
+<data name="Card Owner" xml:space="preserve"><value>صاحب البطاقة</value></data>
+<data name="Description" xml:space="preserve"><value>الوصف</value></data>
+<data name="Status" xml:space="preserve"><value>الحالة</value></data>
+<data name="Created (UTC)" xml:space="preserve"><value>تاريخ الإنشاء (UTC)</value></data>
+<data name="Back to items" xml:space="preserve"><value>العودة إلى الموجودات</value></data>
+<data name="Delete this report and its image permanently?" xml:space="preserve"><value>حذف هذا البلاغ وصورته نهائيًا؟</value></data>
+<data name="Delete report" xml:space="preserve"><value>حذف البلاغ</value></data>
+<data name="Available" xml:space="preserve"><value>متاح</value></data>
+<data name="Returned" xml:space="preserve"><value>تم التسليم</value></data>
+<data name="Claimed" xml:space="preserve"><value>تم الاستلام</value></data>
+<data name="Student university number" xml:space="preserve"><value>الرقم الجامعي للطالب</value></data>
+<data name="The {0} field is required." xml:space="preserve"><value>حقل {0} مطلوب.</value></data>
+<data name="The {0} field is not a valid e-mail address." xml:space="preserve"><value>حقل {0} ليس بريدًا إلكترونيًا صالحًا.</value></data>
+<data name="The field {0} must be a string with a minimum length of {2} and a maximum length of {1}." xml:space="preserve"><value>يجب أن يتراوح طول {0} بين {2} و{1} حرفًا.</value></data>
+<data name="The field {0} must be a string with a maximum length of {1}." xml:space="preserve"><value>يجب ألا يتجاوز {0} عدد {1} حرفًا.</value></data>
+<data name="The password and confirmation password do not match." xml:space="preserve"><value>كلمة المرور وتأكيدها غير متطابقين.</value></data>
+<data name="Invalid login attempt." xml:space="preserve"><value>البريد الإلكتروني أو كلمة المرور غير صحيحة.</value></data>
+<data name="The map could not load. You can still select a destination and check floor guidance." xml:space="preserve"><value>تعذر تحميل الخريطة. يمكنك اختيار وجهة وعرض إرشادات الطابق.</value></data>
+<data name="Enter a room number from 0 to 9999." xml:space="preserve"><value>أدخل رقم قاعة من 0 إلى 9999.</value></data>
+<data name="Ground Floor" xml:space="preserve"><value>الطابق الأرضي</value></data>
+<data name="First Floor" xml:space="preserve"><value>الطابق الأول</value></data>
+<data name="Second Floor" xml:space="preserve"><value>الطابق الثاني</value></data>
+<data name="Third Floor" xml:space="preserve"><value>الطابق الثالث</value></data>
+<data name="Floor {0}" xml:space="preserve"><value>الطابق {0}</value></data>
+<data name="Room {0} · {1} (based on room numbering). Navigation ends at the building; classroom location is not verified." xml:space="preserve"><value>القاعة {0} · {1} (بحسب ترقيم القاعات). ينتهي التنقل عند المبنى؛ لم يُتحقق من موقع القاعة.</value></data>
+<data name="Cancel Location Selection" xml:space="preserve"><value>إلغاء تحديد الموقع</value></data>
+<data name="Your location" xml:space="preserve"><value>موقعك</value></data>
+<data name="Starting location ready. Choose Start Navigation when you're ready." xml:space="preserve"><value>نقطة الانطلاق جاهزة. اختر «ابدأ التنقل» عندما تكون مستعدًا.</value></data>
+<data name="Tap the map to set your starting location." xml:space="preserve"><value>اضغط على الخريطة لتحديد نقطة الانطلاق.</value></data>
+<data name="Location selection cancelled." xml:space="preserve"><value>أُلغي تحديد الموقع.</value></data>
+<data name="Your starting location has been cleared." xml:space="preserve"><value>مُسحت نقطة الانطلاق.</value></data>
+<data name="Selected destination" xml:space="preserve"><value>الوجهة المختارة</value></data>
+<data name="This destination has no verified map position yet." xml:space="preserve"><value>لا يتوفر موقع موثّق لهذه الوجهة على الخريطة بعد.</value></data>
+<data name="Destination selected. Navigation takes you to the building." xml:space="preserve"><value>تم اختيار الوجهة. ينقلك المسار إلى المبنى.</value></data>
+<data name="Destination selected. The map is unavailable; refresh to try again." xml:space="preserve"><value>تم اختيار الوجهة. الخريطة غير متاحة؛ حدّث الصفحة للمحاولة مجددًا.</value></data>
+<data name="Choose your destination first." xml:space="preserve"><value>اختر وجهتك أولًا.</value></data>
+<data name="Use My Location or set a starting point on the map." xml:space="preserve"><value>استخدم موقعي أو حدد نقطة انطلاق على الخريطة.</value></data>
+<data name="Requesting your location..." xml:space="preserve"><value>جارٍ تحديد موقعك...</value></data>
+<data name="Location permission was denied. You can set your starting point on the map instead." xml:space="preserve"><value>لم يُسمح بالوصول إلى الموقع. يمكنك تحديد نقطة الانطلاق على الخريطة.</value></data>
+<data name="Location is unavailable. Try again or set your starting point on the map." xml:space="preserve"><value>الموقع غير متاح. حاول مجددًا أو حدد نقطة الانطلاق على الخريطة.</value></data>
+<data name="Choose a destination to get started." xml:space="preserve"><value>اختر وجهة للبدء.</value></data>
+<data name="No campus destinations are available yet." xml:space="preserve"><value>لا توجد وجهات متاحة في الحرم الجامعي بعد.</value></data>
+<data name="That building code is unavailable. Choose a destination from the list." xml:space="preserve"><value>رمز المبنى غير متاح. اختر وجهة من القائمة.</value></data>
+<data name="Campus destinations could not load. Please refresh or try the Directory." xml:space="preserve"><value>تعذر تحميل الوجهات. حدّث الصفحة أو استخدم الدليل.</value></data>
+<data name="Arrived" xml:space="preserve"><value>وصلت</value></data>
+<data name="Follow the blue walking route." xml:space="preserve"><value>اتبع مسار المشي الأزرق.</value></data>
+<data name="You have arrived" xml:space="preserve"><value>لقد وصلت</value></data>
+<data name="GPS accuracy is low. Waiting for a more accurate location before updating route progress." xml:space="preserve"><value>دقة الموقع منخفضة. ننتظر موقعًا أدق قبل تحديث تقدم المسار.</value></data>
+<data name="You are off the walking route. Return to the saved path or choose Recalculate Route from your current location." xml:space="preserve"><value>أنت خارج مسار المشي. عُد إلى المسار أو أعد حسابه من موقعك الحالي.</value></data>
+<data name=" Live navigation requires browser location access over HTTPS." xml:space="preserve"><value> يتطلب التنقل المباشر إتاحة الموقع عبر اتصال HTTPS.</value></data>
+<data name="Location permission was denied. Allow location access and choose Recalculate Route to resume navigation." xml:space="preserve"><value>لم يُسمح بالوصول إلى الموقع. اسمح به وأعد حساب المسار لاستئناف التنقل.</value></data>
+<data name="Live location is unavailable. Route progress is paused until GPS updates resume." xml:space="preserve"><value>الموقع المباشر غير متاح. سيتوقف تقدم المسار حتى استئناف تحديثات الموقع.</value></data>
+<data name="Google Maps is unavailable. The campus satellite map and navigation remain available." xml:space="preserve"><value>خرائط Google غير متاحة. لا تزال خريطة القمر الصناعي والتنقل متاحين.</value></data>
+<data name="Google Map" xml:space="preserve"><value>خريطة Google</value></data>
+<data name="Google Satellite" xml:space="preserve"><value>قمر Google الصناعي</value></data>
+<data name="Satellite fallback" xml:space="preserve"><value>القمر الصناعي البديل</value></data>
+<data name="Walking Paths" xml:space="preserve"><value>مسارات المشي</value></data>
+<data name="Reading university card..." xml:space="preserve"><value>جارٍ قراءة البطاقة الجامعية...</value></data>
+<data name="Saving report..." xml:space="preserve"><value>جارٍ حفظ البلاغ...</value></data>
+<data name="Analyzing card image. Please wait before submitting again." xml:space="preserve"><value>جارٍ تحليل صورة البطاقة. يرجى الانتظار قبل الإرسال مجددًا.</value></data>
+<data name="Saving your report. Please wait." xml:space="preserve"><value>جارٍ حفظ بلاغك. يرجى الانتظار.</value></data>
+<data name="Item #{0}" xml:space="preserve"><value>الغرض رقم {0}</value></data>
+<data name="Found item #{0}" xml:space="preserve"><value>غرض معثور عليه رقم {0}</value></data>
+<data name="Delete report {0}" xml:space="preserve"><value>حذف البلاغ {0}</value></data>
+<data name="Zarqa University campus courtyard" xml:space="preserve"><value>ساحة الحرم الجامعي لجامعة الزرقاء</value></data>
+<data name="The main entrance to Zarqa University" xml:space="preserve"><value>المدخل الرئيسي لجامعة الزرقاء</value></data>
+<data name="Zarqa University, Jordan" xml:space="preserve"><value>جامعة الزرقاء، الأردن</value></data>
+<data name="مبنى الفاروق" xml:space="preserve"><value>مبنى الفاروق</value></data>
+<data name="مبنى الخوارزمي" xml:space="preserve"><value>مبنى الخوارزمي</value></data>
+<data name="مبنى كلية الهندسة" xml:space="preserve"><value>مبنى كلية الهندسة</value></data>
+<data name="مبنى الشهيد معاذ الكساسبة" xml:space="preserve"><value>مبنى الشهيد معاذ الكساسبة</value></data>
+<data name="كلية الصحافة والإعلام" xml:space="preserve"><value>كلية الصحافة والإعلام</value></data>
+<data name="كلية طب الأسنان" xml:space="preserve"><value>كلية طب الأسنان</value></data>
+<data name="كلية العلوم المساندة" xml:space="preserve"><value>كلية العلوم المساندة</value></data>
+<data name="كلية الآداب" xml:space="preserve"><value>كلية الآداب</value></data>
+<data name="كلية الشريعة" xml:space="preserve"><value>كلية الشريعة</value></data>
+<data name="كلية تكنولوجيا المعلومات" xml:space="preserve"><value>كلية تكنولوجيا المعلومات</value></data>
+<data name="كلية العلوم التربوية" xml:space="preserve"><value>كلية العلوم التربوية</value></data>
+<data name="كلية التمريض" xml:space="preserve"><value>كلية التمريض</value></data>
+<data name="كلية الصيدلة" xml:space="preserve"><value>كلية الصيدلة</value></data>
+<data name="كلية العلوم" xml:space="preserve"><value>كلية العلوم</value></data>
+<data name="كلية الهندسة التكنولوجية" xml:space="preserve"><value>كلية الهندسة التكنولوجية</value></data>
+<data name="كلية الفنون والتصميم" xml:space="preserve"><value>كلية الفنون والتصميم</value></data>
+<data name="كلية الحقوق" xml:space="preserve"><value>كلية الحقوق</value></data>
+<data name="كلية الاقتصاد والعلوم الإدارية" xml:space="preserve"><value>كلية الاقتصاد والعلوم الإدارية</value></data>
+<data name="كلية الدراسات العليا" xml:space="preserve"><value>كلية الدراسات العليا</value></data>
+<data name="Use My Location or set your starting location manually." xml:space="preserve"><value>استخدم موقعي أو حدد نقطة الانطلاق يدويًا.</value></data>
+<data name="Choose a destination." xml:space="preserve"><value>اختر وجهة.</value></data>
+<data name="Calculating route..." xml:space="preserve"><value>جارٍ حساب المسار...</value></data>
+<data name="Campus routing is unavailable. Please try again." xml:space="preserve"><value>التنقل في الحرم الجامعي غير متاح. حاول مجددًا.</value></data>
+<data name="The saved walking route has no valid points." xml:space="preserve"><value>لا يحتوي مسار المشي المحفوظ على نقاط صالحة.</value></data>
+<data name="Route from your selected location. Choose Use My Location for live guidance." xml:space="preserve"><value>المسار من الموقع المحدد. اختر «استخدم موقعي» للحصول على إرشاد مباشر.</value></data>
+<data name="Your starting location is too far from a campus walking path. Choose a closer location and try again." xml:space="preserve"><value>نقطة الانطلاق بعيدة عن مسار المشي الجامعي. اختر موقعًا أقرب وحاول مجددًا.</value></data>
+<data name="No walking route is available from this location to your destination. Try another starting location." xml:space="preserve"><value>لا يتوفر مسار مشي من هذا الموقع إلى وجهتك. جرّب نقطة انطلاق أخرى.</value></data>
+<data name="Starting point ready. Choose Start Navigation." xml:space="preserve"><value>نقطة الانطلاق جاهزة. اختر «ابدأ التنقل».</value></data>
+<data name="Set your starting location." xml:space="preserve"><value>حدد نقطة الانطلاق.</value></data>
+<data name="Choose Start Navigation when you are ready." xml:space="preserve"><value>اختر «ابدأ التنقل» عندما تكون مستعدًا.</value></data>
+<data name="Routing is paused while walking paths are being edited." xml:space="preserve"><value>التنقل متوقف أثناء تعديل مسارات المشي.</value></data>
+<data name="Walking path editing finished." xml:space="preserve"><value>اكتمل تعديل مسارات المشي.</value></data>
+<data name="Walking paths changed." xml:space="preserve"><value>تغيرت مسارات المشي.</value></data>
+<data name="Route cleared. Select a destination or update your location to start again." xml:space="preserve"><value>مُسح المسار. اختر وجهة أو حدّث موقعك للبدء مجددًا.</value></data>
+<data name="Navigation paused. Update your location to resume." xml:space="preserve"><value>التنقل متوقف. حدّث موقعك للاستئناف.</value></data>
+<data name="{0} m" xml:space="preserve"><value>{0} م</value></data>
+<data name="{0} km" xml:space="preserve"><value>{0} كم</value></data>
+<data name="{0} min" xml:space="preserve"><value>{0} دقيقة</value></data>
+<data name="&lt; 1 min" xml:space="preserve"><value>أقل من دقيقة</value></data>
+<data name="Map tiles are unavailable. Building markers and navigation remain available." xml:space="preserve"><value>صور الخريطة غير متاحة. لا تزال علامات المباني والتنقل متاحين.</value></data>
+<data name="Access Restricted" xml:space="preserve"><value>الوصول مقيد</value></data>
+<data name="You don't have permission to access this page. Please contact an administrator if you believe this is a mistake." xml:space="preserve"><value>ليس لديك صلاحية للوصول إلى هذه الصفحة. تواصل مع الإدارة إذا كنت تعتقد أن هناك خطأ.</value></data>
+<data name="Return Home" xml:space="preserve"><value>العودة إلى الرئيسية</value></data>
+<data name="Go Back" xml:space="preserve"><value>رجوع</value></data>
+<data name="If you need access, please contact your system administrator." xml:space="preserve"><value>إذا كنت بحاجة إلى الدخول، تواصل مع مسؤول النظام.</value></data>
+<data name="Enter exactly 9 digits." xml:space="preserve"><value>أدخل 9 أرقام بالضبط.</value></data>
+<data name="Choose Yes or No." xml:space="preserve"><value>اختر نعم أو لا.</value></data>
+<data name="Reporting student university number" xml:space="preserve"><value>الرقم الجامعي للطالب المُبلّغ</value></data>
+<data name="The field {0} must be a string or array type with a maximum length of '{1}'." xml:space="preserve"><value>يجب ألا يتجاوز طول حقل {0} عدد {1} حرفًا.</value></data>
+<data name="The field {0} must be between {1} and {2}." xml:space="preserve"><value>يجب أن تكون قيمة {0} بين {1} و{2}.</value></data>
+<data name="Admin workspace" xml:space="preserve"><value>مساحة الإدارة</value></data>
+<data name="Admin navigation" xml:space="preserve"><value>تنقل الإدارة</value></data>
+<data name="Transportation navigation" xml:space="preserve"><value>تنقل المواصلات</value></data>
+<data name="Back to Campus" xml:space="preserve"><value>العودة إلى الحرم الجامعي</value></data>
+<data name="Back to Building" xml:space="preserve"><value>العودة إلى المبنى</value></data>
+<data name="Back to Floor" xml:space="preserve"><value>العودة إلى الطابق</value></data>
+<data name="Displayed by building code; official building name not configured." xml:space="preserve"><value>يُعرض المبنى برمزه؛ لم يُضبط اسمه الرسمي بعد.</value></data>
+<data name="Faculties / Services" xml:space="preserve"><value>الكليات والخدمات</value></data>
+<data name="Explore this building" xml:space="preserve"><value>استكشف هذا المبنى</value></data>
+<data name="View Rooms" xml:space="preserve"><value>عرض القاعات</value></data>
+<data name="View Building" xml:space="preserve"><value>عرض المبنى</value></data>
+<data name="Available facilities" xml:space="preserve"><value>المرافق المتاحة</value></data>
+<data name="Floors" xml:space="preserve"><value>الطوابق</value></data>
+<data name="No active floors are available yet." xml:space="preserve"><value>لا تتوفر طوابق نشطة بعد.</value></data>
+<data name="Building location" xml:space="preserve"><value>موقع المبنى</value></data>
+<data name="Building" xml:space="preserve"><value>المبنى</value></data>
+<data name="Floor" xml:space="preserve"><value>الطابق</value></data>
+<data name="Explore rooms and preview your route on this floor." xml:space="preserve"><value>استكشف القاعات واعرض المسار في هذا الطابق.</value></data>
+<data name="Rooms on this floor" xml:space="preserve"><value>قاعات هذا الطابق</value></data>
+<data name="No active rooms are available on this floor yet." xml:space="preserve"><value>لا توجد قاعات نشطة في هذا الطابق بعد.</value></data>
+<data name="Room information" xml:space="preserve"><value>معلومات القاعة</value></data>
+<data name="Room type" xml:space="preserve"><value>نوع القاعة</value></data>
+<data name="No additional description is available." xml:space="preserve"><value>لا يتوفر وصف إضافي.</value></data>
+<data name="Show on Floor Map" xml:space="preserve"><value>عرض على خريطة الطابق</value></data>
+<data name="A navigation point has not been added for this room yet." xml:space="preserve"><value>لم تُضف نقطة تنقل لهذه القاعة بعد.</value></data>
+<data name="View Floor" xml:space="preserve"><value>عرض الطابق</value></data>
+<data name="Campus Reference" xml:space="preserve"><value>مرجع الحرم الجامعي</value></data>
+<data name="Find confirmed Zarqa University building codes and faculties in the Campus Directory." xml:space="preserve"><value>اعثر على رموز مباني جامعة الزرقاء وكلياتها المؤكدة في دليل الحرم الجامعي.</value></data>
+<data name="Building locations are added after verification. A campus reference image has not been configured yet." xml:space="preserve"><value>تُضاف مواقع المباني بعد التحقق منها. لم تُضبط صورة مرجعية للحرم الجامعي بعد.</value></data>
+<data name="Open Campus Directory" xml:space="preserve"><value>افتح دليل الحرم الجامعي</value></data>
+<data name="Show Buildings" xml:space="preserve"><value>عرض المباني</value></data>
+<data name="Campus building map" xml:space="preserve"><value>خريطة مباني الحرم الجامعي</value></data>
+<data name="Loading map..." xml:space="preserve"><value>جارٍ تحميل الخريطة...</value></data>
+<data name="Campus map locations are not available yet" xml:space="preserve"><value>مواقع الحرم الجامعي غير متاحة بعد</value></data>
+<data name="Buildings will appear here when valid coordinates are added. You can still browse the campus directory." xml:space="preserve"><value>ستظهر المباني هنا بعد إضافة إحداثيات صالحة. يمكنك تصفح دليل الحرم الجامعي.</value></data>
+<data name="Preview a route on this floor" xml:space="preserve"><value>معاينة مسار في هذا الطابق</value></data>
+<data name="Choose where to start and the room you want to reach." xml:space="preserve"><value>اختر نقطة الانطلاق والقاعة المطلوبة.</value></data>
+<data name="Route previews will be available when a floor plan, starting points, and room points are added." xml:space="preserve"><value>تتاح معاينة المسارات بعد إضافة مخطط الطابق ونقاط الانطلاق والقاعات.</value></data>
+<data name="Start" xml:space="preserve"><value>الانطلاق</value></data>
+<data name="Select starting point" xml:space="preserve"><value>اختر نقطة الانطلاق</value></data>
+<data name="Select destination room" xml:space="preserve"><value>اختر قاعة الوجهة</value></data>
+<data name="Find Route" xml:space="preserve"><value>اعثر على المسار</value></data>
+<data name="Accessible route" xml:space="preserve"><value>مسار مهيأ لسهولة الوصول</value></data>
+<data name="Route points" xml:space="preserve"><value>نقاط المسار</value></data>
+<data name="Navigation point legend" xml:space="preserve"><value>دليل رموز نقاط التنقل</value></data>
+<data name="Entrance" xml:space="preserve"><value>مدخل</value></data>
+<data name="Hallway" xml:space="preserve"><value>ممر</value></data>
+<data name="Junction" xml:space="preserve"><value>تقاطع</value></data>
+<data name="Room" xml:space="preserve"><value>قاعة</value></data>
+<data name="Stairs" xml:space="preserve"><value>درج</value></data>
+<data name="Elevator" xml:space="preserve"><value>مصعد</value></data>
+<data name="Exit" xml:space="preserve"><value>مخرج</value></data>
+<data name="Point" xml:space="preserve"><value>نقطة</value></data>
+<data name="Navigation points have not been added to this floor yet." xml:space="preserve"><value>لم تُضف نقاط التنقل إلى هذا الطابق بعد.</value></data>
+<data name="Enable JavaScript to see navigation points and route previews." xml:space="preserve"><value>فعّل JavaScript لعرض نقاط التنقل ومعاينة المسارات.</value></data>
+<data name="A floor plan is not available yet" xml:space="preserve"><value>مخطط الطابق غير متاح بعد</value></data>
+<data name="You can still browse the rooms below." xml:space="preserve"><value>يمكنك تصفح القاعات أدناه.</value></data>
+<data name="Floor plan for {0}" xml:space="preserve"><value>مخطط الطابق: {0}</value></data>
+<data name="Select a point to view its name." xml:space="preserve"><value>اختر نقطة لعرض اسمها.</value></data>
+<data name="{0} active rooms" xml:space="preserve"><value>{0} قاعات نشطة</value></data>
+<data name="{0} active floors · {1} active rooms" xml:space="preserve"><value>{0} طوابق نشطة · {1} قاعات نشطة</value></data>
+<data name="The map could not load. You can still browse the campus directory." xml:space="preserve"><value>تعذر تحميل الخريطة. يمكنك تصفح دليل الحرم الجامعي.</value></data>
+<data name="Building coordinates are not available yet." xml:space="preserve"><value>إحداثيات المباني غير متاحة بعد.</value></data>
+<data name="Location permission was denied. You can still explore the campus map." xml:space="preserve"><value>لم يُسمح بالوصول إلى الموقع. يمكنك استكشاف خريطة الحرم الجامعي.</value></data>
+<data name="The location request timed out. Please try again." xml:space="preserve"><value>انتهت مهلة طلب الموقع. حاول مجددًا.</value></data>
+<data name="Your location is unavailable. You can still explore the campus map." xml:space="preserve"><value>موقعك غير متاح. يمكنك استكشاف خريطة الحرم الجامعي.</value></data>
+<data name="Your approximate location" xml:space="preserve"><value>موقعك التقريبي</value></data>
+<data name="Your approximate location is shown. It is not continuously tracked." xml:space="preserve"><value>يُعرض موقعك التقريبي ولا يُتتبّع باستمرار.</value></data>
+<data name="Select a building marker to view its details or rooms." xml:space="preserve"><value>اختر علامة المبنى لعرض تفاصيله أو قاعاته.</value></data>
+<data name="This floor plan image could not load. The room directory is still available." xml:space="preserve"><value>تعذر تحميل مخطط الطابق. دليل القاعات ما زال متاحًا.</value></data>
+<data name="Finding a route..." xml:space="preserve"><value>جارٍ البحث عن مسار...</value></data>
+<data name="The route could not be loaded. Refresh the page and try again." xml:space="preserve"><value>تعذر تحميل المسار. حدّث الصفحة وحاول مجددًا.</value></data>
+<data name="Check your starting point and destination." xml:space="preserve"><value>تحقق من نقطة الانطلاق والوجهة.</value></data>
+<data name="This route is no longer available on the current floor plan. Refresh the page." xml:space="preserve"><value>لم يعد المسار متاحًا على مخطط الطابق الحالي. حدّث الصفحة.</value></data>
+<data name="The route could not be loaded. Please try again." xml:space="preserve"><value>تعذر تحميل المسار. حاول مجددًا.</value></data>
+<data name=" (start)" xml:space="preserve"><value> (الانطلاق)</value></data>
+<data name=" (destination)" xml:space="preserve"><value> (الوجهة)</value></data>
+<data name=" Start: green. Destination: orange. Path: teal." xml:space="preserve"><value> الانطلاق: أخضر. الوجهة: برتقالي. المسار: فيروزي.</value></data>
+<data name="Select a valid security office." xml:space="preserve"><value>اختر مكتب أمن صالحًا.</value></data>
+<data name="Upload a new image when creating a report or changing whether it is a university card." xml:space="preserve"><value>ارفع صورة جديدة عند إنشاء بلاغ أو تغيير إجابة البطاقة الجامعية.</value></data>
+<data name="This report has changed. Reload it before editing." xml:space="preserve"><value>تغير هذا البلاغ. أعد تحميله قبل التعديل.</value></data>
+<data name="The university number on the uploaded card cannot be the same as your university number." xml:space="preserve"><value>يجب أن يختلف الرقم الجامعي على البطاقة المرفوعة عن رقمك الجامعي.</value></data>
+<data name="The report could not be saved. It may have changed; reload the page and try again." xml:space="preserve"><value>تعذر حفظ البلاغ. ربما تغير؛ أعد تحميل الصفحة وحاول مجددًا.</value></data>
+</root>

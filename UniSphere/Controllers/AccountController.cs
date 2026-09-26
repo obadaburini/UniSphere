@@ -91,7 +91,8 @@ public class AccountController : Controller
             return LocalRedirect(returnUrl ?? Url.Action("Index", "Home")!);
         }
 
-        ModelState.AddModelError(string.Empty, "Invalid login attempt.");
+        ModelState.AddModelError(string.Empty, HttpContext.RequestServices
+            .GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()["Invalid login attempt."]);
         return View(model);
     }
 

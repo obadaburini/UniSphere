@@ -6,12 +6,13 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
  const leaflet=await(await fetch('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js')).text();
  const leafletCss=await(await fetch('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css')).text();
- const routes={'/':'Student-Home-Index.html','/Campus/Directory':'Student-Campus-Directory.html','/Campus/Map':'Student-Campus-Map.html','/Account/Login':'Student-Account-Login.html','/Account/Register':'Student-Account-Register.html'};
+ const routes={'/':'Student-Home-Index.html','/Campus/Directory':'Student-Campus-Directory.html','/Campus/Map':'Student-Campus-Map.html','/Account/Login':'Student-Account-Login.html','/Account/Register':'Student-Account-Register.html','/LostAndFound':'Student-LostAndFound-Index.html','/LostAndFound/Edit/1':'Student-LostAndFound-Form.html'};
  const destinations=[{key:'building-1',buildingId:1,name:'مبنى الفاروق',code:'أ / ب',services:'كلية الآداب · كلية الشريعة · كلية العلوم التربوية · كلية تكنولوجيا المعلومات',latitude:32.060526,longitude:36.156108},{key:'building-2',buildingId:2,name:'مبنى الخوارزمي',code:'د / هـ',services:'كلية التمريض · كلية الصيدلة · كلية العلوم',latitude:32.058942,longitude:36.155241}];
  const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://localhost'),file=routes[url.pathname];
   if(url.pathname==='/Campus/Markers'||url.pathname==='/Campus/Destination'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(url.pathname.endsWith('Markers')?destinations:destinations.find(d=>d.key===url.searchParams.get('key'))));return;}
-  if(file){let html=fs.readFileSync(path.join(renders,file),'utf8').replaceAll('http://127.0.0.1:5188/','http://127.0.0.1:'+server.address().port+'/').replaceAll('https://unpkg.com/leaflet@1.9.4/dist/leaflet','/fixture-leaflet').replace(/ integrity="[^"]+"/g,'');
+  if(url.pathname==='/CampusRouting/Route'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({destinationName:'Test destination',points:[{latitude:32.059,longitude:36.1559},{latitude:32.058942,longitude:36.155241}]}));return;}
+  if(file){let html=fs.readFileSync(path.join(renders,(url.searchParams.get('culture')||'en')+'-'+file),'utf8').replaceAll('http://127.0.0.1:5188/','http://127.0.0.1:'+server.address().port+'/').replaceAll('https://unpkg.com/leaflet@1.9.4/dist/leaflet','/fixture-leaflet').replace(/ integrity="[^"]+"/g,'');
    if(url.searchParams.has('buildingId'))html=html.replace('data-destination=""','data-destination="building-'+Number(url.searchParams.get('buildingId'))+'"');
    res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);return;}
   if(url.pathname==='/fixture-leaflet.js'){res.setHeader('Content-Type','text/javascript');res.end(leaflet);return;}
@@ -27,33 +28,53 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
   const portFile=path.join(directory,'DevToolsActivePort');for(let i=0;i<100&&!fs.existsSync(portFile);i++)await delay(100);
   const port=fs.readFileSync(portFile,'utf8').split('\n')[0],tabs=await(await fetch('http://127.0.0.1:'+port+'/json')).json();
   socket=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);await new Promise((r,j)=>{socket.onopen=r;socket.onerror=j;});
-  let id=0;const pending=new Map();socket.onmessage=e=>{const d=JSON.parse(e.data),p=pending.get(d.id);if(p){pending.delete(d.id);d.error?p.reject(d.error):p.resolve(d.result);}};
+  const pageErrors=[];
+  let id=0;const pending=new Map();socket.onmessage=e=>{const d=JSON.parse(e.data),p=pending.get(d.id);if(d.method==="Runtime.exceptionThrown")pageErrors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);if(p){pending.delete(d.id);d.error?p.reject(d.error):p.resolve(d.result);}};
   const call=(method,params={})=>new Promise((resolve,reject)=>{const n=++id;pending.set(n,{resolve,reject});socket.send(JSON.stringify({id:n,method,params}));});
   const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
-  for(const width of [390,768,1024,1440]) {
+  await call('Runtime.enable');
+  for(const culture of ['en','ar']) for(const theme of ['light','dark']) for(const width of [390,768,1024,1440]) {
    await call('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<500});
    for(const route of Object.keys(routes)) {
-    await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+route});await delay(650);
+    pageErrors.length=0; await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+route+'?culture='+culture});await delay(500);
+    await evaluate(`if(document.documentElement.dataset.theme!==${JSON.stringify(theme)})document.getElementById('theme-toggle').click()`);
+    check(await evaluate(`document.documentElement.lang===${JSON.stringify(culture)} && document.documentElement.dir===${JSON.stringify(culture==='ar'?'rtl':'ltr')} && document.documentElement.dataset.theme===${JSON.stringify(theme)}`),'Culture and theme '+culture+' '+theme);
+    check(await evaluate(`localStorage.getItem('unisphere-theme')===${JSON.stringify(theme)} || document.documentElement.dataset.theme===${JSON.stringify(theme)}`),'Theme applied');
     check(await evaluate('document.documentElement.scrollWidth <= innerWidth && document.querySelectorAll("h1").length===1'),'No overflow and one heading: '+route+' at '+width);
     check(await evaluate(`!document.querySelector('a[href*=FindRoom]') && !document.querySelector('a[href*="google.com/maps"]')`),'No old Room Finder or external handoff: '+route+' at '+width);
     if(route==='/') {
      check(await evaluate('document.querySelectorAll(".home-service").length===2 && document.querySelector(".home-hero-photo").naturalWidth>0'),'Home services and local campus photograph at '+width);
-     if(width<1200){await evaluate('document.querySelector(".navbar-toggler").click()');await delay(350);check(await evaluate('document.querySelector(".navbar-collapse").classList.contains("show")'),'Responsive navigation opens at '+width);await evaluate('document.querySelector(".navbar-toggler").click()');await delay(350);}
+     if(width<1200){await evaluate('document.querySelector(".navbar-toggler").click()');await delay(550);check(await evaluate('document.querySelector(".navbar-collapse").classList.contains("show")'),'Responsive navigation opens at '+width);await evaluate('document.querySelector(".navbar-toggler").click()');await delay(350);}
     }
     if(route==='/Campus/Directory') {
      await evaluate('Promise.all([...document.querySelectorAll(".directory-card img")].map(async i=>{i.loading="eager";await i.decode();}))');
      check(await evaluate('document.querySelectorAll(".directory-card").length===7 && [...document.querySelectorAll(".directory-card img")].every(i=>i.naturalWidth>0) && document.querySelectorAll(".directory-card a").length===7'),'Seven grouped cards, local images and one action each at '+width);
     }
     if(route==='/Campus/Map') {
+     check(pageErrors.length===0,'No map JavaScript exceptions: '+pageErrors.join('; '));
+     check(await evaluate('!!window.CampusRouting && document.getElementById("campus-walking-route").hidden'),'Route panel stays quiet until navigation starts');
      await evaluate('document.getElementById("finder-where-to").value="building-2";document.getElementById("finder-where-to").dispatchEvent(new Event("change"));document.getElementById("navigator-room").value="205";document.getElementById("navigator-room").dispatchEvent(new Event("input"));');
-     check(await evaluate('document.documentElement.scrollWidth <= innerWidth && document.getElementById("navigator-room-result").textContent.includes("Second Floor") && document.querySelector(".navigator-controls").getBoundingClientRect().bottom <= document.querySelector(".navigator-map-shell").getBoundingClientRect().top && !document.querySelector("#campus-finder-search")'),'Selected destination and room fit above map without duplicate search at '+width);
+     check(await evaluate('document.documentElement.scrollWidth <= innerWidth && document.getElementById("navigator-room-result").textContent.includes(window.uiText("Second Floor")) && (innerWidth <= 900 ? document.querySelector(".navigator-controls").getBoundingClientRect().bottom <= document.querySelector(".navigator-map-shell").getBoundingClientRect().top : Math.abs(document.querySelector(".navigator-controls").getBoundingClientRect().top - document.querySelector(".navigator-map-shell").getBoundingClientRect().top) < 5) && !document.querySelector("#campus-finder-search")'),'Selected destination, localized floor and responsive map layout at '+width);
+     await evaluate('CampusLocation.set({latitude:32.059,longitude:36.1559},"manual");document.getElementById("navigator-start").click();');await delay(300);
+     check(await evaluate('!document.getElementById("campus-walking-route").hidden && document.getElementById("campus-walking-route").dataset.navigationState==="navigating" && document.querySelector(".campus-route-line")!==null'),'Embedded route and localized walking metrics');
     }
     if((width===390||width===1440)&&['/','/Campus/Directory','/Campus/Map'].includes(route)) {
      const metrics=await call('Page.getLayoutMetrics');const shot=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width,height:metrics.cssContentSize.height,scale:1}});
-     fs.writeFileSync(path.join(directory,(route==='/'?'Home':route.split('/').at(-1))+'-'+width+'.png'),Buffer.from(shot.data,'base64'));
+     fs.writeFileSync(path.join(directory,(route==='/'?'Home':route.split('/').at(-1))+'-'+culture+'-'+theme+'-'+width+'.png'),Buffer.from(shot.data,'base64'));
     }
    }
   }
+  // Persistence survives a full reload, and directory preselection keeps the building.
+  await evaluate("document.getElementById('theme-toggle').click()");
+  const savedTheme=await evaluate("document.documentElement.dataset.theme");
+  await call('Page.reload');await delay(600);
+  check(await evaluate('document.documentElement.dataset.theme')===savedTheme,'Theme persists after reload');
+  await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/Campus/Map?buildingId=2&culture=ar'});await delay(700);
+  check(await evaluate('document.getElementById("finder-where-to").value==="building-2"'),'Directory destination preselected');
+  await evaluate('document.getElementById("navigator-room").value="٣١٥";document.getElementById("navigator-room").dispatchEvent(new Event("input"));');
+  check(await evaluate('document.getElementById("navigator-room-result").textContent.includes(window.uiText("Third Floor"))'),'Arabic numerals give third floor');
+  await evaluate('document.getElementById("finder-clear-selection").click()');
+  check(await evaluate('document.getElementById("finder-where-to").value==="" && document.getElementById("navigator-room-result").hidden'),'Clear selection resets result');
   console.log(checks+' visual checks passed. Screenshots: '+directory);
  } finally {socket?.close();chrome.kill();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

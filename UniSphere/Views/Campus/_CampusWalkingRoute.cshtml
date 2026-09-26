@@ -1,15 +1,15 @@
 <section id="campus-walking-route" class="campus-route-panel" hidden data-walking-speed="1.4"
-         data-route-url="@Url.Action("Route", "CampusRouting", new { area = "" })" aria-label="Walking navigation">
-    <span class="small text-secondary">Route progress</span>
-    <h2 id="walking-route-destination" class="visually-hidden" dir="auto">Choose a destination</h2>
+         data-route-url="@Url.Action("Route", "CampusRouting", new { area = "" })" aria-label="@T["Walking navigation"]">
+    <span class="small text-secondary">@T["Route progress"]</span>
+    <h2 id="walking-route-destination" class="visually-hidden" dir="auto">@T["Choose a destination"]</h2>
     <dl class="campus-route-metrics" aria-live="polite" aria-atomic="true">
-        <div><dt>Remaining</dt><dd id="walking-route-distance">—</dd></div>
-        <div><dt>Estimated time</dt><dd id="walking-route-time">—</dd></div>
+        <div><dt>@T["Remaining"]</dt><dd id="walking-route-distance">—</dd></div>
+        <div><dt>@T["Estimated time"]</dt><dd id="walking-route-time">—</dd></div>
     </dl>
-    <p id="walking-route-status" class="small" role="status">Choose a destination and set your starting location.</p>
+    <p id="walking-route-status" class="small" role="status">@T["Choose a destination and set your starting location."]</p>
     <div class="action-toolbar">
-        <button id="walking-route-calculate" type="button" class="btn btn-sm btn-primary" hidden disabled>Recalculate Route</button>
-        <button id="walking-route-clear" type="button" class="btn btn-sm btn-outline-secondary" hidden>Clear Route</button>
+        <button id="walking-route-calculate" type="button" class="btn btn-sm btn-primary" hidden disabled>@T["Recalculate Route"]</button>
+        <button id="walking-route-clear" type="button" class="btn btn-sm btn-outline-secondary" hidden>@T["Clear Route"]</button>
     </div>
-    <p class="campus-route-note">Walking estimates end at the campus path near your building.</p>
+    <p class="campus-route-note">@T["Walking estimates end at the campus path near your building."]</p>
 </section>

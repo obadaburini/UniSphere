@@ -27,7 +27,8 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
     {
         ViewData["Search"] = search;
         return View(await Search(db.LostAndFoundItems.AsNoTracking().Include(x => x.SecurityOffice), search)
-            .OrderByDescending(x => x.CreatedAt).ToListAsync(token));
+            .OrderByDescending(x => x.IsUniversityCard && x.Status == LostAndFoundStatus.Available)
+            .ThenByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).ToListAsync(token));
     }
 
     public async Task<IActionResult> Details(int id, CancellationToken token)

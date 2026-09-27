@@ -17,7 +17,7 @@ public record CampusDestination(string Key, int? BuildingId, string Name, string
 
 public class CampusDirectory(ApplicationDbContext context)
 {
-    // Compatibility projection: old wing IDs remain intact for Admin, rooms and paths.
+    // Compatibility projection: old wing IDs remain intact for Admin and paths.
     // Prefer the canonical primary code, never average or invent coordinates.
     public static IReadOnlyList<CampusDestination> PhysicalDestinations(IEnumerable<Building> buildings) => buildings
         .Where(b => b.IsActive && NormalizeCode(b.Code) != "IT")
@@ -40,7 +40,8 @@ public class CampusDirectory(ApplicationDbContext context)
         if (search.Length > 150) return false;
         return Normalize(b.Name + " " + b.Code + " " + b.Services).Contains(Normalize(search))
             || b.Code.Split('/').Any(code => NormalizeCode(code) == NormalizeCode(search))
-            || References.Any(r => r.Name == b.Name && Matches(r, search));
+            || References.Any(r => r.Name == b.Name && Matches(r, search))
+            || CampusPlaceSeeds.All.Any(p => p.ArabicName == b.Name && Normalize(p.EnglishName + " " + p.ArabicName).Contains(Normalize(search)));
     }
 
     public async Task<CampusDestination?> PhysicalDestinationAsync(int id, CancellationToken ct)
@@ -82,7 +83,7 @@ public class CampusDirectory(ApplicationDbContext context)
             || b.Aliases.Any(a => a.IsActive && a.Name.Replace("ـ", "").ToUpper().Contains(term)));
     }
     public static CampusDestination FromBuilding(Building b) => new("building-" + b.Id, b.Id, b.Name, string.Join(" / ", b.DisplayCodes), b.Category, string.Join(" · ", b.Contents.Where(c => c.IsActive).Select(c => c.Name)), b.Latitude, b.Longitude, "/Campus/Building/" + b.Id);
-    public async Task<IReadOnlyList<CampusDestination>> SearchAsync(string? search, string? category, int page, int size, CancellationToken cancellationToken, bool includeRooms = true)
+    public async Task<IReadOnlyList<CampusDestination>> SearchAsync(string? search, string? category, int page, int size, CancellationToken cancellationToken)
     {
         if (search?.Length > 150) return [];
         var query = context.Buildings.AsNoTracking().Where(b => b.IsActive);
@@ -90,14 +91,6 @@ public class CampusDirectory(ApplicationDbContext context)
         if (!string.IsNullOrWhiteSpace(category)) query = query.Where(b => b.Category == category);
         var buildings = await WithStructure(query).OrderBy(b => b.Name).ThenBy(b => b.Id).Skip((Math.Clamp(page, 1, 1000) - 1) * size).Take(size).ToListAsync(cancellationToken);
         var results = buildings.Select(FromBuilding).ToList();
-        if (includeRooms && !string.IsNullOrWhiteSpace(search) && results.Count < size)
-        {
-            var term = Normalize(search);
-            var rooms = await context.Rooms.AsNoTracking().Include(r => r.Floor).ThenInclude(f => f.Building)
-                .Where(r => r.IsActive && r.Floor.IsActive && r.Floor.Building.IsActive && (r.Name.ToUpper().Contains(term) || r.RoomNumber.ToUpper().Contains(term)))
-                .OrderBy(r => r.Id).Skip((Math.Clamp(page, 1, 1000) - 1) * size).Take(size - results.Count).ToListAsync(cancellationToken);
-            results.AddRange(rooms.Select(r => new CampusDestination("room-" + r.Id, r.Floor.BuildingId, r.RoomNumber + " · " + r.Name, r.Floor.Building.Code, "Room", r.Floor.Building.Name + " · " + r.Floor.Name, r.Floor.Building.Latitude, r.Floor.Building.Longitude, "/Campus/Location/" + r.Id)));
-        }
         return results;
     }
 }

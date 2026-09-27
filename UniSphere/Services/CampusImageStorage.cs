@@ -2,7 +2,7 @@ namespace UniSphere.Services;
 
 public interface ICampusImageStorage
 {
-    Task<string> SaveAsync(IFormFile file, bool floorPlan, CancellationToken cancellationToken = default);
+    Task<string> SaveAsync(IFormFile file, CancellationToken cancellationToken = default);
     void DeleteNewUpload(string path);
 }
 
@@ -11,7 +11,7 @@ public class CampusImageStorage(IWebHostEnvironment environment) : ICampusImageS
     public const int MaxBytes = 5 * 1024 * 1024;
     private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp" };
 
-    public async Task<string> SaveAsync(IFormFile file, bool floorPlan, CancellationToken cancellationToken = default)
+    public async Task<string> SaveAsync(IFormFile file, CancellationToken cancellationToken = default)
     {
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
         if (!Extensions.Contains(extension)) throw new CampusImageException("Choose a JPG, PNG, or WebP image.");
@@ -27,7 +27,7 @@ public class CampusImageStorage(IWebHostEnvironment environment) : ICampusImageS
         }
         var bytes = buffer.ToArray();
         if (!MatchesSignature(bytes, extension)) throw new CampusImageException("The file content does not match a supported image format.");
-        var category = floorPlan ? "floors" : "buildings";
+        const string category = "buildings";
         var filename = Guid.NewGuid().ToString("N") + extension;
         var directory = Path.Combine(environment.WebRootPath, "uploads", "campus", category);
         Directory.CreateDirectory(directory);
@@ -43,9 +43,9 @@ public class CampusImageStorage(IWebHostEnvironment environment) : ICampusImageS
 
     public void DeleteNewUpload(string path)
     {
-        // Only generated upload names inside the two owned directories can be removed.
+        // Only generated upload names inside the owned building directory can be removed.
         var parts = path.Split('/');
-        if (parts.Length != 5 || parts[1] != "uploads" || parts[2] != "campus" || parts[3] is not ("floors" or "buildings")) return;
+        if (parts.Length != 5 || parts[1] != "uploads" || parts[2] != "campus" || parts[3] != "buildings") return;
         if (!Guid.TryParseExact(Path.GetFileNameWithoutExtension(parts[4]), "N", out _) || !Extensions.Contains(Path.GetExtension(parts[4]))) return;
         var fullPath = Path.Combine(environment.WebRootPath, "uploads", "campus", parts[3], parts[4]);
         if (File.Exists(fullPath)) File.Delete(fullPath);

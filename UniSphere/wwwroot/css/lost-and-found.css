@@ -27,4 +27,12 @@
 .lf-upload-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .lf-upload-input.input-validation-error { opacity: .01; }
 .lf-form [hidden] { display: none !important; }
-.lf-detail-image { width: 100%; max-height: 420px; object-fit: contain; }
+.lf-detail-image { display:block; width:auto; height:auto; max-width:100%; max-height:320px; object-fit:contain; margin-inline:auto; border-radius:12px; }
+.lf-detail-media { display:grid; place-items:center; width:100%; max-width:560px; min-height:100px; padding:16px; margin:12px auto 24px; background:var(--surface-2); border:1px solid var(--border); border-radius:16px; }
+.lf-admin-details { max-width:960px; }
+.lf-admin-details dd,.lf-contact { overflow-wrap:anywhere; }
+.lf-contact { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-top:18px; padding-top:16px; border-top:1px solid var(--border); }
+.lf-contact strong { display:block; margin-top:4px; }
+.lf-sort-note { color:var(--text-muted); font-size:.9rem; }
+.lf-take-photo { min-height:44px; }
+@media(max-width:575px) { .lf-form.card,.lf-admin-details.card{padding:18px!important}.lf-detail-image{max-height:240px}.lf-detail-media{padding:10px}.lf-contact{align-items:stretch;flex-direction:column}.lf-card-actions .btn{min-height:44px;white-space:normal}.lf-card-actions-admin{grid-template-rows:repeat(2,minmax(44px,auto))}.lf-upload{padding:18px}.lf-card-owner{grid-template-columns:5rem minmax(0,1fr)} }

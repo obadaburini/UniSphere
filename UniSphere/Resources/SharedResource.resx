@@ -377,4 +377,150 @@
 <data name="This report has changed. Reload it before editing." xml:space="preserve"><value>This report has changed. Reload it before editing.</value></data>
 <data name="The university number on the uploaded card cannot be the same as your university number." xml:space="preserve"><value>The university number on the uploaded card cannot be the same as your university number.</value></data>
 <data name="The report could not be saved. It may have changed; reload the page and try again." xml:space="preserve"><value>The report could not be saved. It may have changed; reload the page and try again.</value></data>
+<data name="Take Photo" xml:space="preserve"><value>Take Photo</value></data>
+<data name="Selected image preview" xml:space="preserve"><value>Selected image preview</value></data>
+<data name="Captured image preview" xml:space="preserve"><value>Captured image preview</value></data>
+<data name="Flash" xml:space="preserve"><value>Flash</value></data>
+<data name="Photograph your item" xml:space="preserve"><value>Photograph your item</value></data>
+<data name="Keep the item in view and capture a clear photo." xml:space="preserve"><value>Keep the item in view and capture a clear photo.</value></data>
+<data name="Live camera preview" xml:space="preserve"><value>Live camera preview</value></data>
+<data name="Logo" xml:space="preserve"><value>Logo</value></data>
+<data name="Student Number" xml:space="preserve"><value>Student Number</value></data>
+<data name="Starting camera..." xml:space="preserve"><value>Starting camera...</value></data>
+<data name="Framing guidance only. Capture manually; card details are checked when you save." xml:space="preserve"><value>Framing guidance only. Capture manually; card details are checked when you save.</value></data>
+<data name="Capture photo" xml:space="preserve"><value>Capture photo</value></data>
+<data name="Switch camera" xml:space="preserve"><value>Switch camera</value></data>
+<data name="Retake" xml:space="preserve"><value>Retake</value></data>
+<data name="Use Photo" xml:space="preserve"><value>Use Photo</value></data>
+<data name="Use device camera instead" xml:space="preserve"><value>Use device camera instead</value></data>
+<data name="Framing looks ready" xml:space="preserve"><value>Framing looks ready</value></data>
+<data name="Improve lighting and avoid glare" xml:space="preserve"><value>Improve lighting and avoid glare</value></data>
+<data name="Move the card inside the frame" xml:space="preserve"><value>Move the card inside the frame</value></data>
+<data name="Image too blurry; adjust focus" xml:space="preserve"><value>Image too blurry; adjust focus</value></data>
+<data name="Hold steady" xml:space="preserve"><value>Hold steady</value></data>
+<data name="Capture when the card is clear and aligned" xml:space="preserve"><value>Capture when the card is clear and aligned</value></data>
+<data name="Camera unavailable. Choose an image or use the device camera." xml:space="preserve"><value>Camera unavailable. Choose an image or use the device camera.</value></data>
+<data name="Place the card inside the frame" xml:space="preserve"><value>Place the card inside the frame</value></data>
+<data name="Make sure the details are clear and there is no glare" xml:space="preserve"><value>Make sure the details are clear and there is no glare</value></data>
+<data name="Review your photo before using it" xml:space="preserve"><value>Review your photo before using it</value></data>
+<data name="Photo could not be captured. Try again or choose an image." xml:space="preserve"><value>Photo could not be captured. Try again or choose an image.</value></data>
+<data name="Choose a JPG, PNG, or WebP image up to 5 MB." xml:space="preserve"><value>Choose a JPG, PNG, or WebP image up to 5 MB.</value></data>
+<data name="Use Choose image to attach a photo in this browser." xml:space="preserve"><value>Use Choose image to attach a photo in this browser.</value></data>
+<data name="Flash is unavailable on this camera" xml:space="preserve"><value>Flash is unavailable on this camera</value></data>
+<data name="Lost University Card" xml:space="preserve"><value>Lost University Card</value></data>
+<data name="Student university email" xml:space="preserve"><value>Student university email</value></data>
+<data name="Email Student" xml:space="preserve"><value>Email Student</value></data>
+<data name="Hello, your university card has been reported as found in UniSphere. Please contact the university security office to confirm ownership and arrange collection. Thank you." xml:space="preserve"><value>Hello, your university card has been reported as found in UniSphere. Please contact the university security office to confirm ownership and arrange collection. Thank you.</value></data>
+<data name="Available university cards first; newest first within each group." xml:space="preserve"><value>Available university cards first; newest first within each group.</value></data>
+<data name="كلية الزرقاء التقنية المتوسطة" xml:space="preserve"><value>Zarqa Technical Intermediate College</value></data>
+<data name="Open in Microsoft Teams" xml:space="preserve"><value>Open in Microsoft Teams</value></data>
+<data name="Upload a JPG, PNG, WebP, HEIC, or HEIF photo." xml:space="preserve"><value>Upload a JPG, PNG, WebP, HEIC, or HEIF photo.</value></data>
+<data name="This HEIC/HEIF photo cannot be decoded here. Export it as JPEG or PNG, or use Take Photo." xml:space="preserve"><value>This HEIC/HEIF photo cannot be decoded here. Export it as JPEG or PNG, or use Take Photo.</value></data>
+<data name="This photo is too large to process. Choose an image up to 60 megapixels." xml:space="preserve"><value>This photo is too large to process. Choose an image up to 60 megapixels.</value></data>
+<data name="This photo could not be decoded. Export a new JPEG or PNG and try again." xml:space="preserve"><value>This photo could not be decoded. Export a new JPEG or PNG and try again.</value></data>
+<data name="Hold the card steady for automatic capture, or use the shutter." xml:space="preserve"><value>Hold the card steady for automatic capture, or use the shutter.</value></data>
+<data name="JPG, PNG, WebP; HEIC/HEIF where supported · up to 5 MB" xml:space="preserve"><value>JPG, PNG, WebP; HEIC/HEIF where supported · up to 5 MB</value></data>
+<data name="Card ready" xml:space="preserve"><value>Card ready</value></data>
+<data name="Searching for card" xml:space="preserve"><value>Searching for card</value></data>
+<data name="Card processing is unavailable. Try another photo." xml:space="preserve"><value>Card processing is unavailable. Try another photo.</value></data>
+<data name="Card boundary not found. Show all four corners on a contrasting background and try again." xml:space="preserve"><value>Card boundary not found. Show all four corners on a contrasting background and try again.</value></data>
+<data name="Camera access requires HTTPS. Use a secure connection or choose an image." xml:space="preserve"><value>Camera access requires HTTPS. Use a secure connection or choose an image.</value></data>
+<data name="Camera permission was denied. Allow access or choose an image." xml:space="preserve"><value>Camera permission was denied. Allow access or choose an image.</value></data>
+<data name="Processing photo..." xml:space="preserve"><value>Processing photo...</value></data>
+<data name="Review your university card" xml:space="preserve"><value>Review your university card</value></data>
+<data name="Check the cropped card before using it." xml:space="preserve"><value>Check the cropped card before using it.</value></data>
+<data name="Choose Another" xml:space="preserve"><value>Choose Another</value></data>
+  <data name="Check that the card details are readable. The full image will be used." xml:space="preserve"><value>Check that the card details are readable. The full image will be used.</value></data>
+  <data name="Hello," xml:space="preserve"><value>Hello,</value></data>
+  <data name="Hello {0}," xml:space="preserve"><value>Hello {0},</value></data>
+  <data name="Your university card has been found and is registered in the UniSphere Lost &amp; Found system." xml:space="preserve"><value>Your university card has been found and is registered in the UniSphere Lost &amp; Found system.</value></data>
+  <data name="Please contact the responsible office to arrange collection." xml:space="preserve"><value>Please contact the responsible office to arrange collection.</value></data>
+  <data name="Thank you." xml:space="preserve"><value>Thank you.</value></data>
+  <data name="Prepared message" xml:space="preserve"><value>Prepared message</value></data>
+  <data name="If Teams does not insert the draft, copy this message and paste it into the conversation." xml:space="preserve"><value>If Teams does not insert the draft, copy this message and paste it into the conversation.</value></data>
+  <data name="Copy Message" xml:space="preserve"><value>Copy Message</value></data>
+  <data name="Message copied." xml:space="preserve"><value>Message copied.</value></data>
+  <data name="Select and copy the message manually." xml:space="preserve"><value>Select and copy the message manually.</value></data>
+  <data name="Contact card owner" xml:space="preserve"><value>Contact card owner</value></data>
+  <data name="Report details" xml:space="preserve"><value>Report details</value></data>
+  <data name="Reported By" xml:space="preserve"><value>Reported By</value></data>
+  <data name="Item image" xml:space="preserve"><value>Item image</value></data>
+  <data name="Found university ID card (Admin only)" xml:space="preserve"><value>Found university ID card (Admin only)</value></data>
+  <data name="Mark Delivered" xml:space="preserve"><value>Mark Delivered</value></data>
+  <data name="Back to reports" xml:space="preserve"><value>Back to reports</value></data>
+  <data name="Administration" xml:space="preserve"><value>Administration</value></data>
+  <data name="Admin Dashboard" xml:space="preserve"><value>Admin Dashboard</value></data>
+  <data name="Manage reports" xml:space="preserve"><value>Manage reports</value></data>
+  <data name="Manage campus information and help found items reach their owners." xml:space="preserve"><value>Manage campus information and help found items reach their owners.</value></data>
+  <data name="Campus summary" xml:space="preserve"><value>Campus summary</value></data>
+  <data name="Total buildings" xml:space="preserve"><value>Total buildings</value></data>
+  <data name="Total floors" xml:space="preserve"><value>Total floors</value></data>
+  <data name="Total rooms" xml:space="preserve"><value>Total rooms</value></data>
+  <data name="Registered users" xml:space="preserve"><value>Registered users</value></data>
+  <data name="Review reports, contact card owners, and record collections." xml:space="preserve"><value>Review reports, contact card owners, and record collections.</value></data>
+  <data name="Lost &amp; Found actions" xml:space="preserve"><value>Lost &amp; Found actions</value></data>
+  <data name="Review found items" xml:space="preserve"><value>Review found items</value></data>
+  <data name="Available university cards appear first." xml:space="preserve"><value>Available university cards appear first.</value></data>
+  <data name="Security offices" xml:space="preserve"><value>Security offices</value></data>
+  <data name="Manage collection locations for found items." xml:space="preserve"><value>Manage collection locations for found items.</value></data>
+  <data name="Keep buildings, floors, and rooms up to date." xml:space="preserve"><value>Keep buildings, floors, and rooms up to date.</value></data>
+  <data name="Active buildings" xml:space="preserve"><value>Active buildings</value></data>
+  <data name="Active rooms" xml:space="preserve"><value>Active rooms</value></data>
+  <data name="Transportation overview" xml:space="preserve"><value>Transportation overview</value></data>
+  <data name="Fleet, drivers, and trip activity." xml:space="preserve"><value>Fleet, drivers, and trip activity.</value></data>
+  <data name="Active drivers" xml:space="preserve"><value>Active drivers</value></data>
+  <data name="Total drivers" xml:space="preserve"><value>Total drivers</value></data>
+  <data name="Scheduled trips" xml:space="preserve"><value>Scheduled trips</value></data>
+  <data name="In progress" xml:space="preserve"><value>In progress</value></data>
+  <data name="Completed trips" xml:space="preserve"><value>Completed trips</value></data>
+  <data name="Delivered" xml:space="preserve"><value>Delivered</value></data>
+  <data name="Lost and Found management" xml:space="preserve"><value>Lost and Found management</value></data>
+  <data name="Review found items, identify card owners, and record deliveries." xml:space="preserve"><value>Review found items, identify card owners, and record deliveries.</value></data>
+  <data name="Search by item ID, reporting student number, or card-owner number" xml:space="preserve"><value>Search by item ID, reporting student number, or card-owner number</value></data>
+  <data name="Enter an ID or university number" xml:space="preserve"><value>Enter an ID or university number</value></data>
+  <data name="No reports found" xml:space="preserve"><value>No reports found</value></data>
+  <data name="Try another search or return later for new reports." xml:space="preserve"><value>Try another search or return later for new reports.</value></data>
+  <data name="Offices referenced by any report, including delivered reports, cannot be deleted." xml:space="preserve"><value>Offices referenced by any report, including delivered reports, cannot be deleted.</value></data>
+  <data name="Office name" xml:space="preserve"><value>Office name</value></data>
+  <data name="Add security office" xml:space="preserve"><value>Add security office</value></data>
+  <data name="Back to Lost and Found" xml:space="preserve"><value>Back to Lost and Found</value></data>
+  <data name="Enter a whole room number from 0 to 499 (maximum 3 digits)." xml:space="preserve"><value>Enter a whole room number from 0 to 499 (maximum 3 digits).</value></data>
+  <data name="Fourth Floor" xml:space="preserve"><value>Fourth Floor</value></data>
+  <data name="Full Screen" xml:space="preserve"><value>Full Screen</value></data>
+  <data name="Exit Full Screen" xml:space="preserve"><value>Exit Full Screen</value></data>
+  <data name="Voice On" xml:space="preserve"><value>Voice On</value></data>
+  <data name="Voice Off" xml:space="preserve"><value>Voice Off</value></data>
+  <data name="Voice is unavailable. Follow the visual directions." xml:space="preserve"><value>Voice is unavailable. Follow the visual directions.</value></data>
+  <data name="Continue straight" xml:space="preserve"><value>Continue straight</value></data>
+  <data name="Turn right" xml:space="preserve"><value>Turn right</value></data>
+  <data name="Turn left" xml:space="preserve"><value>Turn left</value></data>
+  <data name="Continue for {0} meters" xml:space="preserve"><value>Continue for {0} meters</value></data>
+  <data name="In {0} meters, turn right" xml:space="preserve"><value>In {0} meters, turn right</value></data>
+  <data name="In {0} meters, turn left" xml:space="preserve"><value>In {0} meters, turn left</value></data>
+  <data name="You are off route. Recalculating route." xml:space="preserve"><value>You are off route. Recalculating route.</value></data>
+  <data name="You have arrived at your destination" xml:space="preserve"><value>You have arrived at your destination</value></data>
+  <data name="Starting location ready. Routing begins when a destination is selected." xml:space="preserve"><value>Starting location ready. Routing begins when a destination is selected.</value></data>
+  <data name="0–99 — Ground Floor" xml:space="preserve"><value>0–99 — Ground Floor</value></data>
+  <data name="400–499 — Fourth Floor" xml:space="preserve"><value>400–499 — Fourth Floor</value></data>
+  <data name="Keep building information up to date." xml:space="preserve"><value>Keep building information up to date.</value></data>
+<data name="البنك العربي الاسلامي" xml:space="preserve"><value>Islamic International Arab Bank</value></data>
+<data name="مدرج القدس" xml:space="preserve"><value>Al-Quds Hall</value></data>
+<data name="كافتيريا المركزية" xml:space="preserve"><value>Central Cafeteria</value></data>
+<data name="القبول والتسجيل والمالية" xml:space="preserve"><value>Admissions, Registration and Finance</value></data>
+<data name="كافتيريا الاقتصاد" xml:space="preserve"><value>Economics Cafeteria</value></data>
+<data name="مدرج زاركي" xml:space="preserve"><value>Zarki Plidium Theater</value></data>
+<data name="الصاله الرياضيه" xml:space="preserve"><value>Sports Hall</value></data>
+<data name="المركز الصحي" xml:space="preserve"><value>Health Center</value></data>
+<data name="رئاسة الجامعة" xml:space="preserve"><value>University Presidency</value></data>
+<data name="مكتبة الجامعة" xml:space="preserve"><value>University Library</value></data>
+<data name="متجر الكتب" xml:space="preserve"><value>BookShop</value></data>
+<data name="مصلى الإناث" xml:space="preserve"><value>Women's Prayer Room</value></data>
+<data name="مصلى الذكور" xml:space="preserve"><value>Men's Prayer Room</value></data>
+<data name="السكوير" xml:space="preserve"><value>The Square</value></data>
+<data name="مسجد جامعة الزرقاء" xml:space="preserve"><value>Zarqa University Mosque</value></data>
+<data name="Banking" xml:space="preserve"><value>Banking</value></data>
+<data name="Auditorium" xml:space="preserve"><value>Auditorium</value></data>
+<data name="Library" xml:space="preserve"><value>Library</value></data>
+<data name="Religious" xml:space="preserve"><value>Religious</value></data>
+<data name="Campus Landmark" xml:space="preserve"><value>Campus Landmark</value></data>
 </root>

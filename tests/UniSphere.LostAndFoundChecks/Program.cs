@@ -55,6 +55,7 @@ builder.Services.AddScoped<LostAndFoundWorkflow>();
 await using var app = builder.Build();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseRequestLocalization();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllerRoute("areas", "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
@@ -102,7 +103,11 @@ try
         if (image != null) form.Add(new ByteArrayContent(image), "Image", filename);
         return await Send(path, form);
     }
-    var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aN1cAAAAASUVORK5CYII=");
+    using var fixtureImage = new SixLabors.ImageSharp.Image<SixLabors.ImageSharp.PixelFormats.Rgba32>(160, 100, SixLabors.ImageSharp.Color.LightBlue);
+    using var fixtureBytes = new MemoryStream();
+    await fixtureImage.SaveAsync(fixtureBytes, new SixLabors.ImageSharp.Formats.Png.PngEncoder());
+    var png = fixtureBytes.ToArray();
+    await PhotoFormatChecks.Run(storage, Check);
     int Files() => Directory.GetFiles(root, "*", SearchOption.AllDirectories).Length;
     async Task<List<LostAndFoundItem>> Items() { db.ChangeTracker.Clear(); return await db.LostAndFoundItems.AsNoTracking().ToListAsync(); }
     Dictionary<string, string> Fields(bool? card = false, string number = "202301183")
@@ -120,6 +125,10 @@ try
     var browserHtml = Regex.Replace(createHtml, "(src|href)=\"/(css|js|lib)/", match => match.Groups[1].Value + "=\"" + assetRoot + match.Groups[2].Value + "/");
     browserHtml = browserHtml.Replace("</body>", $"<script src=\"{browserScript}\"></script></body>");
     await File.WriteAllTextAsync(Path.Combine(browserDirectory, "create.html"), browserHtml);
+    client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("ar");
+    var arabicCreate = await Html("/LostAndFound/Create");
+    await File.WriteAllTextAsync(Path.Combine(browserDirectory, "create-ar.html"), Regex.Replace(arabicCreate, "(src|href)=\"/(css|js|lib)/", match => match.Groups[1].Value + "=\"" + assetRoot + match.Groups[2].Value + "/"));
+    client.DefaultRequestHeaders.AcceptLanguage.Clear();
     var studentHome = await Html("/");
     Check(studentHome.Contains("href=\"/LostAndFound\"") && !studentHome.Contains("Coming Soon"), "Home activates student LostAndFound link");
     Check(!Regex.IsMatch(createHtml, "<input[^>]*type=\"radio\"[^>]*checked"), "Create has no preselected Yes/No");
@@ -180,7 +189,7 @@ try
         new UniversityCardReadResult(true, "Owner name", null, "Computing", "Technology"),
         new UniversityCardReadResult(true, "Owner name", "123", "Computing", "Technology"),
         new UniversityCardReadResult(true, "Owner name", "202212345", null, "Technology"),
-        new UniversityCardReadResult(true, "Owner name", "202212345", "Computing", null),
+        new UniversityCardReadResult(true, "Owner name", "202212345", "Computing", new string('x', 201)),
         new UniversityCardReadResult(false),
         new UniversityCardReadResult(true, "Owner name", "202301183", "Computing", "Technology")
     })
@@ -189,6 +198,17 @@ try
         using var response = await Post("/LostAndFound/Create", Fields(true), "/LostAndFound/Create", png);
         Check(response.StatusCode == HttpStatusCode.OK && (await Items()).Count == 1 && Files() == baseline, "Invalid/missing OCR field or same reporter rejected without files: " + result);
     }
+    reader.Result = FixtureReader.Valid with { Faculty = null };
+    using (var response = await Post("/LostAndFound/Create", Fields(true), "/LostAndFound/Create", png))
+        Check(response.StatusCode == HttpStatusCode.Redirect, "Card without Faculty saves through the existing upload and OCR flow");
+    var optionalFacultyCard = (await Items()).Single(x => x.IsUniversityCard);
+    using (var ocrImage = SixLabors.ImageSharp.Image.Load(reader.LastImage!))
+        Check(reader.LastContentType == "image/jpeg" && ocrImage.Width == 160 && ocrImage.Height == 100, "Existing OCR receives full normalized upload dimensions without a boundary or crop requirement");
+    Check(optionalFacultyCard.CardOwnerFaculty == null && optionalFacultyCard.ImagePath.StartsWith("private/"), "Missing Faculty remains optional and photo remains private");
+    using (var response = await Post($"/LostAndFound/Edit/{optionalFacultyCard.Id}", Fields(true), $"/LostAndFound/Edit/{optionalFacultyCard.Id}"))
+        Check(response.StatusCode == HttpStatusCode.Redirect, "Card without Faculty can be edited without replacing its image");
+    using (var response = await Post($"/LostAndFound/Delete/{optionalFacultyCard.Id}", new(), $"/LostAndFound/Details/{optionalFacultyCard.Id}"))
+        Check(response.StatusCode == HttpStatusCode.Redirect && Files() == baseline, "Optional Faculty fixture cleaned through ownership-protected delete");
     reader.Throw = true;
     using (var response = await Post("/LostAndFound/Create", Fields(true), "/LostAndFound/Create", png))
         Check(response.StatusCode == HttpStatusCode.OK && Files() == baseline, "OCR exception handled gracefully without files");
@@ -326,7 +346,22 @@ try
         Check(response.StatusCode == HttpStatusCode.BadRequest, "Office mutation requires antiforgery: " + action);
     }
     var adminHtml = await Html($"/Admin/LostAndFound/Details/{card.Id}");
+    Check(adminHtml.Contains("data-copy-message") && adminHtml.Contains("Hello Owner name,") && adminHtml.Contains("&amp;message=Hello%20Owner%20name"), "Admin has real owner draft, encoded Teams message, and copy fallback");
+    Check(adminHtml.Contains("202212345@zu.edu.jo") && adminHtml.Contains("https://teams.microsoft.com/l/chat/0/0?users=202212345%40zu.edu.jo"), "Admin sees owner email and encoded Teams action");
+    Check(!adminHtml.Contains("mailto:") && !adminHtml.Contains("users=202301183"), "Teams replaces mailto and never uses the reporting student's number");
+    Check(adminHtml.Contains("lf-detail-media") && adminHtml.Contains("lf-detail-image"), "Admin image uses bounded responsive presentation");
+    await db.LostAndFoundItems.Where(x => x.Id == normalItem.Id).ExecuteUpdateAsync(setters => setters.SetProperty(x => x.CreatedAt, DateTime.UtcNow.AddMinutes(1)));
     var adminList = await Html("/Admin/LostAndFound");
+    await ExportCardLayout(adminHtml, "admin-details");
+    client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("ar");
+    var adminArabic = await Html($"/Admin/LostAndFound/Details/{card.Id}");
+    Check(System.Net.WebUtility.HtmlDecode(adminArabic).Contains("مرحباً Owner name،"), "Teams draft follows Arabic website language");
+    await ExportCardLayout(adminArabic, "admin-details-ar");
+    client.DefaultRequestHeaders.AcceptLanguage.Clear();
+    Check(adminList.IndexOf($"id=\"item-{card.Id}\"") < adminList.IndexOf($"id=\"item-{normalItem.Id}\""), "Available card is prominent even ahead of a newer ordinary item");
+    role = "Student";
+    Check(!(await Html($"/LostAndFound/Details/{card.Id}")).Contains("@zu.edu.jo"), "Generated university email is absent from student details");
+    role = "Admin";
     Check(adminList.Contains("lf-card") && adminList.Contains("col-12 col-md-6 col-xl-4") && !adminList.Contains("<table"), "Admin list uses matching responsive cards, not a table");
     Check(!adminList.Contains("202212345"), "Admin list excludes card-owner university number");
     var detailedNormal = await Html($"/Admin/LostAndFound/Details/{normalItem.Id}");
@@ -339,7 +374,7 @@ try
     foreach (var value in new[] { "Reported By", "Card Owner", "Owner name", "202212345", "New major", "Technology", "CardImage" })
         Check(adminHtml.Contains(value), "Admin sees " + value);
     using (var response = await Send($"/Admin/LostAndFound/CardImage/{card.Id}"))
-        Check(response.StatusCode == HttpStatusCode.OK && (await response.Content.ReadAsByteArrayAsync()).SequenceEqual(png) && response.Headers.CacheControl?.NoStore == true, "Admin receives real private image with no-store");
+        Check(response.StatusCode == HttpStatusCode.OK && response.Content.Headers.ContentType?.MediaType == "image/jpeg" && (await response.Content.ReadAsByteArrayAsync()).SequenceEqual((await storage.ReadPrivateAsync((await Items()).Single(x => x.Id == card.Id).ImagePath, default))!) && response.Headers.CacheControl?.NoStore == true, "Admin receives normalized private image with no-store");
     foreach (var search in new[] { card.Id.ToString(), "202301183", "202212345" })
         Check((await Html("/Admin/LostAndFound?search=" + search)).Contains($"/Admin/LostAndFound/Details/{card.Id}"), "Admin search matches " + search);
     var sql = UniSphere.Areas.Admin.Controllers.LostAndFoundController.Search(db.LostAndFoundItems, "202212345").ToQueryString();
@@ -396,9 +431,11 @@ sealed class FixtureReader : IUniversityCardReader
     public static UniversityCardReadResult Valid => new(true, "Owner name", "202212345", "Computing", "Technology");
     public UniversityCardReadResult Result { get; set; } = Valid;
     public int Calls { get; private set; }
+    public byte[]? LastImage { get; private set; }
+    public string? LastContentType { get; private set; }
     public bool Throw { get; set; }
     public Task<UniversityCardReadResult> ReadAsync(byte[] image, string contentType, CancellationToken token)
-    { Calls++; return Throw ? throw new HttpRequestException("fixture") : Task.FromResult(Result); }
+    { Calls++; LastImage = image; LastContentType = contentType; return Throw ? throw new HttpRequestException("fixture") : Task.FromResult(Result); }
 }
 
 sealed class FixtureAuthentication(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)

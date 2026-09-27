@@ -11,8 +11,10 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             const name = document.getElementById("walking-route-destination");
             const overlay = L.layerGroup().addTo(map);
             let destination, request, generation = 0, editing = false;
-            let timer = null, lastKey = null, busy = false, retry = false;
-            const explicitStart = !!document.getElementById("navigator-start");
+            let timer = null, lastKey = null, busy = false, retry = false, lastLocation=null;
+            let offEpisode=false, lastReroute=0;
+            const voice=window.CampusVoice;
+            voice?.initialize(document.getElementById("navigator-voice"),document.getElementById("navigator-voice-status"));
             const walkingSpeed = Number(panel.dataset.walkingSpeed);
             const distanceLabel = document.getElementById("walking-route-distance"), timeLabel = document.getElementById("walking-route-time");
             const formatDistance = meters => meters < 1000 ? routeText("{0} m", Math.round(meters)) : routeText("{0} km", (meters / 1000).toFixed(1));
@@ -67,12 +69,16 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                     status.textContent = routeText("You are off the walking route. Return to the saved path or choose Recalculate Route from your current location.");
                     panel.dataset.navigationState = "off-route";
                     retry = true; controls();
+                    if(!offEpisode){offEpisode=true;voice?.offRoute();}
+                    if(Date.now()-lastReroute>15000){lastReroute=Date.now();schedule(true,true);}
                     return;
                 }
+                offEpisode=false;
                 if (nearest.along - n.progress >= 2) n.progress = nearest.along;
                 // Require proximity to the end AND progress near the end (important for loops).
                 n.completed = n.total - nearest.along <= arrivalMeters && map.distance(point, n.points.at(-1)) <= arrivalMeters;
                 if (n.completed) { n.progress = n.total; stopTracking(); }
+                voice?.update(n.progress,n.completed);
                 renderProgress();
                 metrics(); retry = false; controls();
                 panel.dataset.navigationState = n.completed ? "arrived" : "navigating";
@@ -102,29 +108,32 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 } catch { failed(); }
             }
             function controls() {
-                panel.hidden = explicitStart && !navigation && !busy && !retry;
+                panel.hidden = !navigation && !busy && !retry;
                 calculate.disabled = busy || editing || !destination?.buildingId || !window.CampusLocation?.get();
                 calculate.hidden = !retry || editing;
                 clearButton.hidden = !navigation && !busy;
             }
-            function clear(message) {
+            function clear(message, keepVoice=false) {
                 clearTimeout(timer); timer = null; lastKey = null; busy = false; retry = false;
-                stopTracking(); navigation = null;
+                stopTracking(); navigation = null; if(!keepVoice)voice?.stop();
                 calculate.textContent = routeText("Recalculate Route");
                 delete panel.dataset.navigationState;
                 generation++; request?.abort(); overlay.clearLayers();
                 status.textContent = message;
                 metrics(); controls();
             }
-            function schedule(force = false) {
+            function schedule(force = false, rerouting=false) {
                 const location = window.CampusLocation?.get();
                 if (editing) return;
+                if(document.getElementById("navigator-room")?.validity.valid===false){clear(routeText("Enter a whole room number from 0 to 499 (maximum 3 digits)."));return;}
                 if (!destination?.buildingId || !location) {
                     clear(destination ? routeText("Use My Location or set your starting location manually.") : routeText("Choose a destination.")); return;
                 }
                 const key = [destination.buildingId, location.latitude, location.longitude, location.source === "manual"].join(":");
+                if(!force && lastKey?.split(':')[0]===String(destination.buildingId) && lastLocation?.source===location.source && map.distance([lastLocation.latitude,lastLocation.longitude],[location.latitude,location.longitude])<5)return;
                 if (key === lastKey && (!force || busy)) return;
-                clear(routeText("Calculating route...")); lastKey = key; busy = true; controls();
+                if (!rerouting) offEpisode = false;
+                clear(routeText(rerouting ? "You are off route. Recalculating route." : "Calculating route..."),rerouting); lastKey = key; lastLocation=location; busy = true; controls();
                 timer = setTimeout(() => { timer = null; route(); }, 100);
             }
             async function json(url, signal) {
@@ -142,6 +151,8 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 url.searchParams.set("destination", "building-" + destination.buildingId);
                 url.searchParams.set("latitude", location.latitude);
                 url.searchParams.set("longitude", location.longitude);
+                const room=document.getElementById("navigator-room")?.value;
+                if(room)url.searchParams.set("roomNumber",room);
                 try {
                     const result = await json(url, request.signal);
                     if (current !== generation) return;
@@ -165,6 +176,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                     map.fitBounds(bounds, { padding: [45, 45], maxZoom: 18, animate: false });
                     calculate.textContent = routeText("Recalculate Route");
                     panel.dataset.navigationState = "navigating";
+                    voice?.begin(points,lengths,offEpisode);
                     if (location.source !== "manual") startTracking();
                 } catch (error) {
                     if (current === generation && error.name !== "AbortError") {
@@ -182,18 +194,16 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 if (event.detail.location?.source === "tracking") {
                     progress(event.detail.location); controls(); return;
                 }
-                if (event.detail.location && (!explicitStart || navigation)) schedule();
-                else if (event.detail.location) clear(routeText("Starting point ready. Choose Start Navigation."));
+                if (event.detail.location) schedule();
                 else clear(event.detail.message || routeText("Set your starting location."));
             });
             element.addEventListener("campus:destination", event => {
                 if (destination?.buildingId && destination.buildingId === event.detail?.buildingId) return;
                 destination = event.detail;
                 name.textContent = destination?.name || routeText("Choose a destination");
-                if (explicitStart) clear(routeText("Choose Start Navigation when you are ready."));
-                else schedule();
+                schedule();
             });
-            element.addEventListener("campus:start", () => schedule(true));
+            element.addEventListener("campus:room-valid", () => schedule());
             element.addEventListener("campus:path-editing", event => {
                 editing = event.detail;
                 clear(editing ? routeText("Routing is paused while walking paths are being edited.") : routeText("Walking path editing finished."));
@@ -204,9 +214,9 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             });
             calculate.addEventListener("click", () => schedule(true));
             clearButton.addEventListener("click", () => { clear(routeText("Route cleared. Select a destination or update your location to start again.")); });
-            const suspend = () => { stopTracking(); if (busy) clear(routeText("Navigation paused. Update your location to resume.")); };
+            const suspend = () => { voice?.stop(); stopTracking(); if (busy) clear(routeText("Navigation paused. Update your location to resume.")); };
             window.addEventListener("pagehide", suspend);
-            window.addEventListener("pageshow", event => { if (event.persisted && navigation && !navigation.completed && window.CampusLocation?.get()?.source !== "manual") startTracking(); });
+            window.addEventListener("pageshow", event => { if (event.persisted && navigation && !navigation.completed) { voice?.begin(navigation.points,navigation.lengths,true); if(window.CampusLocation?.get()?.source !== "manual") startTracking(); } });
             map.on("unload", suspend);
             controls();
         }

@@ -16,6 +16,15 @@ internal static class ProviderChecks
         var result = await configured.ReadAsync([1], "image/png", default);
         check(result.IsValid && result.Major == "Computing", "Azure exact lowercase major field is mapped");
         check(handler.CorrectRequest, "Azure request uses configured model, API version, key header and image stream");
+        handler.Json = handler.Json.Replace(",\"Faculty\":{\"valueString\":\"Technology\"}", "");
+        var withoutFaculty = await configured.ReadAsync([1], "image/png", default);
+        check(withoutFaculty.IsValid && withoutFaculty.Faculty == null, "Azure card without Faculty succeeds with all primary fields");
+        check(UniversityCardContact.Email("202301366") == "202301366@zu.edu.jo", "Admin email uses the exact valid owner number");
+        check(UniversityCardContact.TeamsUrl("202301366") == "https://teams.microsoft.com/l/chat/0/0?users=202301366%40zu.edu.jo", "Teams HTTPS chat link encodes the university account");
+        var draft = "Hello Test & Student,\nمرحباً؟ # +";
+        check(UniversityCardContact.TeamsUrl("202301366", draft) == "https://teams.microsoft.com/l/chat/0/0?users=202301366%40zu.edu.jo&message=" + Uri.EscapeDataString(draft), "Teams message safely encodes Arabic, newlines and query delimiters");
+        foreach (var invalid in new string?[] { null, "", "123", "202301366\n", "20230136x", "202301366@evil.test" })
+            check(UniversityCardContact.Email(invalid) == null && UniversityCardContact.TeamsUrl(invalid) == null, "Invalid owner number cannot generate a contact link");
         handler.Json = "{\"status\":\"succeeded\",\"analyzeResult\":{\"documents\":[{\"fields\":{}}]}}";
         check(!(await configured.ReadAsync([1], "image/png", default)).Success, "Incomplete Azure response fails gracefully");
         handler.Json = "invalid json";

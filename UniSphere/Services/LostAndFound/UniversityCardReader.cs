@@ -9,7 +9,8 @@ public record UniversityCardReadResult(bool Success, string? StudentName = null,
     string? Major = null, string? Faculty = null, string? FailureReason = null)
 {
     public const string Unreadable = "The uploaded image does not appear to be a valid university ID card, or its required details could not be read. Please upload a clear image of the full card.";
-    public bool IsValid => Success && ValidText(StudentName) && ValidText(Major) && ValidText(Faculty)
+    public bool IsValid => Success && ValidText(StudentName) && ValidText(Major)
+        && (string.IsNullOrWhiteSpace(Faculty) || ValidText(Faculty))
         && UniversityNumber != null && Regex.IsMatch(UniversityNumber, @"\A[0-9]{9}\z");
     private static bool ValidText(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= 200
         && value.Any(char.IsLetter) && !value.Any(char.IsControl);

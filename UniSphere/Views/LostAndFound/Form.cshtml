@@ -1,6 +1,7 @@
 @model UniSphere.ViewModels.LostAndFound.LostAndFoundForm
 @{ ViewData["Title"] = Model.Id == null ? T["Report a found item"].Value : T["Edit found item"].Value; }
 <link rel="stylesheet" href="~/css/lost-and-found.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/lost-found-camera.css" asp-append-version="true" />
 <span class="eyebrow">@T["Lost & Found"]</span>
 <h1>@ViewData["Title"]</h1>
 <p>@T["Report an item you found and select the security office receiving it."]</p>
@@ -17,9 +18,13 @@
     <div class="mb-4">
         <label asp-for="Image" class="form-label fw-semibold">@T["Choose image"] @(Model.Id == null ? T["(required)"].Value : T["replacement"].Value)</label>
         <div class="lf-upload">
-            <input asp-for="Image" type="file" accept=".jpg,.jpeg,.png,.webp" required="@(Model.Id == null)" class="lf-upload-input" aria-describedby="image-help image-filename" data-image-input />
-            <div aria-hidden="true"><i class="bi bi-cloud-arrow-up fs-2 d-block text-primary mb-2"></i><span class="btn btn-outline-primary">@T["Choose image"]</span><span class="d-block text-secondary small mt-2">@T["JPG, PNG, or WebP · up to 5 MB"]</span></div>
+            <input asp-for="Image" type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif" required="@(Model.Id == null)" class="lf-upload-input" aria-describedby="image-help image-filename" data-image-input />
+            <div aria-hidden="true"><i class="bi bi-cloud-arrow-up fs-2 d-block text-primary mb-2"></i><span class="btn btn-outline-primary">@T["Choose image"]</span><span class="d-block text-secondary small mt-2">@T["JPG, PNG, WebP; HEIC/HEIF where supported · up to 5 MB"]</span></div>
         </div>
+        <button type="button" class="btn btn-outline-primary lf-take-photo mt-2" data-camera-open><i class="bi bi-camera" aria-hidden="true"></i> @T["Take Photo"]</button>
+        <input type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif" capture="environment" data-camera-fallback hidden />
+        <img data-selected-photo class="lf-selected-photo" alt="@T["Selected image preview"]" hidden />
+        <p data-camera-notice class="small text-secondary" role="status"></p>
         <p id="image-filename" data-file-name class="small text-secondary mt-2 mb-1" aria-live="polite">@T["No image selected"]</p>
         <span asp-validation-for="Image" class="text-danger"></span>
         <p id="image-help" class="form-text">@T["A new image is required when changing the card answer. Existing card photos are never made public."]</p>
@@ -39,7 +44,11 @@
     <div class="d-flex flex-wrap gap-2"><button type="submit" class="btn btn-primary" data-submit-report><span class="spinner-border spinner-border-sm" aria-hidden="true" data-submit-spinner hidden></span><span data-submit-text>@T["Save report"]</span></button> <a asp-action="Index" class="btn btn-outline-secondary">@T["Cancel"]</a></div>
     <p class="small text-secondary mt-3 mb-0" data-processing-status role="status" aria-live="polite"></p>
 </form>
+<partial name="~/Views/LostAndFound/_CameraCapture.cshtml" />
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/lost-and-found.js" asp-append-version="true"></script>
+    <script src="~/js/card-readiness.js" asp-append-version="true"></script>
+    <script src="~/js/card-processor.js" asp-append-version="true"></script>
+    <script src="~/js/lost-found-camera.js" asp-append-version="true"></script>
 }

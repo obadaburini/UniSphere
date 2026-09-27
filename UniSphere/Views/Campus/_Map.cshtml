@@ -5,7 +5,7 @@
         <div class="action-toolbar mb-3"><button id="campus-locate" type="button" class="btn btn-sm btn-outline-primary" hidden><i class="bi bi-crosshair" aria-hidden="true"></i> @T["Use My Location"]</button><button id="campus-map-reset" type="button" class="btn btn-sm btn-outline-secondary" hidden>@T["Show Buildings"]</button></div>
         <div id="campus-map" class="campus-map rounded" aria-label="@T["Campus building map"]"></div>
         <p id="campus-map-status" class="small text-muted mt-2" role="status">@T["Loading map..."]</p>
-        <script id="campus-map-data" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Markers.Select(b => new { Name = T[b.Name].Value, b.Code, b.Description, b.Latitude, b.Longitude, campusWalkingRouteUrl = Url.Action("Map", "Campus", new { area = "", destination = "building-" + b.Id, walkingRoute = true }), buildingUrl = Url.Action("Building", "Campus", new { area = "", id = b.Id }), roomsUrl = Url.Action("Index", "Campus", new { area = "", buildingId = b.Id }) })))</script>
+        <script id="campus-map-data" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Markers.Select(b => new { Name = T[b.Name].Value, b.Code, b.Description, b.Latitude, b.Longitude, campusWalkingRouteUrl = Url.Action("Map", "Campus", new { area = "", destination = "building-" + b.Id, walkingRoute = true }), buildingUrl = Url.Action("Building", "Campus", new { area = "", id = b.Id }) })))</script>
     </div>
 }
 else

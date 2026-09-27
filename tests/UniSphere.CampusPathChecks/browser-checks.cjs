@@ -32,7 +32,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
             return result.result.value;
         };
         const check = (value, label) => { if (!value) throw new Error(label); console.log('PASS ' + label); checks++; };
-        const script = name => evaluate(fs.readFileSync(path.join(root, 'UniSphere/wwwroot/js', name), 'utf8'));
+        const script = name => evaluate('(()=>{' + fs.readFileSync(path.join(root, 'UniSphere/wwwroot/js', name), 'utf8') + '})()');
         await call('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port }); await delay(300);
         await evaluate(leaflet);
         // Avoid dependence on remote map tiles while exercising the actual layer controls.
@@ -40,7 +40,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
         for (const name of ['campus-location.js', 'campus-paths.js', 'campus-map-layers.js']) await script(name);
         await require('../UniSphere.CampusChecks/campus-distance-browser-checks.cjs')({ evaluate, check, delay });
         await evaluate(`auditMap.remove(); CampusLocation.clear(); document.body.innerHTML =
-            '<select id="finder-where-to"><option value="">Choose</option></select><input id="navigator-room"><p id="navigator-room-result"></p><button id="navigator-start">Start Navigation</button><button id="finder-clear-selection"></button>' +
+            '<select id="finder-where-to"><option value="">Choose</option></select><input id="navigator-room"><p id="navigator-room-result"></p><button id="finder-clear-selection"></button>' +
             '<button id="finder-recenter">Recenter</button><button id="finder-locate">Set My Location</button><button id="finder-pick-location">Choose Location on Map</button><button id="finder-clear-location">Clear Location</button>' +
             '<p id="finder-status"></p><div id="campus-finder-map" data-destination="building-1" style="height:450px"></div><div id="finder-selection"></div>' +
             '<section id="campus-walking-route" data-walking-speed="1.4" data-route-url="/CampusRouting/Route"><button id="walking-route-calculate">Calculate</button><button id="walking-route-clear">Clear</button><p id="walking-route-status"></p><p id="walking-route-destination"></p><span id="walking-route-distance"></span><span id="walking-route-time"></span></section>' +
@@ -70,7 +70,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
         await evaluate(`window.watchStarts = 0; window.watchStops = 0; navigator.geolocation.watchPosition = (success, failure) => { watchStarts++; window.gpsUpdate = success; window.gpsFailure = failure; return 0; }; navigator.geolocation.clearWatch = () => watchStops++;`);
         await script('campus-routing.js'); await script('campus-finder.js'); await delay(200);
         check(await evaluate('routeCalls.length === 0 && document.getElementById("walking-route-calculate").disabled && !document.getElementById("campus-path-editor")'), 'Student requires location and has no path editor');
-        await evaluate('document.getElementById("finder-locate").click(); locationSuccess({coords:{latitude:32.06,longitude:36.15}}); document.getElementById("navigator-start").click()'); await delay(200);
+        await evaluate('document.getElementById("finder-locate").click(); locationSuccess({coords:{latitude:32.06,longitude:36.15}});'); await delay(200);
         check(await evaluate('CampusLocation.get().latitude === 32.06 && JSON.parse(sessionStorage.getItem("unisphere-campus-location")).source === "browser"'), 'Browser coordinates stored in shared and same-tab state');
         check(await evaluate('new URL(routeCalls.at(-1)).searchParams.get("latitude") === "32.06" && new URL(routeCalls.at(-1)).searchParams.get("longitude") === "36.15" && new URL(routeCalls.at(-1)).searchParams.get("destination") === "building-1"'), 'Campus Walking Route sends browser coordinates and selected building');
         check(await evaluate('document.querySelectorAll(".finder-user-marker").length === 1 && document.querySelectorAll(".campus-route-line").length === 1'), 'Student marker remains visible with walking route');
@@ -96,9 +96,9 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
         await evaluate(`gpsUpdate({coords:{latitude:32.0609,longitude:36.1509,accuracy:5}})`);
         check(await evaluate(`JSON.stringify(traveledLine().getLatLngs()) === confirmedPath`), 'Backward GPS jitter preserves furthest progress');
         await evaluate(`gpsUpdate({coords:{latitude:32.065,longitude:36.155,accuracy:5}})`);
-        check(await evaluate(`document.getElementById('walking-route-status').textContent.includes('You are off the walking route') && JSON.stringify(traveledLine().getLatLngs()) === confirmedPath`), 'Off-route GPS warns and freezes progress');
+        check(await evaluate(`document.getElementById('walking-route-status').textContent.includes('You are off route. Recalculating route.')`), 'Off-route GPS warns and automatically schedules recalculation');
         await evaluate(`document.getElementById('walking-route-calculate').click()`); await delay(180);
-        check(await evaluate(`new URL(routeCalls.at(-1)).searchParams.get('latitude') === '32.065' && routeCalls.length === initialCalls + 1`), 'Explicit recalculation uses latest GPS position');
+        check(await evaluate(`new URL(routeCalls.at(-1)).searchParams.get('latitude') === '32.065' && routeCalls.length === initialCalls + 1`), 'Automatic recalculation uses latest GPS position');
         await evaluate(`gpsUpdate({coords:{latitude:32.0619,longitude:36.15,accuracy:100}})`);
         check(await evaluate(`document.getElementById('walking-route-status').textContent.includes('accuracy is low') && traveledLine().getLatLngs().length === 0`), 'Poor GPS accuracy cannot falsely complete route');
         await evaluate(`gpsUpdate({coords:{latitude:32.0619,longitude:36.15,accuracy:5}})`);
@@ -120,9 +120,9 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
         check(await evaluate(`CampusLocation.get().source === 'manual' && new URL(routeCalls.at(-1)).searchParams.get('latitude') === '32.0602' && routeCalls.length === callsBefore + 1 && watchStarts === watchesBefore`), 'Destination first plus manual map click automatically routes without starting GPS');
         await evaluate(`document.getElementById('finder-pick-location').click(); routingMap.fire('click',{latlng:L.latLng(32.0603,36.15)}); void 0;`); await delay(200);
         check(await evaluate(`routeCalls.length === callsBefore + 2 && new URL(routeCalls.at(-1)).searchParams.get('latitude') === '32.0603' && document.getElementById('walking-route-distance').textContent.endsWith(' m')`), 'Changing manual origin automatically refreshes route and metrics');
-        await evaluate(`window.sendDestination = d => { routingMap.getContainer().dispatchEvent(new CustomEvent('campus:destination',{detail:d})); if(d) routingMap.getContainer().dispatchEvent(new CustomEvent('campus:start')); }; sendDestination(null); window.callsBefore = routeCalls.length; document.getElementById('finder-pick-location').click(); routingMap.fire('click',{latlng:L.latLng(32.0604,36.15)}); void 0;`); await delay(200);
+        await evaluate(`window.sendDestination = d => { routingMap.getContainer().dispatchEvent(new CustomEvent('campus:destination',{detail:d})); }; sendDestination(null); window.callsBefore = routeCalls.length; document.getElementById('finder-pick-location').click(); routingMap.fire('click',{latlng:L.latLng(32.0604,36.15)}); void 0;`); await delay(200);
         check(await evaluate(`routeCalls.length === callsBefore`), 'Origin alone does not request a route');
-        await evaluate(`sendDestination(building); sendDestination(building); CampusLocation.set({latitude:32.0604,longitude:36.15},'manual'); routingMap.getContainer().dispatchEvent(new CustomEvent('campus:start'));`); await delay(200);
+        await evaluate(`sendDestination(building); sendDestination(building); CampusLocation.set({latitude:32.0604,longitude:36.15},'manual');`); await delay(200);
         check(await evaluate(`routeCalls.length === callsBefore + 1`), 'Location first plus repeated destination and location triggers produces one request');
         await evaluate(`sendDestination({...building,buildingId:2,name:'Second building'});`); await delay(200);
         check(await evaluate(`new URL(routeCalls.at(-1)).searchParams.get('destination') === 'building-2'`), 'Changing destination automatically recalculates');

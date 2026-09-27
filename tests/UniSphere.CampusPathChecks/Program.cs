@@ -30,7 +30,7 @@ if (args.Contains("--inspect-campus"))
     var stored = await CampusDirectory.WithStructure(inspect.Buildings.AsNoTracking()).OrderBy(b => b.Id).ToListAsync();
     foreach (var b in stored) Console.WriteLine($"Building {b.Id}: {b.Name}; codes {string.Join(" / ", b.DisplayCodes)}; active {b.IsActive}; coordinates {b.Latitude}, {b.Longitude}");
     var grouped = CampusDirectory.PhysicalDestinations(stored);
-    Console.WriteLine($"Stored buildings: {stored.Count}; physical destinations: {grouped.Count}; rooms preserved: {await inspect.Rooms.CountAsync()}; Google Maps configuration present: {!string.IsNullOrWhiteSpace(config["GoogleMaps:ApiKey"])}");
+    Console.WriteLine($"Stored buildings: {stored.Count}; physical destinations: {grouped.Count}; Google Maps configuration present: {!string.IsNullOrWhiteSpace(config["GoogleMaps:ApiKey"])}");
     foreach (var b in grouped) Console.WriteLine($"Destination {b.BuildingId}: {b.Name}; {b.Code}");
     return;
 }
@@ -182,7 +182,18 @@ if (isolated != null)
     }
     var searchHtml = await client.GetStringAsync("/Campus/Directory?search=Pharmacy");
     Check(searchHtml.Contains("buildingId=" + d.Id) && !searchHtml.Contains("buildingId=" + a.Id), "Directory retains English faculty alias search");
-    Check(await httpDb.Rooms.CountAsync() == 0, "Student navigation works with no room records");
+    Check(!httpDb.Model.GetEntityTypes().Any(e => e.GetTableName() == "Rooms"), "Student navigation works without a Rooms table");
+    Check(!navigatorHtml.Contains("navigator-start") && navigatorHtml.Contains("navigator-fullscreen") && navigatorHtml.Contains("navigator-voice"), "Automatic navigation, fullscreen and voice controls rendered");
+    foreach (var number in new[] { 0,99,100,199,200,299,300,399,400,499 })
+    {
+        var guidance = await client.GetFromJsonAsync<System.Text.Json.JsonElement>("/Campus/RoomGuidance?roomNumber=" + number);
+        Check(guidance.GetProperty("floor").GetInt32()==number/100, "HTTP room inference boundary " + number);
+    }
+    foreach (var number in new[] { "-1","500","501","1000","abc","1.5","1e2" })
+    {
+        foreach(var endpoint in new[]{"/Campus/RoomGuidance?", "/Campus/Map?", "/CampusRouting/Route?destination=building-"+a.Id+"&latitude=32.06&longitude=36.15&"})
+            Check((await client.GetAsync(endpoint+"roomNumber="+number)).StatusCode==HttpStatusCode.BadRequest,"HTTP invalid room rejected by "+endpoint+number);
+    }
 }
 await app.StopAsync();
 await httpTransaction.RollbackAsync();

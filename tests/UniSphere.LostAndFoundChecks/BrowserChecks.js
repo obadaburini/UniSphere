@@ -33,8 +33,13 @@ window.addEventListener('load', () => setTimeout(() => {
         input.dispatchEvent(new Event('change', { bubbles: true }));
         check(filename.textContent === 'card-photo.jpg', 'Selected filename displayed');
         check(new FormData(form).get('Image').name === 'card-photo.jpg', 'Selected file included in form payload');
+        // Exercise submission locking separately from the document-processing browser suite.
+        input.value = '';
         yes.checked = true;
         yes.dispatchEvent(new Event('change', { bubbles: true }));
+        const submissionFile = new DataTransfer();
+        submissionFile.items.add(new File(['fixture'], 'card-photo.jpg', { type: 'image/jpeg' }));
+        input.files = submissionFile.files;
         check(!hint.hidden && getComputedStyle(hint).display !== 'none', 'Yes shows card-analysis hint');
         const reporter = form.querySelector('[data-university-number]');
         reporter.value = 'abc20230118399';
@@ -46,7 +51,7 @@ window.addEventListener('load', () => setTimeout(() => {
         form.querySelector('#FoundLocation').value = 'Library';
         const offices = form.querySelector('#SecurityOfficeId');
         offices.add(new Option('Fixture office', '1', true, true));
-        check(form.checkValidity() && window.jQuery(form).valid(), 'Complete fixture passes both client validators');
+        check(form.checkValidity() && window.jQuery(form).valid(), 'Complete fixture passes both client validators: ' + [...form.querySelectorAll(':invalid')].map(x=>x.name+':'+x.validationMessage).join('; ') + JSON.stringify(window.jQuery(form).validate().errorList.map(x=>({name:x.element.name,message:x.message}))));
         const first = new Event('submit', { bubbles: true, cancelable: true });
         form.dispatchEvent(first);
         check(button.disabled && !spinner.hidden && getComputedStyle(spinner).display !== 'none', 'Valid submit disables button and shows spinner');

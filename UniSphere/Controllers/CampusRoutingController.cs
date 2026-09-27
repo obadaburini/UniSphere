@@ -9,8 +9,10 @@ public sealed class CampusRoutingController(CampusRoutingService routing) : Cont
     [HttpGet]
     public async Task<IActionResult> Starts(CancellationToken ct) => Json(await routing.GetStartsAsync(ct));
     [HttpGet]
-    public async Task<IActionResult> Route(string? destination, double? latitude, double? longitude, int? startNodeId, CancellationToken ct)
+    public async Task<IActionResult> Route(string? destination, double? latitude, double? longitude, int? startNodeId, CancellationToken ct, string? roomNumber = null)
     {
+        if (!string.IsNullOrEmpty(roomNumber) && !NavigatorRoomNumber.TryParse(roomNumber, out _))
+            return BadRequest(new { message = HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[NavigatorRoomNumber.InvalidMessage].Value });
         if (!ModelState.IsValid) return BadRequest(new { message = "Set My Location to provide valid current coordinates." });
         try
         {

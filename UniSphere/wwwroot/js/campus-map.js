@@ -16,7 +16,7 @@
         const heading = document.createElement("strong"); heading.textContent = b.Name + " (" + b.Code + ")";
         const description = document.createElement("p"); description.textContent = b.Description;
         const links = document.createElement("div"); links.className = "map-popup-links";
-        [[b.buildingUrl, text("View Building")], [b.roomsUrl, text("View Rooms")]].forEach(([url, label]) => {
+        [[b.buildingUrl, text("View Building")]].forEach(([url, label]) => {
             const link = document.createElement("a"); link.href = url; link.textContent = label; links.append(link);
         });
         popup.append(heading, description, links);

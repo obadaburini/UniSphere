@@ -1,16 +1,42 @@
 @inject Microsoft.Extensions.Options.IOptionsSnapshot<UniSphere.Services.ApplicationFeatureOptions> Features
+@inject Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource> T
 @model AdminDashboardViewModel
-@{ ViewData["Title"] = "Admin Dashboard"; }
-<a asp-controller="LostAndFound" asp-action="Index" class="btn btn-outline-primary mb-3">Manage Lost and Found</a>
-<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-area="" asp-controller="Home" asp-action="Index">Home</a></li><li class="breadcrumb-item active">Admin Dashboard</li></ol></nav>
-<section class="dashboard-welcome"><div><span class="eyebrow">YOUR ADMIN WORKSPACE</span><h1>Campus at a glance.</h1><p>Keep your university locations accurate and easy to find.</p></div><a asp-controller="Campus" asp-action="Index" class="btn btn-primary"><i class="bi bi-buildings" aria-hidden="true"></i> Campus Management</a></section>
-@if(Features.Value.TransportationEnabled){
-<div class="section-title-row compact"><div><h2>Transportation overview</h2><p>Your fleet, people, and service network.</p></div><a asp-area="" asp-controller="Trips" asp-action="Index" class="back-link">View all trips <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
-<section class="row g-3 mb-4" aria-label="Platform summary">
-<div class="col-6 col-xl-3"><div class="overview-stat"><span class="overview-icon"><i class="bi bi-bus-front" aria-hidden="true"></i></span><span class="overview-label">Buses</span><strong>@Model.BusCount</strong></div></div>
-<div class="col-6 col-xl-3"><div class="overview-stat"><span class="overview-icon"><i class="bi bi-signpost-split" aria-hidden="true"></i></span><span class="overview-label">Routes</span><strong>@Model.RouteCount</strong></div></div>
-<div class="col-6 col-xl-3"><div class="overview-stat"><span class="overview-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span><span class="overview-label">Stations</span><strong>@Model.StationCount</strong></div></div>
-<div class="col-6 col-xl-3"><div class="overview-stat"><span class="overview-icon"><i class="bi bi-people" aria-hidden="true"></i></span><span class="overview-label">Registered users</span><strong>@Model.UserCount</strong></div></div>
-</section><section class="operations-strip" aria-label="Transportation operations"><div><span class="operation-dot dot-teal"></span><span>Active drivers<strong>@Model.ActiveDrivers <small>/ @Model.TotalDrivers</small></strong></span></div><div><span class="operation-dot dot-blue"></span><span>Scheduled trips<strong>@Model.ScheduledTrips</strong></span></div><div><span class="operation-dot dot-amber"></span><span>In progress<strong>@Model.InProgressTrips</strong></span></div><div><span class="operation-dot dot-green"></span><span>Completed trips<strong>@Model.CompletedTrips</strong></span></div></section>
+@{ ViewData["Title"] = T["Admin Dashboard"].Value; }
+<header class="admin-page-header">
+    <div><span class="eyebrow">@T["Administration"]</span><h1>@T["Admin Dashboard"]</h1><p>@T["Manage campus information and help found items reach their owners."]</p></div>
+    <a asp-controller="LostAndFound" asp-action="Index" class="btn btn-primary"><i class="bi bi-inbox" aria-hidden="true"></i> @T["Manage reports"]</a>
+</header>
+<section class="row g-3 mb-4" aria-label="@T["Campus summary"]">
+    @foreach (var stat in new[] { ("bi-buildings", "Total buildings", Model.TotalBuildings), ("bi-building-check", "Active buildings", Model.ActiveBuildings), ("bi-people", "Registered users", Model.UserCount) })
+    {
+        <div class="col-6 col-lg-4"><div class="admin-stat"><span class="admin-icon"><i class="bi @stat.Item1" aria-hidden="true"></i></span><strong>@stat.Item3</strong><span>@T[stat.Item2]</span></div></div>
+    }
+</section>
+<div class="row g-4 mb-4">
+    <section class="col-lg-7" aria-labelledby="reports-heading"><div class="admin-panel h-100">
+        <div class="admin-panel-heading"><span class="admin-icon"><i class="bi bi-person-vcard" aria-hidden="true"></i></span><div><h2 id="reports-heading">@T["Lost & Found"]</h2><p>@T["Review reports, contact card owners, and record collections."]</p></div></div>
+        <nav class="admin-task-list" aria-label="@T["Lost & Found actions"]">
+            <a asp-controller="LostAndFound" asp-action="Index"><span><strong>@T["Review found items"]</strong><small>@T["Available university cards appear first."]</small></span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            <a asp-controller="LostAndFound" asp-action="Setup"><span><strong>@T["Security offices"]</strong><small>@T["Manage collection locations for found items."]</small></span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </nav>
+    </div></section>
+    <section class="col-lg-5" aria-labelledby="campus-heading"><div class="admin-panel h-100">
+        <div class="admin-panel-heading"><span class="admin-icon"><i class="bi bi-map" aria-hidden="true"></i></span><div><h2 id="campus-heading">@T["Campus Directory"]</h2><p>@T["Keep building information up to date."]</p></div></div>
+        <dl class="admin-summary"><div><dt>@T["Active buildings"]</dt><dd>@Model.ActiveBuildings <small>/ @Model.TotalBuildings</small></dd></div></dl>
+        <a asp-controller="Campus" asp-action="Index" class="btn btn-outline-primary">@T["Campus Management"] <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div></section>
+</div>
+@if (Features.Value.TransportationEnabled)
+{
+    <section class="admin-panel" aria-labelledby="transport-heading">
+        <div class="admin-panel-heading"><span class="admin-icon"><i class="bi bi-bus-front" aria-hidden="true"></i></span><div><h2 id="transport-heading">@T["Transportation overview"]</h2><p>@T["Fleet, drivers, and trip activity."]</p></div></div>
+        <div class="row g-3 mb-3">
+            @foreach (var stat in new[] { ("Buses", Model.BusCount), ("Routes", Model.RouteCount), ("Stations", Model.StationCount), ("Active drivers", Model.ActiveDrivers), ("Scheduled trips", Model.ScheduledTrips), ("In progress", Model.InProgressTrips), ("Completed trips", Model.CompletedTrips), ("Total drivers", Model.TotalDrivers) })
+            { <div class="col-6 col-md-3"><div class="admin-mini-stat"><strong>@stat.Item2</strong><span>@T[stat.Item1]</span></div></div> }
+        </div>
+        <nav class="d-flex flex-wrap gap-2" aria-label="@T["Transportation"]">
+            @foreach (var controller in new[] { "Buses", "BusRoutes", "Stations", "Drivers", "Trips" })
+            { <a asp-area="" asp-controller="@controller" asp-action="Index" class="btn btn-outline-primary">@T[controller == "BusRoutes" ? "Routes" : controller]</a> }
+        </nav>
+    </section>
 }
-<section class="dashboard-campus" aria-labelledby="campus-overview-heading"><div class="section-title-row compact"><div><span class="eyebrow">CAMPUS DIRECTORY</span><h2 id="campus-overview-heading">Every place, organized.</h2></div><a asp-controller="Campus" asp-action="Index" class="btn btn-outline-primary">Manage locations <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div><div class="campus-stat-grid"><div><strong>@Model.TotalBuildings</strong><span>Total buildings</span></div><div><strong>@Model.ActiveBuildings</strong><span>Active buildings</span></div><div><strong>@Model.TotalFloors</strong><span>Total floors</span></div><div><strong>@Model.TotalRooms</strong><span>Total rooms</span></div><div><strong>@Model.ActiveRooms</strong><span>Active rooms</span></div></div></section><section aria-labelledby="management-heading"><div class="section-title-row compact"><div><span class="eyebrow">QUICK ACCESS</span><h2 id="management-heading">Your management tools</h2><p>Go straight to the resources you need.</p></div></div><div class="row g-3">@if(Features.Value.TransportationEnabled){<div class="col-md-6 col-xl-4"><a asp-area="" asp-controller="Buses" asp-action="Index" class="management-link"><span class="management-icon"><i class="bi bi-bus-front" aria-hidden="true"></i></span><span><strong>Manage Buses</strong><small>Fleet records, capacity, and availability.</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div>}@if(Features.Value.TransportationEnabled){<div class="col-md-6 col-xl-4"><a asp-area="" asp-controller="BusRoutes" asp-action="Index" class="management-link"><span class="management-icon"><i class="bi bi-signpost-split" aria-hidden="true"></i></span><span><strong>Manage Routes</strong><small>Routes and their ordered stations.</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div>}@if(Features.Value.TransportationEnabled){<div class="col-md-6 col-xl-4"><a asp-area="" asp-controller="Stations" asp-action="Index" class="management-link"><span class="management-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span><span><strong>Manage Stations</strong><small>Transportation stops and coordinates.</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div>}@if(Features.Value.TransportationEnabled){<div class="col-md-6 col-xl-4"><a asp-area="" asp-controller="Drivers" asp-action="Index" class="management-link"><span class="management-icon"><i class="bi bi-person-badge" aria-hidden="true"></i></span><span><strong>Manage Drivers</strong><small>Driver accounts and assignment availability.</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div>}@if(Features.Value.TransportationEnabled){<div class="col-md-6 col-xl-4"><a asp-area="" asp-controller="Trips" asp-action="Index" class="management-link"><span class="management-icon"><i class="bi bi-calendar2-week" aria-hidden="true"></i></span><span><strong>Manage Trips</strong><small>Schedules, assignments, and trip progress.</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div>}<div class="col-md-6 col-xl-4"><a asp-controller="Campus" asp-action="Index" class="management-link"><span class="management-icon"><i class="bi bi-buildings" aria-hidden="true"></i></span><span><strong>Manage Campus</strong><small>Buildings, floors, rooms, and availability.</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div></div></section>

@@ -11,22 +11,16 @@ public class CampusDeletionService(ApplicationDbContext db)
     {
         "Building" => db.FindAsync(typeof(Building), id).AsTask(), "BuildingCode" => db.FindAsync(typeof(BuildingCode), id).AsTask(),
         "BuildingContent" => db.FindAsync(typeof(BuildingContent), id).AsTask(), "BuildingAlias" => db.FindAsync(typeof(BuildingAlias), id).AsTask(),
-        "Floor" => db.FindAsync(typeof(Floor), id).AsTask(), "Room" => db.FindAsync(typeof(Room), id).AsTask(),
-        "NavigationNode" => db.FindAsync(typeof(NavigationNode), id).AsTask(), "NavigationEdge" => db.FindAsync(typeof(NavigationEdge), id).AsTask(),
         _ => Task.FromResult<object?>(null)
     };
     public async Task<CampusDeleteResult?> InspectAsync(string kind, int id)
     {
         var entity = await Find(kind, id);
         if (entity == null) return null;
-        var name = entity switch { Building b => b.Name, BuildingCode c => c.Value, BuildingContent c => c.Name, BuildingAlias a => a.Name, Floor f => f.Name, Room r => r.RoomNumber + " · " + r.Name, NavigationNode n => n.Name, _ => "Connection " + id };
+        var name = entity switch { Building b => b.Name, BuildingCode c => c.Value, BuildingContent c => c.Name, BuildingAlias a => a.Name , _ => kind + " " + id };
         string? reason = entity switch
         {
-            Building when await db.Floors.AnyAsync(f => f.BuildingId == id) => "This building cannot be deleted because it still contains floors and rooms. Remove dependent records first or deactivate the building.",
             Building when await db.BuildingCodes.AnyAsync(c => c.BuildingId == id) || await db.BuildingContents.AnyAsync(c => c.BuildingId == id) || await db.BuildingAliases.AnyAsync(c => c.BuildingId == id) => "Remove this building's additional codes, faculties / entities, and aliases first.",
-            Floor when await db.Rooms.AnyAsync(r => r.FloorId == id) || await db.NavigationNodes.AnyAsync(n => n.FloorId == id) => "This floor still contains rooms or navigation nodes. Remove them first or deactivate the floor.",
-            Room when await db.NavigationNodes.AnyAsync(n => n.RoomId == id) => "This room is linked to navigation nodes. Remove those links first or deactivate the room.",
-            NavigationNode when await db.NavigationEdges.AnyAsync(e => e.FromNodeId == id || e.ToNodeId == id) => "This navigation node has connections. Delete its navigation edges first.",
             _ => null
         };
         return new(kind, id, name, reason);

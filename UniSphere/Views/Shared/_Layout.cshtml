@@ -14,6 +14,11 @@
     <link rel="stylesheet" href="~/css/ui.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/campus-navigation.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/campus-experience.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/responsive.css" asp-append-version="true" />
+    @if (ViewContext.RouteData.Values["area"]?.ToString() == "Admin")
+    {
+        <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    }
 </head>
 @{
     var transportationEnabled = Features.Value.TransportationEnabled;
@@ -21,7 +26,7 @@
     var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
     var transportationActive = currentController is "Buses" or "BusRoutes" or "Stations" or "Trips" or "Drivers";
 }
-<body class="d-flex flex-column min-vh-100">
+<body class="d-flex flex-column min-vh-100 @(currentArea == "Admin" ? "admin-workspace" : null)">
     <a href="#main-content" class="skip-link">@T["Skip to content"]</a>
     <header class="site-header">
         <nav class="navbar navbar-expand-xl navbar-light" aria-label="@T["Main navigation"]">
@@ -101,11 +106,12 @@
     @if ((transportationEnabled && transportationActive) || currentArea == "Admin")
     {
         <div class="workspace-bar"><div class="container workspace-bar-inner">
-            <span class="workspace-label"><i class="bi @(currentArea == "Admin" ? "bi-grid-1x2" : "bi-bus-front")" aria-hidden="true"></i> @(currentArea == "Admin" ? "Admin workspace" : "Transportation")</span>
+            <span class="workspace-label"><i class="bi @(currentArea == "Admin" ? "bi-grid-1x2" : "bi-bus-front")" aria-hidden="true"></i> @(currentArea == "Admin" ? T["Administration"] : T["Transportation"])</span>
             <nav class="workspace-links" aria-label="@(currentArea == "Admin" ? "Admin navigation" : "Transportation navigation")">
                 @if (currentArea == "Admin")
                 {
                     <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="@(currentController == "Dashboard" ? "current" : null)" aria-current="@(currentController == "Dashboard" ? "page" : null)">@T["Overview"]</a>
+                    <a asp-area="Admin" asp-controller="LostAndFound" asp-action="Index" class="@(currentController == "LostAndFound" ? "current" : null)" aria-current="@(currentController == "LostAndFound" ? "page" : null)">@T["Lost & Found"]</a>
                     <a asp-area="Admin" asp-controller="Campus" asp-action="Index" class="@(currentController is "Campus" or "CampusMap" ? "current" : null)" aria-current="@(currentController is "Campus" or "CampusMap" ? "page" : null)">@T["Campus Management"]</a>
                 }
                 @if (transportationEnabled) { <a asp-area="" asp-controller="Buses" asp-action="Index" class="@(currentController == "Buses" ? "current" : null)">@T["Buses"]</a> }

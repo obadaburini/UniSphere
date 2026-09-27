@@ -3,12 +3,19 @@ using Microsoft.EntityFrameworkCore;
 using UniSphere.Controllers;
 using UniSphere.Data;
 using UniSphere.Services;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 internal static class VerifiedCoordinateChecks
 {
     public static async Task RunAsync(ApplicationDbContext db, Action<bool,string> check)
     {
         var before = await db.Buildings.AsNoTracking().Select(b=>new { b.Id,b.Latitude,b.Longitude }).ToListAsync();
-        var controller = new CampusController(db);
+        using var services = new ServiceCollection().AddLogging().AddUniSphereLocalization().BuildServiceProvider();
+        var controller = new CampusController(db) {
+            ControllerContext = new ControllerContext {
+                HttpContext = new DefaultHttpContext { RequestServices = services }
+            }
+        };
         var markers = ((IEnumerable<CampusDestination>)((JsonResult)await controller.Markers(default)).Value!).ToList();
         check(markers.Count(m=>m.Code.Contains("أ")) == 1, "Farouq appears once");
         check(markers.Count(m=>m.Code.Contains("د")) == 1, "Khwarizmi appears once");

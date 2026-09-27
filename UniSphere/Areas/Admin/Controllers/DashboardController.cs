@@ -31,9 +31,6 @@ public class DashboardController : Controller
         {
             TotalBuildings = await _context.Buildings.CountAsync(),
             ActiveBuildings = await _context.Buildings.CountAsync(b => b.IsActive),
-            TotalFloors = await _context.Floors.CountAsync(),
-            TotalRooms = await _context.Rooms.CountAsync(),
-            ActiveRooms = await _context.Rooms.CountAsync(r => r.IsActive),
             BusCount = await _context.Buses.CountAsync(),
             RouteCount = await _context.BusRoutes.CountAsync(),
             StationCount = await _context.Stations.CountAsync(),

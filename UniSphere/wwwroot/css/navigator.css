@@ -1,0 +1,75 @@
+/* Navigator composition; surfaces inherit the application theme tokens. */
+.navigator-heading { position:relative; isolation:isolate; display:flex; align-items:center; gap:20px; min-height:130px; padding:20px 24px; margin-bottom:22px; border-radius:22px; overflow:hidden; background:var(--surface-2); }
+.navigator-heading::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,rgba(var(--hero-rgb),1) 35%,rgba(var(--hero-rgb),.82) 60%,rgba(var(--hero-rgb),.08)),url('../images/campus/zarqa-campus-view.jpg') right center/cover; }
+html[dir=rtl] .navigator-heading::before { background:linear-gradient(270deg,rgba(var(--hero-rgb),1) 35%,rgba(var(--hero-rgb),.82) 60%,rgba(var(--hero-rgb),.08)),url('../images/campus/zarqa-campus-view.jpg') left center/cover; }
+.navigator-heading h1 { font-size:clamp(1.7rem,3vw,2.5rem); font-weight:800; margin:3px 0 5px; }
+.navigator-heading p { margin:0; color:var(--text-muted); }
+.navigator-heading .eyebrow { font-size:.7rem; }
+.navigator-heading-icon { color:var(--primary); font-size:3.1rem; }
+.navigator-back { display:grid; place-items:center; width:42px; height:42px; flex-shrink:0; border-radius:50%; background:var(--surface); color:var(--text); box-shadow:var(--shadow); }
+.campus-navigation-page .navigator-workspace { grid-template-columns:minmax(290px,365px) minmax(0,1fr); gap:18px; align-items:stretch; }
+.campus-navigation-page .navigator-controls { padding:22px; border-radius:22px; }
+.navigator-controls h2>i { display:inline-grid; place-items:center; width:38px; height:38px; border-radius:11px; background:var(--blue-soft); color:var(--primary); margin-inline-end:6px; }
+.campus-navigation-page .navigator-fields { margin-top:22px; gap:18px; }
+.navigator-controls .form-label { font-size:.85rem; font-weight:650; }
+.navigator-controls #finder-status { line-height:1.65; }
+.navigator-controls .campus-selection-body { background:var(--teal-soft); border:1px solid var(--border); border-radius:14px; padding:17px; margin-top:20px; }
+.navigator-controls .campus-selection-body small { display:block; font-weight:700; margin-bottom:6px; }
+.navigator-controls .campus-selection-body small::before { content:"✓"; display:inline-grid; place-items:center; width:22px; height:22px; margin-inline-end:7px; background:var(--teal); color:var(--surface); border-radius:50%; }
+.navigator-controls .campus-selection-body h2 { font-size:1rem; }
+.navigator-controls .room-guidance { font-size:.8rem; line-height:1.7; }
+.navigator-details { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:18px 0 0; }
+.navigator-details>div { min-width:0; border-radius:13px; padding:15px 12px; background:var(--surface-2); }
+.navigator-details i { display:block; font-size:1.35rem; color:var(--primary); margin-bottom:6px; }
+.navigator-details dt { font-size:.72rem; font-weight:400; color:var(--text-muted); }
+.navigator-details dd { margin:5px 0 0; font-size:.9rem; font-weight:700; overflow-wrap:anywhere; }
+.campus-navigation-page #campus-finder-map { height:480px; }
+.navigator-support { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(180px,1fr); gap:12px; margin-top:12px; }
+.navigator-support .navigator-guide { margin:0; background:var(--orange-soft); padding:20px; }
+.navigator-support .navigator-guide>i { color:var(--orange); }
+.navigator-support .navigator-guide ul { display:block; padding-inline-start:18px; list-style:disc; line-height:1.9; margin:10px 0; }
+.navigator-support .navigator-guide p { font-size:.75rem; }
+.navigator-actions { display:flex; flex-direction:column; align-items:stretch; gap:10px; padding:20px; background:var(--surface); border:1px solid var(--border); border-radius:16px; }
+.navigator-actions h2 { font-size:.95rem; margin:0 0 6px; }
+.navigator-actions h2 i { color:var(--primary); margin-inline-end:5px; }
+.navigator-actions .btn { font-size:.78rem; padding:10px; white-space:normal; }
+.campus-navigation-page .campus-route-panel { margin-top:12px; }
+.campus-navigation-page .campus-route-metrics dd { color:var(--primary); }
+.navigator-main { position:relative; }
+@media(min-width:1101px) {
+    .navigator-main>.campus-route-panel { position:absolute; top:14px; inset-inline-end:14px; z-index:600; width:270px; margin:0; box-shadow:var(--shadow); }
+    .navigator-main>.campus-route-panel .campus-route-metrics { padding:10px; gap:8px; }
+    .navigator-main>.campus-route-panel .campus-route-metrics dd { font-size:1.15rem; }
+    .navigator-map-shell .campus-recenter { top:auto; bottom:32px; }
+    .navigator-controls>.action-toolbar { display:grid; grid-template-columns:1fr 1fr; }
+    .navigator-controls #finder-locate,.navigator-controls #finder-pick-location { font-size:.75rem; padding:10px 5px; }
+}
+[data-theme=dark] .navigator-heading::before { opacity:.75; }
+@media(max-width:1100px) { .navigator-support{grid-template-columns:1fr}.navigator-actions{display:grid;grid-template-columns:1fr 1fr}.navigator-actions h2{grid-column:1/-1} }
+@media(max-width:900px) { .campus-navigation-page .navigator-workspace{grid-template-columns:minmax(0,1fr)}.navigator-details{grid-template-columns:1fr 1fr}.campus-navigation-page #campus-finder-map{height:440px}.navigator-heading{gap:12px;padding:20px}.navigator-heading-icon{font-size:2.2rem} }
+@media(max-width:600px) { .navigator-heading{padding:18px 14px;gap:10px}.navigator-heading-icon{display:none}.navigator-heading p{font-size:.82rem}.navigator-heading::before{opacity:.35}.campus-navigation-page .navigator-controls{padding:20px}.navigator-actions{grid-template-columns:1fr}.campus-navigation-page #campus-finder-map{height:400px} }
+.navigator-map-tools { position:absolute; top:12px; left:64px; right:12px; z-index:800; display:flex; flex-wrap:wrap; gap:6px; pointer-events:none; }
+.navigator-map-tools button { pointer-events:auto; }
+.navigator-map-shell .campus-recenter { top:auto; bottom:42px; }
+.navigator-map-tools .btn { min-height:44px; font-size:.75rem; padding:8px 10px; box-shadow:var(--shadow); }
+.navigator-map-tools [aria-pressed=true] { background:var(--blue-soft); color:var(--primary); border-color:var(--primary); }
+body.navigator-expanded { overflow:hidden; }
+.campus-navigation-page .navigator-workspace.navigator-fullscreen { position:fixed; inset:0; z-index:1100; height:100dvh; width:100%; padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); background:var(--bg); grid-template-columns:minmax(250px,300px) minmax(0,1fr); overflow:hidden; }
+.navigator-fullscreen .navigator-controls { overflow:auto; max-height:100%; }
+.navigator-fullscreen .navigator-main { min-height:0; display:flex; flex-direction:column; }
+.navigator-fullscreen .navigator-map-shell { flex:1; min-height:180px; }
+.campus-navigation-page .navigator-fullscreen #campus-finder-map { height:100%; min-height:180px; }
+.navigator-fullscreen .navigator-support { display:none; }
+.navigator-fullscreen .navigator-main>.campus-route-panel { top:68px; }
+@media(max-width:600px) {
+    #finder-where-to { min-height:44px; font-size:.82rem; padding:8px 30px 8px 10px; text-overflow:ellipsis; }
+    #finder-where-to.navigator-select-open { height:210px; max-height:28dvh; overflow-y:auto; background-image:none; padding:0; }
+    #finder-where-to option { padding:10px; white-space:normal; font-size:.8rem; min-height:40px; }
+    .campus-navigation-page .navigator-workspace.navigator-fullscreen { display:flex; flex-direction:column; gap:8px; }
+    .navigator-fullscreen .navigator-controls { flex:none; max-height:30dvh; padding:12px; }
+    .navigator-fullscreen .navigator-controls>h2,.navigator-fullscreen .navigator-controls>p.text-secondary { display:none; }
+    .navigator-fullscreen .navigator-main { flex:1; }
+    .navigator-fullscreen .campus-route-panel { position:static; flex:none; max-height:24dvh; overflow:auto; margin-top:6px; padding:10px; }
+    .navigator-fullscreen .campus-route-note { display:none; }
+    .navigator-map-tools { left:55px; right:10px; top:10px; }
+}

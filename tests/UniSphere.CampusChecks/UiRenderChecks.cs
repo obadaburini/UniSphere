@@ -119,16 +119,11 @@ internal static class UiRenderChecks
         await Render("Student", "Campus", "Reference");
         var campusBuilding=new UniSphere.Models.Campus.Building {Id=1,Name="Directory review",Code="A"};
         await Render("Admin","CampusDirectory","Index",campusBuilding,"Admin");
-        await Render("Admin","CampusDelete","Confirm",new UniSphere.Services.CampusDeleteResult("Building",1,campusBuilding.Name,"Contains dependent floors."),"Admin");
+        await Render("Admin","CampusDelete","Confirm",new UniSphere.Services.CampusDeleteResult("Building",1,campusBuilding.Name,"Contains dependent faculties."),"Admin");
         await Render("Student", "Home", "LostFound");
         await Render("Admin", "Dashboard", "Index", new UniSphere.ViewModels.Admin.AdminDashboardViewModel(), "Admin");
         await Render("Admin", "Campus", "Index", new CampusManagementViewModel { Buildings = new[] { campusBuilding } }, "Admin");
         await Render("Admin", "Campus", "BuildingDetails", new BuildingDetailsViewModel { Building = campusBuilding }, "Admin");
-        var fixtureFloor = new UniSphere.Models.Campus.Floor { Id = 1, Building = campusBuilding, BuildingId = 1, Name = "First Floor", FloorNumber = 1 };
-        var fixtureRoom = new UniSphere.Models.Campus.Room { Id = 1, Floor = fixtureFloor, FloorId = 1, Name = "Registered room", RoomNumber = "105" };
-        await Render("Admin", "Campus", "FloorDetails", new FloorDetailsViewModel { Floor = fixtureFloor }, "Admin");
-        await Render("Admin", "Campus", "RoomDetails", new RoomDetailsViewModel { Room = fixtureRoom }, "Admin");
-        await Render("Admin", "CampusMap", "Index", new FloorDetailsViewModel { Floor = fixtureFloor }, "Admin");
         foreach (var role in new[] { "Student", "Admin" })
         {
             var mapHtml = await Render(role, "Campus", "Map");
@@ -147,8 +142,7 @@ internal static class UiRenderChecks
             campusBuilding.Longitude = positioned ? 36.1565 : null;
             foreach (var (action, model) in new (string, object)[] {
                 ("Directory", new[] { UniSphere.Services.CampusDirectory.FromBuilding(campusBuilding) }),
-                ("Building", new BuildingDetailsViewModel { Building = campusBuilding }),
-                ("Location", new RoomDetailsViewModel { Room = fixtureRoom }) })
+                ("Building", new BuildingDetailsViewModel { Building = campusBuilding }) })
             {
                 var html = await Render("Student", "Campus", action, model);
                 Check(!html.Contains("Google Maps directions") && !html.Contains("Open in Google Maps"), action + " coordinate-dependent actions: " + positioned);
@@ -162,6 +156,12 @@ internal static class UiRenderChecks
         {
             System.Globalization.CultureInfo.CurrentCulture = new(culture);
             System.Globalization.CultureInfo.CurrentUICulture = new(culture);
+            var localizer = app.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource>>();
+            Check(localizer["كلية الزرقاء التقنية المتوسطة"].Value == (culture == "ar" ? "كلية الزرقاء التقنية المتوسطة" : "Zarqa Technical Intermediate College"), culture + " technical college resource translation");
+            var dashboardHtml = await Render("Admin", "Dashboard", "Index", new UniSphere.ViewModels.Admin.AdminDashboardViewModel { TotalBuildings = 7, ActiveBuildings = 6, UserCount = 321 }, "Admin");
+            Check(dashboardHtml.Contains("admin-workspace") && dashboardHtml.Contains("admin.css") && dashboardHtml.Contains(">321</strong>") && dashboardHtml.Contains("/Admin/LostAndFound"), culture + " Admin dashboard uses actual model counts and existing management routes");
+            await Render("Admin", "Campus", "BuildingForm", new BuildingFormViewModel(), "Admin");
+            await Render("Admin", "CampusDirectory", "Index", campusBuilding, "Admin");
             foreach (var (controller, action, model) in new (string, string, object?)[] {
                 ("Home", "Index", null),
                 ("Campus", "Directory", CampusDirectory.PhysicalDestinations(directoryBuildings)),

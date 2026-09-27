@@ -39,34 +39,5 @@ public static class CampusModelConfiguration
             e.HasIndex(x => new { x.BuildingId, x.SeedKey }).IsUnique().HasFilter("[SeedKey] IS NOT NULL");
             e.HasOne(x => x.Building).WithMany(x => x.Aliases).HasForeignKey(x => x.BuildingId).OnDelete(DeleteBehavior.Restrict);
         });
-        builder.Entity<Floor>(e =>
-        {
-            e.HasIndex(x => new { x.BuildingId, x.FloorNumber }).IsUnique();
-            e.HasOne(x => x.Building).WithMany(x => x.Floors).HasForeignKey(x => x.BuildingId).OnDelete(DeleteBehavior.Restrict);
-        });
-        builder.Entity<Room>(e =>
-        {
-            e.Property(x => x.RoomNumber).UseCollation("Latin1_General_100_CI_AS");
-            e.HasIndex(x => new { x.FloorId, x.RoomNumber }).IsUnique();
-            e.HasAlternateKey(x => new { x.Id, x.FloorId });
-            e.HasOne(x => x.Floor).WithMany(x => x.Rooms).HasForeignKey(x => x.FloorId).OnDelete(DeleteBehavior.Restrict);
-        });
-        builder.Entity<NavigationNode>(e =>
-        {
-            e.HasOne(x => x.Floor).WithMany(x => x.NavigationNodes).HasForeignKey(x => x.FloorId).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne(x => x.Room).WithMany().HasForeignKey(x => new { x.RoomId, x.FloorId }).HasPrincipalKey(x => new { x.Id, x.FloorId }).OnDelete(DeleteBehavior.Restrict);
-            e.ToTable(t => t.HasCheckConstraint("CK_NavigationNode_Position", "[X] BETWEEN 0 AND 1 AND [Y] BETWEEN 0 AND 1"));
-        });
-        builder.Entity<NavigationEdge>(e =>
-        {
-            e.HasOne(x => x.FromNode).WithMany().HasForeignKey(x => x.FromNodeId).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne(x => x.ToNode).WithMany().HasForeignKey(x => x.ToNodeId).OnDelete(DeleteBehavior.Restrict);
-            e.HasIndex(x => new { x.FromNodeId, x.ToNodeId }).IsUnique();
-            e.ToTable(t =>
-            {
-                t.HasCheckConstraint("CK_NavigationEdge_NoSelfConnection", "[FromNodeId] <> [ToNodeId]");
-                t.HasCheckConstraint("CK_NavigationEdge_Distance", "[Distance] >= 0");
-            });
-        });
     }
 }

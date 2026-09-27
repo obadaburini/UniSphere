@@ -1,0 +1,35 @@
+<dialog class="lf-camera" data-camera-dialog aria-labelledby="camera-title" aria-describedby="camera-instruction">
+    <div class="lf-camera-layout">
+        <header class="lf-camera-header">
+            <button type="button" data-camera-close aria-label="@T["Close"]"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+            <span><i class="bi bi-camera" aria-hidden="true"></i> @T["Take Photo"]</span>
+            <button type="button" data-camera-torch aria-label="@T["Flash"]" aria-pressed="false" hidden><i class="bi bi-lightning" aria-hidden="true"></i></button>
+        </header>
+        <div class="lf-camera-instructions">
+            <h2 id="camera-title">@T["Photograph your item"]</h2>
+            <p id="camera-instruction">@T["Keep the item in view and capture a clear photo."]</p>
+        </div>
+        <div class="lf-camera-stage" data-camera-stage>
+            <video data-camera-video autoplay muted playsinline aria-label="@T["Live camera preview"]"></video>
+            <img data-camera-preview alt="@T["Captured image preview"]" hidden />
+            <div class="lf-card-guide" data-card-guide aria-hidden="true" hidden>
+                <div class="lf-guide-brand lf-guide-brand-left"><span>@T["Zarqa University"]</span><small lang="en">ZARQA UNIVERSITY</small></div>
+                <div class="lf-guide-brand lf-guide-brand-right"><span>@T["Zarqa University"]</span><span class="lf-guide-logo">@T["Logo"]</span></div>
+                <div class="lf-guide-portrait"></div>
+                <div class="lf-guide-fields"><div><span>@T["Name"]</span><i></i></div><div><span>@T["Student Number"]</span><i></i></div><div><span>@T["Major"]</span><i></i></div></div>
+            </div>
+            <div class="lf-corner-layer" data-corner-layer aria-hidden="true" hidden><svg><polygon data-card-contour /></svg><i class="lf-lock-corner"></i><i class="lf-lock-corner"></i><i class="lf-lock-corner"></i><i class="lf-lock-corner"></i></div>
+        </div>
+        <div class="lf-camera-feedback"><p data-camera-status role="status" aria-live="polite">@T["Starting camera..."]</p><small data-readiness-note hidden>@T["Hold the card steady for automatic capture, or use the shutter."]</small></div>
+        <div class="lf-camera-controls" data-live-controls>
+            <button type="button" data-camera-gallery><i class="bi bi-image" aria-hidden="true"></i><span>@T["Choose image"]</span></button>
+            <button type="button" class="lf-shutter" data-camera-capture aria-label="@T["Capture photo"]"><span></span></button>
+            <button type="button" data-camera-switch hidden><i class="bi bi-arrow-repeat" aria-hidden="true"></i><span>@T["Switch camera"]</span></button>
+        </div>
+        <div class="lf-camera-review" data-review-controls hidden>
+            <button type="button" class="btn btn-outline-light" data-camera-retake>@T["Retake"]</button>
+            <button type="button" class="btn btn-primary" data-camera-use>@T["Use Photo"]</button>
+        </div>
+        <button type="button" class="lf-camera-native" data-camera-native>@T["Use device camera instead"]</button>
+    </div>
+</dialog>

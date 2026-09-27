@@ -377,4 +377,150 @@
 <data name="This report has changed. Reload it before editing." xml:space="preserve"><value>تغير هذا البلاغ. أعد تحميله قبل التعديل.</value></data>
 <data name="The university number on the uploaded card cannot be the same as your university number." xml:space="preserve"><value>يجب أن يختلف الرقم الجامعي على البطاقة المرفوعة عن رقمك الجامعي.</value></data>
 <data name="The report could not be saved. It may have changed; reload the page and try again." xml:space="preserve"><value>تعذر حفظ البلاغ. ربما تغير؛ أعد تحميل الصفحة وحاول مجددًا.</value></data>
+<data name="Take Photo" xml:space="preserve"><value>التقاط صورة</value></data>
+<data name="Selected image preview" xml:space="preserve"><value>معاينة الصورة المختارة</value></data>
+<data name="Captured image preview" xml:space="preserve"><value>معاينة الصورة الملتقطة</value></data>
+<data name="Flash" xml:space="preserve"><value>الفلاش</value></data>
+<data name="Photograph your item" xml:space="preserve"><value>صوّر الغرض الذي عثرت عليه</value></data>
+<data name="Keep the item in view and capture a clear photo." xml:space="preserve"><value>ضع الغرض أمام الكاميرا والتقط صورة واضحة.</value></data>
+<data name="Live camera preview" xml:space="preserve"><value>معاينة الكاميرا المباشرة</value></data>
+<data name="Logo" xml:space="preserve"><value>الشعار</value></data>
+<data name="Student Number" xml:space="preserve"><value>الرقم الجامعي</value></data>
+<data name="Starting camera..." xml:space="preserve"><value>جارٍ تشغيل الكاميرا...</value></data>
+<data name="Framing guidance only. Capture manually; card details are checked when you save." xml:space="preserve"><value>الإطار دليل للمحاذاة فقط. التقط الصورة يدوياً؛ تُفحص بيانات البطاقة عند الحفظ.</value></data>
+<data name="Capture photo" xml:space="preserve"><value>التقاط الصورة</value></data>
+<data name="Switch camera" xml:space="preserve"><value>تبديل الكاميرا</value></data>
+<data name="Retake" xml:space="preserve"><value>إعادة التصوير</value></data>
+<data name="Use Photo" xml:space="preserve"><value>استخدام الصورة</value></data>
+<data name="Use device camera instead" xml:space="preserve"><value>استخدام كاميرا الجهاز بدلاً من ذلك</value></data>
+<data name="Framing looks ready" xml:space="preserve"><value>تبدو المحاذاة جاهزة للتصوير</value></data>
+<data name="Improve lighting and avoid glare" xml:space="preserve"><value>حسّن الإضاءة وتجنب الانعكاس</value></data>
+<data name="Move the card inside the frame" xml:space="preserve"><value>ضع البطاقة داخل الإطار</value></data>
+<data name="Image too blurry; adjust focus" xml:space="preserve"><value>الصورة غير واضحة؛ اضبط التركيز</value></data>
+<data name="Hold steady" xml:space="preserve"><value>ثبّت الكاميرا</value></data>
+<data name="Capture when the card is clear and aligned" xml:space="preserve"><value>التقط الصورة عندما تكون البطاقة واضحة وداخل الإطار</value></data>
+<data name="Camera unavailable. Choose an image or use the device camera." xml:space="preserve"><value>الكاميرا غير متاحة. اختر صورة أو استخدم كاميرا الجهاز.</value></data>
+<data name="Place the card inside the frame" xml:space="preserve"><value>ضع البطاقة داخل الإطار</value></data>
+<data name="Make sure the details are clear and there is no glare" xml:space="preserve"><value>تأكد من وضوح البيانات وعدم وجود انعكاس</value></data>
+<data name="Review your photo before using it" xml:space="preserve"><value>راجع الصورة قبل استخدامها</value></data>
+<data name="Photo could not be captured. Try again or choose an image." xml:space="preserve"><value>تعذر التقاط الصورة. حاول مرة أخرى أو اختر صورة.</value></data>
+<data name="Choose a JPG, PNG, or WebP image up to 5 MB." xml:space="preserve"><value>اختر صورة JPG أو PNG أو WebP بحجم لا يتجاوز 5 ميغابايت.</value></data>
+<data name="Use Choose image to attach a photo in this browser." xml:space="preserve"><value>استخدم خيار اختيار صورة لإرفاق صورة في هذا المتصفح.</value></data>
+<data name="Flash is unavailable on this camera" xml:space="preserve"><value>الفلاش غير متاح لهذه الكاميرا</value></data>
+<data name="Lost University Card" xml:space="preserve"><value>بطاقة جامعية مفقودة</value></data>
+<data name="Student university email" xml:space="preserve"><value>البريد الجامعي للطالب</value></data>
+<data name="Email Student" xml:space="preserve"><value>مراسلة الطالب</value></data>
+<data name="Hello, your university card has been reported as found in UniSphere. Please contact the university security office to confirm ownership and arrange collection. Thank you." xml:space="preserve"><value>مرحباً، تم الإبلاغ عن العثور على بطاقتك الجامعية في UniSphere. يرجى التواصل مع مكتب الأمن الجامعي لتأكيد الملكية وترتيب استلام البطاقة. شكراً لك.</value></data>
+<data name="Available university cards first; newest first within each group." xml:space="preserve"><value>البطاقات الجامعية المتاحة أولاً؛ الأحدث أولاً ضمن كل مجموعة.</value></data>
+<data name="كلية الزرقاء التقنية المتوسطة" xml:space="preserve"><value>كلية الزرقاء التقنية المتوسطة</value></data>
+<data name="Open in Microsoft Teams" xml:space="preserve"><value>فتح في Microsoft Teams</value></data>
+<data name="Upload a JPG, PNG, WebP, HEIC, or HEIF photo." xml:space="preserve"><value>ارفع صورة JPG أو PNG أو WebP أو HEIC أو HEIF.</value></data>
+<data name="This HEIC/HEIF photo cannot be decoded here. Export it as JPEG or PNG, or use Take Photo." xml:space="preserve"><value>لا يمكن قراءة صورة HEIC/HEIF هنا. صدّرها بصيغة JPEG أو PNG، أو استخدم التقاط صورة.</value></data>
+<data name="This photo is too large to process. Choose an image up to 60 megapixels." xml:space="preserve"><value>الصورة كبيرة جداً للمعالجة. اختر صورة لا تتجاوز 60 ميغابكسل.</value></data>
+<data name="This photo could not be decoded. Export a new JPEG or PNG and try again." xml:space="preserve"><value>تعذر قراءة الصورة. صدّر نسخة جديدة بصيغة JPEG أو PNG وحاول مجدداً.</value></data>
+<data name="Hold the card steady for automatic capture, or use the shutter." xml:space="preserve"><value>ثبّت البطاقة لالتقاطها تلقائياً، أو اضغط زر التصوير.</value></data>
+<data name="JPG, PNG, WebP; HEIC/HEIF where supported · up to 5 MB" xml:space="preserve"><value>JPG وPNG وWebP؛ وHEIC/HEIF عند دعمها · حتى 5 ميغابايت</value></data>
+<data name="Card ready" xml:space="preserve"><value>البطاقة جاهزة</value></data>
+<data name="Searching for card" xml:space="preserve"><value>جارٍ البحث عن البطاقة</value></data>
+<data name="Card processing is unavailable. Try another photo." xml:space="preserve"><value>معالجة البطاقة غير متاحة. جرّب صورة أخرى.</value></data>
+<data name="Card boundary not found. Show all four corners on a contrasting background and try again." xml:space="preserve"><value>لم يتم العثور على حدود البطاقة. أظهر الزوايا الأربع على خلفية متباينة وحاول مجدداً.</value></data>
+<data name="Camera access requires HTTPS. Use a secure connection or choose an image." xml:space="preserve"><value>يتطلب تشغيل الكاميرا اتصال HTTPS آمناً. استخدم اتصالاً آمناً أو اختر صورة.</value></data>
+<data name="Camera permission was denied. Allow access or choose an image." xml:space="preserve"><value>تم رفض إذن الكاميرا. اسمح بالوصول أو اختر صورة.</value></data>
+<data name="Processing photo..." xml:space="preserve"><value>جارٍ معالجة الصورة...</value></data>
+<data name="Review your university card" xml:space="preserve"><value>راجع بطاقتك الجامعية</value></data>
+<data name="Check the cropped card before using it." xml:space="preserve"><value>تحقق من صورة البطاقة المقصوصة قبل استخدامها.</value></data>
+<data name="Choose Another" xml:space="preserve"><value>اختيار صورة أخرى</value></data>
+  <data name="Check that the card details are readable. The full image will be used." xml:space="preserve"><value>تأكد من وضوح بيانات البطاقة. سيتم استخدام الصورة كاملة.</value></data>
+  <data name="Hello," xml:space="preserve"><value>مرحباً،</value></data>
+  <data name="Hello {0}," xml:space="preserve"><value>مرحباً {0}،</value></data>
+  <data name="Your university card has been found and is registered in the UniSphere Lost &amp; Found system." xml:space="preserve"><value>تم العثور على بطاقتك الجامعية، وهي مسجلة حالياً ضمن نظام UniSphere للمفقودات والموجودات.</value></data>
+  <data name="Please contact the responsible office to arrange collection." xml:space="preserve"><value>يرجى التواصل مع الجهة المختصة لترتيب استلام البطاقة.</value></data>
+  <data name="Thank you." xml:space="preserve"><value>شكراً لك.</value></data>
+  <data name="Prepared message" xml:space="preserve"><value>الرسالة الجاهزة</value></data>
+  <data name="If Teams does not insert the draft, copy this message and paste it into the conversation." xml:space="preserve"><value>إذا لم تظهر مسودة الرسالة في Teams، انسخ هذه الرسالة والصقها في المحادثة.</value></data>
+  <data name="Copy Message" xml:space="preserve"><value>نسخ الرسالة</value></data>
+  <data name="Message copied." xml:space="preserve"><value>تم نسخ الرسالة.</value></data>
+  <data name="Select and copy the message manually." xml:space="preserve"><value>حدد الرسالة وانسخها يدوياً.</value></data>
+  <data name="Contact card owner" xml:space="preserve"><value>التواصل مع صاحب البطاقة</value></data>
+  <data name="Report details" xml:space="preserve"><value>تفاصيل البلاغ</value></data>
+  <data name="Reported By" xml:space="preserve"><value>بيانات المُبلّغ</value></data>
+  <data name="Item image" xml:space="preserve"><value>صورة المعثور عليه</value></data>
+  <data name="Found university ID card (Admin only)" xml:space="preserve"><value>البطاقة الجامعية المعثور عليها (للإدارة فقط)</value></data>
+  <data name="Mark Delivered" xml:space="preserve"><value>تسجيل التسليم</value></data>
+  <data name="Back to reports" xml:space="preserve"><value>العودة إلى البلاغات</value></data>
+  <data name="Administration" xml:space="preserve"><value>الإدارة</value></data>
+  <data name="Admin Dashboard" xml:space="preserve"><value>لوحة الإدارة</value></data>
+  <data name="Manage reports" xml:space="preserve"><value>إدارة البلاغات</value></data>
+  <data name="Manage campus information and help found items reach their owners." xml:space="preserve"><value>أدر معلومات الحرم الجامعي وساعد في إعادة المفقودات إلى أصحابها.</value></data>
+  <data name="Campus summary" xml:space="preserve"><value>ملخص الحرم الجامعي</value></data>
+  <data name="Total buildings" xml:space="preserve"><value>إجمالي المباني</value></data>
+  <data name="Total floors" xml:space="preserve"><value>إجمالي الطوابق</value></data>
+  <data name="Total rooms" xml:space="preserve"><value>إجمالي القاعات</value></data>
+  <data name="Registered users" xml:space="preserve"><value>المستخدمون المسجلون</value></data>
+  <data name="Review reports, contact card owners, and record collections." xml:space="preserve"><value>راجع البلاغات وتواصل مع أصحاب البطاقات وسجّل التسليم.</value></data>
+  <data name="Lost &amp; Found actions" xml:space="preserve"><value>إجراءات المفقودات والموجودات</value></data>
+  <data name="Review found items" xml:space="preserve"><value>مراجعة المعثورات</value></data>
+  <data name="Available university cards appear first." xml:space="preserve"><value>تظهر البطاقات الجامعية المتاحة أولاً.</value></data>
+  <data name="Security offices" xml:space="preserve"><value>مكاتب الأمن</value></data>
+  <data name="Manage collection locations for found items." xml:space="preserve"><value>أدر مواقع استلام المعثورات.</value></data>
+  <data name="Keep buildings, floors, and rooms up to date." xml:space="preserve"><value>حدّث معلومات المباني والطوابق والقاعات.</value></data>
+  <data name="Active buildings" xml:space="preserve"><value>المباني النشطة</value></data>
+  <data name="Active rooms" xml:space="preserve"><value>القاعات النشطة</value></data>
+  <data name="Transportation overview" xml:space="preserve"><value>ملخص النقل</value></data>
+  <data name="Fleet, drivers, and trip activity." xml:space="preserve"><value>المركبات والسائقون وحركة الرحلات.</value></data>
+  <data name="Active drivers" xml:space="preserve"><value>السائقون النشطون</value></data>
+  <data name="Total drivers" xml:space="preserve"><value>إجمالي السائقين</value></data>
+  <data name="Scheduled trips" xml:space="preserve"><value>الرحلات المجدولة</value></data>
+  <data name="In progress" xml:space="preserve"><value>قيد التنفيذ</value></data>
+  <data name="Completed trips" xml:space="preserve"><value>الرحلات المكتملة</value></data>
+  <data name="Delivered" xml:space="preserve"><value>تم التسليم</value></data>
+  <data name="Lost and Found management" xml:space="preserve"><value>إدارة المفقودات والموجودات</value></data>
+  <data name="Review found items, identify card owners, and record deliveries." xml:space="preserve"><value>راجع المعثورات وحدد أصحاب البطاقات وسجّل التسليم.</value></data>
+  <data name="Search by item ID, reporting student number, or card-owner number" xml:space="preserve"><value>ابحث برقم البلاغ أو الرقم الجامعي للمُبلّغ أو صاحب البطاقة</value></data>
+  <data name="Enter an ID or university number" xml:space="preserve"><value>أدخل رقم البلاغ أو الرقم الجامعي</value></data>
+  <data name="No reports found" xml:space="preserve"><value>لا توجد بلاغات</value></data>
+  <data name="Try another search or return later for new reports." xml:space="preserve"><value>جرّب بحثاً آخر أو عد لاحقاً لعرض البلاغات الجديدة.</value></data>
+  <data name="Offices referenced by any report, including delivered reports, cannot be deleted." xml:space="preserve"><value>لا يمكن حذف المكاتب المرتبطة بأي بلاغ، بما في ذلك البلاغات التي تم تسليمها.</value></data>
+  <data name="Office name" xml:space="preserve"><value>اسم المكتب</value></data>
+  <data name="Add security office" xml:space="preserve"><value>إضافة مكتب أمن</value></data>
+  <data name="Back to Lost and Found" xml:space="preserve"><value>العودة إلى المفقودات والموجودات</value></data>
+  <data name="Enter a whole room number from 0 to 499 (maximum 3 digits)." xml:space="preserve"><value>أدخل رقم قاعة صحيحاً من 0 إلى 499 (ثلاث خانات كحد أقصى).</value></data>
+  <data name="Fourth Floor" xml:space="preserve"><value>الطابق الرابع</value></data>
+  <data name="Full Screen" xml:space="preserve"><value>ملء الشاشة</value></data>
+  <data name="Exit Full Screen" xml:space="preserve"><value>الخروج من ملء الشاشة</value></data>
+  <data name="Voice On" xml:space="preserve"><value>الصوت مفعّل</value></data>
+  <data name="Voice Off" xml:space="preserve"><value>الصوت متوقف</value></data>
+  <data name="Voice is unavailable. Follow the visual directions." xml:space="preserve"><value>الإرشاد الصوتي غير متاح. اتبع التعليمات المرئية.</value></data>
+  <data name="Continue straight" xml:space="preserve"><value>استمر للأمام</value></data>
+  <data name="Turn right" xml:space="preserve"><value>انعطف يميناً</value></data>
+  <data name="Turn left" xml:space="preserve"><value>انعطف يساراً</value></data>
+  <data name="Continue for {0} meters" xml:space="preserve"><value>استمر لمسافة {0} متراً</value></data>
+  <data name="In {0} meters, turn right" xml:space="preserve"><value>بعد {0} متراً، انعطف يميناً</value></data>
+  <data name="In {0} meters, turn left" xml:space="preserve"><value>بعد {0} متراً، انعطف يساراً</value></data>
+  <data name="You are off route. Recalculating route." xml:space="preserve"><value>لقد خرجت عن المسار. يتم إعادة حساب الطريق.</value></data>
+  <data name="You have arrived at your destination" xml:space="preserve"><value>لقد وصلت إلى وجهتك</value></data>
+  <data name="Starting location ready. Routing begins when a destination is selected." xml:space="preserve"><value>موقع البداية جاهز. يبدأ المسار تلقائياً عند اختيار الوجهة.</value></data>
+  <data name="0–99 — Ground Floor" xml:space="preserve"><value>0–99 — الطابق الأرضي</value></data>
+  <data name="400–499 — Fourth Floor" xml:space="preserve"><value>400–499 — الطابق الرابع</value></data>
+  <data name="Keep building information up to date." xml:space="preserve"><value>حدّث معلومات المباني باستمرار.</value></data>
+<data name="البنك العربي الاسلامي" xml:space="preserve"><value>البنك العربي الاسلامي</value></data>
+<data name="مدرج القدس" xml:space="preserve"><value>مدرج القدس</value></data>
+<data name="كافتيريا المركزية" xml:space="preserve"><value>كافتيريا المركزية</value></data>
+<data name="القبول والتسجيل والمالية" xml:space="preserve"><value>القبول والتسجيل والمالية</value></data>
+<data name="كافتيريا الاقتصاد" xml:space="preserve"><value>كافتيريا الاقتصاد</value></data>
+<data name="مدرج زاركي" xml:space="preserve"><value>مدرج زاركي</value></data>
+<data name="الصاله الرياضيه" xml:space="preserve"><value>الصاله الرياضيه</value></data>
+<data name="المركز الصحي" xml:space="preserve"><value>المركز الصحي</value></data>
+<data name="رئاسة الجامعة" xml:space="preserve"><value>رئاسة الجامعة</value></data>
+<data name="مكتبة الجامعة" xml:space="preserve"><value>مكتبة الجامعة</value></data>
+<data name="متجر الكتب" xml:space="preserve"><value>متجر الكتب</value></data>
+<data name="مصلى الإناث" xml:space="preserve"><value>مصلى الإناث</value></data>
+<data name="مصلى الذكور" xml:space="preserve"><value>مصلى الذكور</value></data>
+<data name="السكوير" xml:space="preserve"><value>السكوير</value></data>
+<data name="مسجد جامعة الزرقاء" xml:space="preserve"><value>مسجد جامعة الزرقاء</value></data>
+<data name="Banking" xml:space="preserve"><value>خدمات بنكية</value></data>
+<data name="Auditorium" xml:space="preserve"><value>مدرج</value></data>
+<data name="Library" xml:space="preserve"><value>مكتبة</value></data>
+<data name="Religious" xml:space="preserve"><value>مرافق دينية</value></data>
+<data name="Campus Landmark" xml:space="preserve"><value>معلم جامعي</value></data>
 </root>

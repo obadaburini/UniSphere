@@ -92,7 +92,6 @@ a:hover { color:var(--primary-hover); }
 .navigator-fields small { color:var(--text-muted); }
 .navigator-fields select { min-width:0; max-width:100%; }
 .navigator-controls>.action-toolbar { display:flex; flex-direction:column; align-items:stretch; gap:10px; }
-#navigator-start { order:-1; min-height:48px; }
 .navigator-map-shell { border:4px solid var(--surface); box-shadow:var(--shadow); background:var(--surface-2); }
 .campus-navigation-page #campus-finder-map { height:540px; }
 .campus-selection-body { border-color:var(--border); }

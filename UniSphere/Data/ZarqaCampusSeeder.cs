@@ -100,6 +100,31 @@ public static class ZarqaCampusSeeder
                 technical.Longitude ??= 36.153927;
             }
         }
+        // Reuse Buildings as the existing destination store. Equal coordinates do not imply equal places.
+        foreach (var place in CampusPlaceSeeds.All)
+        {
+            if (exclusions.Contains("building:" + place.Key)) continue;
+            var building = buildings.FirstOrDefault(b => b.ReferenceKey == place.Key || b.Code == place.Key);
+            if (building == null)
+            {
+                building = new Building
+                {
+                    Name = place.ArabicName, Code = place.Key, ReferenceKey = place.Key,
+                    Category = place.Category, OfficialNameConfirmed = false,
+                    Description = "Plus Code: " + place.PlusCode,
+                    Latitude = place.Latitude, Longitude = place.Longitude
+                };
+                db.Buildings.Add(building); buildings.Add(building);
+            }
+            building.ReferenceKey ??= place.Key;
+            if (building.Latitude == null && building.Longitude == null)
+            {
+                building.Latitude = place.Latitude; building.Longitude = place.Longitude;
+            }
+            const string aliasKey = "alias-english";
+            if (!exclusions.Contains(place.Key + ":" + aliasKey) && !building.Aliases.Any(a => a.SeedKey == aliasKey || a.Name == place.EnglishName))
+                building.Aliases.Add(new BuildingAlias { Name = place.EnglishName, SeedKey = aliasKey });
+        }
         await db.SaveChangesAsync();
         if (transaction != null) await transaction.CommitAsync();
     }

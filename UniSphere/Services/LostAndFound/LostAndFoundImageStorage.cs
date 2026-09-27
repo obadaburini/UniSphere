@@ -1,4 +1,8 @@
 using System.Text.RegularExpressions;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats;
+using SixLabors.ImageSharp.Formats.Jpeg;
+using SixLabors.ImageSharp.Processing;
 
 namespace UniSphere.Services.LostAndFound;
 
@@ -23,7 +27,10 @@ public sealed class LostAndFoundImageStorage(IWebHostEnvironment environment, IL
         if (file.Length is <= 0 or > MaxBytes) throw new InvalidDataException("Upload an image no larger than 5 MB.");
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
         if (extension == ".jpeg") extension = ".jpg";
-        if (extension is not (".jpg" or ".png" or ".webp")) throw new InvalidDataException("Upload a JPG, PNG, or WebP image.");
+        if (extension is not (".jpg" or ".png" or ".webp" or ".heic" or ".heif")) throw new InvalidDataException("Upload a JPG, PNG, WebP, HEIC, or HEIF photo.");
+        var declared = file.ContentType?.Split(';')[0].Trim().ToLowerInvariant();
+        if (!string.IsNullOrEmpty(declared) && declared is not ("application/octet-stream" or "image/jpeg" or "image/jpg" or "image/png" or "image/webp" or "image/heic" or "image/heif" or "image/heic-sequence" or "image/heif-sequence"))
+            throw new InvalidDataException("Upload a JPG, PNG, WebP, HEIC, or HEIF photo.");
         using var input = file.OpenReadStream();
         using var memory = new MemoryStream();
         var buffer = new byte[81920];
@@ -34,15 +41,38 @@ public sealed class LostAndFoundImageStorage(IWebHostEnvironment environment, IL
             await memory.WriteAsync(buffer.AsMemory(0, read), token);
         }
         var bytes = memory.ToArray();
-        var valid = extension switch
+        // Some phone pickers convert HEIC to JPEG while keeping the original filename.
+        // Inspect encoded contents, then emit a consistent JPEG rather than trusting that name.
+        if (bytes.Length >= 16 && bytes.AsSpan(4, 4).SequenceEqual("ftyp"u8)
+            && new[] { "heic", "heix", "hevc", "hevx", "mif1", "msf1" }.Any(brand => System.Text.Encoding.ASCII.GetString(bytes, 8, Math.Min(bytes.Length - 8, 48)).Contains(brand, StringComparison.Ordinal)))
+            throw new InvalidDataException("This HEIC/HEIF photo cannot be decoded here. Export it as JPEG or PNG, or use Take Photo.");
+        try
         {
-            ".jpg" => bytes.Length >= 4 && bytes[0] == 0xff && bytes[1] == 0xd8 && bytes[2] == 0xff && bytes[^2] == 0xff && bytes[^1] == 0xd9,
-            ".png" => bytes.Length >= 24 && bytes.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }) && bytes.AsSpan(12, 4).SequenceEqual("IHDR"u8),
-            ".webp" => bytes.Length >= 16 && bytes.AsSpan(0, 4).SequenceEqual("RIFF"u8) && bytes.AsSpan(8, 4).SequenceEqual("WEBP"u8),
-            _ => false
-        };
-        if (!valid) throw new InvalidDataException("The file contents do not match a supported image type.");
-        return new(bytes, extension, extension == ".jpg" ? "image/jpeg" : "image/" + extension[1..]);
+            using var source = new MemoryStream(bytes);
+            var format = await Image.DetectFormatAsync(source, token);
+            if (format.Name.ToUpperInvariant() is not ("JPEG" or "PNG" or "WEBP")) throw new InvalidDataException("Upload a JPG, PNG, WebP, HEIC, or HEIF photo.");
+            source.Position = 0;
+            var info = await Image.IdentifyAsync(source, token);
+            if (info.Width > 12000 || info.Height > 12000 || (long)info.Width * info.Height > 60_000_000)
+                throw new InvalidDataException("This photo is too large to process. Choose an image up to 60 megapixels.");
+            source.Position = 0;
+            var options = new DecoderOptions { MaxFrames = 1,
+                TargetSize = info.Width > 2400 || info.Height > 2400 ? new Size(2400, 2400) : null };
+            using var decoded = await Image.LoadAsync(options, source, token);
+            decoded.Mutate(image => image.AutoOrient().BackgroundColor(Color.White));
+            if (decoded.Width > 2400 || decoded.Height > 2400)
+                decoded.Mutate(image => image.Resize(new ResizeOptions { Mode = ResizeMode.Max, Size = new Size(2400, 2400) }));
+            decoded.Metadata.ExifProfile = null; decoded.Metadata.XmpProfile = null;
+            decoded.Metadata.IptcProfile = null; decoded.Metadata.IccProfile = null;
+            using var normalized = new MemoryStream();
+            await decoded.SaveAsJpegAsync(normalized, new JpegEncoder { Quality = 92 }, token);
+            if (normalized.Length > MaxBytes) throw new InvalidDataException("Upload an image no larger than 5 MB.");
+            return new(normalized.ToArray(), ".jpg", "image/jpeg");
+        }
+        catch (Exception ex) when (ex is UnknownImageFormatException or InvalidImageContentException or NotSupportedException or ArgumentException)
+        {
+            throw new InvalidDataException("This photo could not be decoded. Export a new JPEG or PNG and try again.");
+        }
     }
 
     public async Task<string> SaveAsync(ValidatedLostAndFoundImage image, bool isPrivate, CancellationToken token)

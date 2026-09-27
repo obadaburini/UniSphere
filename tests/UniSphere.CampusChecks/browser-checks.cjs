@@ -58,26 +58,6 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
         await evaluate("document.getElementById('campus-locate').click()");
         check(await evaluate("window.locationCalls === 1 && document.getElementById('campus-map-status').textContent.includes('denied') && !document.getElementById('campus-locate').disabled"), "Location permission denial is handled cleanly");
 
-        const image = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400"><rect width="800" height="400" fill="#e8edf1"/></svg>');
-        await body('<div class="point-selector-stage" tabindex="0" style="width:600px;position:relative"><img style="width:100%;display:block" src="' + image + '"><span class="point-selector-marker" hidden></span></div><input id="X"><input id="Y"><p id="point-selector-status"></p>');
-        await delay(100); await script("campus-point-selector.js");
-        await evaluate("{const img=document.querySelector('.point-selector-stage img'),r=img.getBoundingClientRect();img.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width*.5,clientY:r.top+r.height*.25}));}");
-        check(await evaluate("document.getElementById('X').value === '0.5000' && document.getElementById('Y').value === '0.2500'"), "Point click produces normalized 50% / 25% coordinates");
-        await evaluate("document.querySelector('.point-selector-stage').style.width='300px';{const img=document.querySelector('.point-selector-stage img'),r=img.getBoundingClientRect();img.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+r.width*.75,clientY:r.top+r.height*.5}));}");
-        check(await evaluate("document.getElementById('X').value === '0.7500' && document.getElementById('Y').value === '0.5000'"), "Point selector remains accurate after resizing");
-        await evaluate("document.querySelector('.point-selector-stage').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}))");
-        check(await evaluate("document.getElementById('X').value === '0.7600'"), "Point selector supports keyboard positioning");
-
-        const nodes = [{ Id: 1, Name: "Entrance", Label: "Entrance", X: .1, Y: .5, NodeType: 0 }, { Id: 2, Name: "Hallway", Label: "Hallway", X: .5, Y: .5, NodeType: 1 }, { Id: 3, Name: "C203", Label: "C203 - Lab", X: .9, Y: .5, NodeType: 3 }];
-        await body('<form class="floor-route-form" action="/Campus/RoutePreview" data-viewer-id="floor-viewer-1"><input name="FloorId" value="1"><select name="StartNodeId"><option value="1">Entrance</option></select><select name="DestinationNodeId"><option value="3">C203</option></select><input type="checkbox" name="Accessible" value="true"><button type="submit">Find Route</button><p class="route-status"></p><ol class="route-steps" hidden></ol></form><section class="floor-viewer" id="floor-viewer-1" data-selected-node="3"><div class="floor-plan-stage"><img class="floor-plan-image" style="width:600px" src="' + image + '"><svg class="floor-route-layer"><polyline class="floor-route-line"></polyline></svg><div class="floor-node-layer"></div></div><p class="floor-image-status"></p><p class="floor-selected-info"></p><script class="floor-node-data" type="application/json">' + JSON.stringify(nodes) + '</script></section>');
-        await delay(100);
-        await evaluate("window.fetch = async (url, options) => ({ok:true,headers:{get:()=> 'application/json'},json:async()=> options.body.has('Accessible') ? {success:false,message:'No accessible route is currently available between these locations.',nodes:[]} : {success:true,message:'Route found.',nodes:[{id:1,name:'Entrance',x:.1,y:.5},{id:2,name:'Hallway',x:.5,y:.5},{id:3,name:'C203',x:.9,y:.5}]}})");
-        await script("floor-plan.js");
-        check(await evaluate("document.querySelectorAll('.floor-node').length === 3 && document.querySelector('[data-node-id=\"3\"]').classList.contains('selected')"), "Floor nodes render and the chosen room is highlighted");
-        await evaluate("document.querySelector('.floor-route-form').requestSubmit()"); await delay(100);
-        check(await evaluate("document.querySelector('.floor-route-line').getAttribute('points') === '100,500 500,500 900,500' && document.querySelectorAll('.route-start').length === 1 && document.querySelectorAll('.route-destination').length === 1"), "Server-returned route draws ordered segments and endpoint highlights");
-        await evaluate("document.querySelector('[name=Accessible]').checked=true;document.querySelector('.floor-route-form').requestSubmit()"); await delay(100);
-        check(await evaluate("document.querySelector('.route-status').textContent.includes('No accessible route') && document.querySelector('.floor-route-line').getAttribute('points') === ''"), "Unavailable accessible route clears the old preview");
         console.log("All " + checks + " browser checks passed.");
         await call("Browser.close");
     } finally { socket?.close(); chrome.kill(); }

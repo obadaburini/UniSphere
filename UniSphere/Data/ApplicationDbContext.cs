@@ -28,10 +28,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<BuildingContent> BuildingContents => Set<BuildingContent>();
     public DbSet<BuildingAlias> BuildingAliases => Set<BuildingAlias>();
     public DbSet<CampusSeedExclusion> CampusSeedExclusions => Set<CampusSeedExclusion>();
-    public DbSet<Floor> Floors => Set<Floor>();
-    public DbSet<Room> Rooms => Set<Room>();
-    public DbSet<NavigationNode> NavigationNodes => Set<NavigationNode>();
-    public DbSet<NavigationEdge> NavigationEdges => Set<NavigationEdge>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

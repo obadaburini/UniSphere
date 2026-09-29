@@ -1,10 +1,12 @@
 /* Guidance follows the saved walking geometry and measured route progress. */
 window.CampusVoice = (() => {
-    const text = window.uiText || ((key,...args)=>key.replace(/\{(\d+)\}/g,(m,i)=>args[i]??m));
+    const catalogs = JSON.parse(document.getElementById('campus-voice-translations')?.textContent || '{}');
+    const text = (key,...args) => (catalogs[culture()]?.[key] ?? window.uiText?.(key) ?? key)
+        .replace(/\{(\d+)\}/g,(m,i)=>args[i]??m);
     const synth = window.speechSynthesis;
     let enabled=false, button, feedback, route=null, lastTime=-Infinity, lastKey='', off=false;
     let spoken=new Set();
-    const culture=()=>document.documentElement.lang.startsWith('ar')?'ar':'en';
+    const culture=()=>/^ar(?:-|$)/i.test(document.documentElement.lang)?'ar':'en';
     function speak(key,message,urgent=false) {
         if(!enabled || !synth || typeof SpeechSynthesisUtterance==='undefined' || document.hidden) return;
         if(key===lastKey || (!urgent && Date.now()-lastTime<5000))return;
@@ -12,7 +14,12 @@ window.CampusVoice = (() => {
         const utterance=new SpeechSynthesisUtterance(message),language=culture();
         utterance.lang=language==='ar'?'ar-JO':'en-US';
         const voices=synth.getVoices();
-        utterance.voice=voices.find(v=>v.lang.toLowerCase()===utterance.lang.toLowerCase()) || voices.find(v=>v.lang.toLowerCase().startsWith(language)) || null;
+        const normalize=lang=>lang.replace(/_/g,'-').toLowerCase();
+        const voice=voices.find(v=>normalize(v.lang)===utterance.lang.toLowerCase()) || voices.find(v=>normalize(v.lang).split('-')[0]===language);
+        // Voice lists may populate asynchronously on desktop and mobile. Query on every
+        // instruction, and never select an English voice to read Arabic text.
+        if(voice){utterance.voice=voice;utterance.lang=voice.lang.replace(/_/g,'-');}
+        if(feedback)feedback.textContent=language==='ar' && !voice?text('Voice is unavailable. Follow the visual directions.') : '';
         utterance.rate=1;
         utterance.onerror=e=>{if(!['canceled','interrupted'].includes(e.error) && feedback)feedback.textContent=text('Voice is unavailable. Follow the visual directions.');};
         try{synth.speak(utterance);}catch{if(feedback)feedback.textContent=text('Voice is unavailable. Follow the visual directions.');}
@@ -51,7 +58,7 @@ window.CampusVoice = (() => {
             render();button.addEventListener('click',()=>{
                 enabled=!enabled;try{localStorage.setItem('unisphere-campus-voice',enabled?'on':'off');}catch{}
                 synth.cancel();lastKey='';lastTime=-Infinity;render();
-                if(enabled){speak('enabled',text('Voice On'),true);if(feedback)feedback.textContent='';}
+                if(enabled)speak('enabled',text('Voice On'),true);
             });
             window.addEventListener('pagehide',()=>synth.cancel());
             document.addEventListener('visibilitychange',()=>{if(document.hidden)synth.cancel();});

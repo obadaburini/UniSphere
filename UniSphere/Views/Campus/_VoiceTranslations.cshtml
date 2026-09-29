@@ -1,0 +1,15 @@
+@using System.Globalization
+@using System.Resources
+@{
+    // Send both languages so speech can resolve the current UI language at utterance time.
+    var resources = new ResourceManager("UniSphere.Resources.SharedResource", typeof(UniSphere.SharedResource).Assembly);
+    var keys = new[] {
+        "Voice On", "Voice Off", "Voice is unavailable. Follow the visual directions.",
+        "Continue straight", "Turn right", "Turn left", "Continue for {0} meters",
+        "In {0} meters, turn right", "In {0} meters, turn left",
+        "You are off route. Recalculating route.", "You have arrived at your destination"
+    };
+    var translations = new[] { "en", "ar" }.ToDictionary(language => language,
+        language => keys.ToDictionary(key => key, key => resources.GetString(key, CultureInfo.GetCultureInfo(language)) ?? key));
+}
+<script id="campus-voice-translations" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(translations))</script>

@@ -191,6 +191,14 @@ internal static class UiRenderChecks
                 var html = await Render("Student", controller, action, model);
                 var decoded = System.Net.WebUtility.HtmlDecode(html);
                 Check(html.Contains($"lang=\"{culture}\"") && html.Contains($"dir=\"{(culture == "ar" ? "rtl" : "ltr")}\""), culture + " direction: " + controller + "/" + action);
+                if (controller == "Campus" && action == "Map")
+                {
+                    var match = System.Text.RegularExpressions.Regex.Match(html, "<script id=\"campus-voice-translations\" type=\"application/json\">(.*?)</script>");
+                    using var catalog = System.Text.Json.JsonDocument.Parse(match.Groups[1].Value);
+                    Check(catalog.RootElement.GetProperty("ar").GetProperty("Turn right").GetString() == "انعطف يميناً"
+                        && catalog.RootElement.GetProperty("en").GetProperty("Turn right").GetString() == "Turn right",
+                        culture + " navigation includes both real speech catalogs");
+                }
                 Check(decoded.Contains(culture == "ar" ? "جامعة الزرقاء" : "Zarqa University"), culture + " real resource lookup: " + controller + "/" + action);
                 Check(html.IndexOf("theme-init.js", StringComparison.Ordinal) < html.IndexOf("site.css", StringComparison.Ordinal), "Theme initialization precedes styles");
                 if (controller == "LostAndFound" && action == "Form") Check(html.Contains("action=\"/LostAndFound/Edit/1\""), "Localized form preserves Edit route");

@@ -1,13 +1,31 @@
 @model BuildingDetailsViewModel
-@{ var b = Model.Building; ViewData["Title"] = b.Name; }
-<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-area="" asp-controller="Home" asp-action="Index">Home</a></li><li class="breadcrumb-item"><a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Admin</a></li><li class="breadcrumb-item"><a asp-action="Index">Campus</a></li><li class="breadcrumb-item active" aria-current="page">@b.Name</li></ol></nav>
-<partial name="_BackLink" model='@((Url.Action("Index", "Campus", new { area = "Admin" }), "Back to Buildings"))' />
-<section class="admin-hero"><span class="eyebrow">Building · @b.Code</span><h1>@b.Name</h1><p>@b.Description</p><span class="badge @(b.IsActive ? "bg-success" : "bg-secondary")">@(b.IsActive ? "Active" : "Inactive")</span></section>
-<div class="action-toolbar mb-4"><a asp-controller="CampusDirectory" asp-action="Index" asp-route-buildingId="@b.Id" class="btn btn-outline-primary">Manage Codes / Faculties / Aliases</a><a asp-action="EditBuilding" asp-route-id="@b.Id" class="btn btn-outline-primary"><i class="bi bi-pencil-square" aria-hidden="true"></i> Edit Building</a><form asp-action="SetBuildingActive" asp-route-id="@b.Id" method="post"><input type="hidden" name="isActive" value="@((!b.IsActive).ToString())" /><button class="btn @(b.IsActive ? "btn-outline-danger" : "btn-outline-success")"><i class="bi @(b.IsActive ? "bi-pause-circle" : "bi-check-circle")" aria-hidden="true"></i> @(b.IsActive ? "Deactivate" : "Activate")</button></form></div>
-@if (!b.IsActive) { <p class="alert alert-info">This building is hidden from student Campus pages.</p> }
-@if (b.ImagePath != null) { <img src="@b.ImagePath" alt="@b.Name" class="img-fluid rounded mb-4 campus-building-image" /> }
-<p class="text-muted">Coordinates: @(b.Latitude?.ToString() ?? "Not set"), @(b.Longitude?.ToString() ?? "Not set") · Created @b.CreatedAt.ToString("yyyy-MM-dd") UTC</p>
-<section class="card detail-card mb-4"><div class="card-body p-4"><h2 class="h4">Map location</h2><partial name="~/Views/Campus/_Map.cshtml" model="Model.Map" /></div></section>
-@section Scripts { <partial name="~/Views/Campus/_MapScripts.cshtml" /> }
-
-<section class="card mt-5"><div class="card-body"><h2 class="h5">Danger Zone</h2><p>Delete this building only when no dependent Campus data remains.</p><a asp-controller="CampusDelete" asp-action="Confirm" asp-route-kind="Building" asp-route-id="@b.Id" class="btn btn-outline-danger">Delete Building</a></div></section>
+@using UniSphere.Services
+@{ var b = Model.Building; var name = T[AdminCampusPresentation.DisplayName(b)].Value; var plusCode = AdminCampusPresentation.PlusCode(b); ViewData["Title"] = name; }
+<div class="admin-campus">
+<a asp-action="Index" class="campus-back">@T["Back to Buildings"]</a>
+<section class="campus-surface campus-details-summary">
+    <h1>@name</h1>
+    <div class="campus-badges"><span class="campus-category">@T[b.Category]</span><span class="badge @(b.IsActive ? "bg-success" : "bg-secondary")">@T[b.IsActive ? "Active" : "Inactive"]</span></div>
+    @if (!string.IsNullOrWhiteSpace(b.Description)) { <p class="text-muted mt-3">@b.Description</p> }
+    <dl class="campus-metadata campus-details-metadata">
+        <div><dt>@T["Primary building code"]</dt><dd><bdi>@b.Code</bdi></dd></div>
+        @if (plusCode != null) { <div><dt>@T["Plus Code"]</dt><dd><bdi>@plusCode</bdi></dd></div> }
+        <div><dt>@T["Coordinates"]</dt><dd><bdi>@(b.Latitude?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? T["Not set"].Value), @(b.Longitude?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? T["Not set"].Value)</bdi></dd></div>
+        <div><dt>@T["Created"]</dt><dd><bdi>@b.CreatedAt.ToString("yyyy-MM-dd") UTC</bdi></dd></div>
+    </dl>
+    <div class="action-toolbar"><a asp-action="EditBuilding" asp-route-id="@b.Id" class="btn btn-primary">@T["Edit Building"]</a><a asp-controller="CampusDirectory" asp-action="Index" asp-route-buildingId="@b.Id" class="btn btn-outline-primary">@T["Manage Codes / Faculties / Aliases"]</a><form asp-action="SetBuildingActive" asp-route-id="@b.Id" method="post"><input type="hidden" name="isActive" value="@((!b.IsActive).ToString())" /><button class="btn @(b.IsActive ? "btn-outline-danger" : "btn-outline-success")">@T[b.IsActive ? "Deactivate" : "Activate"]</button></form></div>
+</section>
+@if (!b.IsActive) { <p class="alert alert-info">@T["This building is hidden from student Campus pages."]</p> }
+@if (b.ImagePath != null) { <img src="@b.ImagePath" alt="@name" class="campus-upload-preview mb-3" /> }
+<section class="campus-surface"><h2>@T["Map location"]</h2>
+@if (b.Latitude is >= -90 and <= 90 && b.Longitude is >= -180 and <= 180)
+{
+    <div id="campus-map" class="campus-map" data-satellite-only="true" aria-label="@T["Campus building map"]"></div>
+    <p id="campus-map-status" role="status" class="form-text">@T["Loading map..."]</p>
+    <script id="campus-map-data" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new[] { new { Name = name, b.Code, b.Description, b.Latitude, b.Longitude, buildingUrl = Url.Action("BuildingDetails", new { id = b.Id }) } }))</script>
+}
+else { <p class="text-muted">@T["Building coordinates are not available yet."]</p> }
+</section>
+<section class="campus-surface"><h2>@T["Danger Zone"]</h2><p class="text-muted">@T["Delete this building only when no dependent Campus data remains."]</p><a asp-controller="CampusDelete" asp-action="Confirm" asp-route-kind="Building" asp-route-id="@b.Id" class="btn btn-outline-danger">@T["Delete Building"]</a></section>
+</div>
+@section Scripts { <partial name="~/Areas/Admin/Views/Campus/_AdminMapScripts.cshtml" /> }

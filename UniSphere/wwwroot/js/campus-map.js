@@ -9,7 +9,8 @@
         .filter(b => Number.isFinite(b.Latitude) && Number.isFinite(b.Longitude) && Math.abs(b.Latitude) <= 90 && Math.abs(b.Longitude) <= 180);
     if (!buildings.length) { element.hidden = true; status.textContent = text("Building coordinates are not available yet."); return; }
     const map = L.map(element, { minZoom: 13, maxZoom: 19, maxBounds: [[32.035, 36.125], [32.085, 36.185]], maxBoundsViscosity: 0.5 }).setView([32.0590, 36.1559], 17);
-    const campusLayers = window.CampusMapLayers.initialize(map, status);
+    const satelliteOnly = element.dataset.satelliteOnly === "true";
+    const campusLayers = window.CampusMapLayers.initialize(map, status, { satelliteOnly });
     const points = buildings.map(b => [b.Latitude, b.Longitude]);
     buildings.forEach(b => {
         const popup = document.createElement("div");
@@ -24,10 +25,12 @@
     });
     const fitBuildings = () => points.length === 1 ? map.setView(points[0], 17) : map.fitBounds(points, { padding: [35, 35], maxZoom: 17 });
     // Always open at Zarqa University; building positions remain their own coordinates.
-    const reset = document.getElementById("campus-map-reset"); reset.hidden = false; reset.addEventListener("click", fitBuildings);
+    if (satelliteOnly) fitBuildings();
+    const reset = document.getElementById("campus-map-reset");
+    if (reset) { reset.hidden = false; reset.addEventListener("click", fitBuildings); }
     const locate = document.getElementById("campus-locate");
     let userMarker, accuracyCircle;
-    if (navigator.geolocation && window.isSecureContext) {
+    if (locate && navigator.geolocation && window.isSecureContext) {
         locate.hidden = false;
         locate.addEventListener("click", () => {
             locate.disabled = true; status.textContent = text("Requesting your location...");

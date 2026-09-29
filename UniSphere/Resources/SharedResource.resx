@@ -523,4 +523,62 @@
 <data name="Library" xml:space="preserve"><value>Library</value></data>
 <data name="Religious" xml:space="preserve"><value>Religious</value></data>
 <data name="Campus Landmark" xml:space="preserve"><value>Campus Landmark</value></data>
+<data name="Back to Admin Dashboard" xml:space="preserve"><value>Back to Admin Dashboard</value></data>
+<data name="Back to Buildings" xml:space="preserve"><value>Back to Buildings</value></data>
+<data name="Build a clear directory, one location at a time." xml:space="preserve"><value>Build a clear directory, one location at a time.</value></data>
+<data name="University buildings" xml:space="preserve"><value>University buildings</value></data>
+<data name="Search campus locations" xml:space="preserve"><value>Search campus locations</value></data>
+<data name="Search buildings, codes, categories..." xml:space="preserve"><value>Search buildings, codes, categories...</value></data>
+<data name="No campus locations match your search." xml:space="preserve"><value>No campus locations match your search.</value></data>
+<data name="Matching locations" xml:space="preserve"><value>Matching locations</value></data>
+<data name="Your campus starts here" xml:space="preserve"><value>Your campus starts here</value></data>
+<data name="Add your first building, then manage its faculties and services." xml:space="preserve"><value>Add your first building, then manage its faculties and services.</value></data>
+<data name="Add Building" xml:space="preserve"><value>Add Building</value></data>
+<data name="View Details" xml:space="preserve"><value>View Details</value></data>
+<data name="Primary building code" xml:space="preserve"><value>Primary building code</value></data>
+<data name="Plus Code" xml:space="preserve"><value>Plus Code</value></data>
+<data name="Coordinates" xml:space="preserve"><value>Coordinates</value></data>
+<data name="Created" xml:space="preserve"><value>Created</value></data>
+<data name="Not set" xml:space="preserve"><value>Not set</value></data>
+<data name="Active" xml:space="preserve"><value>Active</value></data>
+<data name="Inactive" xml:space="preserve"><value>Inactive</value></data>
+<data name="Edit Building" xml:space="preserve"><value>Edit Building</value></data>
+<data name="Manage Codes / Faculties / Aliases" xml:space="preserve"><value>Manage Codes / Faculties / Aliases</value></data>
+<data name="Deactivate" xml:space="preserve"><value>Deactivate</value></data>
+<data name="Activate" xml:space="preserve"><value>Activate</value></data>
+<data name="This building is hidden from student Campus pages." xml:space="preserve"><value>This building is hidden from student Campus pages.</value></data>
+<data name="Danger Zone" xml:space="preserve"><value>Danger Zone</value></data>
+<data name="Delete this building only when no dependent Campus data remains." xml:space="preserve"><value>Delete this building only when no dependent Campus data remains.</value></data>
+<data name="Delete Building" xml:space="preserve"><value>Delete Building</value></data>
+<data name="Keep your campus directory accurate and easy to explore." xml:space="preserve"><value>Keep your campus directory accurate and easy to explore.</value></data>
+<data name="Building information" xml:space="preserve"><value>Building information</value></data>
+<data name="Official building name is confirmed" xml:space="preserve"><value>Official building name is confirmed</value></data>
+<data name="Building name" xml:space="preserve"><value>Building name</value></data>
+<data name="Directory category" xml:space="preserve"><value>Directory category</value></data>
+<data name="Building image" xml:space="preserve"><value>Building image</value></data>
+<data name="Upload image" xml:space="preserve"><value>Upload image</value></data>
+<data name="JPG, PNG, or WebP. Maximum 5 MB. Leave empty to keep the existing image." xml:space="preserve"><value>JPG, PNG, or WebP. Maximum 5 MB. Leave empty to keep the existing image.</value></data>
+<data name="Current image preview" xml:space="preserve"><value>Current image preview</value></data>
+<data name="Active building" xml:space="preserve"><value>Active building</value></data>
+<data name="Inactive locations are hidden from student Campus pages." xml:space="preserve"><value>Inactive locations are hidden from student Campus pages.</value></data>
+<data name="Map location" xml:space="preserve"><value>Map location</value></data>
+<data name="Click a verified building entrance to fill both coordinates. Leave unpositioned when the location is unknown." xml:space="preserve"><value>Click a verified building entrance to fill both coordinates. Leave unpositioned when the location is unknown.</value></data>
+<data name="Building coordinate picker" xml:space="preserve"><value>Building coordinate picker</value></data>
+<data name="Clear coordinates" xml:space="preserve"><value>Clear coordinates</value></data>
+<data name="Latitude" xml:space="preserve"><value>Latitude</value></data>
+<data name="Longitude" xml:space="preserve"><value>Longitude</value></data>
+<data name="Save Changes" xml:space="preserve"><value>Save Changes</value></data>
+<data name="Academic" xml:space="preserve"><value>Academic</value></data>
+<data name="Student Services" xml:space="preserve"><value>Student Services</value></data>
+<data name="Health" xml:space="preserve"><value>Health</value></data>
+<data name="Sports" xml:space="preserve"><value>Sports</value></data>
+<data name="Food" xml:space="preserve"><value>Food</value></data>
+<data name="Other" xml:space="preserve"><value>Other</value></data>
+<data name="Select a supported campus category." xml:space="preserve"><value>Select a supported campus category.</value></data>
+<data name="The map could not load. Enter verified coordinates in the fields below." xml:space="preserve"><value>The map could not load. Enter verified coordinates in the fields below.</value></data>
+<data name="Building location selected. Save Changes to store these coordinates." xml:space="preserve"><value>Building location selected. Save Changes to store these coordinates.</value></data>
+<data name="Coordinates cleared. Save Changes to apply." xml:space="preserve"><value>Coordinates cleared. Save Changes to apply.</value></data>
+<data name="Choose a JPG, PNG, or WebP image, up to 5 MB." xml:space="preserve"><value>Choose a JPG, PNG, or WebP image, up to 5 MB.</value></data>
+<data name="New image selected. It will replace the current image when you save." xml:space="preserve"><value>New image selected. It will replace the current image when you save.</value></data>
+<data name="كلية طب الاسنان" xml:space="preserve"><value>Faculty of Dentistry</value></data>
 </root>

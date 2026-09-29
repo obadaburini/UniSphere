@@ -1,4 +1,40 @@
 /* Administration only; aliases inherit the shared light/dark theme. */
+.admin-campus { min-width:0; }
+.admin-campus .campus-back { display:inline-flex; align-items:center; min-height:44px; margin-bottom:8px; }
+.admin-campus .admin-page-header { flex-wrap:wrap; gap:16px; margin-bottom:20px; }
+.admin-campus .admin-page-header > div { min-width:0; }
+.campus-surface { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px; margin-bottom:16px; min-width:0; }
+.admin-campus h1,.admin-campus h2,.admin-campus dd,.admin-campus p { overflow-wrap:anywhere; }
+.admin-campus h2 { margin-bottom:16px; }
+.campus-list-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px; }
+.campus-list-toolbar h2 { margin-bottom:4px; }
+.campus-search { width:100%; }
+.campus-search .form-control { min-height:44px; }
+.campus-location-card { display:flex; flex-direction:column; height:100%; margin:0; gap:14px; }
+.campus-location-card h2 { margin:0; line-height:1.5; }
+.campus-badges { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.campus-category { background:var(--surface-2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:4px 10px; font-size:.85rem; }
+.campus-metadata { margin:0; display:grid; gap:12px; }
+.campus-metadata dt { font-size:.8rem; font-weight:500; color:var(--text-muted); }
+.campus-metadata dd { margin:2px 0 0; color:var(--text); font-size:.95rem; }
+.campus-details-link { display:flex; align-items:center; gap:8px; min-height:44px; margin-top:auto; border-top:1px solid var(--border); padding-top:10px; }
+.campus-details-summary .action-toolbar { margin-top:20px; padding-top:20px; border-top:1px solid var(--border); }
+.campus-details-metadata { margin-top:20px; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); }
+.admin-campus .action-toolbar { display:flex; flex-wrap:wrap; gap:12px; }
+.admin-campus .action-toolbar form { margin:0; }
+.admin-campus .btn { min-height:44px; white-space:normal; overflow-wrap:anywhere; }
+.admin-campus :is(.form-control,.form-select) { min-height:44px; max-width:100%; }
+.admin-campus input[type=file] { width:100%; font-size:.9rem; }
+.admin-campus :is(#building-location-picker,.campus-map) { height:380px; width:100%; border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+.admin-campus .campus-upload-preview { display:block; max-width:100%; width:auto; max-height:160px; object-fit:contain; border-radius:10px; }
+@media(min-width:768px) { .campus-search { width:min(100%,420px); } }
+@media(max-width:575.98px) {
+    .campus-surface { padding:16px; }
+    .admin-campus .admin-page-header > .btn { width:100%; }
+    .admin-campus .action-toolbar > * { width:100%; }
+    .admin-campus .action-toolbar form .btn { width:100%; }
+    .admin-campus :is(#building-location-picker,.campus-map) { height:320px; }
+}
 .admin-workspace {
     --admin-primary:var(--primary); --admin-primary-dark:var(--primary-hover);
     --admin-surface:var(--surface); --admin-background:var(--bg); --admin-border:var(--border);

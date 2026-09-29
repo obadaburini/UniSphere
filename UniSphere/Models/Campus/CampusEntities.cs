@@ -15,7 +15,7 @@ public class Building
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     [StringLength(60)] public string? ReferenceKey { get; set; }
     public bool OfficialNameConfirmed { get; set; } = true;
-    [Required, StringLength(40)] public string Category { get; set; } = "Other";
+    [Required, StringLength(40), CampusCategory] public string Category { get; set; } = "Other";
     public ICollection<BuildingCode> AdditionalCodes { get; set; } = new List<BuildingCode>();
     public ICollection<BuildingContent> Contents { get; set; } = new List<BuildingContent>();
     public ICollection<BuildingAlias> Aliases { get; set; } = new List<BuildingAlias>();

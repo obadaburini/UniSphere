@@ -1,9 +1,32 @@
 @model CampusManagementViewModel
-@{ ViewData["Title"] = "Campus Management"; }
-<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-area="" asp-controller="Home" asp-action="Index">Home</a></li><li class="breadcrumb-item"><a asp-controller="Dashboard" asp-action="Index">Admin</a></li><li class="breadcrumb-item active" aria-current="page">Campus</li></ol></nav>
-<partial name="_BackLink" model='@((Url.Action("Index", "Dashboard", new { area = "Admin" }), "Back to Admin Dashboard"))' />
-<section class="page-heading d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3"><div><span class="eyebrow">CAMPUS DIRECTORY</span><h1>Campus Management</h1><p>Build a clear directory, one location at a time.</p></div><a asp-action="CreateBuilding" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add Building</a></section>
-
-<div class="section-title-row compact"><div><h2>University buildings</h2><p>@Model.Buildings.Count buildings &middot; @Model.Buildings.Count(b => b.IsActive) active</p></div></div>
-@if (Model.Buildings.Count == 0) { <div class="empty-state card border-0"><div class="card-body text-center py-5"><div class="feature-mark mx-auto mb-3"><i class="bi bi-buildings" aria-hidden="true"></i></div><h2 class="h5">Your campus starts here</h2><p>Add your first building, then manage its faculties and services.</p><a asp-action="CreateBuilding" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add your first building</a></div></div> }
-<div class="row g-4">@foreach (var b in Model.Buildings) { <div class="col-md-6 col-xl-4"><article class="location-card"><div class="location-card-heading"><span class="location-icon"><i class="bi bi-buildings" aria-hidden="true"></i></span><span class="badge @(b.IsActive ? "bg-success" : "bg-secondary")">@(b.IsActive ? "Active" : "Inactive")</span></div><span class="building-code">@b.Code</span><h2 class="h5 mt-2">@b.Name</h2><p class="location-name">@(string.IsNullOrWhiteSpace(b.Description) ? "Open this building to manage its details." : b.Description)</p><a asp-action="BuildingDetails" asp-route-id="@b.Id" class="service-link">Details <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></article></div> }</div>
+@using UniSphere.Services
+@{ ViewData["Title"] = T["Campus Management"]; }
+<div class="admin-campus">
+<a asp-controller="Dashboard" asp-action="Index" class="campus-back">@T["Back to Admin Dashboard"]</a>
+<header class="admin-page-header"><div><h1>@T["Campus Management"]</h1><p>@T["Build a clear directory, one location at a time."]</p></div><a asp-action="CreateBuilding" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> @T["Add Building"]</a></header>
+<section class="campus-list-toolbar" aria-label="@T["University buildings"]">
+    <div><h2>@T["University buildings"]</h2><p class="text-muted mb-0">@Model.Buildings.Count @T["Buildings"] · @Model.Buildings.Count(b => b.IsActive) @T["Active"]</p></div>
+    <div class="campus-search"><label for="campus-search" class="form-label">@T["Search campus locations"]</label><input id="campus-search" type="search" class="form-control" placeholder="@T["Search buildings, codes, categories..."]" aria-controls="campus-building-list" /><span id="campus-search-count" class="small text-muted" role="status" aria-live="polite"></span></div>
+</section>
+@if (Model.Buildings.Count == 0)
+{
+    <div class="campus-surface text-center"><h2>@T["Your campus starts here"]</h2><p>@T["Add your first building, then manage its faculties and services."]</p><a asp-action="CreateBuilding" class="btn btn-primary">@T["Add Building"]</a></div>
+}
+<div id="campus-building-list" class="row g-3">
+@foreach (var b in Model.Buildings)
+{
+    var name = T[AdminCampusPresentation.DisplayName(b)].Value;
+    var plusCode = AdminCampusPresentation.PlusCode(b);
+    <div class="col-md-6 col-xl-4" data-campus-building data-search="@(AdminCampusPresentation.SearchText(b) + " " + name + " " + T[b.Category])">
+        <article class="campus-surface campus-location-card">
+            <h2>@name</h2>
+            <div class="campus-badges"><span class="campus-category">@T[b.Category]</span><span class="badge @(b.IsActive ? "bg-success" : "bg-secondary")">@T[b.IsActive ? "Active" : "Inactive"]</span></div>
+            <dl class="campus-metadata"><div><dt>@T["Primary building code"]</dt><dd><bdi>@b.Code</bdi></dd></div>@if (plusCode != null) { <div><dt>@T["Plus Code"]</dt><dd><bdi>@plusCode</bdi></dd></div> }</dl>
+            <a asp-action="BuildingDetails" asp-route-id="@b.Id" class="campus-details-link">@T["View Details"] <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        </article>
+    </div>
+}
+</div>
+<div id="campus-no-results" class="campus-surface text-center" hidden role="status"><i class="bi bi-search" aria-hidden="true"></i><p class="mb-0">@T["No campus locations match your search."]</p></div>
+</div>
+@section Scripts { <script src="~/js/admin-campus-search.js" asp-append-version="true"></script> }

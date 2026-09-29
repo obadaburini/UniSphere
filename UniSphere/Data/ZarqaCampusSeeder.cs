@@ -104,7 +104,7 @@ public static class ZarqaCampusSeeder
         foreach (var place in CampusPlaceSeeds.All)
         {
             if (exclusions.Contains("building:" + place.Key)) continue;
-            var building = buildings.FirstOrDefault(b => b.ReferenceKey == place.Key || b.Code == place.Key);
+            var building = buildings.FirstOrDefault(b => AdminCampusPresentation.PlaceFor(b)?.Key == place.Key);
             if (building == null)
             {
                 building = new Building
@@ -125,6 +125,7 @@ public static class ZarqaCampusSeeder
             if (!exclusions.Contains(place.Key + ":" + aliasKey) && !building.Aliases.Any(a => a.SeedKey == aliasKey || a.Name == place.EnglishName))
                 building.Aliases.Add(new BuildingAlias { Name = place.EnglishName, SeedKey = aliasKey });
         }
+        foreach (var building in buildings) AdminCampusPresentation.NormalizeKnownRecord(building);
         await db.SaveChangesAsync();
         if (transaction != null) await transaction.CommitAsync();
     }

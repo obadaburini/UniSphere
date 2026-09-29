@@ -18,6 +18,12 @@ using UniSphere.ViewModels.Campus;
 using AdminCampusController = UniSphere.Areas.Admin.Controllers.CampusController;
 using StudentCampusController = UniSphere.Controllers.CampusController;
 
+if (args.Contains("--admin-campus-audit"))
+{
+    await AdminCampusChecks.AuditAsync(args.Contains("--repair"));
+    return;
+}
+
 if (args.Contains("--google-maps-read-only"))
 {
     await GoogleMapsChecks.RunAsync();
@@ -37,6 +43,7 @@ void Check(bool condition, string name)
     Console.WriteLine("PASS: " + name); checks++;
 }
 using var uploads = new UploadTestContext();
+AdminCampusChecks.Validation(Check);
 RealCampusChecks.Features(Check);
 var outdoor = new EstimatedOutdoorRoutingService();
 var estimate = await outdoor.RouteAsync(new(32.05903, 36.15590), new(32.06003, 36.15590), default);
@@ -81,6 +88,7 @@ if (args.Contains("--database") || isolatedDatabase != null)
         foreach(var roleName in new[]{"Student","Admin","Driver"})
             if(!await db.Roles.AnyAsync(r=>r.Name==roleName)) db.Roles.Add(new IdentityRole(roleName){NormalizedName=roleName.ToUpperInvariant()});
         await db.SaveChangesAsync();
+        await AdminCampusChecks.Database(db, uploads, Check);
         await RealCampusChecks.Database(db, Check);
         var suffix = Guid.NewGuid().ToString("N")[..8];
         var building = new Building { Name = "Engineering " + suffix, Code = "CHECK-" + suffix };

@@ -19,7 +19,7 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
 {
     public async Task<IActionResult> Index() => View(new CampusManagementViewModel
     {
-        Buildings = await context.Buildings.AsNoTracking().OrderBy(b => b.Name).ToListAsync()
+        Buildings = await CampusDirectory.WithStructure(context.Buildings.AsNoTracking()).OrderBy(b => b.Name).ToListAsync()
     });
 
     public async Task<IActionResult> BuildingDetails(int id)
@@ -58,7 +58,10 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
         if (building == null) return NotFound();
         model.ImagePath = building.ImagePath;
         ModelState.Remove(nameof(model.ImagePath));
-        model.Code = CampusDirectory.NormalizeCode(model.Code); model.Name = (model.Name?.Trim() ?? "");
+        // An unchanged stable identifier must survive an ordinary metadata edit verbatim.
+        model.Code = string.Equals(model.Code?.Trim(), building.Code, StringComparison.Ordinal)
+            ? building.Code : CampusDirectory.NormalizeCode(model.Code);
+        model.Name = (model.Name?.Trim() ?? "");
         await ValidateBuilding(model);
         if (!ModelState.IsValid) return View("BuildingForm", model);
         Apply(model, building);

@@ -50,7 +50,7 @@ internal static class UiRenderChecks
             Console.WriteLine("PASS: " + label);
             checks++;
         }
-        async Task<string> Render(string role, string controller, string action, object? model = null, string area = "")
+        async Task<string> Render(string role, string controller, string action, object? model = null, string area = "", string? artifact = null)
         {
             using var scope = app.Services.CreateScope();
             var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
@@ -78,7 +78,7 @@ internal static class UiRenderChecks
             await view.View.RenderAsync(new ViewContext(context, view.View, data, temp, writer, new HtmlHelperOptions()));
             var html = writer.ToString();
             // Saved artifacts use the existing preview for CSS, icons and Bootstrap.
-            var fileName = role + "-" + area + controller + "-" + action + ".html";
+            var fileName = role + "-" + area + controller + "-" + (artifact ?? action) + ".html";
             if (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en")
                 await File.WriteAllTextAsync(System.IO.Path.Combine(output, fileName), html.Replace("<head>", "<head><base href=\"http://127.0.0.1:5188/\">"));
             renderedFiles.Add(fileName);
@@ -160,7 +160,24 @@ internal static class UiRenderChecks
             Check(localizer["كلية الزرقاء التقنية المتوسطة"].Value == (culture == "ar" ? "كلية الزرقاء التقنية المتوسطة" : "Zarqa Technical Intermediate College"), culture + " technical college resource translation");
             var dashboardHtml = await Render("Admin", "Dashboard", "Index", new UniSphere.ViewModels.Admin.AdminDashboardViewModel { TotalBuildings = 7, ActiveBuildings = 6, UserCount = 321 }, "Admin");
             Check(dashboardHtml.Contains("admin-workspace") && dashboardHtml.Contains("admin.css") && dashboardHtml.Contains(">321</strong>") && dashboardHtml.Contains("/Admin/LostAndFound"), culture + " Admin dashboard uses actual model counts and existing management routes");
-            await Render("Admin", "Campus", "BuildingForm", new BuildingFormViewModel(), "Admin");
+            var adminBuildings = UniSphere.Data.CampusPlaceSeeds.All.Select((p, i) => new UniSphere.Models.Campus.Building
+            {
+                Id = i + 100, Name = p.ArabicName, Code = p.Key, ReferenceKey = p.Key,
+                Category = p.Category, Latitude = p.Latitude, Longitude = p.Longitude,
+                Aliases = new List<UniSphere.Models.Campus.BuildingAlias> { new() { Name = "AliasRegression" } },
+                Contents = new List<UniSphere.Models.Campus.BuildingContent> { new() { Name = "FacultyRegression" } }
+            }).ToArray();
+            await Render("Admin", "Campus", "Index", new CampusManagementViewModel { Buildings = adminBuildings }, "Admin");
+            var library = adminBuildings.Single(b => b.Category == "Library");
+            library.IsActive = false;
+            var detail = await Render("Admin", "Campus", "BuildingDetails", new BuildingDetailsViewModel { Building = library }, "Admin");
+            Check(detail.Contains("data-satellite-only=\"true\"") && detail.Contains("campus-map-data"), culture + " inactive Admin detail retains satellite marker");
+            var create = await Render("Admin", "Campus", "BuildingForm", new BuildingFormViewModel(), "Admin");
+            var edit = await Render("Admin", "Campus", "BuildingForm", new BuildingFormViewModel { Id = library.Id, Name = library.Name, Code = library.Code, Category = library.Category, Latitude = library.Latitude, Longitude = library.Longitude, IsActive = false, ImagePath = "/favicon.ico" }, "Admin", "EditBuilding");
+            foreach (var category in UniSphere.Models.Campus.CampusCategories.All)
+                Check(create.Contains("value=\"" + category + "\"") && edit.Contains("value=\"" + category + "\""), culture + " dropdown supports " + category);
+            Check(edit.Contains("selected=\"selected\" value=\"Library\"") || edit.Contains("value=\"Library\" selected=\"selected\""), culture + " Edit selects Library");
+            Check(!edit.Contains("data-val-regex=\"The field Category"), culture + " no obsolete category regex");
             await Render("Admin", "CampusDirectory", "Index", campusBuilding, "Admin");
             foreach (var (controller, action, model) in new (string, string, object?)[] {
                 ("Home", "Index", null),

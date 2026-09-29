@@ -8,7 +8,7 @@ namespace UniSphere.ViewModels.Campus;
 public class BuildingFormViewModel : IValidatableObject
 {
     public bool OfficialNameConfirmed { get; set; } = true;
-    [Required, RegularExpression("^(Academic|Administration|Student Services|Health|Sports|Food|Transportation|Other)$")]
+    [Required, StringLength(40), CampusCategory]
     public string Category { get; set; } = "Other";
     public int Id { get; set; }
     [Required, StringLength(150)] public string Name { get; set; } = "";

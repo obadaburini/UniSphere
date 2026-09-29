@@ -3,7 +3,7 @@ const mapText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, (m
     "use strict";
 
     window.CampusMapLayers = {
-        initialize(map, status) {
+        initialize(map, status, options = {}) {
             const isAdmin = document.getElementById("campus-path-config")?.dataset.isAdmin === "true";
             const baseLayers = {
                 Satellite: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
@@ -19,7 +19,7 @@ const mapText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, (m
             baseLayers.Satellite.addTo(map);
             let googleAdded = false;
             const addGoogle = () => {
-                if (googleAdded || !window.google?.maps?.Map || !L.gridLayer.googleMutant) return;
+                if (options.satelliteOnly || isAdmin || googleAdded || !window.google?.maps?.Map || !L.gridLayer.googleMutant) return;
                 googleAdded = true;
                 const road = L.gridLayer.googleMutant({ type: "roadmap", maxZoom: 21 });
                 const satellite = L.gridLayer.googleMutant({ type: "hybrid", maxZoom: 21 });

@@ -523,4 +523,62 @@
 <data name="Library" xml:space="preserve"><value>مكتبة</value></data>
 <data name="Religious" xml:space="preserve"><value>مرافق دينية</value></data>
 <data name="Campus Landmark" xml:space="preserve"><value>معلم جامعي</value></data>
+<data name="Back to Admin Dashboard" xml:space="preserve"><value>العودة إلى لوحة الإدارة</value></data>
+<data name="Back to Buildings" xml:space="preserve"><value>العودة إلى المباني</value></data>
+<data name="Build a clear directory, one location at a time." xml:space="preserve"><value>أنشئ دليلاً واضحاً لمواقع الحرم الجامعي.</value></data>
+<data name="University buildings" xml:space="preserve"><value>مباني الجامعة</value></data>
+<data name="Search campus locations" xml:space="preserve"><value>البحث في مواقع الحرم</value></data>
+<data name="Search buildings, codes, categories..." xml:space="preserve"><value>ابحث عن مبنى أو رمز أو تصنيف...</value></data>
+<data name="No campus locations match your search." xml:space="preserve"><value>لا توجد مواقع في الحرم تطابق بحثك.</value></data>
+<data name="Matching locations" xml:space="preserve"><value>المواقع المطابقة</value></data>
+<data name="Your campus starts here" xml:space="preserve"><value>ابدأ بإضافة مواقع الحرم</value></data>
+<data name="Add your first building, then manage its faculties and services." xml:space="preserve"><value>أضف المبنى الأول، ثم أدر كلياته وخدماته.</value></data>
+<data name="Add Building" xml:space="preserve"><value>إضافة مبنى</value></data>
+<data name="View Details" xml:space="preserve"><value>عرض التفاصيل</value></data>
+<data name="Primary building code" xml:space="preserve"><value>الرمز الأساسي للمبنى</value></data>
+<data name="Plus Code" xml:space="preserve"><value>رمز الموقع</value></data>
+<data name="Coordinates" xml:space="preserve"><value>الإحداثيات</value></data>
+<data name="Created" xml:space="preserve"><value>تاريخ الإنشاء</value></data>
+<data name="Not set" xml:space="preserve"><value>غير محدد</value></data>
+<data name="Active" xml:space="preserve"><value>نشط</value></data>
+<data name="Inactive" xml:space="preserve"><value>غير نشط</value></data>
+<data name="Edit Building" xml:space="preserve"><value>تعديل المبنى</value></data>
+<data name="Manage Codes / Faculties / Aliases" xml:space="preserve"><value>إدارة الرموز / الكليات / الأسماء البديلة</value></data>
+<data name="Deactivate" xml:space="preserve"><value>إلغاء التفعيل</value></data>
+<data name="Activate" xml:space="preserve"><value>تفعيل</value></data>
+<data name="This building is hidden from student Campus pages." xml:space="preserve"><value>هذا المبنى مخفي عن صفحات الحرم الخاصة بالطلاب.</value></data>
+<data name="Danger Zone" xml:space="preserve"><value>إجراءات الحذف</value></data>
+<data name="Delete this building only when no dependent Campus data remains." xml:space="preserve"><value>احذف هذا المبنى فقط عندما لا تبقى بيانات في الحرم مرتبطة به.</value></data>
+<data name="Delete Building" xml:space="preserve"><value>حذف المبنى</value></data>
+<data name="Keep your campus directory accurate and easy to explore." xml:space="preserve"><value>حافظ على دقة دليل الحرم وسهولة استكشافه.</value></data>
+<data name="Building information" xml:space="preserve"><value>معلومات المبنى</value></data>
+<data name="Official building name is confirmed" xml:space="preserve"><value>تم تأكيد الاسم الرسمي للمبنى</value></data>
+<data name="Building name" xml:space="preserve"><value>اسم المبنى</value></data>
+<data name="Directory category" xml:space="preserve"><value>تصنيف الدليل</value></data>
+<data name="Building image" xml:space="preserve"><value>صورة المبنى</value></data>
+<data name="Upload image" xml:space="preserve"><value>تحميل صورة</value></data>
+<data name="JPG, PNG, or WebP. Maximum 5 MB. Leave empty to keep the existing image." xml:space="preserve"><value>JPG أو PNG أو WebP. الحد الأقصى 5 ميغابايت. اتركه فارغاً للاحتفاظ بالصورة الحالية.</value></data>
+<data name="Current image preview" xml:space="preserve"><value>معاينة الصورة الحالية</value></data>
+<data name="Active building" xml:space="preserve"><value>مبنى نشط</value></data>
+<data name="Inactive locations are hidden from student Campus pages." xml:space="preserve"><value>المواقع غير النشطة مخفية عن صفحات الحرم الخاصة بالطلاب.</value></data>
+<data name="Map location" xml:space="preserve"><value>الموقع على الخريطة</value></data>
+<data name="Click a verified building entrance to fill both coordinates. Leave unpositioned when the location is unknown." xml:space="preserve"><value>انقر على مدخل المبنى المؤكد لتعبئة الإحداثيات. اتركها فارغة إذا كان الموقع غير معروف.</value></data>
+<data name="Building coordinate picker" xml:space="preserve"><value>اختيار إحداثيات المبنى</value></data>
+<data name="Clear coordinates" xml:space="preserve"><value>مسح الإحداثيات</value></data>
+<data name="Latitude" xml:space="preserve"><value>خط العرض</value></data>
+<data name="Longitude" xml:space="preserve"><value>خط الطول</value></data>
+<data name="Save Changes" xml:space="preserve"><value>حفظ التغييرات</value></data>
+<data name="Academic" xml:space="preserve"><value>أكاديمي</value></data>
+<data name="Student Services" xml:space="preserve"><value>خدمات الطلاب</value></data>
+<data name="Health" xml:space="preserve"><value>صحة</value></data>
+<data name="Sports" xml:space="preserve"><value>رياضة</value></data>
+<data name="Food" xml:space="preserve"><value>طعام</value></data>
+<data name="Other" xml:space="preserve"><value>أخرى</value></data>
+<data name="Select a supported campus category." xml:space="preserve"><value>اختر تصنيفاً معتمداً للحرم الجامعي.</value></data>
+<data name="The map could not load. Enter verified coordinates in the fields below." xml:space="preserve"><value>تعذر تحميل الخريطة. أدخل الإحداثيات المؤكدة في الحقول أدناه.</value></data>
+<data name="Building location selected. Save Changes to store these coordinates." xml:space="preserve"><value>تم اختيار موقع المبنى. احفظ التغييرات لتخزين هذه الإحداثيات.</value></data>
+<data name="Coordinates cleared. Save Changes to apply." xml:space="preserve"><value>تم مسح الإحداثيات. احفظ التغييرات لتطبيقها.</value></data>
+<data name="Choose a JPG, PNG, or WebP image, up to 5 MB." xml:space="preserve"><value>اختر صورة JPG أو PNG أو WebP بحجم لا يتجاوز 5 ميغابايت.</value></data>
+<data name="New image selected. It will replace the current image when you save." xml:space="preserve"><value>تم اختيار صورة جديدة. ستستبدل الصورة الحالية عند الحفظ.</value></data>
+<data name="كلية طب الاسنان" xml:space="preserve"><value>كلية طب الأسنان</value></data>
 </root>

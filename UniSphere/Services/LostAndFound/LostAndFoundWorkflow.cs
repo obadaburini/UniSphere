@@ -10,8 +10,25 @@ namespace UniSphere.Services.LostAndFound;
 public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundImageStorage storage, IUniversityCardReader reader)
 {
     public const string ReviewRequired = "Review the extracted card owner information and confirm.";
-    private sealed record Draft(string UserId, int ItemId, ValidatedLostAndFoundImage Image);
+    private sealed record Draft(string UserId, int ItemId, ValidatedLostAndFoundImage Image, LostAndFoundForm Form);
     private static readonly MemoryCache Drafts = new(new MemoryCacheOptions { SizeLimit = 50 * 1024 * 1024 });
+
+    public LostAndFoundForm? GetReviewForm(string reviewToken, string userId, int itemId)
+    {
+        if (!Drafts.TryGetValue(reviewToken, out Draft? draft) || draft == null
+            || draft.UserId != userId || draft.ItemId != itemId) return null;
+        return CopyReviewForm(draft.Form);
+    }
+
+    // Keep only form values, never a request-owned IFormFile, in the temporary draft.
+    private static LostAndFoundForm CopyReviewForm(LostAndFoundForm form) => new()
+    {
+        Id = form.Id, IsUniversityCard = true, ReviewReady = true, ReviewToken = form.ReviewToken,
+        Description = form.Description, FoundLocation = form.FoundLocation, SecurityOfficeId = form.SecurityOfficeId,
+        RowVersion = form.RowVersion?.ToArray(), CardOwnerName = form.CardOwnerName,
+        CardOwnerUniversityNumber = form.CardOwnerUniversityNumber, CardOwnerMajor = form.CardOwnerMajor,
+        CardOwnerFaculty = form.CardOwnerFaculty
+    };
     public async Task<string?> SaveAsync(LostAndFoundForm form, LostAndFoundItem item, bool creating, CancellationToken token)
     {
         var uploader = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == item.UserId, token);
@@ -50,7 +67,7 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
                 form.CardOwnerMajor = extracted.Major;
                 form.CardOwnerFaculty = extracted.Faculty;
                 form.ReviewToken = Guid.NewGuid().ToString("N");
-                Drafts.Set(form.ReviewToken, new Draft(item.UserId, item.Id, image),
+                Drafts.Set(form.ReviewToken, new Draft(item.UserId, item.Id, image, CopyReviewForm(form)),
                     new MemoryCacheEntryOptions().SetAbsoluteExpiration(TimeSpan.FromMinutes(20)).SetSize(image.Bytes.Length));
                 form.ReviewReady = true;
                 form.ConfirmOwner = false;

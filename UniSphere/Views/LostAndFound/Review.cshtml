@@ -1,0 +1,34 @@
+@model UniSphere.ViewModels.LostAndFound.LostAndFoundForm
+@{ ViewData["Title"] = T["Review card owner information"].Value; }
+<link rel="stylesheet" href="~/css/lost-and-found.css" asp-append-version="true" />
+<span class="eyebrow">@T["Lost & Found"]</span>
+<h1>@ViewData["Title"]</h1>
+<form asp-action="@(Model.Id == null ? "Create" : "Edit")" asp-route-id="@Model.Id" method="post" class="card shadow-sm p-4 lf-form">
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+    <input asp-for="IsUniversityCard" type="hidden" />
+    @if (Model.Id != null) { <input asp-for="RowVersion" type="hidden" /> }
+    <section class="mb-4"><h2 class="h5">@T["Submitted By"]</h2>
+        <p>@Model.UploaderName <span dir="ltr">@Model.UploaderEmail</span></p>
+        <p>@T["Uploader Student Number"]: <span dir="ltr">@Model.StudentUniversityNumber</span></p>
+    </section>
+    <fieldset class="mb-4"><legend>@T["Card Owner"]</legend>
+        <p class="alert alert-info">@T["Please make sure the information shown below matches the information on the university card before completing the submission."]</p>
+        <p>@T["Correct any OCR mistakes before confirming."]</p>
+        <input asp-for="ReviewToken" type="hidden" />
+        <div class="mb-3"><label asp-for="CardOwnerName">@T["Name"]</label><input asp-for="CardOwnerName" class="form-control" required maxlength="200" /></div>
+        <div class="mb-3"><label asp-for="CardOwnerUniversityNumber">@T["Student Number"]</label><input asp-for="CardOwnerUniversityNumber" class="form-control" required pattern="[0-9]{9}" maxlength="9" inputmode="numeric" /></div>
+        <div class="mb-3"><label asp-for="CardOwnerMajor">@T["Major"]</label><input asp-for="CardOwnerMajor" class="form-control" required maxlength="200" /></div>
+        <div class="mb-3"><label asp-for="CardOwnerFaculty">@T["Faculty"]</label><input asp-for="CardOwnerFaculty" class="form-control" maxlength="200" /></div>
+        <div class="form-check"><input asp-for="ConfirmOwner" class="form-check-input" /><label asp-for="ConfirmOwner" class="form-check-label">@T["I reviewed the card owner information and confirm this submission."]</label></div>
+    </fieldset>
+    <div class="mb-3"><label asp-for="FoundLocation" class="form-label">@T["Found location"]</label><input asp-for="FoundLocation" class="form-control" required maxlength="200" /><span asp-validation-for="FoundLocation" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="SecurityOfficeId" class="form-label">@T["Security office"]</label><select asp-for="SecurityOfficeId" asp-items="Model.Offices" class="form-select" required><option value="">@T["Select a security office"]</option></select><span asp-validation-for="SecurityOfficeId" class="text-danger"></span>
+    @if (Model.Offices.Count == 0) { <p class="text-danger">@T["No security offices are available. An administrator must add one before you can report an item."]</p> }</div>
+    <div class="mb-3"><label asp-for="Description" class="form-label">@T["Description (optional)"]</label><textarea asp-for="Description" maxlength="2000" class="form-control" rows="3"></textarea></div>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">@T["Submit"]</button>
+        <a asp-action="@(Model.Id == null ? "Create" : "Edit")" asp-route-id="@Model.Id" asp-route-upload="true" class="btn btn-outline-secondary">@T["Choose another image"]</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">@T["Cancel"]</a>
+    </div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

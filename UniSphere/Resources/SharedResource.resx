@@ -600,4 +600,7 @@
   <data name="The administrator could not be saved. Check the email and password requirements." xml:space="preserve"><value>The administrator could not be saved. Check the email and password requirements.</value></data>
   <data name="Use at least 6 characters with uppercase, lowercase, and a digit." xml:space="preserve"><value>Use at least 6 characters with uppercase, lowercase, and a digit.</value></data>
   <data name="Deleted student" xml:space="preserve"><value>Deleted student</value></data>
+  <data name="Review card owner information" xml:space="preserve"><value>Review card owner information</value></data>
+  <data name="Submit" xml:space="preserve"><value>Submit</value></data>
+  <data name="Choose another image" xml:space="preserve"><value>Choose another image</value></data>
 </root>

@@ -167,7 +167,12 @@ internal static class UiRenderChecks
                 Aliases = new List<UniSphere.Models.Campus.BuildingAlias> { new() { Name = "AliasRegression" } },
                 Contents = new List<UniSphere.Models.Campus.BuildingContent> { new() { Name = "FacultyRegression" } }
             }).ToArray();
-            await Render("SuperAdmin", "Campus", "Index", new CampusManagementViewModel { Buildings = adminBuildings }, "Admin");
+            var adminCampus = await Render("SuperAdmin", "Campus", "Index", new CampusManagementViewModel { Buildings = adminBuildings }, "Admin");
+            Check(adminCampus.Contains("css/campus-directory.css") && adminCampus.Contains("directory-photo") &&
+                adminCampus.Contains("building-code") && adminCampus.Contains("directory-card-actions"),
+                culture + " Admin Campus cards reuse directory design and include image, code, and admin actions");
+            Check(adminCampus.Contains("name=\"isActive\"") && adminCampus.Contains("name=\"__RequestVerificationToken\""),
+                culture + " Admin Campus card activation action remains protected");
             var library = adminBuildings.Single(b => b.Category == "Library");
             library.IsActive = false;
             var detail = await Render("SuperAdmin", "Campus", "BuildingDetails", new BuildingDetailsViewModel { Building = library }, "Admin");

@@ -51,6 +51,21 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
 
     public async Task<IActionResult> Create(CancellationToken token) => await Form(new(), token);
 
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Review(string reviewToken, int? id, CancellationToken token)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId)) return Forbid();
+        if (id.HasValue && !await OwnItems().AnyAsync(x => x.Id == id, token)) return NotFound();
+        var form = string.IsNullOrEmpty(reviewToken) ? null : workflow.GetReviewForm(reviewToken, userId, id ?? 0);
+        if (form == null)
+        {
+            TempData["ErrorMessage"] = "The card review expired. Upload the image again.";
+            return id.HasValue ? RedirectToAction(nameof(Edit), new { id, upload = true }) : RedirectToAction(nameof(Create));
+        }
+        return await Form(form, token);
+    }
+
     [HttpPost, RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<IActionResult> Create(LostAndFoundForm form, CancellationToken token)
     {
@@ -61,16 +76,21 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
             var item = new LostAndFoundItem { UserId = userId };
             var error = await workflow.SaveAsync(form, item, true, token);
             if (error == null) return RedirectToAction(nameof(Details), new { id = item.Id });
+            if (error == LostAndFoundWorkflow.ReviewRequired && form.Image != null && form.ReviewReady)
+                return RedirectToAction(nameof(Review), new { reviewToken = form.ReviewToken });
             if (form.ReviewReady) ModelState.Clear();
             if (error != LostAndFoundWorkflow.ReviewRequired) ModelState.AddModelError("", HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[error]);
         }
         return await Form(form, token);
     }
 
-    public async Task<IActionResult> Edit(int id, CancellationToken token)
+    public async Task<IActionResult> Edit(int id, CancellationToken token, bool upload = false)
     {
         var item = await OwnItems().SingleOrDefaultAsync(x => x.Id == id, token);
-        return item == null ? NotFound() : await Form(ToForm(item), token);
+        if (item == null) return NotFound();
+        var form = ToForm(item);
+        if (upload) form.ReviewReady = false;
+        return await Form(form, token);
     }
 
     [HttpPost, RequestSizeLimit(6 * 1024 * 1024)]
@@ -79,12 +99,15 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         var item = await OwnItems().SingleOrDefaultAsync(x => x.Id == id, token);
         if (item == null) return NotFound();
         form.Id = id;
+        form.ReviewReady = item.IsUniversityCard && form.IsUniversityCard == true && form.Image == null;
         form.StudentUniversityNumber = item.StudentUniversityNumber;
         ModelState.Remove(nameof(form.StudentUniversityNumber));
         if (ModelState.IsValid)
         {
             var error = await workflow.SaveAsync(form, item, false, token);
             if (error == null) return RedirectToAction(nameof(Details), new { id });
+            if (error == LostAndFoundWorkflow.ReviewRequired && form.Image != null && form.ReviewReady)
+                return RedirectToAction(nameof(Review), new { reviewToken = form.ReviewToken, id });
             if (form.ReviewReady) ModelState.Clear();
             if (error != LostAndFoundWorkflow.ReviewRequired) ModelState.AddModelError("", HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[error]);
         }
@@ -108,7 +131,7 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         form.StudentUniversityNumber = UniSphere.Services.StudentEmail.Number(uploader?.Email) ?? "";
         form.ReviewReady = form.ReviewReady || !string.IsNullOrEmpty(form.ReviewToken);
         form.Offices = await db.SecurityOffices.OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync(token);
-        return View("Form", form);
+        return View(form.ReviewReady ? "Review" : "Form", form);
     }
 
     public static LostAndFoundForm ToForm(LostAndFoundItem item) => new()

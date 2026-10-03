@@ -29,7 +29,9 @@ void Check(bool value, string label)
     checks++;
 }
 
-await ProviderChecks.Run(Check);
+var reviewOnly = args.Contains("--card-review-only");
+var uploaderDetailsOnly = args.Contains("--uploader-details-only");
+if (!reviewOnly && !uploaderDetailsOnly) await ProviderChecks.Run(Check);
 var databaseName = "UniSphereLostAndFoundChecks_" + Guid.NewGuid().ToString("N");
 var connection = new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("UNISPHERE_CHECK_CONNECTION")
     ?? "Server=(localdb)\\MSSQLLocalDB;Trusted_Connection=True;TrustServerCertificate=True") { InitialCatalog = databaseName };
@@ -68,7 +70,8 @@ var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 var storage = scope.ServiceProvider.GetRequiredService<ILostAndFoundImageStorage>();
 try
 {
-    await UploaderMigrationChecks.RunAsync(db, Check);
+    if (reviewOnly || uploaderDetailsOnly) await db.Database.MigrateAsync();
+    else await UploaderMigrationChecks.RunAsync(db, Check);
     Check(!db.Database.HasPendingModelChanges(), "EF model matches migration snapshot");
     db.Users.AddRange(new ApplicationUser { Id = "reporter", Email = "202301183@zu.edu.jo", FullName = "Uploader name", UserName = "reporter", NormalizedUserName = "REPORTER" },
         new ApplicationUser { Id = "other", Email = "202399999@zu.edu.jo", UserName = "other", NormalizedUserName = "OTHER" });
@@ -94,6 +97,72 @@ try
         var tag = Regex.Match(html, "<input[^>]*name=\"" + name + "\"[^>]*>").Value;
         return WebUtility.HtmlDecode(Regex.Match(tag, "value=\"([^\"]*)\"").Groups[1].Value);
     }
+    if (uploaderDetailsOnly)
+    {
+        var office = new SecurityOffice { Name = "Details test office" };
+        db.SecurityOffices.Add(office);
+        await db.SaveChangesAsync();
+        var detailsCard = new LostAndFoundItem
+        {
+            UserId = "reporter", StudentUniversityNumber = "999999999", SecurityOfficeId = office.Id,
+            IsUniversityCard = true, CardOwnerName = "Card owner name", CardOwnerUniversityNumber = "202212345",
+            CardOwnerMajor = "Computing", CardOwnerFaculty = "Technology", FoundLocation = "Library",
+            ImagePath = "private/details-card.jpg", CreatedAt = DateTime.UtcNow
+        };
+        var ordinary = new LostAndFoundItem
+        {
+            UserId = "reporter", StudentUniversityNumber = "999999999", SecurityOfficeId = office.Id,
+            FoundLocation = "Library", ImagePath = "/uploads/details-item.jpg", CreatedAt = DateTime.UtcNow
+        };
+        db.LostAndFoundItems.AddRange(detailsCard, ordinary);
+        await db.SaveChangesAsync();
+        role = "LostFoundAdmin"; user = "other";
+        string SubmittedBy(string html) => Regex.Match(html,
+            "<section[^>]*aria-labelledby=\"submitted-by-heading\"[^>]*>[\\s\\S]*?</section>").Value;
+        foreach (var item in new[] { detailsCard, ordinary })
+        {
+            var html = await Html($"/Admin/LostAndFound/Details/{item.Id}");
+            var uploader = SubmittedBy(html);
+            Check(uploader.Contains("Submitted By") && uploader.Contains("Full name") && uploader.Contains("Uploader name")
+                && uploader.Contains("Uploader Student Number") && uploader.Contains("202301183")
+                && uploader.Contains("Student university email") && uploader.Contains("202301183@zu.edu.jo"), "Labeled uploader account details appear for " + (item.IsUniversityCard ? "cards" : "ordinary items"));
+            Check(!html.Contains("999999999") && !uploader.Contains("202399999"), "Uploader number comes from uploader email, not stored report data or viewing admin");
+            Check(!uploader.Contains("Card owner name") && !uploader.Contains("202212345")
+                && Regex.Matches(html, "id=\"submitted-by-heading\"").Count == 1 && !Regex.IsMatch(html, "<h2[^>]*>Reported By</h2>"), "Uploader has one distinct section without OCR owner data");
+            Check(uploader.Contains("admin-detail-facts") && uploader.Contains("dir=\"ltr\"") && html.Contains("admin-details-grid"), "Uploader uses existing responsive facts layout and email direction");
+            if (item.IsUniversityCard)
+            {
+                Check(html.Contains("Card owner name") && html.Contains("Computing") && html.Contains("Technology"), "Card owner details remain intact");
+                Check(html.Contains("https://teams.microsoft.com/l/chat/0/0?users=202212345%40zu.edu.jo")
+                    && html.Contains("&amp;message=Hello%20Card%20owner%20name") && html.Contains("data-copy-message")
+                    && !html.Contains("users=202301183"), "Teams contact and copy-message behavior still target the card owner");
+            }
+        }
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("ar");
+        var arabic = await Html($"/Admin/LostAndFound/Details/{detailsCard.Id}");
+        var arabicUploader = WebUtility.HtmlDecode(SubmittedBy(arabic));
+        Check(arabic.Contains("dir=\"rtl\"") && arabicUploader.Contains("مقدّم البلاغ") && arabicUploader.Contains("الاسم الكامل")
+            && arabicUploader.Contains("الرقم الجامعي لمقدّم البلاغ") && arabicUploader.Contains("البريد الجامعي للطالب"), "Uploader labels use Arabic localization");
+        client.DefaultRequestHeaders.AcceptLanguage.Clear();
+        await db.Users.Where(x => x.Id == "reporter").ExecuteUpdateAsync(x => x.SetProperty(u => u.Email, "12345678@zu.edu.jo"));
+        var updated = SubmittedBy(await Html($"/Admin/LostAndFound/Details/{detailsCard.Id}"));
+        Check(updated.Contains("12345678@zu.edu.jo") && updated.Contains(">12345678</span>") && !updated.Contains("202301183"), "Uploader number follows the current account email, including eight-digit numbers");
+        await db.Users.Where(x => x.Id == "reporter").ExecuteUpdateAsync(x => x.SetProperty(u => u.Email, (string?)null));
+        var missing = WebUtility.HtmlDecode(SubmittedBy(await Html($"/Admin/LostAndFound/Details/{detailsCard.Id}")));
+        Check(missing.Contains("Uploader name") && missing.Contains("—") && !missing.Contains("Student university email")
+            && !missing.Contains("999999999") && !missing.Contains("202212345"), "Missing email omits email row and never substitutes report or OCR identity");
+        await db.Users.Where(x => x.Id == "reporter").ExecuteUpdateAsync(x => x.SetProperty(u => u.Email, "invalid@zu.edu.jo"));
+        var invalid = WebUtility.HtmlDecode(SubmittedBy(await Html($"/Admin/LostAndFound/Details/{detailsCard.Id}")));
+        Check(invalid.Contains(">—</span>") && !invalid.Contains("999999999") && !invalid.Contains("202212345"), "Invalid account email cannot produce an OCR-derived uploader number");
+        role = "Student";
+        using (var denied = await Send($"/Admin/LostAndFound/Details/{detailsCard.Id}"))
+            Check(denied.StatusCode == HttpStatusCode.Forbidden, "Admin Details retains existing access control");
+        var studentDetails = await Html($"/LostAndFound/Details/{detailsCard.Id}");
+        Check(!studentDetails.Contains("Uploader name") && !studentDetails.Contains("invalid@zu.edu.jo") && !studentDetails.Contains("submitted-by-heading"), "Uploader identity remains absent from student Details");
+        Check(reader.Calls == 0, "Displaying uploader details never invokes OCR");
+        Console.WriteLine($"All {checks} uploader Details checks passed.");
+        return;
+    }
     async Task<HttpResponseMessage> Post(string path, Dictionary<string, string> values, string page,
         byte[]? image = null, string filename = "card.png", bool antiforgery = true, bool autoReview = true)
     {
@@ -110,9 +179,10 @@ try
             form.Add(new StringContent("true"), "ConfirmOwner");
         }
         var response = await Send(path, form);
-        if (autoReview && image != null && response.StatusCode == HttpStatusCode.OK)
+        if (autoReview && image != null && response.StatusCode == HttpStatusCode.Redirect
+            && response.Headers.Location?.OriginalString.Contains("/Review") == true)
         {
-            var review = await response.Content.ReadAsStringAsync();
+            var review = await Html(response.Headers.Location.OriginalString);
             var draft = Input(review, "ReviewToken");
             if (!string.IsNullOrEmpty(draft))
             {
@@ -132,7 +202,7 @@ try
     using var fixtureBytes = new MemoryStream();
     await fixtureImage.SaveAsync(fixtureBytes, new SixLabors.ImageSharp.Formats.Png.PngEncoder());
     var png = fixtureBytes.ToArray();
-    await PhotoFormatChecks.Run(storage, Check);
+    if (!reviewOnly) await PhotoFormatChecks.Run(storage, Check);
     int Files() => Directory.GetFiles(root, "*", SearchOption.AllDirectories).Length;
     async Task<List<LostAndFoundItem>> Items() { db.ChangeTracker.Clear(); return await db.LostAndFoundItems.AsNoTracking().ToListAsync(); }
     Dictionary<string, string> Fields(bool? card = false, string number = "202301183")
@@ -140,6 +210,112 @@ try
         var values = new Dictionary<string, string> { ["FoundLocation"] = "Library", ["SecurityOfficeId"] = "1", ["StudentUniversityNumber"] = number };
         if (card != null) values["IsUniversityCard"] = card.Value.ToString();
         return values;
+    }
+    if (reviewOnly)
+    {
+        db.SecurityOffices.Add(new SecurityOffice { Name = "Review test office" });
+        await db.SaveChangesAsync();
+        var upload = await Html("/LostAndFound/Create");
+        Check(!upload.Contains("name=\"CardOwner") && upload.Contains("data-camera-open") && upload.Contains("data-image-input"),
+            "Upload page preserves camera and file input without editable OCR fields");
+        using var staged = await Post("/LostAndFound/Create", Fields(true), "/LostAndFound/Create", png, autoReview: false);
+        Check(staged.StatusCode == HttpStatusCode.Redirect && staged.Headers.Location!.OriginalString.StartsWith("/LostAndFound/Review"), "OCR redirects to a separate Review page");
+        Check((await Items()).Count == 0 && Files() == 0, "Upload does not persist a report or permanent image before confirmation");
+        var reviewUrl = staged.Headers.Location!.OriginalString;
+        var review = await Html(reviewUrl);
+        foreach (var field in new[] { "CardOwnerName", "CardOwnerUniversityNumber", "CardOwnerMajor", "CardOwnerFaculty" })
+            Check(review.Contains("name=\"" + field + "\""), "Review exposes editable " + field);
+        Check(!review.Contains("data-image-input") && !review.Contains("data-camera-open") && review.Contains(">Submit</button>"), "Review has submission without upload controls");
+        Check(Input(review, "CardOwnerName") == "Owner name" && Input(review, "FoundLocation") == "Library"
+            && review.Contains("202301183") && review.Contains("Uploader name") && review.Contains("202301183@zu.edu.jo"), "Redirect preserves OCR, report data, and account-derived uploader identity");
+        Check(Input(await Html(reviewUrl), "ReviewToken") == Input(review, "ReviewToken") && reader.Calls == 1, "Refreshing review does not rerun OCR or consume its draft");
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("ar");
+        var arabicReview = await Html(reviewUrl);
+        Check(arabicReview.Contains("dir=\"rtl\"") && !arabicReview.Contains(">Submit</button>"), "Review remains localized in Arabic");
+        client.DefaultRequestHeaders.AcceptLanguage.Clear();
+        var values = Fields(true, "tampered");
+        values["ReviewToken"] = Input(review, "ReviewToken");
+        values["CardOwnerName"] = "Corrected owner";
+        values["CardOwnerUniversityNumber"] = "202212345";
+        values["CardOwnerMajor"] = "Corrected major";
+        values["CardOwnerFaculty"] = "";
+        values["ConfirmOwner"] = "true";
+        values["UserId"] = "other";
+        user = "other";
+        using (var denied = await Send(reviewUrl)) Check(denied.StatusCode == HttpStatusCode.Redirect, "Another uploader cannot open a draft");
+        using (var denied = await Post("/LostAndFound/Create", values, "/LostAndFound/Create"))
+            Check(denied.StatusCode == HttpStatusCode.OK && (await Items()).Count == 0, "Another uploader cannot submit a stolen draft");
+        user = "reporter";
+        using (var denied = await Post("/LostAndFound/Create", values, reviewUrl, antiforgery: false))
+            Check(denied.StatusCode == HttpStatusCode.BadRequest, "Review submission requires antiforgery");
+        values["CardOwnerUniversityNumber"] = "123";
+        using (var invalid = await Post("/LostAndFound/Create", values, reviewUrl))
+        {
+            var html = await invalid.Content.ReadAsStringAsync();
+            Check(invalid.StatusCode == HttpStatusCode.OK && html.Contains("Review card owner information") && Input(html, "CardOwnerName") == "Corrected owner"
+                && !html.Contains("data-image-input") && (await Items()).Count == 0, "Invalid owner data stays editable on Review without losing corrections");
+        }
+        values["CardOwnerUniversityNumber"] = "202212345";
+        values["CardOwnerMajor"] = new string('x', 201);
+        using (var invalid = await Post("/LostAndFound/Create", values, reviewUrl))
+            Check(invalid.StatusCode == HttpStatusCode.OK && (await invalid.Content.ReadAsStringAsync()).Contains("Review card owner information"), "Model validation also returns Review");
+        values["CardOwnerMajor"] = "Corrected major";
+        values["ConfirmOwner"] = "false";
+        using (var unconfirmed = await Post("/LostAndFound/Create", values, reviewUrl))
+            Check(unconfirmed.StatusCode == HttpStatusCode.OK && (await Items()).Count == 0, "Review requires explicit confirmation");
+        values["ConfirmOwner"] = "true";
+        using (var saved = await Post("/LostAndFound/Create", values, reviewUrl))
+            Check(saved.StatusCode == HttpStatusCode.Redirect && saved.Headers.Location!.OriginalString.Contains("/Details/"), "Review submission saves and redirects to Details");
+        var item = (await Items()).Single();
+        Check(item.UserId == "reporter" && item.StudentUniversityNumber == "202301183" && item.CardOwnerName == "Corrected owner"
+            && item.CardOwnerMajor == "Corrected major" && item.CardOwnerFaculty == null && item.ImagePath.StartsWith("private/"), "Corrected card owner, optional Faculty, private image, and authoritative uploader are saved");
+        using (var consumed = await Send(reviewUrl)) Check(consumed.StatusCode == HttpStatusCode.Redirect, "Consumed draft returns to upload");
+        using (var replay = await Post("/LostAndFound/Create", values, "/LostAndFound/Create"))
+            Check(replay.StatusCode == HttpStatusCode.OK && (await Items()).Count == 1, "Review token cannot save twice");
+        var editUrl = $"/LostAndFound/Edit/{item.Id}";
+        Check((await Html(editUrl)).Contains("name=\"CardOwnerName\""), "Existing cards open owner review for editing");
+        Check(!(await Html(editUrl + "?upload=true")).Contains("name=\"CardOwner"), "Replacement upload page has no editable owner fields");
+        using (var replacement = await Post(editUrl, Fields(true), editUrl + "?upload=true", png, autoReview: false))
+        {
+            Check(replacement.StatusCode == HttpStatusCode.Redirect && replacement.Headers.Location!.OriginalString.Contains("/Review"), "Replacement image also redirects to Review");
+            var replacementUrl = replacement.Headers.Location!.OriginalString;
+            var replacementReview = await Html(replacementUrl);
+            var editValues = Fields(true);
+            foreach (var field in new[] { "ReviewToken", "CardOwnerName", "CardOwnerUniversityNumber", "CardOwnerMajor", "CardOwnerFaculty", "RowVersion" })
+                editValues[field] = Input(replacementReview, field);
+            editValues["ConfirmOwner"] = "true";
+            using var updated = await Post(editUrl, editValues, replacementUrl);
+            Check(updated.StatusCode == HttpStatusCode.Redirect && (await Items()).Count == 1, "Replacement review updates the existing report");
+        }
+        using (var expired = await Send("/LostAndFound/Review?reviewToken=missing"))
+            Check(expired.StatusCode == HttpStatusCode.Redirect && expired.Headers.Location!.OriginalString == "/LostAndFound/Create", "Expired draft returns to upload");
+        role = "LostFoundAdmin"; user = "other";
+        var adminEditUrl = $"/Admin/LostAndFound/Edit/{item.Id}";
+        using (var replacement = await Post(adminEditUrl, Fields(true), adminEditUrl + "?upload=true", png, autoReview: false))
+        {
+            Check(replacement.StatusCode == HttpStatusCode.Redirect && replacement.Headers.Location!.OriginalString.Contains("/Admin/LostAndFound/Review"), "Admin replacement uses the same separate Review flow");
+            var adminReviewUrl = replacement.Headers.Location!.OriginalString;
+            var adminReview = await Html(adminReviewUrl);
+            Check(adminReview.Contains("202301183@zu.edu.jo") && adminReview.Contains("Uploader name"), "Admin review retains the original uploader identity");
+            var editValues = Fields(true);
+            foreach (var field in new[] { "ReviewToken", "CardOwnerName", "CardOwnerUniversityNumber", "CardOwnerMajor", "CardOwnerFaculty", "RowVersion" })
+                editValues[field] = Input(adminReview, field);
+            editValues["ConfirmOwner"] = "true";
+            using var updated = await Post(adminEditUrl, editValues, adminReviewUrl);
+            Check(updated.StatusCode == HttpStatusCode.Redirect && (await Items()).Single().UserId == "reporter", "Admin review saves without changing uploader ownership");
+            role = "Student";
+            using var denied = await Send(adminReviewUrl);
+            Check(denied.StatusCode == HttpStatusCode.Forbidden, "Admin Review retains existing authorization");
+        }
+        role = "Student"; user = "reporter";
+        reader.Result = new(false);
+        using (var failed = await Post("/LostAndFound/Create", Fields(true), "/LostAndFound/Create", png, autoReview: false))
+            Check(failed.StatusCode == HttpStatusCode.OK && !(await failed.Content.ReadAsStringAsync()).Contains("name=\"CardOwner"), "Failed OCR stays on upload without editable owner fields");
+        var calls = reader.Calls;
+        using (var ordinary = await Post("/LostAndFound/Create", Fields(false), "/LostAndFound/Create", png))
+            Check(ordinary.StatusCode == HttpStatusCode.Redirect && reader.Calls == calls, "Non-card upload still saves without OCR review");
+        Console.WriteLine($"All {checks} card review checks passed.");
+        return;
     }
     foreach (var email in new[] { "12345678@zu.edu.jo", "202301183@zu.edu.jo", " 12345678@ZU.EDU.JO " })
         Check(StudentEmail.Number(email) != null, "University email accepted and normalized");
@@ -179,13 +355,23 @@ try
     {
         role = responsibility;
         foreach (var target in new[] { ("/Admin/Campus", responsibility is "SuperAdmin" or "CampusAdmin"),
-            ("/Admin/LostAndFound", responsibility is "SuperAdmin" or "LostFoundAdmin"), ("/Admin/Users", responsibility == "SuperAdmin") })
+            ("/Admin/LostAndFound", responsibility is "SuperAdmin" or "LostFoundAdmin"), ("/Admin/Users", responsibility == "SuperAdmin"),
+            ("/Admin/Users/Create", responsibility == "SuperAdmin") })
         {
             using var response = await Send(target.Item1);
             Check(response.StatusCode == (target.Item2 ? HttpStatusCode.OK : HttpStatusCode.Forbidden), responsibility + " authorization: " + target.Item1);
         }
     }
     role = "SuperAdmin";
+    var adminCreateHtml = await Html("/Admin/Users/Create");
+    Check(Regex.IsMatch(adminCreateHtml, "<a[^>]*href=\"/Admin/Users/Create\"[^>]*>Create Admin</a>"), "SuperAdmin navigation opens Create Admin directly");
+    foreach (var field in new[] { "FullName", "Email", "Password", "Responsibility" })
+        Check(adminCreateHtml.Contains("name=\"" + field + "\""), "Create Admin contains " + field);
+    Check(adminCreateHtml.Contains("value=\"CampusAdmin\"") && adminCreateHtml.Contains("value=\"LostFoundAdmin\""), "Create Admin offers both supported responsibilities");
+    await File.WriteAllTextAsync(Path.Combine(browserDirectory, "admin-create.html"), adminCreateHtml);
+    client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("ar");
+    await File.WriteAllTextAsync(Path.Combine(browserDirectory, "admin-create-ar.html"), await Html("/Admin/Users/Create"));
+    client.DefaultRequestHeaders.AcceptLanguage.Clear();
     var adminFields = new Dictionary<string, string> { ["FullName"] = "Campus operator", ["Email"] = "campus@example.com", ["Password"] = Guid.NewGuid().ToString("N") + "aA1!", ["Responsibility"] = "SuperAdmin" };
     using (var response = await Post("/Admin/Users/Create", adminFields, "/Admin/Users/Create"))
         Check(response.StatusCode == HttpStatusCode.OK && !await db.Users.AnyAsync(x => x.Email == "campus@example.com"), "Admin creation rejects arbitrary or SuperAdmin role");
@@ -229,8 +415,12 @@ try
     reader.Result = FixtureReader.Valid;
     using (var staged = await Post("/LostAndFound/Create", Fields(true), "/LostAndFound/Create", png, autoReview: false))
     {
-        var reviewHtml = await staged.Content.ReadAsStringAsync();
-        Check(staged.StatusCode == HttpStatusCode.OK && (await Items()).Count == 0 && Files() == 0, "OCR review does not save a report or permanent image");
+        Check(staged.StatusCode == HttpStatusCode.Redirect && (await Items()).Count == 0 && Files() == 0, "OCR review redirects without saving a report or permanent image");
+        var reviewHtml = await Html(staged.Headers.Location!.OriginalString);
+        await File.WriteAllTextAsync(Path.Combine(browserDirectory, "review.html"), reviewHtml);
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("ar");
+        await File.WriteAllTextAsync(Path.Combine(browserDirectory, "review-ar.html"), await Html(staged.Headers.Location.OriginalString));
+        client.DefaultRequestHeaders.AcceptLanguage.Clear();
         var reviewFields = Fields(true, "tampered");
         reviewFields["ReviewToken"] = Input(reviewHtml, "ReviewToken");
         reviewFields["CardOwnerName"] = "Corrected after OCR"; reviewFields["CardOwnerUniversityNumber"] = "202212345";
@@ -330,9 +520,11 @@ try
     reviewed["CardOwnerName"] = "Owner name";
     using (var response = await Post($"/LostAndFound/Edit/{card.Id}", reviewed, $"/LostAndFound/Edit/{card.Id}")) Check(response.StatusCode == HttpStatusCode.Redirect, "Reviewed owner restored");
     var checkedHtml = await Html($"/LostAndFound/Edit/{card.Id}");
-    var yesTag = Regex.Match(checkedHtml, "<input[^>]*id=\"card-yes\"[^>]*>").Value;
-    var noTag = Regex.Match(checkedHtml, "<input[^>]*id=\"card-no\"[^>]*>").Value;
-    Check(yesTag.Contains("checked") && !noTag.Contains("checked"), "Edit preselects saved Yes");
+    Check(Input(checkedHtml, "IsUniversityCard") == "True" && checkedHtml.Contains("name=\"CardOwnerName\""), "Card edit preserves card type on the separate Review page");
+    var replacementHtml = await Html($"/LostAndFound/Edit/{card.Id}?upload=true");
+    var yesTag = Regex.Match(replacementHtml, "<input[^>]*id=\"card-yes\"[^>]*>").Value;
+    var noTag = Regex.Match(replacementHtml, "<input[^>]*id=\"card-no\"[^>]*>").Value;
+    Check(yesTag.Contains("checked") && !noTag.Contains("checked"), "Replacement upload preselects saved Yes");
     var invalidOffice = Fields(true); invalidOffice["SecurityOfficeId"] = "99999";
     using (var response = await Post("/LostAndFound/Create", invalidOffice, "/LostAndFound/Create", png))
         Check(response.StatusCode == HttpStatusCode.OK && (await Items()).Count == 2, "Invalid security office rejected");

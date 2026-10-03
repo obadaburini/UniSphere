@@ -12,6 +12,10 @@
 .campus-search .form-control { min-height:44px; }
 .campus-location-card { display:flex; flex-direction:column; height:100%; margin:0; gap:14px; }
 .campus-location-card h2 { margin:0; line-height:1.5; }
+.admin-campus .directory-card-body { display:flex; flex-direction:column; align-items:stretch; gap:14px; }
+.admin-campus .directory-card-actions { display:grid; gap:8px; margin-top:auto; border-top:1px solid var(--border); padding-top:12px; }
+.admin-campus .directory-card-actions form { margin:0; }
+.admin-campus .directory-card-actions .btn { width:100%; margin:0; }
 .campus-badges { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .campus-category { background:var(--surface-2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:4px 10px; font-size:.85rem; }
 .campus-metadata { margin:0; display:grid; gap:12px; }

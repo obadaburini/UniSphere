@@ -2,6 +2,7 @@
 @inject Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource> T
 @{
     ViewData["Title"] = T["Found item #{0}", Model.Id].Value;
+    var uploaderNumber = UniSphere.Services.StudentEmail.Number(Model.User?.Email);
     var email = UniSphere.Services.LostAndFound.UniversityCardContact.Email(Model.CardOwnerUniversityNumber);
     var greeting = string.IsNullOrWhiteSpace(Model.CardOwnerName) ? T["Hello,"].Value : T["Hello {0},", Model.CardOwnerName].Value;
     var message = greeting + "\n" + T["Your university card has been found and is registered in the UniSphere Lost & Found system."].Value
@@ -20,10 +21,19 @@
                 @if (Model.IsUniversityCard) { <img src="@Url.Action("CardImage", new { id = Model.Id })" alt="@T["Found university ID card (Admin only)"]" class="lf-detail-image" /> }
                 else { <img src="@Model.ImagePath" alt="@T["Found item"]" class="lf-detail-image" /> }
             </div>
-            <h2 class="mt-4">@T["Reported By"]</h2>
-            <dl class="admin-detail-facts"><dt>@T["Reporting Student University Number"]</dt><dd>@Model.StudentUniversityNumber</dd></dl>
         </section>
         <div>
+            <section class="mb-4 pb-3 border-bottom" aria-labelledby="submitted-by-heading">
+                <h2 id="submitted-by-heading">@T["Submitted By"]</h2>
+                <dl class="admin-detail-facts">
+                    <dt>@T["Full name"]</dt><dd>@(string.IsNullOrWhiteSpace(Model.User?.FullName) ? "—" : Model.User.FullName)</dd>
+                    <dt>@T["Uploader Student Number"]</dt><dd><span dir="ltr">@(uploaderNumber ?? "—")</span></dd>
+                    @if (!string.IsNullOrWhiteSpace(Model.User?.Email))
+                    {
+                        <dt>@T["Student university email"]</dt><dd><span dir="ltr">@Model.User.Email</span></dd>
+                    }
+                </dl>
+            </section>
             @if (Model.IsUniversityCard)
             {
                 <section class="mb-4"><h2>@T["Card Owner"]</h2><dl class="admin-detail-facts">
@@ -33,7 +43,6 @@
                     @if (!string.IsNullOrWhiteSpace(Model.CardOwnerFaculty)) { <dt>@T["Faculty"]</dt><dd>@Model.CardOwnerFaculty</dd> }
                 </dl></section>
             }
-            <h2>@T["Submitted By"]</h2><p>@Model.User?.FullName</p><p dir="ltr">@Model.User?.Email</p><p>@T["Uploader Student Number"]: @Model.StudentUniversityNumber</p>
             <h2>@T["Report details"]</h2>
             <dl class="admin-detail-facts">
                 <dt>@T["Found location"]</dt><dd>@Model.FoundLocation</dd>

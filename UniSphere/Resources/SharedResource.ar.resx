@@ -600,4 +600,7 @@
   <data name="The administrator could not be saved. Check the email and password requirements." xml:space="preserve"><value>تعذر حفظ المسؤول. تحقق من البريد الإلكتروني ومتطلبات كلمة المرور.</value></data>
   <data name="Use at least 6 characters with uppercase, lowercase, and a digit." xml:space="preserve"><value>استخدم 6 محارف على الأقل تتضمن حرفًا كبيرًا وحرفًا صغيرًا ورقمًا.</value></data>
   <data name="Deleted student" xml:space="preserve"><value>طالب محذوف</value></data>
+  <data name="Review card owner information" xml:space="preserve"><value>مراجعة بيانات صاحب البطاقة</value></data>
+  <data name="Submit" xml:space="preserve"><value>إرسال</value></data>
+  <data name="Choose another image" xml:space="preserve"><value>اختيار صورة أخرى</value></data>
 </root>

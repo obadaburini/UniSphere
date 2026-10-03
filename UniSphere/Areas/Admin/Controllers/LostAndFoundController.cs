@@ -48,10 +48,27 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         return File(bytes, Path.GetExtension(item.ImagePath) switch { ".jpg" => "image/jpeg", ".png" => "image/png", _ => "image/webp" });
     }
 
-    public async Task<IActionResult> Edit(int id, CancellationToken token)
+    public async Task<IActionResult> Edit(int id, CancellationToken token, bool upload = false)
     {
         var item = await db.LostAndFoundItems.FindAsync([id], token);
-        return item == null ? NotFound() : await Form(UniSphere.Controllers.LostAndFoundController.ToForm(item), token);
+        if (item == null) return NotFound();
+        var form = UniSphere.Controllers.LostAndFoundController.ToForm(item);
+        if (upload) form.ReviewReady = false;
+        return await Form(form, token);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Review(int id, string reviewToken, CancellationToken token)
+    {
+        var item = await db.LostAndFoundItems.FindAsync([id], token);
+        if (item == null) return NotFound();
+        var form = string.IsNullOrEmpty(reviewToken) ? null : workflow.GetReviewForm(reviewToken, item.UserId, id);
+        if (form == null)
+        {
+            TempData["ErrorMessage"] = "The card review expired. Upload the image again.";
+            return RedirectToAction(nameof(Edit), new { id, upload = true });
+        }
+        return await Form(form, token);
     }
 
     [HttpPost, RequestSizeLimit(6 * 1024 * 1024)]
@@ -60,12 +77,15 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         var item = await db.LostAndFoundItems.FindAsync([id], token);
         if (item == null) return NotFound();
         form.Id = id;
+        form.ReviewReady = item.IsUniversityCard && form.IsUniversityCard == true && form.Image == null;
         form.StudentUniversityNumber = item.StudentUniversityNumber;
         ModelState.Remove(nameof(form.StudentUniversityNumber));
         if (ModelState.IsValid)
         {
             var error = await workflow.SaveAsync(form, item, false, token);
             if (error == null) return RedirectToAction(nameof(Details), new { id });
+            if (error == LostAndFoundWorkflow.ReviewRequired && form.Image != null && form.ReviewReady)
+                return RedirectToAction(nameof(Review), new { reviewToken = form.ReviewToken, id });
             if (form.ReviewReady) ModelState.Clear();
             if (error != LostAndFoundWorkflow.ReviewRequired) ModelState.AddModelError("", HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[error]);
         }
@@ -80,7 +100,7 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         form.StudentUniversityNumber = UniSphere.Services.StudentEmail.Number(uploader?.Email) ?? "";
         form.ReviewReady = form.ReviewReady || !string.IsNullOrEmpty(form.ReviewToken);
         form.Offices = await db.SecurityOffices.OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync(token);
-        return View("~/Views/LostAndFound/Form.cshtml", form);
+        return View(form.ReviewReady ? "~/Views/LostAndFound/Review.cshtml" : "~/Views/LostAndFound/Form.cshtml", form);
     }
 
     [HttpPost]

@@ -110,7 +110,11 @@
             <nav class="workspace-links" aria-label="@(currentArea == "Admin" ? "Admin navigation" : "Transportation navigation")">
                 @if (currentArea == "Admin")
                 {
-                    @if (User.IsInRole("SuperAdmin")) { <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="@(currentController == "Dashboard" ? "current" : null)" aria-current="@(currentController == "Dashboard" ? "page" : null)">@T["Overview"]</a> <a asp-area="Admin" asp-controller="Users" asp-action="Index">@T["Admin Management"]</a> }
+                    @if (User.IsInRole("SuperAdmin"))
+                    {
+                        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="@(currentController == "Dashboard" ? "current" : null)" aria-current="@(currentController == "Dashboard" ? "page" : null)">@T["Overview"]</a>
+                        <a asp-area="Admin" asp-controller="Users" asp-action="Create" class="@(currentController == "Users" && ViewContext.RouteData.Values["action"]?.ToString() == "Create" ? "current" : null)" aria-current="@(currentController == "Users" && ViewContext.RouteData.Values["action"]?.ToString() == "Create" ? "page" : null)">@T["Create Admin"]</a>
+                    }
                     @if (UniSphere.Constants.RoleNames.CanLostFound(User)) { <a asp-area="Admin" asp-controller="LostAndFound" asp-action="Index" class="@(currentController == "LostAndFound" ? "current" : null)" aria-current="@(currentController == "LostAndFound" ? "page" : null)">@T["Lost & Found"]</a> }
                     @if (UniSphere.Constants.RoleNames.CanCampus(User)) { <a asp-area="Admin" asp-controller="Campus" asp-action="Index" class="@(currentController is "Campus" or "CampusMap" ? "current" : null)" aria-current="@(currentController is "Campus" or "CampusMap" ? "page" : null)">@T["Campus Management"]</a> }
                 }

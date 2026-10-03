@@ -34,19 +34,6 @@
         <p>@Model.UploaderName <span dir="ltr">@Model.UploaderEmail</span></p>
         <p>@T["Uploader Student Number"]: <span dir="ltr">@Model.StudentUniversityNumber</span></p>
     </section>
-    @if (Model.ReviewReady)
-    {
-        <fieldset class="mb-4"><legend>@T["Card Owner"]</legend>
-        <p class="alert alert-info">@T["Please make sure the information shown below matches the information on the university card before completing the submission."]</p>
-        <p>@T["Correct any OCR mistakes before confirming."]</p>
-        <input asp-for="ReviewToken" type="hidden" />
-        <div class="mb-3"><label asp-for="CardOwnerName">@T["Name"]</label><input asp-for="CardOwnerName" class="form-control" required maxlength="200" /></div>
-        <div class="mb-3"><label asp-for="CardOwnerUniversityNumber">@T["Student Number"]</label><input asp-for="CardOwnerUniversityNumber" class="form-control" required pattern="[0-9]{9}" maxlength="9" inputmode="numeric" /></div>
-        <div class="mb-3"><label asp-for="CardOwnerMajor">@T["Major"]</label><input asp-for="CardOwnerMajor" class="form-control" required maxlength="200" /></div>
-        <div class="mb-3"><label asp-for="CardOwnerFaculty">@T["Faculty"]</label><input asp-for="CardOwnerFaculty" class="form-control" maxlength="200" /></div>
-        <div class="form-check"><input asp-for="ConfirmOwner" class="form-check-input" /><label asp-for="ConfirmOwner" class="form-check-label">@T["I reviewed the card owner information and confirm this submission."]</label></div>
-        </fieldset>
-    }
     <div class="mb-3"><label asp-for="FoundLocation" class="form-label">@T["Found location"]</label><input asp-for="FoundLocation" class="form-control" required maxlength="200" /><span asp-validation-for="FoundLocation" class="text-danger"></span></div>
     <div class="mb-3"><label asp-for="SecurityOfficeId" class="form-label">@T["Security office"]</label><select asp-for="SecurityOfficeId" asp-items="Model.Offices" class="form-select" required><option value="">@T["Select a security office"]</option></select><span asp-validation-for="SecurityOfficeId" class="text-danger"></span>
     @if (Model.Offices.Count == 0) { <p class="text-danger">@T["No security offices are available. An administrator must add one before you can report an item."]</p> }</div>

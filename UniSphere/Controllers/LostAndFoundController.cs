@@ -11,7 +11,7 @@ using UniSphere.ViewModels.LostAndFound;
 
 namespace UniSphere.Controllers;
 
-[Authorize(Roles = RoleNames.Student + "," + RoleNames.Admin)]
+[Authorize(Roles = RoleNames.Student + "," + RoleNames.SuperAdmin)]
 [AutoValidateAntiforgeryToken]
 public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflow workflow) : Controller
 {
@@ -61,7 +61,8 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
             var item = new LostAndFoundItem { UserId = userId };
             var error = await workflow.SaveAsync(form, item, true, token);
             if (error == null) return RedirectToAction(nameof(Details), new { id = item.Id });
-            ModelState.AddModelError("", HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[error]);
+            if (form.ReviewReady) ModelState.Clear();
+            if (error != LostAndFoundWorkflow.ReviewRequired) ModelState.AddModelError("", HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[error]);
         }
         return await Form(form, token);
     }
@@ -84,7 +85,8 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         {
             var error = await workflow.SaveAsync(form, item, false, token);
             if (error == null) return RedirectToAction(nameof(Details), new { id });
-            ModelState.AddModelError("", HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[error]);
+            if (form.ReviewReady) ModelState.Clear();
+            if (error != LostAndFoundWorkflow.ReviewRequired) ModelState.AddModelError("", HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[error]);
         }
         return await Form(form, token);
     }
@@ -100,6 +102,11 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
 
     private async Task<IActionResult> Form(LostAndFoundForm form, CancellationToken token)
     {
+        var uploader = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == User.FindFirstValue(ClaimTypes.NameIdentifier), token);
+        form.UploaderName = uploader?.FullName;
+        form.UploaderEmail = uploader?.Email;
+        form.StudentUniversityNumber = UniSphere.Services.StudentEmail.Number(uploader?.Email) ?? "";
+        form.ReviewReady = form.ReviewReady || !string.IsNullOrEmpty(form.ReviewToken);
         form.Offices = await db.SecurityOffices.OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync(token);
         return View("Form", form);
     }
@@ -108,6 +115,9 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
     {
         Id = item.Id, Description = item.Description, FoundLocation = item.FoundLocation,
         SecurityOfficeId = item.SecurityOfficeId, StudentUniversityNumber = item.StudentUniversityNumber,
-        IsUniversityCard = item.IsUniversityCard, RowVersion = item.RowVersion
+        IsUniversityCard = item.IsUniversityCard, RowVersion = item.RowVersion,
+        ReviewReady = item.IsUniversityCard, CardOwnerName = item.CardOwnerName,
+        CardOwnerUniversityNumber = item.CardOwnerUniversityNumber, CardOwnerMajor = item.CardOwnerMajor,
+        CardOwnerFaculty = item.CardOwnerFaculty
     };
 }

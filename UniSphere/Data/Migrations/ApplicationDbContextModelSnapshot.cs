@@ -549,8 +549,8 @@ namespace UniSphere.Data.Migrations
 
                     b.Property<string>("StudentUniversityNumber")
                         .IsRequired()
-                        .HasMaxLength(9)
-                        .HasColumnType("nvarchar(9)");
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");

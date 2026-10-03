@@ -5,7 +5,7 @@ using UniSphere.Services;
 
 namespace UniSphere.Areas.Admin.Controllers;
 
-[Area("Admin"), Authorize(Roles = RoleNames.Admin), AutoValidateAntiforgeryToken]
+[Area("Admin"), Authorize(Roles = RoleNames.CampusAccess), AutoValidateAntiforgeryToken]
 public class CampusDeleteController(CampusDeletionService deletion) : Controller
 {
     [HttpGet]

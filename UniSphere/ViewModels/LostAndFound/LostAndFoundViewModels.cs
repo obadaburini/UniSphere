@@ -13,8 +13,16 @@ public class LostAndFoundForm
     public string FoundLocation { get; set; } = "";
     [Range(1, int.MaxValue), Display(Name = "Security office")]
     public int SecurityOfficeId { get; set; }
-    [Required, RegularExpression(@"^[0-9]{9}$", ErrorMessage = "Enter exactly 9 digits."), Display(Name = "Reporting student university number")]
-    public string StudentUniversityNumber { get; set; } = "";
+    [BindNever] public string StudentUniversityNumber { get; set; } = "";
+    [BindNever] public string? UploaderName { get; set; }
+    [BindNever] public string? UploaderEmail { get; set; }
+    public string? ReviewToken { get; set; }
+    [BindNever] public bool ReviewReady { get; set; }
+    public bool ConfirmOwner { get; set; }
+    [MaxLength(200)] public string? CardOwnerName { get; set; }
+    [MaxLength(9)] public string? CardOwnerUniversityNumber { get; set; }
+    [MaxLength(200)] public string? CardOwnerMajor { get; set; }
+    [MaxLength(200)] public string? CardOwnerFaculty { get; set; }
     [Required(ErrorMessage = "Choose Yes or No.")]
     public bool? IsUniversityCard { get; set; }
     public byte[]? RowVersion { get; set; }

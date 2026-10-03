@@ -41,14 +41,14 @@ public class BusesController : Controller
         return bus is null ? NotFound() : View(bus);
     }
 
-    [Authorize(Roles = RoleNames.Admin)]
+    [Authorize(Roles = RoleNames.SuperAdmin)]
     [HttpGet]
     public IActionResult Create()
     {
         return View();
     }
 
-    [Authorize(Roles = RoleNames.Admin)]
+    [Authorize(Roles = RoleNames.SuperAdmin)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("BusNumber,PlateNumber,Capacity,Status")] Bus bus)
@@ -64,7 +64,7 @@ public class BusesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    [Authorize(Roles = RoleNames.Admin)]
+    [Authorize(Roles = RoleNames.SuperAdmin)]
     [HttpGet]
     public async Task<IActionResult> Edit(int? id)
     {
@@ -77,7 +77,7 @@ public class BusesController : Controller
         return bus is null ? NotFound() : View(bus);
     }
 
-    [Authorize(Roles = RoleNames.Admin)]
+    [Authorize(Roles = RoleNames.SuperAdmin)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, [Bind("Id,BusNumber,PlateNumber,Capacity,Status")] Bus bus)
@@ -111,7 +111,7 @@ public class BusesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    [Authorize(Roles = RoleNames.Admin)]
+    [Authorize(Roles = RoleNames.SuperAdmin)]
     [HttpGet]
     public async Task<IActionResult> Delete(int? id)
     {
@@ -127,7 +127,7 @@ public class BusesController : Controller
         return bus is null ? NotFound() : View(bus);
     }
 
-    [Authorize(Roles = RoleNames.Admin)]
+    [Authorize(Roles = RoleNames.SuperAdmin)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)

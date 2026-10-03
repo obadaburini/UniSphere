@@ -14,7 +14,7 @@ public static class DbInitializer
         var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("AdminSeed");
 
-        string[] roleNames = [RoleNames.Student, RoleNames.Driver, RoleNames.Admin];
+        string[] roleNames = [RoleNames.Student, RoleNames.Driver, RoleNames.Admin, RoleNames.SuperAdmin, RoleNames.CampusAdmin, RoleNames.LostFoundAdmin];
 
         foreach (var roleName in roleNames)
         {
@@ -30,7 +30,7 @@ public static class DbInitializer
         }
 
         await SeedAdminAsync(userManager, configuration, logger);
-        await WarnIfMultipleAdminsAsync(userManager, logger);
+
         await ZarqaCampusSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
     }
 
@@ -43,18 +43,23 @@ public static class DbInitializer
         var password = configuration["AdminSeed:Password"];
         var fullName = configuration["AdminSeed:FullName"]?.Trim();
 
-        if (string.IsNullOrWhiteSpace(email) ||
-            string.IsNullOrWhiteSpace(password) ||
-            string.IsNullOrWhiteSpace(fullName))
+        if (string.IsNullOrWhiteSpace(email))
         {
-            logger.LogWarning(
-                "System Admin creation was skipped because AdminSeed:Email, AdminSeed:Password, or AdminSeed:FullName is missing.");
-            return;
+            var existing = await userManager.GetUsersInRoleAsync(RoleNames.Admin);
+            if (existing.Count == 1) email = existing[0].Email;
+            else { logger.LogWarning("Configure AdminSeed:Email to identify the main administrator."); return; }
         }
 
+        if (string.IsNullOrWhiteSpace(email)) return;
         var admin = await userManager.FindByEmailAsync(email);
         if (admin is null)
         {
+            if ((await userManager.GetUsersInRoleAsync(RoleNames.Admin)).Count > 0 || (await userManager.GetUsersInRoleAsync(RoleNames.SuperAdmin)).Count > 0)
+            {
+                logger.LogWarning("Main administrator already exists. Check AdminSeed:Email; no duplicate was created.");
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(password) || string.IsNullOrWhiteSpace(fullName)) return;
             admin = new ApplicationUser
             {
                 UserName = email,
@@ -74,9 +79,9 @@ public static class DbInitializer
             logger.LogInformation("System Admin account {AdminEmail} was created.", email);
         }
 
-        if (!await userManager.IsInRoleAsync(admin, RoleNames.Admin))
+        if (!await userManager.IsInRoleAsync(admin, RoleNames.SuperAdmin))
         {
-            var roleResult = await userManager.AddToRoleAsync(admin, RoleNames.Admin);
+            var roleResult = await userManager.AddToRoleAsync(admin, RoleNames.SuperAdmin);
             if (!roleResult.Succeeded)
             {
                 logger.LogError(
@@ -87,16 +92,4 @@ public static class DbInitializer
         }
     }
 
-    private static async Task WarnIfMultipleAdminsAsync(
-        UserManager<ApplicationUser> userManager,
-        ILogger logger)
-    {
-        var admins = await userManager.GetUsersInRoleAsync(RoleNames.Admin);
-        if (admins.Count > 1)
-        {
-            logger.LogWarning(
-                "UniSphere expects one system Admin, but {AdminCount} Admin users currently exist. Review development data manually; no accounts were changed or deleted.",
-                admins.Count);
-        }
-    }
 }

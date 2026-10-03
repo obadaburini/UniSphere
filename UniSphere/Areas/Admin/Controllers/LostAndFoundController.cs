@@ -10,7 +10,7 @@ using UniSphere.ViewModels.LostAndFound;
 
 namespace UniSphere.Areas.Admin.Controllers;
 
-[Area("Admin"), Authorize(Roles = RoleNames.Admin), AutoValidateAntiforgeryToken]
+[Area("Admin"), Authorize(Roles = RoleNames.LostFoundAccess), AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflow workflow, ILostAndFoundImageStorage storage) : Controller
 {
@@ -33,7 +33,7 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
 
     public async Task<IActionResult> Details(int id, CancellationToken token)
     {
-        var item = await db.LostAndFoundItems.AsNoTracking().Include(x => x.SecurityOffice).SingleOrDefaultAsync(x => x.Id == id, token);
+        var item = await db.LostAndFoundItems.AsNoTracking().Include(x => x.SecurityOffice).Include(x => x.User).SingleOrDefaultAsync(x => x.Id == id, token);
         return item == null ? NotFound() : View(item);
     }
 
@@ -66,13 +66,19 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         {
             var error = await workflow.SaveAsync(form, item, false, token);
             if (error == null) return RedirectToAction(nameof(Details), new { id });
-            ModelState.AddModelError("", error);
+            if (form.ReviewReady) ModelState.Clear();
+            if (error != LostAndFoundWorkflow.ReviewRequired) ModelState.AddModelError("", HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[error]);
         }
         return await Form(form, token);
     }
 
     private async Task<IActionResult> Form(LostAndFoundForm form, CancellationToken token)
     {
+        var uploader = await db.LostAndFoundItems.Where(x => x.Id == form.Id).Select(x => x.User).FirstOrDefaultAsync(token);
+        form.UploaderName = uploader?.FullName;
+        form.UploaderEmail = uploader?.Email;
+        form.StudentUniversityNumber = UniSphere.Services.StudentEmail.Number(uploader?.Email) ?? "";
+        form.ReviewReady = form.ReviewReady || !string.IsNullOrEmpty(form.ReviewToken);
         form.Offices = await db.SecurityOffices.OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync(token);
         return View("~/Views/LostAndFound/Form.cshtml", form);
     }

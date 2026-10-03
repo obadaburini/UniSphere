@@ -14,7 +14,7 @@ public class LostAndFoundItem
     public SecurityOffice SecurityOffice { get; set; } = null!;
     [Required] public string UserId { get; set; } = "";
     public ApplicationUser User { get; set; } = null!;
-    [Required, MaxLength(9)] public string StudentUniversityNumber { get; set; } = "";
+    [Required, MaxLength(254)] public string StudentUniversityNumber { get; set; } = "";
     public LostAndFoundStatus Status { get; set; }
     public bool IsUniversityCard { get; set; }
     [MaxLength(200)] public string? CardOwnerName { get; set; }

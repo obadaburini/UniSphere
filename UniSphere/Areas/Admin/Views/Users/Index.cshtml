@@ -1,0 +1,24 @@
+@inject Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource> T
+@model List<UniSphere.ViewModels.Admin.AdminUserRow>
+@{ ViewData["Title"] = T["Admin Management"].Value; }
+<h1>@ViewData["Title"]</h1>
+<a asp-action="Create" class="btn btn-primary mb-3">@T["Create Admin"]</a>
+<div class="row g-3">
+@foreach (var account in Model)
+{
+<section class="col-12 col-lg-6"><div class="card p-3 h-100">
+<h2 class="h5">@account.FullName</h2><p class="text-break" dir="ltr">@account.Email</p>
+@if (account.Protected) { <p>@T["Super Administrator"]</p> }
+else {
+<form asp-action="Update" method="post"><input type="hidden" name="id" value="@account.Id" />
+<label for="role-@account.Id">@T["Responsibility"]</label>
+<select id="role-@account.Id" name="responsibility" class="form-select mb-3">
+<option value="CampusAdmin" selected="@(account.Responsibility == "CampusAdmin")">@T["Campus Administrator"]</option>
+<option value="LostFoundAdmin" selected="@(account.Responsibility == "LostFoundAdmin")">@T["Lost & Found Administrator"]</option>
+</select>
+<div class="form-check mb-3"><input id="active-@account.Id" name="active" type="checkbox" value="true" checked="@account.Active" class="form-check-input" /><label for="active-@account.Id">@T["Active"]</label></div>
+<button class="btn btn-outline-primary">@T["Save"]</button></form>
+}
+</div></section>
+}
+</div>

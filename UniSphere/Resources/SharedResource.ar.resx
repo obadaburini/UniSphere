@@ -581,4 +581,23 @@
 <data name="Choose a JPG, PNG, or WebP image, up to 5 MB." xml:space="preserve"><value>اختر صورة JPG أو PNG أو WebP بحجم لا يتجاوز 5 ميغابايت.</value></data>
 <data name="New image selected. It will replace the current image when you save." xml:space="preserve"><value>تم اختيار صورة جديدة. ستستبدل الصورة الحالية عند الحفظ.</value></data>
 <data name="كلية طب الاسنان" xml:space="preserve"><value>كلية طب الأسنان</value></data>
+  <data name="Admin Management" xml:space="preserve"><value>إدارة المسؤولين</value></data>
+  <data name="Create Admin" xml:space="preserve"><value>إنشاء مسؤول</value></data>
+  <data name="Campus Administrator" xml:space="preserve"><value>مسؤول الحرم الجامعي</value></data>
+  <data name="Lost &amp; Found Administrator" xml:space="preserve"><value>مسؤول المفقودات</value></data>
+  <data name="Super Administrator" xml:space="preserve"><value>المسؤول الرئيسي</value></data>
+  <data name="Responsibility" xml:space="preserve"><value>المسؤولية</value></data>
+  <data name="Use your numeric student number followed by @zu.edu.jo." xml:space="preserve"><value>استخدم رقمك الجامعي المكوّن من أرقام متبوعًا بـ @zu.edu.jo.</value></data>
+  <data name="Uploader Student Number" xml:space="preserve"><value>الرقم الجامعي لمقدّم البلاغ</value></data>
+  <data name="Submitted By" xml:space="preserve"><value>مقدّم البلاغ</value></data>
+  <data name="Please make sure the information shown below matches the information on the university card before completing the submission." xml:space="preserve"><value>يرجى التأكد أن البيانات الظاهرة مطابقة للبيانات الموجودة على البطاقة قبل إكمال عملية الرفع.</value></data>
+  <data name="Correct any OCR mistakes before confirming." xml:space="preserve"><value>صحّح أي أخطاء في قراءة البطاقة قبل التأكيد.</value></data>
+  <data name="I reviewed the card owner information and confirm this submission." xml:space="preserve"><value>راجعت بيانات صاحب البطاقة وأؤكد إرسال هذا البلاغ.</value></data>
+  <data name="Review the extracted card owner information and confirm." xml:space="preserve"><value>راجع بيانات صاحب البطاقة المستخرجة ثم أكّدها.</value></data>
+  <data name="The card review expired. Upload the image again." xml:space="preserve"><value>انتهت صلاحية مراجعة البطاقة. ارفع الصورة مجددًا.</value></data>
+  <data name="Check the card owner name, 9-digit student number, and major." xml:space="preserve"><value>تحقق من اسم صاحب البطاقة ورقمه الجامعي المكوّن من 9 أرقام وتخصصه.</value></data>
+  <data name="Select a valid administrator responsibility." xml:space="preserve"><value>اختر مسؤولية صالحة للمسؤول.</value></data>
+  <data name="The administrator could not be saved. Check the email and password requirements." xml:space="preserve"><value>تعذر حفظ المسؤول. تحقق من البريد الإلكتروني ومتطلبات كلمة المرور.</value></data>
+  <data name="Use at least 6 characters with uppercase, lowercase, and a digit." xml:space="preserve"><value>استخدم 6 محارف على الأقل تتضمن حرفًا كبيرًا وحرفًا صغيرًا ورقمًا.</value></data>
+  <data name="Deleted student" xml:space="preserve"><value>طالب محذوف</value></data>
 </root>

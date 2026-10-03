@@ -29,8 +29,8 @@ document.querySelectorAll('[data-report-form]').forEach(form => {
         processing = true;
         button.disabled = true;
         spinner.hidden = false;
-        label.textContent = isCard() ? reportText("Reading university card...") : reportText("Saving report...");
-        status.textContent = isCard() ? reportText("Analyzing card image. Please wait before submitting again.") : reportText("Saving your report. Please wait.");
+        label.textContent = isCard() && image.files?.length ? reportText("Reading university card...") : reportText("Saving report...");
+        status.textContent = isCard() && image.files?.length ? reportText("Analyzing card image. Please wait before submitting again.") : reportText("Saving your report. Please wait.");
         form.setAttribute('aria-busy', 'true');
     });
     window.addEventListener('pageshow', () => {

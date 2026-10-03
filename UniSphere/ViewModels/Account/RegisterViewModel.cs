@@ -11,8 +11,10 @@ public class RegisterViewModel
 
     [Required]
     [EmailAddress]
+    [RegularExpression(UniSphere.Services.StudentEmail.Pattern, ErrorMessage = UniSphere.Services.StudentEmail.Error)]
     [Display(Name = "Email")]
-    public string Email { get; set; } = string.Empty;
+    private string email = "";
+    public string Email { get => email; set => email = UniSphere.Services.StudentEmail.Normalize(value); }
 
     [Required]
     [DataType(DataType.Password)]

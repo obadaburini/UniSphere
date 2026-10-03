@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.EntityFrameworkCore;
 using UniSphere.Data;
 using UniSphere.Models.LostAndFound;
@@ -8,13 +9,20 @@ namespace UniSphere.Services.LostAndFound;
 
 public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundImageStorage storage, IUniversityCardReader reader)
 {
+    public const string ReviewRequired = "Review the extracted card owner information and confirm.";
+    private sealed record Draft(string UserId, int ItemId, ValidatedLostAndFoundImage Image);
+    private static readonly MemoryCache Drafts = new(new MemoryCacheOptions { SizeLimit = 50 * 1024 * 1024 });
     public async Task<string?> SaveAsync(LostAndFoundForm form, LostAndFoundItem item, bool creating, CancellationToken token)
     {
+        var uploader = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == item.UserId, token);
+        var reporter = UniSphere.Services.StudentEmail.Number(uploader?.Email);
+        if (reporter == null) return UniSphere.Services.StudentEmail.Error;
+        form.StudentUniversityNumber = reporter;
         var validation = new List<ValidationResult>();
         if (!Validator.TryValidateObject(form, new ValidationContext(form), validation, true))
             return validation[0].ErrorMessage;
         if (!await db.SecurityOffices.AnyAsync(x => x.Id == form.SecurityOfficeId, token)) return "Select a valid security office.";
-        if ((creating || item.IsUniversityCard != form.IsUniversityCard) && form.Image == null)
+        if ((creating || item.IsUniversityCard != form.IsUniversityCard) && form.Image == null && string.IsNullOrEmpty(form.ReviewToken))
             return "Upload a new image when creating a report or changing whether it is a university card.";
         if (!creating && (form.RowVersion == null || !form.RowVersion.SequenceEqual(item.RowVersion)))
             return "This report has changed. Reload it before editing.";
@@ -26,17 +34,41 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
             catch (Exception ex) when (ex is InvalidDataException or IOException)
             { return ex is InvalidDataException ? ex.Message : "The image could not be read. Please upload it again."; }
         }
-        var reporter = creating ? form.StudentUniversityNumber : item.StudentUniversityNumber;
+        if (form.IsUniversityCard != true && !string.IsNullOrEmpty(form.ReviewToken))
+            return "Upload a new image when creating a report or changing whether it is a university card.";
         UniversityCardReadResult? owner = null;
         if (form.IsUniversityCard == true)
         {
             if (image != null)
             {
-                try { owner = await reader.ReadAsync(image.Bytes, image.ContentType, token); }
+                UniversityCardReadResult extracted;
+                try { extracted = await reader.ReadAsync(image.Bytes, image.ContentType, token); }
                 catch (Exception ex) when (ex is not OutOfMemoryException) { return UniversityCardReadResult.Unreadable; }
+                if (!extracted.Success) return extracted.FailureReason ?? UniversityCardReadResult.Unreadable;
+                form.CardOwnerName = extracted.StudentName;
+                form.CardOwnerUniversityNumber = extracted.UniversityNumber;
+                form.CardOwnerMajor = extracted.Major;
+                form.CardOwnerFaculty = extracted.Faculty;
+                form.ReviewToken = Guid.NewGuid().ToString("N");
+                Drafts.Set(form.ReviewToken, new Draft(item.UserId, item.Id, image),
+                    new MemoryCacheEntryOptions().SetAbsoluteExpiration(TimeSpan.FromMinutes(20)).SetSize(image.Bytes.Length));
+                form.ReviewReady = true;
+                form.ConfirmOwner = false;
+                return ReviewRequired;
             }
-            else owner = new(true, item.CardOwnerName, item.CardOwnerUniversityNumber, item.CardOwnerMajor, item.CardOwnerFaculty);
-            if (!owner.IsValid) return UniversityCardReadResult.Unreadable;
+            if (!string.IsNullOrEmpty(form.ReviewToken))
+            {
+                if (!Drafts.TryGetValue(form.ReviewToken, out Draft? draft) || draft == null
+                    || draft.UserId != item.UserId || draft.ItemId != item.Id)
+                    return "The card review expired. Upload the image again.";
+                image = draft.Image;
+            }
+            else if (creating || !item.IsUniversityCard) return "The card review expired. Upload the image again.";
+            form.ReviewReady = true;
+            if (!form.ConfirmOwner) return ReviewRequired;
+            owner = new(true, form.CardOwnerName?.Trim(), form.CardOwnerUniversityNumber?.Trim(),
+                form.CardOwnerMajor?.Trim(), form.CardOwnerFaculty?.Trim());
+            if (!owner.IsValid) return "Check the card owner name, 9-digit student number, and major.";
             if (owner.UniversityNumber == reporter)
                 return "The university number on the uploaded card cannot be the same as your university number.";
         }
@@ -75,6 +107,7 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
             db.Entry(item).State = EntityState.Detached;
             return "The report could not be saved. It may have changed; reload the page and try again.";
         }
+        if (form.ReviewToken != null) Drafts.Remove(form.ReviewToken);
         if (newPath != null && oldPath.Length > 0) storage.Delete(oldPath);
         return null;
     }

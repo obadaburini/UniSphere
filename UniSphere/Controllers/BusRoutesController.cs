@@ -24,10 +24,10 @@ public class BusRoutesController : Controller
         return model is null ? NotFound() : View(model);
     }
 
-    [Authorize(Roles = RoleNames.Admin), HttpGet]
+    [Authorize(Roles = RoleNames.SuperAdmin), HttpGet]
     public IActionResult Create() => View(new BusRoute());
 
-    [Authorize(Roles = RoleNames.Admin), HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Roles = RoleNames.SuperAdmin), HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Name,Description,IsActive")] BusRoute route)
     {
         if (!ModelState.IsValid) return View(route);
@@ -37,7 +37,7 @@ public class BusRoutesController : Controller
         return RedirectToAction(nameof(Details), new { id = route.Id });
     }
 
-    [Authorize(Roles = RoleNames.Admin), HttpGet]
+    [Authorize(Roles = RoleNames.SuperAdmin), HttpGet]
     public async Task<IActionResult> Edit(int? id)
     {
         if (id is null) return NotFound();
@@ -45,7 +45,7 @@ public class BusRoutesController : Controller
         return route is null ? NotFound() : View(route);
     }
 
-    [Authorize(Roles = RoleNames.Admin), HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Roles = RoleNames.SuperAdmin), HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Description,IsActive")] BusRoute route)
     {
         if (id != route.Id) return NotFound();
@@ -57,7 +57,7 @@ public class BusRoutesController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    [Authorize(Roles = RoleNames.Admin), HttpGet]
+    [Authorize(Roles = RoleNames.SuperAdmin), HttpGet]
     public async Task<IActionResult> Delete(int? id)
     {
         if (id is null) return NotFound();
@@ -65,7 +65,7 @@ public class BusRoutesController : Controller
         return route is null ? NotFound() : View(route);
     }
 
-    [Authorize(Roles = RoleNames.Admin), HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
+    [Authorize(Roles = RoleNames.SuperAdmin), HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var route = await _context.BusRoutes.FindAsync(id);
@@ -76,7 +76,7 @@ public class BusRoutesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    [Authorize(Roles = RoleNames.Admin), HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Roles = RoleNames.SuperAdmin), HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddStation(AddStationViewModel input)
     {
         if (!await _context.BusRoutes.AnyAsync(x => x.Id == input.RouteId)) return NotFound();
@@ -99,7 +99,7 @@ public class BusRoutesController : Controller
         return RedirectToAction(nameof(Details), new { id = input.RouteId });
     }
 
-    [Authorize(Roles = RoleNames.Admin), HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Roles = RoleNames.SuperAdmin), HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveStation(int routeId, int stationId)
     {
         var assignment = await _context.RouteStations.FindAsync(routeId, stationId);

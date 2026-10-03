@@ -1,4 +1,4 @@
-@if (User.IsInRole(UniSphere.Constants.RoleNames.Admin))
+@if (UniSphere.Constants.RoleNames.CanCampus(User))
 {
     <section id="campus-path-editor" class="campus-admin-panel"
              data-create-url="@Url.Action("Create", "CampusPaths", new { area = "" })"

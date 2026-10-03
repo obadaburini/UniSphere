@@ -78,7 +78,7 @@ internal static class UiRenderChecks
             await view.View.RenderAsync(new ViewContext(context, view.View, data, temp, writer, new HtmlHelperOptions()));
             var html = writer.ToString();
             // Saved artifacts use the existing preview for CSS, icons and Bootstrap.
-            var fileName = role + "-" + area + controller + "-" + (artifact ?? action) + ".html";
+            var fileName = (role == "SuperAdmin" ? "Admin" : role) + "-" + area + controller + "-" + (artifact ?? action) + ".html";
             if (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en")
                 await File.WriteAllTextAsync(System.IO.Path.Combine(output, fileName), html.Replace("<head>", "<head><base href=\"http://127.0.0.1:5188/\">"));
             renderedFiles.Add(fileName);
@@ -87,11 +87,11 @@ internal static class UiRenderChecks
             Check(html.Contains("product-footer"), "Shared layout renders: " + role + "/" + controller + "/" + action);
             return html;
         }
-        foreach (var role in new[] { "Student", "Admin", "Driver" })
+        foreach (var role in new[] { "Student", "SuperAdmin", "Driver" })
         {
             var home = await Render(role, "Home", "Index");
             Check(home.Contains("account-menu") && home.Contains("action=\"/Account/Logout\"") && home.Contains("__RequestVerificationToken"), role + " account dropdown preserves POST logout and antiforgery");
-            Check(home.Contains("admin-nav-link") == (role == "Admin"), role + " Admin navigation visibility");
+            Check(home.Contains("admin-nav-link") == (role == "SuperAdmin"), role + " Admin navigation visibility");
             Check(!home.Contains("href=\"/Trips/MyTrips\""), role + " My Trips hidden while Transportation disabled");
             Check(!home.Contains("href=\"/Buses\"") && !home.Contains("href=\"/Trips\""), role + " Transportation links hidden");
         }
@@ -99,7 +99,7 @@ internal static class UiRenderChecks
         var routeModel = new BusRoute { Id = 1, Name = "University Route", Description = "UI review sample" };
         var station = new Station { Id = 1, Name = "Main Gate" };
         var trip = new Trip { Id = 1, Bus = bus, BusRoute = routeModel, DriverProfile = new DriverProfile { ApplicationUser = new ApplicationUser { FullName = "Review Driver" } }, DepartureDateTime = DateTime.Today.AddHours(8), ExpectedArrivalDateTime = DateTime.Today.AddHours(9) };
-        foreach (var role in new[] { "Student", "Admin" })
+        foreach (var role in new[] { "Student", "SuperAdmin" })
         {
             await Render(role, "Buses", "Index", new List<Bus> { bus });
             await Render(role, "BusRoutes", "Index", new List<BusRoute> { routeModel });
@@ -113,22 +113,22 @@ internal static class UiRenderChecks
         }
         var driverTrip = await Render("Driver", "Trips", "Details", trip);
         Check(driverTrip.Contains("href=\"/Trips/MyTrips\" class=\"back-link page-back\""), "Driver trip back link returns to My Trips");
-        await Render("Admin", "Campus", "BuildingForm", new BuildingFormViewModel(), "Admin");
+        await Render("SuperAdmin", "Campus", "BuildingForm", new BuildingFormViewModel(), "Admin");
         await Render("Student", "Campus", "Map");
         await Render("Student", "Campus", "Directory", Array.Empty<UniSphere.Services.CampusDestination>());
         await Render("Student", "Campus", "Reference");
         var campusBuilding=new UniSphere.Models.Campus.Building {Id=1,Name="Directory review",Code="A"};
-        await Render("Admin","CampusDirectory","Index",campusBuilding,"Admin");
-        await Render("Admin","CampusDelete","Confirm",new UniSphere.Services.CampusDeleteResult("Building",1,campusBuilding.Name,"Contains dependent faculties."),"Admin");
+        await Render("SuperAdmin","CampusDirectory","Index",campusBuilding,"Admin");
+        await Render("SuperAdmin","CampusDelete","Confirm",new UniSphere.Services.CampusDeleteResult("Building",1,campusBuilding.Name,"Contains dependent faculties."),"Admin");
         await Render("Student", "Home", "LostFound");
-        await Render("Admin", "Dashboard", "Index", new UniSphere.ViewModels.Admin.AdminDashboardViewModel(), "Admin");
-        await Render("Admin", "Campus", "Index", new CampusManagementViewModel { Buildings = new[] { campusBuilding } }, "Admin");
-        await Render("Admin", "Campus", "BuildingDetails", new BuildingDetailsViewModel { Building = campusBuilding }, "Admin");
-        foreach (var role in new[] { "Student", "Admin" })
+        await Render("SuperAdmin", "Dashboard", "Index", new UniSphere.ViewModels.Admin.AdminDashboardViewModel(), "Admin");
+        await Render("SuperAdmin", "Campus", "Index", new CampusManagementViewModel { Buildings = new[] { campusBuilding } }, "Admin");
+        await Render("SuperAdmin", "Campus", "BuildingDetails", new BuildingDetailsViewModel { Building = campusBuilding }, "Admin");
+        foreach (var role in new[] { "Student", "SuperAdmin" })
         {
             var mapHtml = await Render(role, "Campus", "Map");
-            Check(mapHtml.Contains("id=\"campus-path-editor\"") == (role == "Admin"), role + " path editor role separation");
-            Check(mapHtml.Contains("data-is-admin=\"" + (role == "Admin" ? "true" : "false") + "\""), role + " server-rendered map role");
+            Check(mapHtml.Contains("id=\"campus-path-editor\"") == (role == "SuperAdmin"), role + " path editor role separation");
+            Check(mapHtml.Contains("data-is-admin=\"" + (role == "SuperAdmin" ? "true" : "false") + "\""), role + " server-rendered map role");
             Check(mapHtml.Contains("Set Location Manually") && mapHtml.Contains("walking-route-distance") && mapHtml.Contains("walking-route-time"), role + " navigation controls and metrics");
             Check(!mapHtml.Contains(">Calculate Route<") && !mapHtml.Contains("Start Node"), role + " no calculate button or node selector");
         }
@@ -158,7 +158,7 @@ internal static class UiRenderChecks
             System.Globalization.CultureInfo.CurrentUICulture = new(culture);
             var localizer = app.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource>>();
             Check(localizer["كلية الزرقاء التقنية المتوسطة"].Value == (culture == "ar" ? "كلية الزرقاء التقنية المتوسطة" : "Zarqa Technical Intermediate College"), culture + " technical college resource translation");
-            var dashboardHtml = await Render("Admin", "Dashboard", "Index", new UniSphere.ViewModels.Admin.AdminDashboardViewModel { TotalBuildings = 7, ActiveBuildings = 6, UserCount = 321 }, "Admin");
+            var dashboardHtml = await Render("SuperAdmin", "Dashboard", "Index", new UniSphere.ViewModels.Admin.AdminDashboardViewModel { TotalBuildings = 7, ActiveBuildings = 6, UserCount = 321 }, "Admin");
             Check(dashboardHtml.Contains("admin-workspace") && dashboardHtml.Contains("admin.css") && dashboardHtml.Contains(">321</strong>") && dashboardHtml.Contains("/Admin/LostAndFound"), culture + " Admin dashboard uses actual model counts and existing management routes");
             var adminBuildings = UniSphere.Data.CampusPlaceSeeds.All.Select((p, i) => new UniSphere.Models.Campus.Building
             {
@@ -167,18 +167,18 @@ internal static class UiRenderChecks
                 Aliases = new List<UniSphere.Models.Campus.BuildingAlias> { new() { Name = "AliasRegression" } },
                 Contents = new List<UniSphere.Models.Campus.BuildingContent> { new() { Name = "FacultyRegression" } }
             }).ToArray();
-            await Render("Admin", "Campus", "Index", new CampusManagementViewModel { Buildings = adminBuildings }, "Admin");
+            await Render("SuperAdmin", "Campus", "Index", new CampusManagementViewModel { Buildings = adminBuildings }, "Admin");
             var library = adminBuildings.Single(b => b.Category == "Library");
             library.IsActive = false;
-            var detail = await Render("Admin", "Campus", "BuildingDetails", new BuildingDetailsViewModel { Building = library }, "Admin");
+            var detail = await Render("SuperAdmin", "Campus", "BuildingDetails", new BuildingDetailsViewModel { Building = library }, "Admin");
             Check(detail.Contains("data-satellite-only=\"true\"") && detail.Contains("campus-map-data"), culture + " inactive Admin detail retains satellite marker");
-            var create = await Render("Admin", "Campus", "BuildingForm", new BuildingFormViewModel(), "Admin");
-            var edit = await Render("Admin", "Campus", "BuildingForm", new BuildingFormViewModel { Id = library.Id, Name = library.Name, Code = library.Code, Category = library.Category, Latitude = library.Latitude, Longitude = library.Longitude, IsActive = false, ImagePath = "/favicon.ico" }, "Admin", "EditBuilding");
+            var create = await Render("SuperAdmin", "Campus", "BuildingForm", new BuildingFormViewModel(), "Admin");
+            var edit = await Render("SuperAdmin", "Campus", "BuildingForm", new BuildingFormViewModel { Id = library.Id, Name = library.Name, Code = library.Code, Category = library.Category, Latitude = library.Latitude, Longitude = library.Longitude, IsActive = false, ImagePath = "/favicon.ico" }, "Admin", "EditBuilding");
             foreach (var category in UniSphere.Models.Campus.CampusCategories.All)
                 Check(create.Contains("value=\"" + category + "\"") && edit.Contains("value=\"" + category + "\""), culture + " dropdown supports " + category);
             Check(edit.Contains("selected=\"selected\" value=\"Library\"") || edit.Contains("value=\"Library\" selected=\"selected\""), culture + " Edit selects Library");
             Check(!edit.Contains("data-val-regex=\"The field Category"), culture + " no obsolete category regex");
-            await Render("Admin", "CampusDirectory", "Index", campusBuilding, "Admin");
+            await Render("SuperAdmin", "CampusDirectory", "Index", campusBuilding, "Admin");
             foreach (var (controller, action, model) in new (string, string, object?)[] {
                 ("Home", "Index", null),
                 ("Campus", "Directory", CampusDirectory.PhysicalDestinations(directoryBuildings)),

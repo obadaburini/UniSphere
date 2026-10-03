@@ -22,10 +22,10 @@ public class StationsController : Controller
         return station is null ? NotFound() : View(station);
     }
 
-    [Authorize(Roles = RoleNames.Admin), HttpGet]
+    [Authorize(Roles = RoleNames.SuperAdmin), HttpGet]
     public IActionResult Create() => View(new Station());
 
-    [Authorize(Roles = RoleNames.Admin), HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Roles = RoleNames.SuperAdmin), HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Name,Description,Latitude,Longitude,IsActive")] Station station)
     {
         if (!ModelState.IsValid) return View(station);
@@ -35,7 +35,7 @@ public class StationsController : Controller
         return RedirectToAction(nameof(Details), new { id = station.Id });
     }
 
-    [Authorize(Roles = RoleNames.Admin), HttpGet]
+    [Authorize(Roles = RoleNames.SuperAdmin), HttpGet]
     public async Task<IActionResult> Edit(int? id)
     {
         if (id is null) return NotFound();
@@ -43,7 +43,7 @@ public class StationsController : Controller
         return station is null ? NotFound() : View(station);
     }
 
-    [Authorize(Roles = RoleNames.Admin), HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Roles = RoleNames.SuperAdmin), HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Description,Latitude,Longitude,IsActive")] Station station)
     {
         if (id != station.Id) return NotFound();
@@ -55,7 +55,7 @@ public class StationsController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    [Authorize(Roles = RoleNames.Admin), HttpGet]
+    [Authorize(Roles = RoleNames.SuperAdmin), HttpGet]
     public async Task<IActionResult> Delete(int? id)
     {
         if (id is null) return NotFound();
@@ -63,7 +63,7 @@ public class StationsController : Controller
         return station is null ? NotFound() : View(station);
     }
 
-    [Authorize(Roles = RoleNames.Admin), HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
+    [Authorize(Roles = RoleNames.SuperAdmin), HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
         var station = await _context.Stations.Include(x => x.RouteStations).FirstOrDefaultAsync(x => x.Id == id);

@@ -41,10 +41,7 @@ window.addEventListener('load', () => setTimeout(() => {
         submissionFile.items.add(new File(['fixture'], 'card-photo.jpg', { type: 'image/jpeg' }));
         input.files = submissionFile.files;
         check(!hint.hidden && getComputedStyle(hint).display !== 'none', 'Yes shows card-analysis hint');
-        const reporter = form.querySelector('[data-university-number]');
-        reporter.value = 'abc20230118399';
-        reporter.dispatchEvent(new Event('input', { bubbles: true }));
-        check(reporter.value === '202301183', 'Reporter input strips letters and limits length');
+        check(!form.querySelector('[name="StudentUniversityNumber"]'), 'Uploader number is never a form input');
         // Dispatch events without navigation; the real server submission is covered by HTTP tests.
         form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
         check(!button.disabled && spinner.hidden, 'Invalid form does not enter processing state');

@@ -13,7 +13,7 @@
         <h1>Bus Management</h1>
         <p class="mb-0">View the university fleet and its current operational status.</p>
     </div>
-    @if (User.IsInRole(RoleNames.Admin))
+    @if (User.IsInRole(RoleNames.SuperAdmin))
     {
         <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add Bus</a>
     }
@@ -26,7 +26,7 @@
             <div class="feature-mark mx-auto mb-3">B</div>
             <h2 class="h4">No buses have been added</h2>
             <p class="text-secondary mb-3">The university fleet will appear here once an administrator adds its first bus.</p>
-            @if (User.IsInRole(RoleNames.Admin))
+            @if (User.IsInRole(RoleNames.SuperAdmin))
             {
                 <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add the first bus</a>
             }
@@ -65,7 +65,7 @@ else
                             <td><span class="badge rounded-pill @badgeClass">@statusText</span></td>
                             <td class="text-end text-nowrap">
                                 <a asp-action="Details" asp-route-id="@bus.Id" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye" aria-hidden="true"></i> Details</a>
-                                @if (User.IsInRole(RoleNames.Admin))
+                                @if (User.IsInRole(RoleNames.SuperAdmin))
                                 {
                                     <a asp-action="Edit" asp-route-id="@bus.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil-square" aria-hidden="true"></i> Edit</a>
                                     <a asp-action="Delete" asp-route-id="@bus.Id" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash3" aria-hidden="true"></i> Delete</a>

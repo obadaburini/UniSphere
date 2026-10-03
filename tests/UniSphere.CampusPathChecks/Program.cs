@@ -113,7 +113,7 @@ app.MapGet("/token", (HttpContext context, IAntiforgery antiforgery) => antiforg
 await app.StartAsync();
 var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
 using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = new Uri(address) };
-foreach (var role in new[] { "", "Student", "Admin" })
+foreach (var role in new[] { "", "Student", "SuperAdmin" })
 {
     client.DefaultRequestHeaders.Remove("X-Test-Role");
     if (role != "") client.DefaultRequestHeaders.Add("X-Test-Role", role);

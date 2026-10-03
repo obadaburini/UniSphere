@@ -15,7 +15,7 @@ internal static class RealCampusChecks
         check(!TransportationFeatureMiddleware.IsTransportationController("Campus"), "Campus remains available");
         foreach (var controller in new[] { typeof(UniSphere.Areas.Admin.Controllers.CampusDeleteController), typeof(UniSphere.Areas.Admin.Controllers.CampusDirectoryController) })
         {
-            check(controller.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true).Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>().Any(a => a.Roles == "Admin") && controller.IsDefined(typeof(Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute), true), "Directory mutation authorization and anti-forgery: " + controller.Name);
+            check(controller.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true).Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>().Any(a => a.Roles == UniSphere.Constants.RoleNames.CampusAccess) && controller.IsDefined(typeof(Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute), true), "Directory mutation authorization and anti-forgery: " + controller.Name);
         }
         check(typeof(UniSphere.Areas.Admin.Controllers.CampusDeleteController).GetMethod("Delete")!.IsDefined(typeof(Microsoft.AspNetCore.Mvc.HttpPostAttribute), true), "Campus deletion requires POST");
         foreach (var (code, room, key, floor) in new[] { ("أ", "105", "farouq", 1), ("ب", "205", "farouq", 2), ("د", "305", "khwarizmi", 3), ("هـ", "101", "khwarizmi", 1), ("ل", "207", "building-l", 2), ("ق", "315", "qasasbeh", 3), ("ط", "105", "building-tah", 1) })

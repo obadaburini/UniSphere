@@ -33,6 +33,7 @@
                     @if (!string.IsNullOrWhiteSpace(Model.CardOwnerFaculty)) { <dt>@T["Faculty"]</dt><dd>@Model.CardOwnerFaculty</dd> }
                 </dl></section>
             }
+            <h2>@T["Submitted By"]</h2><p>@Model.User?.FullName</p><p dir="ltr">@Model.User?.Email</p><p>@T["Uploader Student Number"]: @Model.StudentUniversityNumber</p>
             <h2>@T["Report details"]</h2>
             <dl class="admin-detail-facts">
                 <dt>@T["Found location"]</dt><dd>@Model.FoundLocation</dd>

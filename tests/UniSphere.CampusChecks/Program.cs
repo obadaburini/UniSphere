@@ -76,7 +76,7 @@ ClaimsPrincipal Principal(string role) => new(new ClaimsIdentity(new[] { new Cla
 Check(!(await authorization.AuthorizeAsync(new ClaimsPrincipal(new ClaimsIdentity()), null, policy)).Succeeded, "Anonymous user denied Campus Admin");
 Check(!(await authorization.AuthorizeAsync(Principal("Student"), null, policy)).Succeeded, "Student denied Campus Admin");
 Check(!(await authorization.AuthorizeAsync(Principal("Driver"), null, policy)).Succeeded, "Driver denied Campus Admin");
-Check((await authorization.AuthorizeAsync(Principal("Admin"), null, policy)).Succeeded, "Admin allowed Campus Admin");
+Check((await authorization.AuthorizeAsync(Principal("SuperAdmin"), null, policy)).Succeeded, "Admin allowed Campus Admin");
 Check(typeof(AdminCampusController).IsDefined(typeof(AutoValidateAntiforgeryTokenAttribute)), "Campus mutations require anti-forgery validation");
 
 if (args.Contains("--database") || isolatedDatabase != null)
@@ -85,7 +85,7 @@ if (args.Contains("--database") || isolatedDatabase != null)
     await using var transaction = await db.Database.BeginTransactionAsync();
     try
     {
-        foreach(var roleName in new[]{"Student","Admin","Driver"})
+        foreach(var roleName in new[]{"Student","SuperAdmin","Driver"})
             if(!await db.Roles.AnyAsync(r=>r.Name==roleName)) db.Roles.Add(new IdentityRole(roleName){NormalizedName=roleName.ToUpperInvariant()});
         await db.SaveChangesAsync();
         await AdminCampusChecks.Database(db, uploads, Check);
@@ -127,7 +127,7 @@ if (args.Contains("--database") || isolatedDatabase != null)
                 ActionDescriptor = new Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor()
             }
         };
-        var email = $"campus-check-{suffix}@example.invalid";
+        var email = "12345678@zu.edu.jo";
         var password = "CampusCheck7!" + suffix;
         var registration = await account.Register(new UniSphere.ViewModels.Account.RegisterViewModel { FullName = "Campus Check", Email = email, Password = password, ConfirmPassword = password });
         Check(registration is RedirectToActionResult, "Existing Student registration succeeds");

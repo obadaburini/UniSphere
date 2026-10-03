@@ -16,11 +16,14 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
         options.SignIn.RequireConfirmedAccount = false;
+        options.User.RequireUniqueEmail = true;
         options.Password.RequiredLength = 6;
         options.Password.RequireNonAlphanumeric = false;
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
+
+builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -57,6 +60,14 @@ builder.Services.AddScoped<UniSphere.Services.IOutdoorRoutingService, UniSphere.
 builder.Services.AddScoped<UniSphere.Services.ICampusImageStorage, UniSphere.Services.CampusImageStorage>();
 
 var app = builder.Build();
+var cleanup = args.FirstOrDefault(x => x.StartsWith("--cleanup-students-", StringComparison.Ordinal));
+if (cleanup != null)
+{
+    var digest = cleanup.StartsWith("--cleanup-students-apply=", StringComparison.Ordinal) ? cleanup.Split('=', 2)[1] : null;
+    if (digest == null && cleanup != "--cleanup-students-report") throw new InvalidOperationException("Unknown cleanup command.");
+    await StudentAccountCleanup.RunAsync(app.Services, digest);
+    return;
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

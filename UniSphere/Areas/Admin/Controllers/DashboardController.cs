@@ -11,7 +11,7 @@ using UniSphere.Models.Transportation;
 namespace UniSphere.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize(Roles = RoleNames.Admin)]
+[Authorize(Roles = RoleNames.SuperAdmin)]
 public class DashboardController : Controller
 {
     private readonly ApplicationDbContext _context;

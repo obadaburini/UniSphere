@@ -19,7 +19,7 @@ public sealed class CampusRoutingController(CampusRoutingService routing) : Cont
             // Coordinates always take precedence, even if a testing node was also supplied.
             if (latitude.HasValue || longitude.HasValue)
                 return Json(await routing.RouteFromLocationAsync(destination, latitude, longitude, ct));
-            if (User.IsInRole(UniSphere.Constants.RoleNames.Admin))
+            if (UniSphere.Constants.RoleNames.CanCampus(User))
             {
                 var fallback = startNodeId ?? (await routing.GetStartsAsync(ct)).DefaultStartNodeId;
                 if (fallback.HasValue) return Json(await routing.RouteAsync(destination, fallback.Value, ct));

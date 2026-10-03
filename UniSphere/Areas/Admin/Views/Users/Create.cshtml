@@ -1,0 +1,13 @@
+@inject Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource> T
+@model UniSphere.ViewModels.Admin.AdminUserForm
+@{ ViewData["Title"] = T["Create Admin"].Value; }
+<h1>@ViewData["Title"]</h1>
+<form method="post" class="card p-4">
+<div asp-validation-summary="All" class="text-danger"></div>
+<div class="mb-3"><label asp-for="FullName">@T["Full name"]</label><input asp-for="FullName" class="form-control" autocomplete="name" /></div>
+<div class="mb-3"><label asp-for="Email">@T["Email"]</label><input asp-for="Email" class="form-control" autocomplete="off" /></div>
+<div class="mb-3"><label asp-for="Password">@T["Password"]</label><input asp-for="Password" class="form-control" autocomplete="new-password" /><p>@T["Use at least 6 characters with uppercase, lowercase, and a digit."]</p></div>
+<div class="mb-3"><label asp-for="Responsibility">@T["Responsibility"]</label><select asp-for="Responsibility" class="form-select"><option value="CampusAdmin">@T["Campus Administrator"]</option><option value="LostFoundAdmin">@T["Lost & Found Administrator"]</option></select></div>
+<div><button class="btn btn-primary">@T["Create Admin"]</button> <a asp-action="Index" class="btn btn-outline-secondary">@T["Cancel"]</a></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

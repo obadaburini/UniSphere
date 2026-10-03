@@ -32,6 +32,7 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
+        if (UniSphere.Services.StudentEmail.Number(model.Email) == null) ModelState.AddModelError(nameof(model.Email), HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[UniSphere.Services.StudentEmail.Error]);
         if (!ModelState.IsValid)
         {
             return View(model);

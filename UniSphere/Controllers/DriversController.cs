@@ -10,7 +10,7 @@ using UniSphere.ViewModels.Transportation;
 
 namespace UniSphere.Controllers;
 
-[Authorize(Roles = RoleNames.Admin)]
+[Authorize(Roles = RoleNames.SuperAdmin)]
 public class DriversController(ApplicationDbContext context, UserManager<ApplicationUser> userManager) : Controller
 {
     public async Task<IActionResult> Index() => View(await context.DriverProfiles.AsNoTracking().Include(x => x.ApplicationUser).OrderBy(x => x.ApplicationUser.FullName).ToListAsync());

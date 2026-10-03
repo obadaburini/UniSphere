@@ -8,6 +8,6 @@
     <script src="https://maps.googleapis.com/maps/api/js?key=@(Uri.EscapeDataString(Configuration["GoogleMaps:ApiKey"]!))&amp;loading=async&amp;callback=campusGoogleReady" async></script>
 }
 <script src="~/js/campus-location.js" asp-append-version="true"></script>
-<script id="campus-path-config" src="~/js/campus-paths.js" asp-append-version="true" data-is-admin="@(User.IsInRole(UniSphere.Constants.RoleNames.Admin).ToString().ToLowerInvariant())" data-list-url="@Url.Action("List", "CampusPaths", new { area = "" })"></script>
+<script id="campus-path-config" src="~/js/campus-paths.js" asp-append-version="true" data-is-admin="@(UniSphere.Constants.RoleNames.CanCampus(User).ToString().ToLowerInvariant())" data-list-url="@Url.Action("List", "CampusPaths", new { area = "" })"></script>
 <script src="~/js/campus-map-layers.js" asp-append-version="true"></script>
 <script src="~/js/campus-map.js" asp-append-version="true"></script>

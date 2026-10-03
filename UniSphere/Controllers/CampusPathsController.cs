@@ -6,7 +6,7 @@ using UniSphere.ViewModels.Campus;
 
 namespace UniSphere.Controllers;
 
-[Authorize(Roles = RoleNames.Admin), AutoValidateAntiforgeryToken]
+[Authorize(Roles = RoleNames.CampusAccess), AutoValidateAntiforgeryToken]
 public sealed class CampusPathsController(CampusPathService paths) : Controller
 {
     [HttpGet, AllowAnonymous]

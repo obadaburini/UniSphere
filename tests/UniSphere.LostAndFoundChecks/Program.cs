@@ -43,6 +43,8 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
     ContentRootPath = root, WebRootPath = Path.Combine(root, "wwwroot"), EnvironmentName = "Production"
 });
 builder.Logging.ClearProviders();
+var storageLogs = new StorageLogCapture();
+builder.Logging.AddProvider(storageLogs);
 builder.Services.AddUniSphereLocalization();
 builder.Services.AddControllersWithViews();
 builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
@@ -54,6 +56,8 @@ var failure = new SaveFailure();
 builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(connection.ConnectionString).AddInterceptors(failure));
 var reader = new FixtureReader();
 builder.Services.AddSingleton<IUniversityCardReader>(reader);
+var blobs = new FixtureBlobStorage();
+builder.Services.AddSingleton<UniSphere.Services.Storage.IBlobStorageService>(blobs);
 builder.Services.AddScoped<ILostAndFoundImageStorage, LostAndFoundImageStorage>();
 builder.Services.AddScoped<LostAndFoundWorkflow>();
 await using var app = builder.Build();
@@ -70,6 +74,14 @@ var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 var storage = scope.ServiceProvider.GetRequiredService<ILostAndFoundImageStorage>();
 try
 {
+    await BlobStorageChecks.Run(storage, blobs, root, Check);
+    Check(storageLogs.Entries.Any(x => x.Level == LogLevel.Error && x.Exception is Azure.RequestFailedException),
+        "Upload failure logs the original Azure exception");
+    blobs.FailDelete = true;
+    await storage.DeleteAsync("blob/items/" + Guid.NewGuid().ToString("N") + ".jpg");
+    blobs.FailDelete = false;
+    Check(storageLogs.Entries.Any(x => x.Level == LogLevel.Warning && x.Exception is Azure.RequestFailedException),
+        "Cleanup failure logs its exception without failing the workflow");
     if (reviewOnly || uploaderDetailsOnly) await db.Database.MigrateAsync();
     else await UploaderMigrationChecks.RunAsync(db, Check);
     Check(!db.Database.HasPendingModelChanges(), "EF model matches migration snapshot");
@@ -203,7 +215,7 @@ try
     await fixtureImage.SaveAsync(fixtureBytes, new SixLabors.ImageSharp.Formats.Png.PngEncoder());
     var png = fixtureBytes.ToArray();
     if (!reviewOnly) await PhotoFormatChecks.Run(storage, Check);
-    int Files() => Directory.GetFiles(root, "*", SearchOption.AllDirectories).Length;
+    int Files() => blobs.Count;
     async Task<List<LostAndFoundItem>> Items() { db.ChangeTracker.Clear(); return await db.LostAndFoundItems.AsNoTracking().ToListAsync(); }
     Dictionary<string, string> Fields(bool? card = false, string number = "202301183")
     {
@@ -268,7 +280,7 @@ try
             Check(saved.StatusCode == HttpStatusCode.Redirect && saved.Headers.Location!.OriginalString.Contains("/Details/"), "Review submission saves and redirects to Details");
         var item = (await Items()).Single();
         Check(item.UserId == "reporter" && item.StudentUniversityNumber == "202301183" && item.CardOwnerName == "Corrected owner"
-            && item.CardOwnerMajor == "Corrected major" && item.CardOwnerFaculty == null && item.ImagePath.StartsWith("private/"), "Corrected card owner, optional Faculty, private image, and authoritative uploader are saved");
+            && item.CardOwnerMajor == "Corrected major" && item.CardOwnerFaculty == null && item.ImagePath.StartsWith("blob/private/"), "Corrected card owner, optional Faculty, private image, and authoritative uploader are saved");
         using (var consumed = await Send(reviewUrl)) Check(consumed.StatusCode == HttpStatusCode.Redirect, "Consumed draft returns to upload");
         using (var replay = await Post("/LostAndFound/Create", values, "/LostAndFound/Create"))
             Check(replay.StatusCode == HttpStatusCode.OK && (await Items()).Count == 1, "Review token cannot save twice");
@@ -459,7 +471,21 @@ try
     var normalItem = (await Items()).Single();
     Check(normalItem.StudentUniversityNumber == "202301183" && normalItem.UserId == "reporter" && normalItem.Status == LostAndFoundStatus.Available && normalItem.CreatedAt.Year == DateTime.UtcNow.Year, "Sensitive POST values ignored");
     Check(!normalItem.IsUniversityCard && normalItem.CardOwnerName == null && reader.Calls == callsBeforeNormal, "No saves false and bypasses OCR");
-    using (var image = await Send(normalItem.ImagePath)) Check(image.StatusCode == HttpStatusCode.OK, "Normal image publicly served");
+    using (var image = await Send($"/LostAndFound/Image/{normalItem.Id}")) Check(image.StatusCode == HttpStatusCode.OK, "Normal blob image served through authorized endpoint");
+    foreach (var deniedRole in new[] { "", "Driver", "CampusAdmin", "Admin" })
+    {
+        role = deniedRole;
+        using var image = await Send($"/LostAndFound/Image/{normalItem.Id}");
+        Check(image.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden, "Ordinary image denies unauthorized role: " + deniedRole);
+    }
+    role = "Student"; user = "other";
+    using (var image = await Send($"/LostAndFound/Image/{normalItem.Id}"))
+        Check(image.StatusCode == HttpStatusCode.OK && image.Headers.CacheControl?.NoStore == true, "Another student receives shared blob image with no-store");
+    user = "reporter";
+    role = "LostFoundAdmin";
+    using (var image = await Send($"/Admin/LostAndFound/Image/{normalItem.Id}"))
+        Check(image.StatusCode == HttpStatusCode.OK, "Lost and Found admin receives ordinary blob image");
+    role = "Student";
     var baseline = Files();
     foreach (var result in new[]
     {
@@ -482,7 +508,7 @@ try
     var optionalFacultyCard = (await Items()).Single(x => x.IsUniversityCard);
     using (var ocrImage = SixLabors.ImageSharp.Image.Load(reader.LastImage!))
         Check(reader.LastContentType == "image/jpeg" && ocrImage.Width == 160 && ocrImage.Height == 100, "Existing OCR receives full normalized upload dimensions without a boundary or crop requirement");
-    Check(optionalFacultyCard.CardOwnerFaculty == null && optionalFacultyCard.ImagePath.StartsWith("private/"), "Missing Faculty remains optional and photo remains private");
+    Check(optionalFacultyCard.CardOwnerFaculty == null && optionalFacultyCard.ImagePath.StartsWith("blob/private/"), "Missing Faculty remains optional and photo remains private");
     using (var response = await Post($"/LostAndFound/Edit/{optionalFacultyCard.Id}", Fields(true), $"/LostAndFound/Edit/{optionalFacultyCard.Id}"))
         Check(response.StatusCode == HttpStatusCode.Redirect, "Card without Faculty can be edited without replacing its image");
     using (var response = await Post($"/LostAndFound/Delete/{optionalFacultyCard.Id}", new(), $"/LostAndFound/Details/{optionalFacultyCard.Id}"))
@@ -529,7 +555,7 @@ try
     using (var response = await Post("/LostAndFound/Create", invalidOffice, "/LostAndFound/Create", png))
         Check(response.StatusCode == HttpStatusCode.OK && (await Items()).Count == 2, "Invalid security office rejected");
     Check(card.StudentUniversityNumber == "202301183" && card.CardOwnerUniversityNumber == "202212345" && card.CardOwnerMajor == "Computing", "OCR stored separately; client owner fields ignored");
-    Check(card.ImagePath.StartsWith("private/") && Directory.GetFiles(Path.Combine(root, "wwwroot"), "*", SearchOption.AllDirectories).Length == 1, "Card stored outside public web root");
+    Check(card.ImagePath.StartsWith("blob/private/") && Directory.GetFiles(Path.Combine(root, "wwwroot"), "*", SearchOption.AllDirectories).Length == 0, "Card stored outside public web root");
     foreach (var path in new[] { "/LostAndFound", $"/LostAndFound/Details/{card.Id}", $"/LostAndFound/Edit/{card.Id}" })
     {
         var html = await Html(path);
@@ -554,6 +580,8 @@ try
     foreach (var action in new[] { "Details", "Edit", "Delete" })
         Check(studentList.Contains($"/LostAndFound/{action}/{card.Id}"), "Student card includes " + action);
     using (var response = await Send("/" + card.ImagePath)) Check(response.StatusCode == HttpStatusCode.NotFound, "Private storage key cannot be retrieved as static file");
+    using (var response = await Send($"/LostAndFound/Image/{card.Id}"))
+        Check(response.StatusCode == HttpStatusCode.NotFound, "Ordinary image endpoint never serves card photos");
     user = "other";
     var sharedList = await Html("/LostAndFound");
     Check(sharedList.Contains($"/LostAndFound/Details/{card.Id}") && sharedList.Contains($"/LostAndFound/Details/{normalItem.Id}"), "Second student sees both shared available items");
@@ -608,7 +636,7 @@ try
     reader.Result = FixtureReader.Valid;
     using (var response = await Post($"/LostAndFound/Edit/{normalItem.Id}", Fields(true), $"/LostAndFound/Edit/{normalItem.Id}")) Check(response.StatusCode == HttpStatusCode.OK, "Normal-to-card transition requires new image");
     using (var response = await Post($"/LostAndFound/Edit/{normalItem.Id}", Fields(true), $"/LostAndFound/Edit/{normalItem.Id}", png)) Check(response.StatusCode == HttpStatusCode.Redirect, "Normal-to-card transition extracts");
-    using (var response = await Send(normalItem.ImagePath)) Check(response.StatusCode == HttpStatusCode.NotFound, "Normal-to-card removes old public image");
+    using (var response = await Send($"/LostAndFound/Image/{normalItem.Id}")) Check(response.StatusCode == HttpStatusCode.NotFound, "Normal-to-card removes old public image");
     using (var response = await Post($"/LostAndFound/Edit/{normalItem.Id}", Fields(), $"/LostAndFound/Edit/{normalItem.Id}")) Check(response.StatusCode == HttpStatusCode.OK, "Card-to-normal cannot expose existing card photo");
     var converted = (await Items()).Single(x => x.Id == normalItem.Id);
     using (var response = await Post($"/LostAndFound/Edit/{normalItem.Id}", Fields(), $"/LostAndFound/Edit/{normalItem.Id}", png)) Check(response.StatusCode == HttpStatusCode.Redirect, "Card-to-normal with replacement succeeds");
@@ -626,7 +654,7 @@ try
         && await storage.ReadPrivateAsync(card.ImagePath, default) != null && Files() == baseline + 1,
         "Database replacement failure keeps original image and removes replacement");
     var sentinel = Path.Combine(root, "sentinel.txt"); await File.WriteAllTextAsync(sentinel, "keep");
-    storage.Delete("private/../../sentinel.txt"); storage.Delete(sentinel); storage.Delete("/uploads/lost-and-found/../sentinel.txt");
+    await storage.DeleteAsync("private/../../sentinel.txt"); await storage.DeleteAsync(sentinel); await storage.DeleteAsync("/uploads/lost-and-found/../sentinel.txt");
     Check(File.Exists(sentinel), "Storage rejects traversal and absolute paths");
     File.Delete(sentinel);
     role = "SuperAdmin";
@@ -690,7 +718,7 @@ try
     user = "reporter";
     using (var response = await Post($"/LostAndFound/Delete/{normalItem.Id}", new(), $"/LostAndFound/Details/{normalItem.Id}", antiforgery: false)) Check(response.StatusCode == HttpStatusCode.BadRequest, "Student delete requires antiforgery");
     using (var response = await Post($"/LostAndFound/Delete/{normalItem.Id}", new(), $"/LostAndFound/Details/{normalItem.Id}")) Check(response.StatusCode == HttpStatusCode.Redirect, "Student deletes own item");
-    using (var response = await Send(cleared.ImagePath)) Check(response.StatusCode == HttpStatusCode.NotFound, "Student delete cleans public image");
+    using (var response = await Send($"/LostAndFound/Image/{cleared.Id}")) Check(response.StatusCode == HttpStatusCode.NotFound, "Student delete cleans public image");
     role = "SuperAdmin";
     using (var response = await Post("/Admin/LostAndFound/DeleteOffice/1", new(), "/Admin/LostAndFound/Setup")) Check(response.StatusCode == HttpStatusCode.OK && (await response.Content.ReadAsStringAsync()).Contains("currently used"), "Delivered reference blocks office deletion");
     using (var response = await Post("/Admin/LostAndFound/DeleteOffice/99999", new(), "/Admin/LostAndFound/Setup")) Check(response.StatusCode == HttpStatusCode.NotFound, "Invalid office ID returns 404");

@@ -1,4 +1,4 @@
-﻿@model UniSphere.Models.LostAndFound.LostAndFoundItem
+@model UniSphere.Models.LostAndFound.LostAndFoundItem
 @inject Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource> T
 @{
     ViewData["Title"] = T["Found item #{0}", Model.Id].Value;
@@ -19,7 +19,7 @@
         <section aria-label="@T["Item image"]">
             <div class="lf-detail-media">
                 @if (Model.IsUniversityCard) { <img src="@Url.Action("CardImage", new { id = Model.Id })" alt="@T["Found university ID card (Admin only)"]" class="lf-detail-image" /> }
-                else { <img src="@Model.ImagePath" alt="@T["Found item"]" class="lf-detail-image" /> }
+                else { <img src="@Url.Action("Image", new { id = Model.Id })" alt="@T["Found item"]" class="lf-detail-image" /> }
             </div>
         </section>
         <div>

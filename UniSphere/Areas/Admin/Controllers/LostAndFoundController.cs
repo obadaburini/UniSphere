@@ -48,6 +48,17 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         return File(bytes, Path.GetExtension(item.ImagePath) switch { ".jpg" => "image/jpeg", ".png" => "image/png", _ => "image/webp" });
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Image(int id, CancellationToken token)
+    {
+        var item = await db.LostAndFoundItems.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && !x.IsUniversityCard, token);
+        if (item == null) return NotFound();
+        var bytes = await storage.ReadAsync(item.ImagePath, token);
+        if (bytes == null) return NotFound();
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return File(bytes, Path.GetExtension(item.ImagePath) switch { ".jpg" => "image/jpeg", ".png" => "image/png", _ => "image/webp" });
+    }
+
     public async Task<IActionResult> Edit(int id, CancellationToken token, bool upload = false)
     {
         var item = await db.LostAndFoundItems.FindAsync([id], token);

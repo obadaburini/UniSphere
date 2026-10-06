@@ -13,13 +13,13 @@ namespace UniSphere.Controllers;
 
 [Authorize(Roles = RoleNames.Student + "," + RoleNames.SuperAdmin)]
 [AutoValidateAntiforgeryToken]
-public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflow workflow) : Controller
+public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflow workflow, ILostAndFoundImageStorage storage) : Controller
 {
     private IQueryable<LostAndFoundItem> OwnItems() => db.LostAndFoundItems
         .Where(x => x.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier));
 
     public static IQueryable<LostAndFoundSummary> StudentProjection(IQueryable<LostAndFoundItem> query, string? userId = null) => query.Select(x =>
-        new LostAndFoundSummary(x.Id, x.IsUniversityCard ? null : x.ImagePath, x.IsUniversityCard, x.Description,
+        new LostAndFoundSummary(x.Id, x.IsUniversityCard ? null : "/LostAndFound/Image/" + x.Id, x.IsUniversityCard, x.Description,
             x.FoundLocation, x.SecurityOffice.Name, userId != null && x.UserId == userId, x.Status, x.CreatedAt,
             x.IsUniversityCard ? x.CardOwnerName : null, x.IsUniversityCard ? x.CardOwnerMajor : null,
             x.IsUniversityCard ? x.CardOwnerFaculty : null));
@@ -50,6 +50,18 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
     }
 
     public async Task<IActionResult> Create(CancellationToken token) => await Form(new(), token);
+
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Image(int id, CancellationToken token)
+    {
+        var item = await db.LostAndFoundItems.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == id && !x.IsUniversityCard && x.Status == LostAndFoundStatus.Available, token);
+        if (item == null) return NotFound();
+        var bytes = await storage.ReadAsync(item.ImagePath, token);
+        if (bytes == null) return NotFound();
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return File(bytes, Path.GetExtension(item.ImagePath) switch { ".jpg" => "image/jpeg", ".png" => "image/png", _ => "image/webp" });
+    }
 
     [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Review(string reviewToken, int? id, CancellationToken token)

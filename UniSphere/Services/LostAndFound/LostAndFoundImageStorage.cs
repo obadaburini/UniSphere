@@ -1,5 +1,8 @@
 using System.Text.RegularExpressions;
 using SixLabors.ImageSharp;
+using Azure;
+using Azure.Identity;
+using UniSphere.Services.Storage;
 using SixLabors.ImageSharp.Formats;
 using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.Processing;
@@ -13,10 +16,11 @@ public interface ILostAndFoundImageStorage
     Task<ValidatedLostAndFoundImage> ValidateAsync(IFormFile file, CancellationToken token);
     Task<string> SaveAsync(ValidatedLostAndFoundImage image, bool isPrivate, CancellationToken token);
     Task<byte[]?> ReadPrivateAsync(string path, CancellationToken token);
-    void Delete(string path);
+    Task<byte[]?> ReadAsync(string path, CancellationToken token);
+    Task DeleteAsync(string path);
 }
 
-public sealed class LostAndFoundImageStorage(IWebHostEnvironment environment, ILogger<LostAndFoundImageStorage> logger)
+public sealed class LostAndFoundImageStorage(IWebHostEnvironment environment, ILogger<LostAndFoundImageStorage> logger, IBlobStorageService blobs)
     : ILostAndFoundImageStorage
 {
     public const int MaxBytes = 5 * 1024 * 1024;
@@ -77,30 +81,49 @@ public sealed class LostAndFoundImageStorage(IWebHostEnvironment environment, IL
 
     public async Task<string> SaveAsync(ValidatedLostAndFoundImage image, bool isPrivate, CancellationToken token)
     {
-        var key = (isPrivate ? PrivatePrefix : PublicPrefix) + Guid.NewGuid().ToString("N") + image.Extension;
-        var path = Resolve(key) ?? throw new InvalidDataException("Invalid image storage key.");
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        try { await File.WriteAllBytesAsync(path, image.Bytes, token); }
-        catch { Delete(key); throw; }
+        var key = (isPrivate ? "blob/private/" : "blob/items/") + Guid.NewGuid().ToString("N") + image.Extension;
+        try { await blobs.UploadAsync(key, image.Bytes, image.ContentType, token); }
+        catch (Exception ex) when (ex is RequestFailedException or AuthenticationFailedException or IOException or OperationCanceledException)
+        {
+            logger.LogError(ex, "Lost and Found image upload failed for blob {BlobName}.", key);
+            await DeleteAsync(key);
+            throw new IOException("Lost and Found image upload failed.", ex);
+        }
         return key;
     }
 
-    public async Task<byte[]?> ReadPrivateAsync(string path, CancellationToken token)
+    public Task<byte[]?> ReadPrivateAsync(string path, CancellationToken token) =>
+        path.StartsWith(PrivatePrefix, StringComparison.Ordinal) || path.StartsWith("blob/private/", StringComparison.Ordinal)
+            ? ReadAsync(path, token) : Task.FromResult<byte[]?>(null);
+
+    public async Task<byte[]?> ReadAsync(string path, CancellationToken token)
     {
-        if (!path.StartsWith(PrivatePrefix, StringComparison.Ordinal)) return null;
-        var resolved = Resolve(path);
-        try { return resolved != null && File.Exists(resolved) ? await File.ReadAllBytesAsync(resolved, token) : null; }
-        catch (IOException) { return null; }
+        if (IsBlobKey(path)) return await blobs.ReadAsync(path, token);
+        try
+        {
+            var resolved = Resolve(path);
+            return resolved != null && File.Exists(resolved) ? await File.ReadAllBytesAsync(resolved, token) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    public void Delete(string path)
+    public async Task DeleteAsync(string path)
     {
-        var resolved = Resolve(path);
-        if (resolved == null) return;
-        try { File.Delete(resolved); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        { logger.LogWarning("Lost and Found image cleanup failed; inspect storage permissions."); }
+        try
+        {
+            if (IsBlobKey(path)) await blobs.DeleteAsync(path, CancellationToken.None);
+            else
+            {
+                var resolved = Resolve(path);
+                if (resolved != null) File.Delete(resolved);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or RequestFailedException or AuthenticationFailedException or OperationCanceledException)
+        { logger.LogWarning(ex, "Lost and Found image cleanup failed for {ImagePath}.", path); }
     }
+
+    private static bool IsBlobKey(string key) =>
+        Regex.IsMatch(key, @"\Ablob/(private|items)/[a-f0-9]{32}\.(jpg|png|webp)\z");
 
     private string? Resolve(string key)
     {

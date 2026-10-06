@@ -50,6 +50,7 @@ builder.Services.AddControllersWithViews().AddDataAnnotationsLocalization(option
 builder.Services.Configure<UniSphere.Services.LostAndFound.UniversityCardReaderOptions>(builder.Configuration.GetSection("UniversityCardReader"));
 builder.Services.AddHttpClient<UniSphere.Services.LostAndFound.IUniversityCardReader, UniSphere.Services.LostAndFound.AzureUniversityCardReader>()
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<UniSphere.Services.Storage.IBlobStorageService, UniSphere.Services.Storage.BlobStorageService>();
 builder.Services.AddScoped<UniSphere.Services.LostAndFound.ILostAndFoundImageStorage, UniSphere.Services.LostAndFound.LostAndFoundImageStorage>();
 builder.Services.AddScoped<UniSphere.Services.LostAndFound.LostAndFoundWorkflow>();
 builder.Services.AddScoped<UniSphere.Services.CampusDirectory>();

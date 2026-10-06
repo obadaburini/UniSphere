@@ -120,12 +120,12 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
         }
         catch (Exception ex) when (ex is DbUpdateException or IOException or UnauthorizedAccessException or OperationCanceledException)
         {
-            if (newPath != null) storage.Delete(newPath);
+            if (newPath != null) await storage.DeleteAsync(newPath);
             db.Entry(item).State = EntityState.Detached;
             return "The report could not be saved. It may have changed; reload the page and try again.";
         }
         if (form.ReviewToken != null) Drafts.Remove(form.ReviewToken);
-        if (newPath != null && oldPath.Length > 0) storage.Delete(oldPath);
+        if (newPath != null && oldPath.Length > 0) await storage.DeleteAsync(oldPath);
         return null;
     }
 
@@ -134,7 +134,7 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
         db.LostAndFoundItems.Remove(item);
         try { await db.SaveChangesAsync(token); }
         catch (DbUpdateException) { db.Entry(item).State = EntityState.Detached; return false; }
-        storage.Delete(item.ImagePath);
+        await storage.DeleteAsync(item.ImagePath);
         return true;
     }
 }

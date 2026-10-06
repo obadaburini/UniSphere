@@ -24,7 +24,7 @@ public interface IUniversityCardReader
 public class UniversityCardReaderOptions
 {
     public string? Endpoint { get; set; }
-    public string ModelId { get; set; } = "unisphere-university-card-v1";
+    public string ModelId { get; set; } = "unisphere-university-card-v2";
     public string? ApiKey { get; set; }
 }
 

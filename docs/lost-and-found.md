@@ -28,7 +28,7 @@ From the repository root, apply the additive migration and configure the existin
 ```powershell
 dotnet ef database update --project UniSphere
 dotnet user-secrets set "UniversityCardReader:Endpoint" "<https://your-resource-endpoint>" --project UniSphere
-dotnet user-secrets set "UniversityCardReader:ModelId" "unisphere-university-card-v1" --project UniSphere
+dotnet user-secrets set "UniversityCardReader:ModelId" "unisphere-university-card-v2" --project UniSphere
 dotnet user-secrets set "UniversityCardReader:ApiKey" "<secret>" --project UniSphere
 ```
 

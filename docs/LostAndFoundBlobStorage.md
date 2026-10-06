@@ -29,7 +29,27 @@ Browsers request images by report ID from MVC, using the existing session and
 role authorization. Ordinary available items are readable by students and
 SuperAdmins; the admin image route also allows LostFoundAdmins and delivered
 items. Card photos remain behind the existing admin-only `CardImage` endpoint.
-Image responses disable caching. Blob names are not browser URLs.
+Ordinary blob image responses use `Cache-Control: private, no-cache` and the
+Azure blob ETag. Browsers may retain bytes, but every reuse must pass MVC
+authorization and current item visibility checks, then revalidate with Azure.
+A matching `If-None-Match` returns 304 without downloading the blob body.
+Stale validators return the current image. Single strong/weak validators are
+supported; malformed, wildcard, or multiple validators safely fall back to 200.
+Card photos and legacy local files retain `no-store`. Blob names are not browser URLs.
+
+The previous image path used `DownloadContentAsync(...).Content.ToArray()` and
+`File(byte[])`, so MVC waited for the complete Azure download before sending an
+image. Combined with `no-store`, this repeated the full download on every visit.
+MVC image endpoints now use `DownloadStreamingAsync` and `File(Stream)`; MVC
+disposes the stream after sending it. Legacy files also stream. There is no
+server-side image cache, metadata preflight, or public/SAS URL. The existing
+singleton blob client/credential registration already provided client reuse and
+is unchanged. List views already lazy-load images; details load eagerly, so
+view markup is unchanged. Upload and OCR byte-array APIs are unchanged.
+
+This identifies and tests avoidable buffering and repeat transfers in the code
+path; it is not a live Azure latency benchmark. Initial credential acquisition,
+database lookup, Azure response latency, and transfer size still affect cold loads.
 
 Old generated local paths retain a guarded local read/delete fallback. Missing
 or unsupported legacy paths return not found. Existing files are not uploaded
@@ -39,6 +59,10 @@ images are only available on servers that still have those files.
 
 Regression checks use an in-memory `IBlobStorageService`, exercise the real
 Lost & Found storage/workflow/controllers, and do not contact the live container.
+Additional checks exercise the real Azure SDK through a fake HTTP transport,
+including non-buffered streaming, disposal, 304, 404, and error propagation.
+Endpoint checks cover private cache headers, revalidation without body downloads,
+replacement images, and authorization/status checks before conditional reads.
 Run `dotnet build UniSphere/UniSphere.csproj` and
 `dotnet run --project tests/UniSphere.LostAndFoundChecks`.
 The latter requires SQL Server LocalDB or `UNISPHERE_CHECK_CONNECTION`.

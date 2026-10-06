@@ -12,7 +12,7 @@ internal static class ProviderChecks
         var missing = new AzureUniversityCardReader(http, Options.Create(new UniversityCardReaderOptions()));
         check(!(await missing.ReadAsync([1], "image/png", default)).Success && handler.Calls == 0, "Missing Azure config fails without network call");
         var configured = new AzureUniversityCardReader(http, Options.Create(new UniversityCardReaderOptions
-        { Endpoint = "https://fixture.cognitiveservices.azure.com", ApiKey = "fixture-not-a-secret", ModelId = "unisphere-university-card-v1" }));
+        { Endpoint = "https://fixture.cognitiveservices.azure.com", ApiKey = "fixture-not-a-secret", ModelId = "unisphere-university-card-v2" }));
         var result = await configured.ReadAsync([1], "image/png", default);
         check(result.IsValid && result.Major == "Computing", "Azure exact lowercase major field is mapped");
         check(handler.CorrectRequest, "Azure request uses configured model, API version, key header and image stream");
@@ -51,7 +51,7 @@ internal static class ProviderChecks
             if (Fail) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
             if (request.Method == HttpMethod.Post)
             {
-                CorrectRequest = request.RequestUri!.AbsolutePath.EndsWith("/unisphere-university-card-v1:analyze")
+                CorrectRequest = request.RequestUri!.AbsolutePath.EndsWith("/unisphere-university-card-v2:analyze")
                     && request.RequestUri.Query.Contains("2024-11-30") && request.Headers.Contains("Ocp-Apim-Subscription-Key")
                     && request.Content?.Headers.ContentType?.MediaType == "image/png";
                 var response = new HttpResponseMessage(HttpStatusCode.Accepted);

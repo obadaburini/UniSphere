@@ -7,6 +7,18 @@ internal sealed class FixtureBlobStorage : IBlobStorageService
     public int Count => images.Count;
     public bool FailUpload { get; set; }
     public bool FailDelete { get; set; }
+    public int StreamReads { get; private set; }
+    public int BodyDownloads { get; private set; }
+    public Task<StoredImage?> OpenReadAsync(string name, string? ifNoneMatch, CancellationToken token)
+    {
+        StreamReads++;
+        if (!images.TryGetValue(name, out var bytes)) return Task.FromResult<StoredImage?>(null);
+        var etag = "\"" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(name).Concat(bytes).ToArray())) + "\"";
+        if (etag == ifNoneMatch) return Task.FromResult<StoredImage?>(new(null, etag));
+        BodyDownloads++;
+        return Task.FromResult<StoredImage?>(new(new MemoryStream(bytes, writable: false), etag));
+    }
     public Task UploadAsync(string name, byte[] bytes, string contentType, CancellationToken token)
     {
         images[name] = bytes.ToArray();

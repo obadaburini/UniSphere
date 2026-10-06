@@ -30,6 +30,7 @@ void Check(bool value, string label)
 }
 
 var reviewOnly = args.Contains("--card-review-only");
+await ImageStreamingChecks.Run(Check);
 var uploaderDetailsOnly = args.Contains("--uploader-details-only");
 if (!reviewOnly && !uploaderDetailsOnly) await ProviderChecks.Run(Check);
 var databaseName = "UniSphereLostAndFoundChecks_" + Guid.NewGuid().ToString("N");
@@ -92,10 +93,11 @@ try
     using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new CookieContainer() })
     { BaseAddress = new Uri(app.Urls.Single()) };
     string role = "Student", user = "reporter";
-    async Task<HttpResponseMessage> Send(string path, HttpContent? content = null)
+    async Task<HttpResponseMessage> Send(string path, HttpContent? content = null, string? etag = null)
     {
         using var request = new HttpRequestMessage(content == null ? HttpMethod.Get : HttpMethod.Post, path) { Content = content };
         if (role.Length > 0) { request.Headers.Add("X-Fixture-Role", role); request.Headers.Add("X-Fixture-User", user); }
+        if (etag != null) request.Headers.TryAddWithoutValidation("If-None-Match", etag);
         return await client.SendAsync(request);
     }
     async Task<string> Html(string path)
@@ -471,20 +473,54 @@ try
     var normalItem = (await Items()).Single();
     Check(normalItem.StudentUniversityNumber == "202301183" && normalItem.UserId == "reporter" && normalItem.Status == LostAndFoundStatus.Available && normalItem.CreatedAt.Year == DateTime.UtcNow.Year, "Sensitive POST values ignored");
     Check(!normalItem.IsUniversityCard && normalItem.CardOwnerName == null && reader.Calls == callsBeforeNormal, "No saves false and bypasses OCR");
-    using (var image = await Send($"/LostAndFound/Image/{normalItem.Id}")) Check(image.StatusCode == HttpStatusCode.OK, "Normal blob image served through authorized endpoint");
+    string ordinaryEtag;
+    using (var image = await Send($"/LostAndFound/Image/{normalItem.Id}"))
+    {
+        ordinaryEtag = image.Headers.ETag!.ToString();
+        Check(image.StatusCode == HttpStatusCode.OK && image.Headers.CacheControl?.Private == true
+            && image.Headers.CacheControl.NoCache && image.Headers.CacheControl.NoStore == false,
+            "Ordinary blob image permits only private browser storage with mandatory revalidation");
+    }
+    var downloads = blobs.BodyDownloads;
+    foreach (var validator in new[] { ordinaryEtag, "W/" + ordinaryEtag })
+    {
+        using var image = await Send($"/LostAndFound/Image/{normalItem.Id}", etag: validator);
+        Check(image.StatusCode == HttpStatusCode.NotModified && image.Headers.ETag?.ToString() == ordinaryEtag
+            && image.Headers.CacheControl?.Private == true && image.Headers.CacheControl.NoCache
+            && (await image.Content.ReadAsByteArrayAsync()).Length == 0 && blobs.BodyDownloads == downloads,
+            "Matching ETag revalidates without downloading a blob body: " + validator);
+    }
+    foreach (var validator in new[] { "\"stale\"", "invalid", "*", ordinaryEtag + ", \"another\"" })
+    {
+        using var image = await Send($"/LostAndFound/Image/{normalItem.Id}", etag: validator);
+        Check(image.StatusCode == HttpStatusCode.OK, "Stale or unsupported validator safely returns image: " + validator);
+    }
+    var readsBeforeDenied = blobs.StreamReads;
     foreach (var deniedRole in new[] { "", "Driver", "CampusAdmin", "Admin" })
     {
         role = deniedRole;
-        using var image = await Send($"/LostAndFound/Image/{normalItem.Id}");
+        using var image = await Send($"/LostAndFound/Image/{normalItem.Id}", etag: ordinaryEtag);
         Check(image.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden, "Ordinary image denies unauthorized role: " + deniedRole);
     }
+    Check(blobs.StreamReads == readsBeforeDenied, "Cached validators cannot bypass authorization or access blob storage");
+    await db.LostAndFoundItems.Where(x => x.Id == normalItem.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, LostAndFoundStatus.Delivered));
+    role = "Student";
+    using (var image = await Send($"/LostAndFound/Image/{normalItem.Id}", etag: ordinaryEtag))
+        Check(image.StatusCode == HttpStatusCode.NotFound && blobs.StreamReads == readsBeforeDenied,
+            "Delivered image rejects cached validator before reading blob");
+    await db.LostAndFoundItems.Where(x => x.Id == normalItem.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, LostAndFoundStatus.Available));
     role = "Student"; user = "other";
     using (var image = await Send($"/LostAndFound/Image/{normalItem.Id}"))
-        Check(image.StatusCode == HttpStatusCode.OK && image.Headers.CacheControl?.NoStore == true, "Another student receives shared blob image with no-store");
+        Check(image.StatusCode == HttpStatusCode.OK && image.Headers.CacheControl?.Private == true && image.Headers.CacheControl.NoCache, "Another student receives ordinary image with mandatory private revalidation");
     user = "reporter";
     role = "LostFoundAdmin";
     using (var image = await Send($"/Admin/LostAndFound/Image/{normalItem.Id}"))
         Check(image.StatusCode == HttpStatusCode.OK, "Lost and Found admin receives ordinary blob image");
+    downloads = blobs.BodyDownloads;
+    using (var image = await Send($"/Admin/LostAndFound/Image/{normalItem.Id}", etag: ordinaryEtag))
+        Check(image.StatusCode == HttpStatusCode.NotModified && blobs.BodyDownloads == downloads
+            && image.Headers.CacheControl?.Private == true && image.Headers.CacheControl.NoCache,
+            "Admin ordinary endpoint revalidates without downloading blob body");
     role = "Student";
     var baseline = Files();
     foreach (var result in new[]
@@ -636,11 +672,14 @@ try
     reader.Result = FixtureReader.Valid;
     using (var response = await Post($"/LostAndFound/Edit/{normalItem.Id}", Fields(true), $"/LostAndFound/Edit/{normalItem.Id}")) Check(response.StatusCode == HttpStatusCode.OK, "Normal-to-card transition requires new image");
     using (var response = await Post($"/LostAndFound/Edit/{normalItem.Id}", Fields(true), $"/LostAndFound/Edit/{normalItem.Id}", png)) Check(response.StatusCode == HttpStatusCode.Redirect, "Normal-to-card transition extracts");
-    using (var response = await Send($"/LostAndFound/Image/{normalItem.Id}")) Check(response.StatusCode == HttpStatusCode.NotFound, "Normal-to-card removes old public image");
+    using (var response = await Send($"/LostAndFound/Image/{normalItem.Id}", etag: ordinaryEtag)) Check(response.StatusCode == HttpStatusCode.NotFound, "Normal-to-card rejects cached ordinary image validator");
     using (var response = await Post($"/LostAndFound/Edit/{normalItem.Id}", Fields(), $"/LostAndFound/Edit/{normalItem.Id}")) Check(response.StatusCode == HttpStatusCode.OK, "Card-to-normal cannot expose existing card photo");
     var converted = (await Items()).Single(x => x.Id == normalItem.Id);
     using (var response = await Post($"/LostAndFound/Edit/{normalItem.Id}", Fields(), $"/LostAndFound/Edit/{normalItem.Id}", png)) Check(response.StatusCode == HttpStatusCode.Redirect, "Card-to-normal with replacement succeeds");
     var cleared = (await Items()).Single(x => x.Id == normalItem.Id);
+    using (var response = await Send($"/LostAndFound/Image/{normalItem.Id}", etag: ordinaryEtag))
+        Check(response.StatusCode == HttpStatusCode.OK && response.Headers.ETag?.ToString() != ordinaryEtag,
+            "Replacement image returns new body and validator at the same endpoint");
     Check(cleared.CardOwnerName == null && cleared.CardOwnerUniversityNumber == null && cleared.CardOwnerMajor == null && cleared.CardOwnerFaculty == null && await storage.ReadPrivateAsync(converted.ImagePath, default) == null, "Card-to-normal clears all owner fields and removes private photo");
     failure.Fail = true;
     using (var response = await Post("/LostAndFound/Create", Fields(true), "/LostAndFound/Create", png)) Check(response.StatusCode == HttpStatusCode.OK, "Database save failure handled");
@@ -698,6 +737,9 @@ try
         Check(adminHtml.Contains(value), "Admin sees " + value);
     using (var response = await Send($"/Admin/LostAndFound/CardImage/{card.Id}"))
         Check(response.StatusCode == HttpStatusCode.OK && response.Content.Headers.ContentType?.MediaType == "image/jpeg" && (await response.Content.ReadAsByteArrayAsync()).SequenceEqual((await storage.ReadPrivateAsync((await Items()).Single(x => x.Id == card.Id).ImagePath, default))!) && response.Headers.CacheControl?.NoStore == true, "Admin receives normalized private image with no-store");
+    using (var response = await Send($"/Admin/LostAndFound/CardImage/{card.Id}", etag: "*"))
+        Check(response.StatusCode == HttpStatusCode.OK && response.Headers.CacheControl?.NoStore == true
+            && response.Headers.ETag == null, "Card images ignore conditional caching and retain no-store");
     foreach (var search in new[] { card.Id.ToString(), "202301183", "202212345" })
         Check((await Html("/Admin/LostAndFound?search=" + search)).Contains($"/Admin/LostAndFound/Details/{card.Id}"), "Admin search matches " + search);
     var sql = UniSphere.Areas.Admin.Controllers.LostAndFoundController.Search(db.LostAndFoundItems, "202212345").ToQueryString();

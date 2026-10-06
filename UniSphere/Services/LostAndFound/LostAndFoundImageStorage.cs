@@ -17,6 +17,7 @@ public interface ILostAndFoundImageStorage
     Task<string> SaveAsync(ValidatedLostAndFoundImage image, bool isPrivate, CancellationToken token);
     Task<byte[]?> ReadPrivateAsync(string path, CancellationToken token);
     Task<byte[]?> ReadAsync(string path, CancellationToken token);
+    Task<StoredImage?> OpenReadAsync(string path, bool privateOnly, string? ifNoneMatch, CancellationToken token);
     Task DeleteAsync(string path);
 }
 
@@ -103,6 +104,21 @@ public sealed class LostAndFoundImageStorage(IWebHostEnvironment environment, IL
         {
             var resolved = Resolve(path);
             return resolved != null && File.Exists(resolved) ? await File.ReadAllBytesAsync(resolved, token) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    public async Task<StoredImage?> OpenReadAsync(string path, bool privateOnly, string? ifNoneMatch, CancellationToken token)
+    {
+        if (privateOnly && !path.StartsWith(PrivatePrefix, StringComparison.Ordinal)
+            && !path.StartsWith("blob/private/", StringComparison.Ordinal)) return null;
+        if (IsBlobKey(path)) return await blobs.OpenReadAsync(path, ifNoneMatch, token);
+        try
+        {
+            var resolved = Resolve(path);
+            // Legacy files have no blob version validator; stream them with no-store.
+            return resolved == null ? null : new StoredImage(new FileStream(resolved, FileMode.Open,
+                FileAccess.Read, FileShare.Read, 64 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan), null);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }

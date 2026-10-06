@@ -57,10 +57,7 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         var item = await db.LostAndFoundItems.AsNoTracking()
             .SingleOrDefaultAsync(x => x.Id == id && !x.IsUniversityCard && x.Status == LostAndFoundStatus.Available, token);
         if (item == null) return NotFound();
-        var bytes = await storage.ReadAsync(item.ImagePath, token);
-        if (bytes == null) return NotFound();
-        Response.Headers["X-Content-Type-Options"] = "nosniff";
-        return File(bytes, Path.GetExtension(item.ImagePath) switch { ".jpg" => "image/jpeg", ".png" => "image/png", _ => "image/webp" });
+        return await LostAndFoundImageResponse.CreateAsync(this, storage, item.ImagePath, false, token);
     }
 
     [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]

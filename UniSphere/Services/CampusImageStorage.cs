@@ -27,6 +27,8 @@ public class CampusImageStorage(IWebHostEnvironment environment) : ICampusImageS
         }
         var bytes = buffer.ToArray();
         if (!MatchesSignature(bytes, extension)) throw new CampusImageException("The file content does not match a supported image format.");
+        try { await UploadImageSafety.IdentifyAsync(bytes, cancellationToken); }
+        catch (InvalidDataException error) { throw new CampusImageException(error.Message); }
         const string category = "buildings";
         var filename = Guid.NewGuid().ToString("N") + extension;
         var directory = Path.Combine(environment.WebRootPath, "uploads", "campus", category);

@@ -29,10 +29,11 @@ void Check(bool value, string label)
     checks++;
 }
 
+var imageChecksOnly = args.Contains("--image-checks-only");
 var reviewOnly = args.Contains("--card-review-only");
 await ImageStreamingChecks.Run(Check);
 var uploaderDetailsOnly = args.Contains("--uploader-details-only");
-if (!reviewOnly && !uploaderDetailsOnly) await ProviderChecks.Run(Check);
+if (!imageChecksOnly && !reviewOnly && !uploaderDetailsOnly) await ProviderChecks.Run(Check);
 var databaseName = "UniSphereLostAndFoundChecks_" + Guid.NewGuid().ToString("N");
 var connection = new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("UNISPHERE_CHECK_CONNECTION")
     ?? "Server=(localdb)\\MSSQLLocalDB;Trusted_Connection=True;TrustServerCertificate=True") { InitialCatalog = databaseName };
@@ -75,6 +76,12 @@ var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 var storage = scope.ServiceProvider.GetRequiredService<ILostAndFoundImageStorage>();
 try
 {
+    if (imageChecksOnly)
+    {
+        await PhotoFormatChecks.Run(storage, scope.ServiceProvider.GetRequiredService<ICampusImageStorage>(), Check);
+        Console.WriteLine($"All {checks} image checks passed.");
+        return;
+    }
     await BlobStorageChecks.Run(storage, blobs, root, Check);
     Check(storageLogs.Entries.Any(x => x.Level == LogLevel.Error && x.Exception is Azure.RequestFailedException),
         "Upload failure logs the original Azure exception");
@@ -216,7 +223,7 @@ try
     using var fixtureBytes = new MemoryStream();
     await fixtureImage.SaveAsync(fixtureBytes, new SixLabors.ImageSharp.Formats.Png.PngEncoder());
     var png = fixtureBytes.ToArray();
-    if (!reviewOnly) await PhotoFormatChecks.Run(storage, Check);
+    if (!reviewOnly) await PhotoFormatChecks.Run(storage, scope.ServiceProvider.GetRequiredService<ICampusImageStorage>(), Check);
     int Files() => blobs.Count;
     async Task<List<LostAndFoundItem>> Items() { db.ChangeTracker.Clear(); return await db.LostAndFoundItems.AsNoTracking().ToListAsync(); }
     Dictionary<string, string> Fields(bool? card = false, string number = "202301183")
@@ -808,7 +815,7 @@ finally
 {
     await app.StopAsync();
     // Only the unique database created by this process is eligible for removal.
-    if (db.Database.GetDbConnection().Database == databaseName && databaseName.StartsWith("UniSphereLostAndFoundChecks_"))
+    if (!imageChecksOnly && db.Database.GetDbConnection().Database == databaseName && databaseName.StartsWith("UniSphereLostAndFoundChecks_"))
         await db.Database.EnsureDeletedAsync();
     var resolvedRoot = Path.GetFullPath(root);
     if (Path.GetDirectoryName(resolvedRoot) == Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar)

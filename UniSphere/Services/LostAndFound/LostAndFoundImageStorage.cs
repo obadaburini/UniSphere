@@ -3,7 +3,6 @@ using SixLabors.ImageSharp;
 using Azure;
 using Azure.Identity;
 using UniSphere.Services.Storage;
-using SixLabors.ImageSharp.Formats;
 using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.Processing;
 
@@ -51,30 +50,27 @@ public sealed class LostAndFoundImageStorage(IWebHostEnvironment environment, IL
         if (bytes.Length >= 16 && bytes.AsSpan(4, 4).SequenceEqual("ftyp"u8)
             && new[] { "heic", "heix", "hevc", "hevx", "mif1", "msf1" }.Any(brand => System.Text.Encoding.ASCII.GetString(bytes, 8, Math.Min(bytes.Length - 8, 48)).Contains(brand, StringComparison.Ordinal)))
             throw new InvalidDataException("This HEIC/HEIF photo cannot be decoded here. Export it as JPEG or PNG, or use Take Photo.");
+        var info = await UploadImageSafety.IdentifyAsync(bytes, token);
         try
         {
             using var source = new MemoryStream(bytes);
-            var format = await Image.DetectFormatAsync(source, token);
-            if (format.Name.ToUpperInvariant() is not ("JPEG" or "PNG" or "WEBP")) throw new InvalidDataException("Upload a JPG, PNG, WebP, HEIC, or HEIF photo.");
-            source.Position = 0;
-            var info = await Image.IdentifyAsync(source, token);
-            if (info.Width > 12000 || info.Height > 12000 || (long)info.Width * info.Height > 60_000_000)
-                throw new InvalidDataException("This photo is too large to process. Choose an image up to 60 megapixels.");
-            source.Position = 0;
-            var options = new DecoderOptions { MaxFrames = 1,
-                TargetSize = info.Width > 2400 || info.Height > 2400 ? new Size(2400, 2400) : null };
+            // EXIF is required by AutoOrient. 3.x has no ICC-only skip option;
+            // never access the lazy IccProfile.Entries parser.
+            var options = UploadImageSafety.Options(skipMetadata: false,
+                targetSize: info.Width > 2400 || info.Height > 2400 ? new Size(2400, 2400) : null);
             using var decoded = await Image.LoadAsync(options, source, token);
+            decoded.Metadata.IccProfile = null; // Discard before transforms or JPEG encoding.
             decoded.Mutate(image => image.AutoOrient().BackgroundColor(Color.White));
             if (decoded.Width > 2400 || decoded.Height > 2400)
                 decoded.Mutate(image => image.Resize(new ResizeOptions { Mode = ResizeMode.Max, Size = new Size(2400, 2400) }));
             decoded.Metadata.ExifProfile = null; decoded.Metadata.XmpProfile = null;
-            decoded.Metadata.IptcProfile = null; decoded.Metadata.IccProfile = null;
+            decoded.Metadata.IptcProfile = null;
             using var normalized = new MemoryStream();
             await decoded.SaveAsJpegAsync(normalized, new JpegEncoder { Quality = 92 }, token);
             if (normalized.Length > MaxBytes) throw new InvalidDataException("Upload an image no larger than 5 MB.");
             return new(normalized.ToArray(), ".jpg", "image/jpeg");
         }
-        catch (Exception ex) when (ex is UnknownImageFormatException or InvalidImageContentException or NotSupportedException or ArgumentException)
+        catch (Exception ex) when (ex is UnknownImageFormatException or InvalidImageContentException or NotSupportedException or ArgumentException or InvalidDataException)
         {
             throw new InvalidDataException("This photo could not be decoded. Export a new JPEG or PNG and try again.");
         }

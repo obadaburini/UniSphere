@@ -89,6 +89,7 @@ await using (var db = new ApplicationDbContext(options))
     Check((await paths.CreateAsync(Segment(-39.9999, -70, -40, -70))).Id == first.Id, "Recreating deleted physical path reactivates its stable identity");
     await CampusNetworkChecks.RunAsync(db, Check);
     await CampusRoutingChecks.RunAsync(db, Check);
+    await EntranceStairsChecks.RunAsync(db, Check);
     await transaction.RollbackAsync();
 }
 
@@ -113,12 +114,12 @@ app.MapGet("/token", (HttpContext context, IAntiforgery antiforgery) => antiforg
 await app.StartAsync();
 var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
 using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = new Uri(address) };
-foreach (var role in new[] { "", "Student", "SuperAdmin" })
+foreach (var role in new[] { "", "Student", "CampusAdmin", "SuperAdmin" })
 {
     client.DefaultRequestHeaders.Remove("X-Test-Role");
     if (role != "") client.DefaultRequestHeaders.Add("X-Test-Role", role);
     Check((await client.GetAsync("/CampusPaths/ValidateNetwork")).StatusCode == (role == "" ? HttpStatusCode.Unauthorized : role == "Student" ? HttpStatusCode.Forbidden : HttpStatusCode.OK), role + " network validation is Admin-only");
-    foreach (var action in new[] { "Create", "Delete?id=0" })
+    foreach (var action in new[] { "Create", "Delete?id=0", "SetStairs?id=0&isStairs=true" })
     {
         var response = await client.PostAsJsonAsync("/CampusPaths/" + action, new { });
         Check(response.StatusCode == (role == "" ? HttpStatusCode.Unauthorized : role == "Student" ? HttpStatusCode.Forbidden : HttpStatusCode.BadRequest), role + " access/antiforgery guard: " + action);
@@ -132,6 +133,14 @@ Check((await client.PostAsJsonAsync("/CampusPaths/Delete?id=0", new { })).Status
 var createdResponse = await client.PostAsJsonAsync("/CampusPaths/Create", Segment(-41, -71, -40.9999, -71));
 Check(createdResponse.IsSuccessStatusCode, "Admin creates segment through protected HTTP endpoint");
 var created = (await createdResponse.Content.ReadFromJsonAsync<CampusPathEdgeDto>())!;
+Check(!created.IsStairs, "HTTP new path defaults to non-stairs");
+foreach (var marked in new[] { true, false })
+{
+    Check((await client.PostAsJsonAsync("/CampusPaths/SetStairs?id=" + created.Id + "&isStairs=" + marked, new { })).IsSuccessStatusCode,
+        "Admin HTTP toggles stairs: " + marked);
+    Check((await client.GetFromJsonAsync<List<CampusPathEdgeDto>>("/CampusPaths/List"))!.Single(e => e.Id == created.Id).IsStairs == marked,
+        "Stair marking persists across HTTP reads");
+}
 Check(created.NetworkEdges!.Any(e => e.Id == created.Id), "HTTP save returns complete graph for post-split client refresh");
 var joinedResponse = await client.PostAsJsonAsync("/CampusPaths/Create", Segment(-40.99989, -71, -40.9998, -71));
 var joined = (await joinedResponse.Content.ReadFromJsonAsync<CampusPathEdgeDto>())!;

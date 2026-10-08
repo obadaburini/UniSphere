@@ -10,6 +10,9 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             const clearButton = document.getElementById("walking-route-clear"), status = document.getElementById("walking-route-status");
             const name = document.getElementById("walking-route-destination");
             const overlay = L.layerGroup().addTo(map);
+            const options = document.getElementById("walking-route-options");
+            const accessibility = document.getElementById("walking-route-accessibility");
+            let preferredMode = "fastest";
             let destination, request, generation = 0, editing = false;
             let timer = null, lastKey = null, busy = false, retry = false, lastLocation=null;
             let offEpisode=false, lastReroute=0;
@@ -118,7 +121,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 stopTracking(); navigation = null; if(!keepVoice)voice?.stop();
                 calculate.textContent = routeText("Recalculate Route");
                 delete panel.dataset.navigationState;
-                generation++; request?.abort(); overlay.clearLayers();
+                generation++; request?.abort(); overlay.clearLayers(); options?.replaceChildren(); if (accessibility) accessibility.textContent = "";
                 status.textContent = message;
                 metrics(); controls();
             }
@@ -156,28 +159,31 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 try {
                     const result = await json(url, request.signal);
                     if (current !== generation) return;
-                    const points = result.points.map(n => [n.latitude, n.longitude]);
-                    if (!points.length || points.some(p => !Number.isFinite(p[0]) || !Number.isFinite(p[1]))) throw new Error(routeText("The saved walking route has no valid points."));
-                    if (points.length > 1) {
-                        L.polyline(points, { color: "#fff", weight: 9, opacity: .95, interactive: false }).addTo(overlay);
+                    const show = (mode) => {
+                        preferredMode = mode;
+                        const selected = mode === "stepFree" && result.stepFreeRoute ? result.stepFreeRoute : result;
+                        stopTracking(); overlay.clearLayers();
+                        retry = false; displayRoute(selected, location); controls();
+                        if (accessibility) accessibility.textContent = routeText(selected.includesStairs ? "Includes stairs" : "Step-free") +
+                            (!result.stepFreeAvailable ? " — " + routeText("No step-free route is available to this destination.") : "");
+                        for (const button of options?.children || []) button.setAttribute("aria-pressed", String(button.dataset.mode === (mode === "stepFree" && result.stepFreeRoute ? "stepFree" : "fastest")));
+                    };
+                    options?.replaceChildren();
+                    const choices = [["fastest", result.includesStairs ? "Fastest Route" : "Fastest Route (step-free)", result]];
+                    if (result.stepFreeRoute) choices.push(["stepFree", "Step-Free Route", result.stepFreeRoute]);
+                    for (const [mode, label, choice] of choices) {
+                        const button = document.createElement("button");
+                        button.type = "button"; button.className = "btn btn-sm btn-outline-primary"; button.dataset.mode = mode;
+                        button.textContent = routeText(label) + " · " + formatDistance(choice.totalDistanceMeters) +
+                            " · " + routeText("{0} min", Math.max(1, Math.round(choice.totalDistanceMeters / walkingSpeed / 60)));
+                        button.addEventListener("click", () => show(mode)); options?.append(button);
                     }
-                    const lengths = [0];
-                    for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1] + map.distance(points[i - 1], points[i]));
-                    navigation = { points, lengths, total: lengths.at(-1), progress: 0, completed: false,
-                        traveled: L.polyline([], { color: "#6b7280", weight: 5, opacity: 1, interactive: false, className: "campus-route-traveled" }).addTo(overlay),
-                        remaining: L.polyline(points, { color: "#008cff", weight: 5, opacity: 1, interactive: false, className: "campus-route-line" }).addTo(overlay) };
-                    for (const point of [points[0], points[points.length - 1]])
-                        L.circleMarker(point, { radius: 6, color: "#fff", weight: 2, fillColor: "#6b7280", fillOpacity: 1, interactive: false }).addTo(overlay);
-                    name.textContent = destination?.name || result.destinationName;
-                    status.textContent = location.source === "manual" ? routeText("Route from your selected location. Choose Use My Location for live guidance.") : routeText("Follow the blue walking route.");
-                    metrics();
-                    const bounds = [...points, [location.latitude, location.longitude]];
-                    if (Number.isFinite(destination.latitude) && Number.isFinite(destination.longitude)) bounds.push([destination.latitude, destination.longitude]);
-                    map.fitBounds(bounds, { padding: [45, 45], maxZoom: 18, animate: false });
-                    calculate.textContent = routeText("Recalculate Route");
-                    panel.dataset.navigationState = "navigating";
-                    voice?.begin(points,lengths,offEpisode);
-                    if (location.source !== "manual") startTracking();
+                    // Keep a step-free preference during GPS rerouting; never silently switch to stairs.
+                    if (preferredMode === "stepFree" && !result.stepFreeAvailable) {
+                        stopTracking(); voice?.stop(); navigation = null; overlay.clearLayers(); metrics();
+                        if (accessibility) accessibility.textContent = routeText("No step-free route is available to this destination.");
+                        status.textContent = routeText("Choose a route to continue."); retry = true;
+                    } else show(preferredMode === "stepFree" && result.stepFreeAvailable ? "stepFree" : "fastest");
                 } catch (error) {
                     if (current === generation && error.name !== "AbortError") {
                         const message = error.message;
@@ -189,6 +195,30 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 } finally {
                     if (current === generation) { busy = false; controls(); }
                 }
+            }
+            function displayRoute(result, location) {
+                const points = result.points.map(n => [n.latitude, n.longitude]);
+                if (!points.length || points.some(p => !Number.isFinite(p[0]) || !Number.isFinite(p[1]))) throw new Error(routeText("The saved walking route has no valid points."));
+                if (points.length > 1) {
+                    L.polyline(points, { color: "#fff", weight: 9, opacity: .95, interactive: false }).addTo(overlay);
+                }
+                const lengths = [0];
+                for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1] + map.distance(points[i - 1], points[i]));
+                navigation = { points, lengths, total: lengths.at(-1), progress: 0, completed: false,
+                    traveled: L.polyline([], { color: "#6b7280", weight: 5, opacity: 1, interactive: false, className: "campus-route-traveled" }).addTo(overlay),
+                    remaining: L.polyline(points, { color: "#008cff", weight: 5, opacity: 1, interactive: false, className: "campus-route-line" }).addTo(overlay) };
+                for (const point of [points[0], points[points.length - 1]])
+                    L.circleMarker(point, { radius: 6, color: "#fff", weight: 2, fillColor: "#6b7280", fillOpacity: 1, interactive: false }).addTo(overlay);
+                name.textContent = destination?.name || result.destinationName;
+                status.textContent = location.source === "manual" ? routeText("Route from your selected location. Choose Use My Location for live guidance.") : routeText("Follow the blue walking route.");
+                metrics();
+                const bounds = [...points, [location.latitude, location.longitude]];
+                if (Number.isFinite(destination.latitude) && Number.isFinite(destination.longitude)) bounds.push([destination.latitude, destination.longitude]);
+                map.fitBounds(bounds, { padding: [45, 45], maxZoom: 18, animate: false });
+                calculate.textContent = routeText("Recalculate Route");
+                panel.dataset.navigationState = "navigating";
+                voice?.begin(points,lengths,offEpisode);
+                if (location.source !== "manual") startTracking();
             }
             window.addEventListener("campus:location", event => {
                 if (event.detail.location?.source === "tracking") {

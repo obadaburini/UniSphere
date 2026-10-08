@@ -11,7 +11,7 @@ public sealed class CreateCampusSegment
 }
 
 public sealed record CampusPathNodeDto(int Id, double Latitude, double Longitude);
-public sealed record CampusPathEdgeDto(int Id, CampusPathNodeDto Start, CampusPathNodeDto End, double DistanceMeters)
+public sealed record CampusPathEdgeDto(int Id, CampusPathNodeDto Start, CampusPathNodeDto End, double DistanceMeters, bool IsStairs = false)
 {
     // Save returns the complete post-split graph so clients discard replaced edges.
     public IReadOnlyList<CampusPathEdgeDto>? NetworkEdges { get; init; }
@@ -21,4 +21,12 @@ public sealed record CampusNetworkValidationDto(int ActiveNodeCount, int ActiveE
     IReadOnlyList<CampusNetworkComponentDto> Components, IReadOnlyList<int> InactiveEndpointEdgeIds)
 {
     public bool IsFullyConnected => Components.Count == 1 && InactiveEndpointEdgeIds.Count == 0;
+}
+
+public sealed class CampusEntranceForm
+{
+    public int Id { get; set; }
+    [StringLength(150)] public string? Name { get; set; }
+    [Range(1, int.MaxValue)] public int CampusNodeId { get; set; }
+    public bool IsActive { get; set; } = true;
 }

@@ -25,7 +25,40 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
     public async Task<IActionResult> BuildingDetails(int id)
     {
         var building = await UniSphere.Services.CampusDirectory.WithStructure(context.Buildings.AsNoTracking()).SingleOrDefaultAsync(b => b.Id == id);
+        ViewBag.Entrances = await context.CampusEntrances.AsNoTracking().Where(e => e.BuildingId == id).OrderBy(e => e.Id).ToListAsync();
+        ViewBag.EntranceNodes = await context.CampusNodes.AsNoTracking().Where(n => n.IsActive).OrderBy(n => n.Id).ToListAsync();
         return building == null ? NotFound() : View(new BuildingDetailsViewModel { Building = building });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> SaveEntrance(int buildingId, CampusEntranceForm model)
+    {
+        if (!await context.Buildings.AnyAsync(b => b.Id == buildingId)) return NotFound();
+        if (!ModelState.IsValid ||
+            !await context.CampusNodes.AnyAsync(n => n.Id == model.CampusNodeId && n.IsActive))
+        {
+            TempData["EntranceError"] = "Select an active walking node and use at most 150 characters for the entrance name.";
+            return RedirectToAction(nameof(BuildingDetails), new { id = buildingId });
+        }
+        var entrance = model.Id == 0 ? new CampusEntrance { BuildingId = buildingId } :
+            await context.CampusEntrances.SingleOrDefaultAsync(e => e.Id == model.Id && e.BuildingId == buildingId);
+        if (entrance == null) return NotFound();
+        entrance.Name = string.IsNullOrWhiteSpace(model.Name) ? null : model.Name.Trim();
+        entrance.CampusNodeId = model.CampusNodeId;
+        entrance.IsActive = model.IsActive;
+        if (model.Id == 0) context.CampusEntrances.Add(entrance);
+        await context.SaveChangesAsync();
+        return RedirectToAction(nameof(BuildingDetails), new { id = buildingId });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> DeleteEntrance(int buildingId, int id)
+    {
+        var entrance = await context.CampusEntrances.SingleOrDefaultAsync(e => e.Id == id && e.BuildingId == buildingId);
+        if (entrance == null) return NotFound();
+        context.CampusEntrances.Remove(entrance);
+        await context.SaveChangesAsync();
+        return RedirectToAction(nameof(BuildingDetails), new { id = buildingId });
     }
 
     public IActionResult CreateBuilding() => View("BuildingForm", new BuildingFormViewModel());

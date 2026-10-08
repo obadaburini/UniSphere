@@ -2,6 +2,7 @@
          data-route-url="@Url.Action("Route", "CampusRouting", new { area = "" })" aria-label="@T["Walking navigation"]">
     <span class="small text-secondary">@T["Route progress"]</span>
     <h2 id="walking-route-destination" class="visually-hidden" dir="auto">@T["Choose a destination"]</h2>
+    <div id="walking-route-options" class="action-toolbar mb-2" aria-label="@T["Route choices"]"></div><p id="walking-route-accessibility" class="small" role="status"></p>
     <dl class="campus-route-metrics" aria-live="polite" aria-atomic="true">
         <div><dt>@T["Remaining"]</dt><dd id="walking-route-distance">—</dd></div>
         <div><dt>@T["Estimated time"]</dt><dd id="walking-route-time">—</dd></div>

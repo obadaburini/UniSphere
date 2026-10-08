@@ -9,6 +9,8 @@
             const status = editor?.querySelector("#path-status");
             const edit = editor?.querySelector("#path-edit"), save = editor?.querySelector("#path-save");
             const cancel = editor?.querySelector("#path-cancel"), remove = editor?.querySelector("#path-delete");
+            const stairs = editor?.querySelector("#path-stairs");
+            const text = window.uiText || (key => key);
             const toggle = editor?.querySelector("#path-toggle");
             const validate = editor?.querySelector("#path-validate"), clearValidation = editor?.querySelector("#path-validation-clear");
             const validationResults = editor?.querySelector("#path-validation-results"), snapStatus = editor?.querySelector("#path-snap-status");
@@ -29,6 +31,11 @@
                 if (validationPanel) validationPanel.hidden = !validation;
                 const endpoints = editor.querySelector("#path-endpoints");
                 if (endpoints) endpoints.textContent = points.length ? points.map((p, i) => (i ? "End: " : "Start: ") + p.lat.toFixed(6) + ", " + p.lng.toFixed(6)).join(" · ") : "Select a start point on the map.";
+                if (stairs) {
+                    stairs.hidden = !editing || selected === null;
+                    stairs.disabled = busy;
+                    stairs.textContent = text(edges.find(e => e.id === selected)?.isStairs ? "Mark as non-stairs" : "Mark as stairs");
+                }
                 save.disabled = busy || points.length !== 2; cancel.disabled = busy;
                 remove.disabled = busy || selected === null; toggle.disabled = busy || !ready;
                 toggle.textContent = map.hasLayer(paths) ? "Hide Walking Paths" : "Show Walking Paths";
@@ -57,7 +64,7 @@
                 for (const edge of edges) {
                     nodes.set(edge.start.id, edge.start); nodes.set(edge.end.id, edge.end);
                     const line = L.polyline([[edge.start.latitude, edge.start.longitude], [edge.end.latitude, edge.end.longitude]],
-                        { ...savedStyle, color: edge.id === selected ? "#b45309" : components.has(edge.id) ? componentColor(components.get(edge.id).id) : savedStyle.color, interactive: editing || !!validation, bubblingMouseEvents: false }).addTo(paths);
+                        { ...savedStyle, dashArray: edge.isStairs ? "7 5" : null, color: edge.id === selected ? "#b45309" : components.has(edge.id) ? componentColor(components.get(edge.id).id) : savedStyle.color, interactive: editing || !!validation, bubblingMouseEvents: false }).addTo(paths);
                     if (components.has(edge.id)) line.bindTooltip("Component " + components.get(edge.id).id + " · Edge " + edge.id);
                     line.on("click", () => {
                         if (!editing || busy) return;
@@ -164,6 +171,18 @@
                         edges = edge.networkEdges || [...edges.filter(e => e.id !== edge.id), edge]; resetValidation(); clear(); render();
                         element.dispatchEvent(new CustomEvent("campus:paths-changed"));
                         say("Segment saved. Intersections use shared nodes. Validate Walking Network to check connectivity.");
+                    } catch (error) { say(error.message); }
+                    finally { busy = false; controls(); }
+                });
+                stairs?.addEventListener("click", async () => {
+                    const edge = edges.find(e => e.id === selected);
+                    if (busy || !edge) return;
+                    busy = true; controls();
+                    try {
+                        await request(editor.dataset.stairsUrl + "?id=" + edge.id + "&isStairs=" + !edge.isStairs, {});
+                        edge.isStairs = !edge.isStairs; render();
+                        say(text(edge.isStairs ? "Includes stairs" : "Step-free"));
+                        element.dispatchEvent(new CustomEvent("campus:paths-changed"));
                     } catch (error) { say(error.message); }
                     finally { busy = false; controls(); }
                 });

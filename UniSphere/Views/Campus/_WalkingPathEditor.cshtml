@@ -1,6 +1,7 @@
 @if (UniSphere.Constants.RoleNames.CanCampus(User))
 {
     <section id="campus-path-editor" class="campus-admin-panel"
+             data-stairs-url="@Url.Action("SetStairs", "CampusPaths", new { area = "" })"
              data-create-url="@Url.Action("Create", "CampusPaths", new { area = "" })"
              data-validate-url="@Url.Action("ValidateNetwork", "CampusPaths", new { area = "" })"
              data-delete-url="@Url.Action("Delete", "CampusPaths", new { area = "" })">
@@ -17,6 +18,7 @@
             <div class="action-toolbar">
             <button type="button" id="path-save" class="btn btn-primary" hidden disabled>Save Segment</button>
             <button type="button" id="path-cancel" class="btn btn-outline-secondary" hidden>Cancel Selection</button>
+            <button type="button" id="path-stairs" class="btn btn-outline-primary" hidden>@T["Mark as stairs"]</button>
             <button type="button" id="path-delete" class="btn btn-outline-danger" hidden disabled>Delete Selected Segment</button>
             </div>
         </div>

@@ -434,6 +434,11 @@ namespace UniSphere.Data.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsStairs")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<int>("StartNodeId")
                         .HasColumnType("int");
 
@@ -450,6 +455,36 @@ namespace UniSphere.Data.Migrations
 
                             t.HasCheckConstraint("CK_CampusEdges_NodeOrder", "[StartNodeId] < [EndNodeId]");
                         });
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Campus.CampusEntrance", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BuildingId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CampusNodeId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuildingId");
+
+                    b.HasIndex("CampusNodeId");
+
+                    b.ToTable("CampusEntrances");
                 });
 
             modelBuilder.Entity("UniSphere.Models.Campus.CampusNode", b =>
@@ -879,6 +914,25 @@ namespace UniSphere.Data.Migrations
                     b.Navigation("EndNode");
 
                     b.Navigation("StartNode");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Campus.CampusEntrance", b =>
+                {
+                    b.HasOne("UniSphere.Models.Campus.Building", "Building")
+                        .WithMany()
+                        .HasForeignKey("BuildingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("UniSphere.Models.Campus.CampusNode", "CampusNode")
+                        .WithMany()
+                        .HasForeignKey("CampusNodeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Building");
+
+                    b.Navigation("CampusNode");
                 });
 
             modelBuilder.Entity("UniSphere.Models.LostAndFound.LostAndFoundItem", b =>

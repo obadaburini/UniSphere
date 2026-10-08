@@ -33,10 +33,6 @@ public sealed class CampusRoutingService(ApplicationDbContext context, IConfigur
         var building = await context.Buildings.AsNoTracking().Where(b => b.Id == buildingId && b.IsActive)
             .Select(b => new { b.Name, b.Latitude, b.Longitude }).SingleOrDefaultAsync(ct);
         if (building == null) throw new ArgumentException("This destination building is no longer available.");
-        if (building.Latitude is not double lat || building.Longitude is not double lng ||
-            !double.IsFinite(lat) || !double.IsFinite(lng) || Math.Abs(lat) > 90 || Math.Abs(lng) > 180)
-            throw new ArgumentException("This building does not have valid campus coordinates yet.");
-
         // Read a consistent saved graph; do not fabricate connectors or routes.
         await using var transaction = context.Database.CurrentTransaction == null
             ? await context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct) : null;
@@ -57,47 +53,69 @@ public sealed class CampusRoutingService(ApplicationDbContext context, IConfigur
             startOffset = nearest.Distance;
         }
         if (!nodes.Any(n => n.Id == startNodeId)) throw new ArgumentException("Choose an active starting node.");
-        var end = nodes.OrderBy(n => CampusPathService.DistanceMeters(lat, lng, n.Latitude, n.Longitude)).ThenBy(n => n.Id).First();
+        var entrances = await context.CampusEntrances.AsNoTracking()
+            .Where(e => e.BuildingId == buildingId).OrderBy(e => e.Id)
+            .Select(e => new { e.CampusNodeId, e.IsActive }).ToListAsync(ct);
+        var targets = nodes.Where(n => entrances.Any(e => e.IsActive && e.CampusNodeId == n.Id)).ToList();
+        double destinationOffset = 0;
+        if (entrances.Count == 0)
+        {
+            if (building.Latitude is not double lat || building.Longitude is not double lng ||
+                !double.IsFinite(lat) || !double.IsFinite(lng) || Math.Abs(lat) > 90 || Math.Abs(lng) > 180)
+                throw new ArgumentException("This building does not have valid campus coordinates yet.");
+
+            var nearest = nodes.OrderBy(n => CampusPathService.DistanceMeters(lat, lng, n.Latitude, n.Longitude)).ThenBy(n => n.Id).First();
+            targets.Add(nearest);
+            destinationOffset = CampusPathService.DistanceMeters(lat, lng, nearest.Latitude, nearest.Longitude);
+        }
         var edges = await context.CampusEdges.AsNoTracking()
             .Where(e => e.IsActive && e.StartNode.IsActive && e.EndNode.IsActive)
-            .Select(e => new { e.Id, e.StartNodeId, e.EndNodeId, e.DistanceMeters }).ToListAsync(ct);
+            .Select(e => new { e.Id, e.StartNodeId, e.EndNodeId, e.DistanceMeters, e.IsStairs }).ToListAsync(ct);
         if (transaction != null) await transaction.CommitAsync(ct);
-        var adjacency = nodes.ToDictionary(n => n.Id, _ => new List<(int Node, int Edge, double Weight)>());
-        foreach (var edge in edges)
+        CampusRouteDto? FindRoute(bool stepFree)
         {
-            if (!double.IsFinite(edge.DistanceMeters) || edge.DistanceMeters <= 0) continue;
-            // Canonically stored segments represent undirected physical walking paths.
-            adjacency[edge.StartNodeId].Add((edge.EndNodeId, edge.Id, edge.DistanceMeters));
-            adjacency[edge.EndNodeId].Add((edge.StartNodeId, edge.Id, edge.DistanceMeters));
-        }
-        var distances = new Dictionary<int, double> { [startNodeId] = 0 };
-        var previous = new Dictionary<int, (int Node, int Edge)>();
-        var queue = new PriorityQueue<int, double>();
-        queue.Enqueue(startNodeId, 0);
-        while (queue.TryDequeue(out var current, out var distance))
-        {
-            ct.ThrowIfCancellationRequested();
-            if (distance > distances[current]) continue;
-            if (current == end.Id) break;
-            foreach (var next in adjacency[current])
+            var adjacency = nodes.ToDictionary(n => n.Id, _ => new List<(int Node, int Edge, double Weight)>());
+            foreach (var edge in edges)
             {
-                var candidate = distance + next.Weight;
-                if (candidate >= distances.GetValueOrDefault(next.Node, double.PositiveInfinity)) continue;
-                distances[next.Node] = candidate; previous[next.Node] = (current, next.Edge);
-                queue.Enqueue(next.Node, candidate);
+                if (stepFree && edge.IsStairs) continue;
+                if (!double.IsFinite(edge.DistanceMeters) || edge.DistanceMeters <= 0) continue;
+                // Canonically stored segments represent undirected physical walking paths.
+                adjacency[edge.StartNodeId].Add((edge.EndNodeId, edge.Id, edge.DistanceMeters));
+                adjacency[edge.EndNodeId].Add((edge.StartNodeId, edge.Id, edge.DistanceMeters));
             }
+            var distances = new Dictionary<int, double> { [startNodeId] = 0 };
+            var previous = new Dictionary<int, (int Node, int Edge)>();
+            var queue = new PriorityQueue<int, double>();
+            queue.Enqueue(startNodeId, 0);
+            while (queue.TryDequeue(out var current, out var distance))
+            {
+                ct.ThrowIfCancellationRequested();
+                if (distance > distances[current]) continue;
+
+                foreach (var next in adjacency[current])
+                {
+                    var candidate = distance + next.Weight;
+                    if (candidate >= distances.GetValueOrDefault(next.Node, double.PositiveInfinity)) continue;
+                    distances[next.Node] = candidate; previous[next.Node] = (current, next.Edge);
+                    queue.Enqueue(next.Node, candidate);
+                }
+            }
+            var end = targets.Where(n => distances.ContainsKey(n.Id)).OrderBy(n => distances[n.Id]).ThenBy(n => n.Id).FirstOrDefault();
+            if (end == null) return null;
+            var total = distances[end.Id];
+            var byId = nodes.ToDictionary(n => n.Id);
+            var points = new List<CampusPathNodeDto> { end };
+            var edgeIds = new List<int>();
+            for (var current = end.Id; current != startNodeId;)
+            {
+                var step = previous[current]; edgeIds.Add(step.Edge); current = step.Node; points.Add(byId[current]);
+            }
+            points.Reverse(); edgeIds.Reverse();
+            return new CampusRouteDto(destination, building.Name, startNodeId, end.Id, points, edgeIds, total,
+                destinationOffset, startOffset) { IncludesStairs = edges.Any(e => e.IsStairs && edgeIds.Contains(e.Id)) };
         }
-        if (!distances.TryGetValue(end.Id, out var total))
-            throw new ArgumentException("No walking route is available. The saved paths do not connect your nearest node to this building's nearest node.");
-        var byId = nodes.ToDictionary(n => n.Id);
-        var points = new List<CampusPathNodeDto> { end };
-        var edgeIds = new List<int>();
-        for (var current = end.Id; current != startNodeId;)
-        {
-            var step = previous[current]; edgeIds.Add(step.Edge); current = step.Node; points.Add(byId[current]);
-        }
-        points.Reverse(); edgeIds.Reverse();
-        return new(destination, building.Name, startNodeId, end.Id, points, edgeIds, total,
-            CampusPathService.DistanceMeters(lat, lng, end.Latitude, end.Longitude), startOffset);
+        var fastest = FindRoute(false) ?? throw new ArgumentException("No walking route is available. The saved paths do not connect your starting node to this destination.");
+        var stepFree = fastest.IncludesStairs ? FindRoute(true) : fastest;
+        return fastest with { StepFreeAvailable = stepFree != null, StepFreeRoute = fastest.IncludesStairs ? stepFree : null };
     }
 }

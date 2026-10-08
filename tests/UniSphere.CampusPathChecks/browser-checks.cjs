@@ -43,7 +43,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
             '<select id="finder-where-to"><option value="">Choose</option></select><input id="navigator-room"><p id="navigator-room-result"></p><button id="finder-clear-selection"></button>' +
             '<button id="finder-recenter">Recenter</button><button id="finder-locate">Set My Location</button><button id="finder-pick-location">Choose Location on Map</button><button id="finder-clear-location">Clear Location</button>' +
             '<p id="finder-status"></p><div id="campus-finder-map" data-destination="building-1" style="height:450px"></div><div id="finder-selection"></div>' +
-            '<section id="campus-walking-route" data-walking-speed="1.4" data-route-url="/CampusRouting/Route"><button id="walking-route-calculate">Calculate</button><button id="walking-route-clear">Clear</button><p id="walking-route-status"></p><p id="walking-route-destination"></p><span id="walking-route-distance"></span><span id="walking-route-time"></span></section>' +
+            '<section id="campus-walking-route" data-walking-speed="1.4" data-route-url="/CampusRouting/Route"><div id="walking-route-options"></div><p id="walking-route-accessibility"></p><button id="walking-route-calculate">Calculate</button><button id="walking-route-clear">Clear</button><p id="walking-route-status"></p><p id="walking-route-destination"></p><span id="walking-route-distance"></span><span id="walking-route-time"></span></section>' +
             '<script id="campus-path-config" data-list-url="/CampusPaths/List"><\/script>';
             window.originalMap = L.map; L.map = (...args) => window.routingMap = originalMap(...args);
             window.routeCalls = []; window.routeError = null; window.pathPosts = [];
@@ -58,7 +58,8 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
                 if (url.pathname === '/CampusRouting/Route') {
                     routeCalls.push(url.href);
                     if (routeError) return {ok:false,json:async()=>({message:routeError})};
-                    data = {points:window.singlePointRoute ? [lastNode] : [edge.start,edge.end,lastNode],destinationName:'Destination',startNodeId:1,destinationNodeId:3,startOffsetMeters:11,destinationOffsetMeters:11,totalDistanceMeters:280};
+                    data = {points:window.singlePointRoute ? [lastNode] : [edge.start,edge.end,lastNode],destinationName:'Destination',startNodeId:1,destinationNodeId:3,startOffsetMeters:11,destinationOffsetMeters:11,totalDistanceMeters:280,includesStairs:!!window.stairRoute,stepFreeAvailable:!window.noStepFree};
+                    if (window.stairRoute && !window.noStepFree) data.stepFreeRoute = {...data,points:[edge.start,lastNode],totalDistanceMeters:350,includesStairs:false};
                 } else if (url.pathname === '/CampusPaths/List') data = savedEdges;
                 else if (url.pathname === '/CampusPaths/ValidateNetwork') data = {activeNodeCount:4,activeEdgeCount:2,isFullyConnected:false,inactiveEndpointEdgeIds:[],components:[{id:1,nodes:[edge.start,edge.end,lastNode],edgeIds:[1,2]},{id:2,nodes:[{id:99,latitude:32.063,longitude:36.152}],edgeIds:[]}]};
                 else if (options?.method === 'POST') { pathPosts.push({url:url.pathname,options}); data = {...edge,networkEdges:[edge]}; }
@@ -138,6 +139,16 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
         await evaluate(`document.getElementById('walking-route-clear').click(); pendingRoutes[2].finish();`); await delay(50);
         check(await evaluate(`!document.querySelector('.campus-route-line') && document.getElementById('walking-route-status').textContent.includes('Route cleared')`), 'Clear cancels pending routing and ignores its late response');
         await evaluate(`window.deferRoutes = false; sendDestination(building);`); await delay(200);
+        check(await evaluate('document.querySelectorAll("#walking-route-options button").length === 1 && document.getElementById("walking-route-accessibility").textContent === "Step-free"'), 'Fastest step-free route has one clear choice');
+        await evaluate('window.stairRoute = true; document.getElementById("walking-route-calculate").click()'); await delay(180);
+        check(await evaluate('document.querySelectorAll("#walking-route-options button").length === 2 && document.getElementById("walking-route-accessibility").textContent === "Includes stairs"'), 'Stair route offers fastest and separate step-free choice');
+        await evaluate('document.querySelector("#walking-route-options [data-mode=stepFree]").click()');
+        check(await evaluate('routeLine().getLatLngs().length === 2 && document.getElementById("walking-route-accessibility").textContent === "Step-free" && document.querySelector("#walking-route-options [data-mode=stepFree]").getAttribute("aria-pressed") === "true"'), 'Selecting step-free changes navigation geometry and accessible selection');
+        await evaluate('window.noStepFree = true; document.getElementById("walking-route-calculate").click()'); await delay(180);
+        check(await evaluate('!document.querySelector(".campus-route-line") && document.getElementById("walking-route-accessibility").textContent.includes("No step-free route")'), 'Recalculation never silently replaces step-free preference with stairs');
+        await evaluate('document.querySelector("#walking-route-options [data-mode=fastest]").click()');
+        check(await evaluate('!!document.querySelector(".campus-route-line") && document.getElementById("walking-route-accessibility").textContent.includes("No step-free route")'), 'Unavailable step-free route still allows explicit fastest selection');
+        await evaluate('window.stairRoute = false; window.noStepFree = false; document.getElementById("walking-route-calculate").click()'); await delay(180);
         for (const message of ['No walking route is available. The saved paths do not connect.', 'No active walking node is near your location. You must be within 100 m of the campus walking graph.']) {
             await evaluate('routeError = ' + JSON.stringify(message) + ';document.getElementById("walking-route-calculate").click()'); await delay(180);
             check(await evaluate('document.getElementById("walking-route-status").textContent.length > 0 && ' + 'document.querySelectorAll(".campus-route-line").length === 0 && document.querySelectorAll(".finder-user-marker").length === 1'), 'Server error clears route and preserves student marker: ' + message);
@@ -145,7 +156,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
         }
         await evaluate('document.getElementById("finder-locate").click();locationFailure({code:1})');
         check(await evaluate('!CampusLocation.get() && document.getElementById("walking-route-status").textContent.includes("permission was denied") && document.getElementById("walking-route-calculate").disabled'), 'Permission denial clears routing state and shows clear message');
-        await evaluate(`document.body.insertAdjacentHTML('beforeend', '<section id="campus-path-editor" data-create-url="/CampusPaths/Create" data-delete-url="/CampusPaths/Delete" data-validate-url="/CampusPaths/ValidateNetwork"><input name="__RequestVerificationToken" value="fixture-token"><button id="path-edit"></button><button id="path-save"></button><button id="path-cancel"></button><button id="path-delete"></button><button id="path-toggle"></button><button id="path-validate"></button><button id="path-validation-clear"></button><p id="path-snap-status"></p><div id="path-validation-results"></div><p id="path-status"></p></section>');
+        await evaluate(`document.body.insertAdjacentHTML('beforeend', '<section id="campus-path-editor" data-stairs-url="/CampusPaths/SetStairs" data-create-url="/CampusPaths/Create" data-delete-url="/CampusPaths/Delete" data-validate-url="/CampusPaths/ValidateNetwork"><input name="__RequestVerificationToken" value="fixture-token"><button id="path-edit"></button><button id="path-save"></button><button id="path-cancel"></button><button id="path-stairs"></button><button id="path-delete"></button><button id="path-toggle"></button><button id="path-validate"></button><button id="path-validation-clear"></button><p id="path-snap-status"></p><div id="path-validation-results"></div><p id="path-status"></p></section>');
             document.getElementById('campus-path-config').dataset.isAdmin = 'true';
             window.adminLayers = CampusMapLayers.initialize(routingMap, document.getElementById('finder-status'));
             window.adminNetwork = adminLayers.walkingNetwork; window.adminPaths = adminLayers.walkingPaths; void 0;`); await delay(180);
@@ -171,8 +182,23 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
         await evaluate('document.getElementById("path-save").click()'); await delay(180);
         check(await evaluate('pathPosts.length === 1 && pathPosts[0].options.headers.RequestVerificationToken === "fixture-token" && document.getElementById("path-status").textContent.includes("Segment saved")'), 'Admin saves path with antiforgery token');
         check(await evaluate('adminNetwork.edges.length === 1 && adminPaths.getLayers().length === 1 && document.getElementById("path-validation-results").hidden && document.querySelectorAll(".campus-network-node").length === 0'), 'Save replaces client graph with server split result and clears stale validation');
+        await evaluate('adminPaths.getLayers()[0].fire("click"); document.getElementById("path-stairs").click()'); await delay(180);
+        check(await evaluate('pathPosts.at(-1).url === "/CampusPaths/SetStairs" && pathPosts.at(-1).options.headers.RequestVerificationToken === "fixture-token" && document.getElementById("path-stairs").textContent === "Mark as non-stairs" && !!adminPaths.getLayers()[0].options.dashArray'), 'Admin map marks selected edge as stairs with antiforgery protection');
+        await evaluate('document.getElementById("path-stairs").click()'); await delay(180);
+        check(await evaluate('document.getElementById("path-stairs").textContent === "Mark as stairs" && !adminPaths.getLayers()[0].options.dashArray'), 'Admin map unmarks stairs without losing path selection');
         await evaluate(`routingMap.eachLayer(layer => { if (layer.options?.className === 'campus-walking-path' && layer.options.interactive) layer.fire('click'); }); window.confirm = () => true; document.getElementById('path-delete').click();`); await delay(180);
         check(await evaluate('pathPosts.at(-1).url === "/CampusPaths/Delete" && document.getElementById("path-status").textContent.includes("Segment deleted")'), 'Admin deletes selected path');
+        await evaluate(`document.body.insertAdjacentHTML('beforeend', '<div id="campus-map" style="height:300px"></div><form id="entrance-form"><input id="entrance-id" value="0"><input id="entrance-name"><select id="entrance-node"><option value=""></option><option value="1">1</option></select><input id="entrance-active" type="checkbox" checked><button type="button" id="entrance-new">New</button></form><button class="entrance-edit" data-id="9" data-name="West entrance" data-node="1" data-active="false">Edit</button><script id="campus-entrance-nodes" type="application/json">[{"Id":1,"Latitude":32.06,"Longitude":36.15}]<\\/script>');
+            window.entranceMap = originalMap('campus-map').setView([32.06,36.15],17); void 0;`);
+        await script('campus-entrances.js');
+        await evaluate('document.getElementById("campus-map").dispatchEvent(new CustomEvent("campus:map-ready",{detail:entranceMap})); entranceMap.eachLayer(layer => layer.fire("click")); void 0;');
+        check(await evaluate('document.getElementById("entrance-node").value === "1"'), 'Admin selects entrance graph location on the map without typing coordinates');
+        await evaluate('document.querySelector(".entrance-edit").click()');
+        check(await evaluate('document.getElementById("entrance-id").value === "9" && document.getElementById("entrance-name").value === "West entrance" && !document.getElementById("entrance-active").checked'), 'Admin loads entrance for editing and activation');
+        await evaluate('document.querySelector(".entrance-edit").removeAttribute("data-name"); document.querySelector(".entrance-edit").click()');
+        check(await evaluate('document.getElementById("entrance-name").value === "" && document.getElementById("entrance-form").checkValidity()'), 'Unnamed entrance edit stays empty and can be submitted');
+        await evaluate('document.getElementById("entrance-new").click()');
+        check(await evaluate('document.getElementById("entrance-id").value === "0" && document.getElementById("entrance-name").value === ""'), 'Add entrance resets edit form');
         console.log(checks + ' isolated browser checks passed.');
         await call('Browser.close');
     } finally { socket?.close(); chrome.kill(); server.close(); }

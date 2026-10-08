@@ -603,4 +603,25 @@
   <data name="Review card owner information" xml:space="preserve"><value>Review card owner information</value></data>
   <data name="Submit" xml:space="preserve"><value>Submit</value></data>
   <data name="Choose another image" xml:space="preserve"><value>Choose another image</value></data>
+  <data name="Save entrance" xml:space="preserve"><value>Save entrance</value></data>
+  <data name="Mark as non-stairs" xml:space="preserve"><value>Mark as non-stairs</value></data>
+  <data name="Enter an entrance name and select an active walking node on the map." xml:space="preserve"><value>Enter an entrance name and select an active walking node on the map.</value></data>
+  <data name="Delete entrance" xml:space="preserve"><value>Delete entrance</value></data>
+  <data name="Step-Free Route" xml:space="preserve"><value>Step-Free Route</value></data>
+  <data name="Route choices" xml:space="preserve"><value>Route choices</value></data>
+  <data name="Fastest Route" xml:space="preserve"><value>Fastest Route</value></data>
+  <data name="Walking node" xml:space="preserve"><value>Walking node</value></data>
+  <data name="Add entrance" xml:space="preserve"><value>Add entrance</value></data>
+  <data name="No step-free route is available to this destination." xml:space="preserve"><value>No step-free route is available to this destination.</value></data>
+  <data name="Select a walking node" xml:space="preserve"><value>Select a walking node</value></data>
+  <data name="Mark as stairs" xml:space="preserve"><value>Mark as stairs</value></data>
+  <data name="Includes stairs" xml:space="preserve"><value>Includes stairs</value></data>
+  <data name="Select an existing walking node on the map for the entrance. Draw a path to the entrance first if needed." xml:space="preserve"><value>Select an existing walking node on the map for the entrance. Draw a path to the entrance first if needed.</value></data>
+  <data name="Entrance name" xml:space="preserve"><value>Entrance name</value></data>
+  <data name="Step-free" xml:space="preserve"><value>Step-free</value></data>
+  <data name="Building entrances" xml:space="preserve"><value>Building entrances</value></data>
+  <data name="Fastest Route (step-free)" xml:space="preserve"><value>Fastest Route (step-free)</value></data>
+  <data name="Choose a route to continue." xml:space="preserve"><value>Choose a route to continue.</value></data>
+  <data name="Unnamed Entrance" xml:space="preserve"><value>Unnamed Entrance</value></data>
+  <data name="Select an active walking node and use at most 150 characters for the entrance name." xml:space="preserve"><value>Select an active walking node and use at most 150 characters for the entrance name.</value></data>
 </root>

@@ -24,6 +24,10 @@ public sealed class CampusPathsController(CampusPathService paths) : Controller
     }
 
     [HttpPost]
+    public async Task<IActionResult> SetStairs(int id, bool isStairs, CancellationToken ct) =>
+        await paths.SetStairsAsync(id, isStairs, ct) ? Ok() : NotFound();
+
+    [HttpPost]
     public async Task<IActionResult> Delete(int id, CancellationToken ct) =>
         await paths.DeleteAsync(id, ct) ? Ok() : NotFound(new { message = "This segment is no longer active. Reload the map." });
 }

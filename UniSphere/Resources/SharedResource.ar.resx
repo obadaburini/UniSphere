@@ -603,4 +603,25 @@
   <data name="Review card owner information" xml:space="preserve"><value>مراجعة بيانات صاحب البطاقة</value></data>
   <data name="Submit" xml:space="preserve"><value>إرسال</value></data>
   <data name="Choose another image" xml:space="preserve"><value>اختيار صورة أخرى</value></data>
+  <data name="Save entrance" xml:space="preserve"><value>حفظ المدخل</value></data>
+  <data name="Mark as non-stairs" xml:space="preserve"><value>إلغاء تحديد كدرج</value></data>
+  <data name="Enter an entrance name and select an active walking node on the map." xml:space="preserve"><value>أدخل اسم المدخل واختر نقطة مشي نشطة على الخريطة.</value></data>
+  <data name="Delete entrance" xml:space="preserve"><value>حذف المدخل</value></data>
+  <data name="Step-Free Route" xml:space="preserve"><value>مسار خالٍ من الدرج</value></data>
+  <data name="Route choices" xml:space="preserve"><value>خيارات المسار</value></data>
+  <data name="Fastest Route" xml:space="preserve"><value>أسرع مسار</value></data>
+  <data name="Walking node" xml:space="preserve"><value>نقطة المشي</value></data>
+  <data name="Add entrance" xml:space="preserve"><value>إضافة مدخل</value></data>
+  <data name="No step-free route is available to this destination." xml:space="preserve"><value>لا يتوفر مسار خالٍ من الدرج إلى هذه الوجهة.</value></data>
+  <data name="Select a walking node" xml:space="preserve"><value>اختر نقطة مشي</value></data>
+  <data name="Mark as stairs" xml:space="preserve"><value>تحديد كدرج</value></data>
+  <data name="Includes stairs" xml:space="preserve"><value>يتضمن درجاً</value></data>
+  <data name="Select an existing walking node on the map for the entrance. Draw a path to the entrance first if needed." xml:space="preserve"><value>اختر نقطة مشي موجودة على الخريطة للمدخل. ارسم مساراً إلى المدخل أولاً عند الحاجة.</value></data>
+  <data name="Entrance name" xml:space="preserve"><value>اسم المدخل</value></data>
+  <data name="Step-free" xml:space="preserve"><value>خالٍ من الدرج</value></data>
+  <data name="Building entrances" xml:space="preserve"><value>مداخل المبنى</value></data>
+  <data name="Fastest Route (step-free)" xml:space="preserve"><value>أسرع مسار (خالٍ من الدرج)</value></data>
+  <data name="Choose a route to continue." xml:space="preserve"><value>اختر مساراً للمتابعة.</value></data>
+  <data name="Unnamed Entrance" xml:space="preserve"><value>مدخل بدون اسم</value></data>
+  <data name="Select an active walking node and use at most 150 characters for the entrance name." xml:space="preserve"><value>اختر نقطة مشي نشطة واستخدم 150 حرفاً كحد أقصى لاسم المدخل.</value></data>
 </root>

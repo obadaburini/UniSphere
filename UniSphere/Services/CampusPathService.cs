@@ -13,7 +13,7 @@ public sealed class CampusPathService(ApplicationDbContext context)
         context.CampusEdges.AsNoTracking().Where(e => e.IsActive && e.StartNode.IsActive && e.EndNode.IsActive)
             .OrderBy(e => e.Id).Select(e => new CampusPathEdgeDto(e.Id,
                 new(e.StartNodeId, e.StartNode.Latitude, e.StartNode.Longitude),
-                new(e.EndNodeId, e.EndNode.Latitude, e.EndNode.Longitude), e.DistanceMeters)).ToListAsync(ct);
+                new(e.EndNodeId, e.EndNode.Latitude, e.EndNode.Longitude), e.DistanceMeters, e.IsStairs)).ToListAsync(ct);
 
     public async Task<CampusPathEdgeDto> CreateAsync(CreateCampusSegment request, CancellationToken ct = default)
     {
@@ -83,7 +83,7 @@ public sealed class CampusPathService(ApplicationDbContext context)
         context.CampusNodes.AddRange(nodes.Where(n => n.Id == 0));
         await context.SaveChangesAsync(ct);
         foreach (var edge in splitEdges.Keys) edge.IsActive = false; // retain original history
-        CampusEdge SaveSegment(CampusNode a, CampusNode b)
+        CampusEdge SaveSegment(CampusNode a, CampusNode b, bool? inheritedStairs = null)
         {
             if (a.Id > b.Id) (a, b) = (b, a);
             var edge = allEdges.FirstOrDefault(e => e.StartNodeId == a.Id && e.EndNodeId == b.Id);
@@ -92,12 +92,14 @@ public sealed class CampusPathService(ApplicationDbContext context)
                 edge = new CampusEdge { StartNodeId = a.Id, EndNodeId = b.Id, StartNode = a, EndNode = b };
                 allEdges.Add(edge); context.CampusEdges.Add(edge);
             }
+            if (inheritedStairs.HasValue) edge.IsStairs = inheritedStairs.Value;
+            else if (!edge.IsActive) edge.IsStairs = false;
             edge.IsActive = true;
             edge.DistanceMeters = DistanceMeters(a.Latitude, a.Longitude, b.Latitude, b.Longitude);
             return edge;
         }
         foreach (var (edge, points) in splitEdges)
-            foreach (var segment in Segments(points, edge.StartNode, edge.EndNode)) SaveSegment(segment.Start, segment.End);
+            foreach (var segment in Segments(points, edge.StartNode, edge.EndNode)) SaveSegment(segment.Start, segment.End, edge.IsStairs);
         var saved = newSegments.Select(s => SaveSegment(s.Start, s.End)).ToList();
         await context.SaveChangesAsync(ct);
         var network = await GetActiveAsync(ct);
@@ -136,6 +138,18 @@ public sealed class CampusPathService(ApplicationDbContext context)
             components.Add(new(components.Count + 1, nodes.Where(n => visited.Contains(n.Id)).ToList(), edgeIds.Order().ToList()));
         }
         return new(nodes.Count, edges.Count, components, invalid.Order().ToList());
+    }
+
+    public async Task<bool> SetStairsAsync(int id, bool isStairs, CancellationToken ct = default)
+    {
+        await using var transaction = context.Database.CurrentTransaction == null ? await context.Database.BeginTransactionAsync(ct) : null;
+        await LockAsync(ct);
+        var edge = await context.CampusEdges.SingleOrDefaultAsync(e => e.Id == id && e.IsActive, ct);
+        if (edge == null) return false;
+        edge.IsStairs = isStairs;
+        await context.SaveChangesAsync(ct);
+        if (transaction != null) await transaction.CommitAsync(ct);
+        return true;
     }
 
     public async Task<bool> DeleteAsync(int id, CancellationToken ct = default)

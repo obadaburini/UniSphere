@@ -16,7 +16,21 @@ public class CampusEdge
     public int EndNodeId { get; set; }
     public CampusNode StartNode { get; set; } = null!;
     public CampusNode EndNode { get; set; } = null!;
+    public bool IsStairs { get; set; } = false;
     public double DistanceMeters { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+// Entrance coordinates come from its explicit walking-graph node.
+public class CampusEntrance
+{
+    public int Id { get; set; }
+    public int BuildingId { get; set; }
+    public Building Building { get; set; } = null!;
+    [System.ComponentModel.DataAnnotations.StringLength(150)]
+    public string? Name { get; set; }
+    public int CampusNodeId { get; set; }
+    public CampusNode CampusNode { get; set; } = null!;
+    public bool IsActive { get; set; } = true;
 }

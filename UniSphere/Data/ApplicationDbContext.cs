@@ -9,6 +9,7 @@ namespace UniSphere.Data;
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
     public DbSet<CampusNode> CampusNodes => Set<CampusNode>();
+    public DbSet<CampusEntrance> CampusEntrances => Set<CampusEntrance>();
     public DbSet<CampusEdge> CampusEdges => Set<CampusEdge>();
     public DbSet<UniSphere.Models.LostAndFound.LostAndFoundItem> LostAndFoundItems => Set<UniSphere.Models.LostAndFound.LostAndFoundItem>();
     public DbSet<UniSphere.Models.LostAndFound.SecurityOffice> SecurityOffices => Set<UniSphere.Models.LostAndFound.SecurityOffice>();

@@ -7,8 +7,9 @@
     if (!window.L) { status.textContent = text("The map could not load. You can still browse the campus directory."); return; }
     const buildings = JSON.parse(document.getElementById("campus-map-data").textContent)
         .filter(b => Number.isFinite(b.Latitude) && Number.isFinite(b.Longitude) && Math.abs(b.Latitude) <= 90 && Math.abs(b.Longitude) <= 180);
-    if (!buildings.length) { element.hidden = true; status.textContent = text("Building coordinates are not available yet."); return; }
+    if (!buildings.length && !document.getElementById("entrance-form")) { element.hidden = true; status.textContent = text("Building coordinates are not available yet."); return; }
     const map = L.map(element, { minZoom: 13, maxZoom: 19, maxBounds: [[32.035, 36.125], [32.085, 36.185]], maxBoundsViscosity: 0.5 }).setView([32.0590, 36.1559], 17);
+    element.dispatchEvent(new CustomEvent("campus:map-ready", { detail: map }));
     const satelliteOnly = element.dataset.satelliteOnly === "true";
     const campusLayers = window.CampusMapLayers.initialize(map, status, { satelliteOnly });
     const points = buildings.map(b => [b.Latitude, b.Longitude]);
@@ -23,7 +24,7 @@
         popup.append(heading, description, links);
         L.marker([b.Latitude, b.Longitude], { title: b.Name }).addTo(map).bindPopup(popup);
     });
-    const fitBuildings = () => points.length === 1 ? map.setView(points[0], 17) : map.fitBounds(points, { padding: [35, 35], maxZoom: 17 });
+    const fitBuildings = () => !points.length ? null : points.length === 1 ? map.setView(points[0], 17) : map.fitBounds(points, { padding: [35, 35], maxZoom: 17 });
     // Always open at Zarqa University; building positions remain their own coordinates.
     if (satelliteOnly) fitBuildings();
     const reset = document.getElementById("campus-map-reset");

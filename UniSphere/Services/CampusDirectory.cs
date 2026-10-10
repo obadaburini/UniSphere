@@ -12,12 +12,13 @@ public record CampusReference(string Key, string Name, string Code, string[] Cod
 }
 public record CampusDestination(string Key, int? BuildingId, string Name, string Code, string Category, string Services, double? Latitude, double? Longitude, string Url) {
 
+    public string? ImagePath { get; init; }
     public string? CampusWalkingRouteUrl => BuildingId.HasValue ? "/Campus/Map?buildingId=" + BuildingId.Value : null;
 }
 
 public class CampusDirectory(ApplicationDbContext context)
 {
-    // Compatibility projection: old wing IDs remain intact for Admin and paths.
+    // Compatibility grouping until startup normalizes legacy wing records.
     // Prefer the canonical primary code, never average or invent coordinates.
     public static IReadOnlyList<CampusDestination> PhysicalDestinations(IEnumerable<Building> buildings) => buildings
         .Where(b => b.IsActive && NormalizeCode(b.Code) != "IT")
@@ -26,9 +27,9 @@ public class CampusDirectory(ApplicationDbContext context)
             var reference = ReferenceFor(group.First());
             var b = group.OrderBy(b => reference != null && NormalizeCode(b.Code) == NormalizeCode(reference.Code) ? 0 : 1).ThenBy(b => b.Id).First();
             return new CampusDestination("building-" + b.Id, b.Id, reference?.Name ?? b.Name,
-                string.Join(" / ", reference?.Codes ?? b.DisplayCodes.Distinct().ToArray()), b.Category,
-                reference?.Services ?? string.Join(" · ", b.Contents.Where(c => c.IsActive).Select(c => c.Name)),
-                b.Latitude, b.Longitude, "/Campus/Map?buildingId=" + b.Id);
+                string.Join(" / ", b.DisplayCodes.Concat(group.Where(x => x != b).SelectMany(x => x.DisplayCodes)).Distinct()), b.Category,
+                string.Join(" · ", group.SelectMany(x => x.Contents).Where(c => c.IsActive).Select(c => c.Name).Distinct()),
+                b.Latitude, b.Longitude, "/Campus/Map?buildingId=" + b.Id) { ImagePath = b.ImagePath };
         }).OrderBy(b => b.Name).ToList();
 
     public async Task<IReadOnlyList<CampusDestination>> PhysicalAsync(CancellationToken ct) =>
@@ -46,9 +47,12 @@ public class CampusDirectory(ApplicationDbContext context)
 
     public async Task<CampusDestination?> PhysicalDestinationAsync(int id, CancellationToken ct)
     {
-        var buildings = await WithStructure(context.Buildings.AsNoTracking().Where(b => b.IsActive)).ToListAsync(ct);
+        var buildings = await WithStructure(context.Buildings.AsNoTracking()).ToListAsync(ct);
         var building = buildings.FirstOrDefault(b => b.Id == id);
         if (building == null) return null;
+        if (CampusBuildingNormalizer.CanonicalId(building) is int canonicalId)
+            building = buildings.FirstOrDefault(b => b.Id == canonicalId);
+        if (building == null || !building.IsActive) return null;
         var reference = ReferenceFor(building);
         return PhysicalDestinations(buildings.Where(b => reference == null ? b.Id == id : ReferenceFor(b)?.Key == reference.Key)).FirstOrDefault();
     }
@@ -82,7 +86,7 @@ public class CampusDirectory(ApplicationDbContext context)
             || b.Contents.Any(c => c.IsActive && c.Name.Replace("ـ", "").ToUpper().Contains(term))
             || b.Aliases.Any(a => a.IsActive && a.Name.Replace("ـ", "").ToUpper().Contains(term)));
     }
-    public static CampusDestination FromBuilding(Building b) => new("building-" + b.Id, b.Id, b.Name, string.Join(" / ", b.DisplayCodes), b.Category, string.Join(" · ", b.Contents.Where(c => c.IsActive).Select(c => c.Name)), b.Latitude, b.Longitude, "/Campus/Building/" + b.Id);
+    public static CampusDestination FromBuilding(Building b) => new("building-" + b.Id, b.Id, b.Name, string.Join(" / ", b.DisplayCodes), b.Category, string.Join(" · ", b.Contents.Where(c => c.IsActive).Select(c => c.Name)), b.Latitude, b.Longitude, "/Campus/Building/" + b.Id) { ImagePath = b.ImagePath };
     public async Task<IReadOnlyList<CampusDestination>> SearchAsync(string? search, string? category, int page, int size, CancellationToken cancellationToken)
     {
         if (search?.Length > 150) return [];

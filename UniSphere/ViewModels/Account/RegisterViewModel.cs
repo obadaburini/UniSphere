@@ -10,11 +10,10 @@ public class RegisterViewModel
     public string FullName { get; set; } = string.Empty;
 
     [Required]
-    [EmailAddress]
-    [RegularExpression(UniSphere.Services.StudentEmail.Pattern, ErrorMessage = UniSphere.Services.StudentEmail.Error)]
-    [Display(Name = "Email")]
-    private string email = "";
-    public string Email { get => email; set => email = UniSphere.Services.StudentEmail.Normalize(value); }
+    [StringLength(64)]
+    [RegularExpression("[0-9]+", ErrorMessage = "Enter digits only for your Student ID.")]
+    [Display(Name = "Student ID")]
+    public string StudentId { get; set; } = string.Empty;
 
     [Required]
     [DataType(DataType.Password)]

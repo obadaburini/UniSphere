@@ -24,24 +24,29 @@ window.CampusVoice = (() => {
         utterance.onerror=e=>{if(!['canceled','interrupted'].includes(e.error) && feedback)feedback.textContent=text('Voice is unavailable. Follow the visual directions.');};
         try{synth.speak(utterance);}catch{if(feedback)feedback.textContent=text('Voice is unavailable. Follow the visual directions.');}
     }
-    function turns(points,lengths) {
-        const bearing=(a,b)=>Math.atan2((b[1]-a[1])*Math.cos((a[0]+b[0])*Math.PI/360),b[0]-a[0])*180/Math.PI;
-        const actions=[];
-        for(let i=1;i<points.length-1;i++) {
-            if(lengths[i]-lengths[i-1]<3 || lengths[i+1]-lengths[i]<3)continue;
-            const change=((bearing(points[i],points[i+1])-bearing(points[i-1],points[i])+540)%360)-180;
-            if(Math.abs(change)>=30 && Math.abs(change)<160)actions.push({at:lengths[i],direction:change>0?'right':'left',index:i});
-        }
-        return actions;
+    function distance(meters) {
+        const value = meters < 1000 ? Math.round(meters) : Number((meters / 1000).toFixed(1));
+        return text(meters < 1000 ? '{0} meters' : '{0} kilometers', new Intl.NumberFormat(culture()).format(value));
+    }
+    function describe(step, remaining = step.distanceMeters) {
+        const amount = distance(Math.max(0, remaining));
+        if (step.maneuver === 'right') return text('Turn right. Continue for {0}.', amount);
+        if (step.maneuver === 'left') return text('Turn left. Continue for {0}.', amount);
+        if (step.maneuver === 'uturn') return text('Turn around. Continue for {0}.', amount);
+        return text('Continue {0} for {1}.', text(step.heading), amount);
+    }
+    function spokenStep(index, remaining) {
+        const step = route.steps[index], next = route.steps[index + 1];
+        const anticipation = {right:'Then turn right.', left:'Then turn left.', uturn:'Then turn around.'};
+        return describe(step, remaining) + (next && anticipation[next.maneuver] ? ' ' + text(anticipation[next.maneuver]) : '');
     }
     function instruction() {
-        if(!route || route.completed)return;
-        const next=route.actions.find(a=>a.at>=route.progress-3),remaining=next?next.at-route.progress:route.total-route.progress;
-        if(next && remaining<=40) {
-            const key='turn-'+next.index;if(spoken.has(key))return;
-            const message=remaining<=10?text(next.direction==='right'?'Turn right':'Turn left'):text(next.direction==='right'?'In {0} meters, turn right':'In {0} meters, turn left',Math.max(10,Math.round(remaining/10)*10));
-            speak(key,message);if(lastKey===key)spoken.add(key);
-        }
+        if (!route || route.completed || !route.steps.length) return;
+        const index = Math.max(0, route.steps.findLastIndex(step => step.startDistanceMeters <= route.progress));
+        const step = route.steps[index], key = 'step-' + index;
+        if (spoken.has(key)) return;
+        speak(key, spokenStep(index, step.startDistanceMeters + step.distanceMeters - route.progress));
+        if (lastKey === key) spoken.add(key);
     }
     function render() {
         if(!button)return;button.setAttribute('aria-pressed',String(enabled));
@@ -50,7 +55,7 @@ window.CampusVoice = (() => {
         button.querySelector('i').className='bi '+(enabled?'bi-volume-up':'bi-volume-mute');
     }
     return {
-        turns,
+        describe, distance,
         initialize(control,status) {
             button=control;feedback=status;if(!button)return;
             if(!synth || typeof SpeechSynthesisUtterance==='undefined'){button.disabled=true;button.title=text('Voice is unavailable. Follow the visual directions.');return;}
@@ -58,15 +63,17 @@ window.CampusVoice = (() => {
             render();button.addEventListener('click',()=>{
                 enabled=!enabled;try{localStorage.setItem('unisphere-campus-voice',enabled?'on':'off');}catch{}
                 synth.cancel();lastKey='';lastTime=-Infinity;render();
-                if(enabled)speak('enabled',text('Voice On'),true);
+                if(enabled) { if(route) { spoken.clear(); instruction(); } else speak('enabled',text('Voice On'),true); }
             });
             window.addEventListener('pagehide',()=>synth.cancel());
             document.addEventListener('visibilitychange',()=>{if(document.hidden)synth.cancel();});
         },
-        begin(points,lengths,quiet=false) {
-            route={actions:turns(points,lengths),progress:0,total:lengths.at(-1),completed:false};spoken.clear();lastKey='';off=false;
-            const distance=Math.round((route.actions[0]?.at??route.total)/10)*10;
-            if(!quiet)speak('begin',distance>=10?text('Continue for {0} meters',distance):text('Continue straight'));
+        begin(points,lengths,quiet=false,steps=[]) {
+            route={steps,progress:0,total:lengths.at(-1),completed:false};spoken.clear();lastKey='';off=false;
+            if(!quiet && steps.length) {
+                speak('step-0',text('Walking route: {0}. {1}',distance(route.total),spokenStep(0, steps[0].distanceMeters)),true);
+                if(lastKey==='step-0')spoken.add('step-0');
+            }
         },
         update(progress,completed) {
             if(!route)return;route.progress=progress;

@@ -32,17 +32,25 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
-        if (UniSphere.Services.StudentEmail.Number(model.Email) == null) ModelState.AddModelError(nameof(model.Email), HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[UniSphere.Services.StudentEmail.Error]);
+        var email = UniSphere.Services.StudentEmail.FromStudentId(model.StudentId);
+        if (email == null) ModelState.AddModelError(nameof(model.StudentId), HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()["Enter digits only for your Student ID."]);
         if (!ModelState.IsValid)
         {
+            return View(model);
+        }
+
+        if (await _userManager.FindByEmailAsync(email!) != null ||
+            await _userManager.FindByEmailAsync(model.StudentId + "@zu.edu.jo") != null)
+        {
+            ModelState.AddModelError(nameof(model.StudentId), HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()["A student account with this Student ID already exists."]);
             return View(model);
         }
 
         var user = new ApplicationUser
         {
             FullName = model.FullName.Trim(),
-            UserName = model.Email.Trim(),
-            Email = model.Email.Trim()
+            UserName = email,
+            Email = email
         };
 
         var createResult = await _userManager.CreateAsync(user, model.Password);

@@ -30,6 +30,9 @@ public sealed class CampusRoutingService(ApplicationDbContext context, IConfigur
         if (destination == null || !destination.StartsWith("building-", StringComparison.Ordinal) ||
             !int.TryParse(destination[9..], out var buildingId))
             throw new ArgumentException("Choose Campus Walking Route from an existing building or faculty.");
+        var legacy = await context.Buildings.AsNoTracking().SingleOrDefaultAsync(b => b.Id == buildingId, ct);
+        if (legacy != null) buildingId = CampusBuildingNormalizer.CanonicalId(legacy) ?? buildingId;
+        destination = "building-" + buildingId;
         var building = await context.Buildings.AsNoTracking().Where(b => b.Id == buildingId && b.IsActive)
             .Select(b => new { b.Name, b.Latitude, b.Longitude }).SingleOrDefaultAsync(ct);
         if (building == null) throw new ArgumentException("This destination building is no longer available.");
@@ -111,8 +114,10 @@ public sealed class CampusRoutingService(ApplicationDbContext context, IConfigur
                 var step = previous[current]; edgeIds.Add(step.Edge); current = step.Node; points.Add(byId[current]);
             }
             points.Reverse(); edgeIds.Reverse();
+            var segmentDistances = edgeIds.Select(id => edges.Single(e => e.Id == id).DistanceMeters).ToArray();
             return new CampusRouteDto(destination, building.Name, startNodeId, end.Id, points, edgeIds, total,
-                destinationOffset, startOffset) { IncludesStairs = edges.Any(e => e.IsStairs && edgeIds.Contains(e.Id)) };
+                destinationOffset, startOffset) { IncludesStairs = edges.Any(e => e.IsStairs && edgeIds.Contains(e.Id)),
+                    SegmentDistancesMeters = segmentDistances, Steps = CampusRouteGuidance.Create(points, segmentDistances) };
         }
         var fastest = FindRoute(false) ?? throw new ArgumentException("No walking route is available. The saved paths do not connect your starting node to this destination.");
         var stepFree = fastest.IncludesStairs ? FindRoute(true) : fastest;

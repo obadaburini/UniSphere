@@ -13,6 +13,12 @@ public class CampusController(ApplicationDbContext context) : Controller
     public IActionResult FindRoom(string? code, string? roomNumber) => RedirectToAction(nameof(Map), new { code, roomNumber });
     public IActionResult Map(int? buildingId, string? destination, string? code, string? roomNumber, bool walkingRoute = false)
     {
+        if (buildingId.HasValue)
+        {
+            var building = context.Buildings.AsNoTracking().SingleOrDefault(b => b.Id == buildingId.Value);
+            if (building != null && CampusBuildingNormalizer.CanonicalId(building) is int canonicalId)
+                return RedirectToAction(nameof(Map), new { buildingId = canonicalId, destination, code, roomNumber, walkingRoute });
+        }
         if (roomNumber != null && roomNumber != "" && !NavigatorRoomNumber.TryParse(roomNumber, out _))
         {
             ModelState.AddModelError("roomNumber", HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResource>>()[NavigatorRoomNumber.InvalidMessage]);
@@ -64,7 +70,7 @@ public class CampusController(ApplicationDbContext context) : Controller
     {
         var start = new GeographicPoint(latitude,longitude);
         if (!ModelState.IsValid || !Request.HasFormContentType || !Request.Form.ContainsKey("latitude") || !Request.Form.ContainsKey("longitude") || !start.IsValid) return BadRequest(new { message = "Choose a valid starting point." });
-        var b = await context.Buildings.AsNoTracking().SingleOrDefaultAsync(b => b.Id == buildingId && b.IsActive,cancellationToken);
+        var b = await new CampusDirectory(context).PhysicalDestinationAsync(buildingId, cancellationToken);
         if (b?.Latitude == null || b.Longitude == null) return BadRequest(new { message = "This location has not been positioned on the campus map yet." });
         return Json(await routing.RouteAsync(start,new(b.Latitude.Value,b.Longitude.Value),cancellationToken));
     }
@@ -73,7 +79,10 @@ public class CampusController(ApplicationDbContext context) : Controller
 
     public async Task<IActionResult> Building(int id)
     {
-        var building = await CampusDirectory.WithStructure(context.Buildings.AsNoTracking()).SingleOrDefaultAsync(b => b.Id == id && b.IsActive);
+        var building = await CampusDirectory.WithStructure(context.Buildings.AsNoTracking()).SingleOrDefaultAsync(b => b.Id == id);
+        if (building != null && CampusBuildingNormalizer.CanonicalId(building) is int canonicalId)
+            return RedirectToAction(nameof(Building), new { id = canonicalId });
+        if (building?.IsActive == false) return NotFound();
         return building == null ? NotFound() : View(new BuildingDetailsViewModel { Building = building });
     }
 }

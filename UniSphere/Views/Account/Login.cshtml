@@ -1,5 +1,6 @@
 @model UniSphere.ViewModels.Account.LoginViewModel
 @{
+    ViewData["StandaloneAuth"] = true;
     ViewData["Title"] = T["Login"];
 }
 
@@ -7,7 +8,7 @@
     <div class="account-form-wrap">
         <div class="card auth-card border-0">
             <div class="card-body p-4 p-md-5">
-                <a asp-controller="Home" asp-action="Index" class="back-link mb-4"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to home"]</a><br />
+                <a asp-controller="Home" asp-action="Index" class="back-link mb-4"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to home"]</a>
                 <span class="eyebrow">@T["Welcome back"]</span>
                 <h1 class="h2 mb-2">@T["Sign in to UniSphere"]</h1>
                 <p class="text-secondary mb-4">@T["Access your university campus platform."]</p>
@@ -23,7 +24,7 @@
 
                     <div class="mb-3">
                         <label asp-for="Password" class="form-label">@T["Password"]</label>
-                        <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                        <div class="input-group password-control"><input asp-for="Password" class="form-control" autocomplete="current-password" /><button type="button" class="btn btn-outline-secondary" data-password-toggle="Password" aria-controls="Password" aria-pressed="false" aria-label="@T["Show password"]"><i class="bi bi-eye" aria-hidden="true"></i></button></div>
                         <span asp-validation-for="Password" class="text-danger"></span>
                     </div>
 
@@ -43,4 +44,5 @@
 </div>
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/account-password.js" asp-append-version="true"></script>
 }

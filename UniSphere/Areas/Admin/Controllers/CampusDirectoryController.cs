@@ -14,12 +14,16 @@ public class CampusDirectoryController(ApplicationDbContext db) : Controller
     public async Task<IActionResult> Index(int buildingId)
     {
         var building = await CampusDirectory.WithStructure(db.Buildings.AsNoTracking()).SingleOrDefaultAsync(b => b.Id == buildingId);
+        if (building != null && CampusBuildingNormalizer.CanonicalId(building) is int canonicalId)
+            return RedirectToAction(nameof(Index), new { buildingId = canonicalId });
         return building == null ? NotFound() : View(building);
     }
     [HttpPost]
     public async Task<IActionResult> Add(int buildingId, string kind, string? value, BuildingContentType type = BuildingContentType.Faculty)
     {
-        if (!await db.Buildings.AnyAsync(b => b.Id == buildingId)) return NotFound();
+        var building = await db.Buildings.FindAsync(buildingId);
+        if (building == null) return NotFound();
+        buildingId = CampusBuildingNormalizer.CanonicalId(building) ?? buildingId;
         value = value?.Trim();
         if (string.IsNullOrWhiteSpace(value) || value.Length > (kind == "BuildingCode" ? 30 : 150) || !Enum.IsDefined(type))
             TempData["ErrorMessage"] = "Enter a valid code or name within the field length limit.";

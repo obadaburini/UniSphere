@@ -23,12 +23,21 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
             || (x.CardOwnerUniversityNumber != null && x.CardOwnerUniversityNumber.Contains(search)));
     }
 
-    public async Task<IActionResult> Index(string? search, CancellationToken token)
+    public static IQueryable<LostAndFoundItem> FilterAndSort(IQueryable<LostAndFoundItem> items, string? search, string? type, string? sort)
+    {
+        items = Search(items, search);
+        if (type == "cards") items = items.Where(x => x.IsUniversityCard);
+        if (type == "items") items = items.Where(x => !x.IsUniversityCard);
+        return sort == "oldest" ? items.OrderBy(x => x.CreatedAt).ThenBy(x => x.Id)
+            : items.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id);
+    }
+
+    public async Task<IActionResult> Index(string? search, CancellationToken token, string type = "all", string sort = "newest")
     {
         ViewData["Search"] = search;
-        return View(await Search(db.LostAndFoundItems.AsNoTracking().Include(x => x.SecurityOffice), search)
-            .OrderByDescending(x => x.IsUniversityCard && x.Status == LostAndFoundStatus.Available)
-            .ThenByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).ToListAsync(token));
+        ViewData["Type"] = type is "cards" or "items" ? type : "all";
+        ViewData["Sort"] = sort == "oldest" ? sort : "newest";
+        return View(await FilterAndSort(db.LostAndFoundItems.AsNoTracking().Include(x => x.SecurityOffice), search, type, sort).ToListAsync(token));
     }
 
     public async Task<IActionResult> Details(int id, CancellationToken token)

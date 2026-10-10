@@ -1,5 +1,6 @@
 @model UniSphere.ViewModels.Account.RegisterViewModel
 @{
+    ViewData["StandaloneAuth"] = true;
     ViewData["Title"] = T["Register"];
 }
 
@@ -7,7 +8,7 @@
     <div class="account-form-wrap">
         <div class="card auth-card border-0">
             <div class="card-body p-4 p-md-5">
-                <a asp-controller="Home" asp-action="Index" class="back-link mb-4"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to home"]</a><br />
+                <a asp-controller="Home" asp-action="Index" class="back-link mb-4"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to home"]</a>
                 <span class="eyebrow">@T["Join the platform"]</span>
                 <h1 class="h2 mb-2">@T["Create your student account"]</h1>
                 <p class="text-secondary mb-4">@T["Student registration gives you secure access to UniSphere campus services. Driver accounts are created by an administrator."]</p>
@@ -22,20 +23,20 @@
                     </div>
 
                     <div class="mb-3">
-                        <label asp-for="Email" class="form-label">@T["Email"]</label>
-                        <input asp-for="Email" class="form-control" autocomplete="email" placeholder="name@university.edu" />
-                        <span asp-validation-for="Email" class="text-danger"></span>
+                        <label asp-for="StudentId" class="form-label">@T["Student ID"]</label>
+                        <div class="input-group student-email-control" dir="ltr"><input asp-for="StudentId" class="form-control" inputmode="numeric" pattern="[0-9]+" maxlength="64" autocomplete="username" aria-describedby="student-email-suffix student-id-help" /><span id="student-email-suffix" class="input-group-text">@@edu.zu.jo</span></div><small id="student-id-help" class="text-secondary">@T["Enter your Student ID. Your university email is generated automatically."]</small>
+                        <span asp-validation-for="StudentId" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
                         <label asp-for="Password" class="form-label">@T["Password"]</label>
-                        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                        <div class="input-group password-control"><input asp-for="Password" class="form-control" autocomplete="new-password" /><button type="button" class="btn btn-outline-secondary" data-password-toggle="Password" aria-controls="Password" aria-pressed="false" aria-label="@T["Show password"]"><i class="bi bi-eye" aria-hidden="true"></i></button></div>
                         <span asp-validation-for="Password" class="text-danger"></span>
                     </div>
 
                     <div class="mb-4">
                         <label asp-for="ConfirmPassword" class="form-label">@T["Confirm password"]</label>
-                        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                        <div class="input-group password-control"><input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" /><button type="button" class="btn btn-outline-secondary" data-password-toggle="ConfirmPassword" aria-controls="ConfirmPassword" aria-pressed="false" aria-label="@T["Show password"]"><i class="bi bi-eye" aria-hidden="true"></i></button></div>
                         <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
                     </div>
 
@@ -50,4 +51,5 @@
 </div>
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/account-password.js" asp-append-version="true"></script>
 }

@@ -1,0 +1,9 @@
+@using System.Globalization
+<div class="preferences-controls">
+                        <button type="button" id="theme-toggle" class="theme-toggle" aria-label="@T["Dark mode"]" aria-pressed="false"><i class="bi bi-sun" aria-hidden="true"></i><i class="bi bi-moon-stars" aria-hidden="true"></i></button>
+                        <form asp-area="" asp-controller="Culture" asp-action="Set" method="post" class="language-switch" aria-label="@T["Language"]">
+                            <input type="hidden" name="returnUrl" value="@(Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString)" />
+                            <button name="culture" value="en" lang="en" aria-label="English" aria-pressed="@(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en" ? "true" : "false")">EN</button>
+                            <button name="culture" value="ar" lang="ar" aria-label="العربية" aria-pressed="@(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "true" : "false")">AR</button>
+                        </form>
+                    </div>

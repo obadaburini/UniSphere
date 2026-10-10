@@ -516,3 +516,6 @@ textarea.form-control { min-height: 110px; resize: vertical; }
 #campus-map-section, #campus-search { scroll-margin-top: 110px; }
 @media (max-width: 1199.98px) { .site-header .navbar-collapse { padding-block: 1rem; }.auth-nav { align-items: stretch !important; padding-top: .75rem; border-top: 1px solid #dce5ee; } }
 @media (max-width: 575.98px) { .product-overview { padding: 1rem; }.product-service { flex-wrap: wrap; }.product-service > .availability-tag { margin-left: 0; } }
+
+@media (max-width: 767px) { .account-intro .account-benefits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; } }
+.password-control .btn { min-width: 2.75rem; }

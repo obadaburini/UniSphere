@@ -16,14 +16,17 @@
     <section class="col-lg-7" aria-labelledby="reports-heading"><div class="admin-panel h-100">
         <div class="admin-panel-heading"><span class="admin-icon"><i class="bi bi-person-vcard" aria-hidden="true"></i></span><div><h2 id="reports-heading">@T["Lost & Found"]</h2><p>@T["Review reports, contact card owners, and record collections."]</p></div></div>
         <nav class="admin-task-list" aria-label="@T["Lost & Found actions"]">
-            <a asp-controller="LostAndFound" asp-action="Index"><span><strong>@T["Review found items"]</strong><small>@T["Available university cards appear first."]</small></span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            <a asp-controller="LostAndFound" asp-action="Index"><span><strong>@T["Review found items"]</strong><small>@T["Filter reports by item type and date."]</small></span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
             <a asp-controller="LostAndFound" asp-action="Setup"><span><strong>@T["Security offices"]</strong><small>@T["Manage collection locations for found items."]</small></span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </nav>
     </div></section>
     <section class="col-lg-5" aria-labelledby="campus-heading"><div class="admin-panel h-100">
         <div class="admin-panel-heading"><span class="admin-icon"><i class="bi bi-map" aria-hidden="true"></i></span><div><h2 id="campus-heading">@T["Campus Directory"]</h2><p>@T["Keep building information up to date."]</p></div></div>
         <dl class="admin-summary"><div><dt>@T["Active buildings"]</dt><dd>@Model.ActiveBuildings <small>/ @Model.TotalBuildings</small></dd></div></dl>
+        <div class="admin-campus-actions">
         <a asp-controller="Campus" asp-action="Index" class="btn btn-outline-primary">@T["Campus Management"] <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        <a asp-area="" asp-controller="Campus" asp-action="Map" asp-route-manageRoutes="true" asp-fragment="campus-path-editor" class="btn btn-outline-primary">@T["Manage Routes"] <i class="bi bi-signpost-split" aria-hidden="true"></i></a>
+        </div>
     </div></section>
 </div>
 @if (Features.Value.TransportationEnabled)

@@ -4,8 +4,13 @@ public sealed record CampusRouteDto(string DestinationKey, string DestinationNam
     int DestinationNodeId, IReadOnlyList<CampusPathNodeDto> Points, IReadOnlyList<int> EdgeIds,
     double TotalDistanceMeters, double DestinationOffsetMeters, double StartOffsetMeters = 0)
 {
+    public IReadOnlyList<double> SegmentDistancesMeters { get; init; } = [];
+    public IReadOnlyList<CampusRouteStepDto> Steps { get; init; } = [];
+    public double DurationSeconds => TotalDistanceMeters / 1.4;
+    public string GuidanceSource => "saved-campus-walking-graph";
     public bool IncludesStairs { get; init; }
     public CampusRouteDto? StepFreeRoute { get; init; }
     public bool StepFreeAvailable { get; init; }
 }
+public sealed record CampusRouteStepDto(double StartDistanceMeters, double DistanceMeters, string Maneuver, string Heading);
 public sealed record CampusRouteStartsDto(IReadOnlyList<CampusPathNodeDto> Nodes, int? DefaultStartNodeId);

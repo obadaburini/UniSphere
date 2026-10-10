@@ -624,4 +624,93 @@
   <data name="Choose a route to continue." xml:space="preserve"><value>اختر مساراً للمتابعة.</value></data>
   <data name="Unnamed Entrance" xml:space="preserve"><value>مدخل بدون اسم</value></data>
   <data name="Select an active walking node and use at most 150 characters for the entrance name." xml:space="preserve"><value>اختر نقطة مشي نشطة واستخدم 150 حرفاً كحد أقصى لاسم المدخل.</value></data>
+<data name="Manage Routes" xml:space="preserve"><value>إدارة المسارات</value></data>
+<data name="Student ID" xml:space="preserve"><value>الرقم الجامعي</value></data>
+<data name="Enter digits only for your Student ID." xml:space="preserve"><value>أدخل أرقامًا فقط للرقم الجامعي.</value></data>
+<data name="Enter your Student ID. Your university email is generated automatically." xml:space="preserve"><value>أدخل رقمك الجامعي. يُنشأ بريدك الجامعي تلقائيًا.</value></data>
+<data name="Show password" xml:space="preserve"><value>إظهار كلمة المرور</value></data>
+<data name="Hide password" xml:space="preserve"><value>إخفاء كلمة المرور</value></data>
+<data name="One Smart Platform" xml:space="preserve"><value>منصة ذكية واحدة</value></data>
+<data name="Find your way and reconnect with your belongings at Zarqa University." xml:space="preserve"><value>اعثر على طريقك واستعد مقتنياتك في جامعة الزرقاء.</value></data>
+<data name="Find buildings and navigate campus." xml:space="preserve"><value>اعثر على المباني وتنقّل داخل الحرم الجامعي.</value></data>
+<data name="Report lost or found items and recover your belongings." xml:space="preserve"><value>أبلغ عن المفقودات والموجودات واستعد مقتنياتك.</value></data>
+<data name="Item type" xml:space="preserve"><value>نوع العنصر</value></data>
+<data name="All" xml:space="preserve"><value>الكل</value></data>
+<data name="University ID Cards" xml:space="preserve"><value>البطاقات الجامعية</value></data>
+<data name="Other Found Items" xml:space="preserve"><value>الموجودات الأخرى</value></data>
+<data name="Date sorting" xml:space="preserve"><value>الترتيب حسب التاريخ</value></data>
+<data name="Newest First" xml:space="preserve"><value>الأحدث أولًا</value></data>
+<data name="Oldest First" xml:space="preserve"><value>الأقدم أولًا</value></data>
+<data name="Walking directions" xml:space="preserve"><value>إرشادات السير</value></data>
+<data name="{0} meters" xml:space="preserve"><value>{0} مترًا</value></data>
+<data name="{0} kilometers" xml:space="preserve"><value>{0} كيلومترًا</value></data>
+<data name="Continue {0} for {1}." xml:space="preserve"><value>تابع السير باتجاه {0} لمسافة {1}.</value></data>
+<data name="Turn right and continue for {0}." xml:space="preserve"><value>انعطف يمينًا ثم تابع السير لمسافة {0}.</value></data>
+<data name="Turn left and continue for {0}." xml:space="preserve"><value>انعطف يسارًا ثم تابع السير لمسافة {0}.</value></data>
+<data name="Turn around and continue for {0}." xml:space="preserve"><value>استدر ثم تابع السير لمسافة {0}.</value></data>
+<data name="Walking route: {0}. {1}" xml:space="preserve"><value>مسار السير: {0}. {1}</value></data>
+<data name="north" xml:space="preserve"><value>الشمال</value></data>
+<data name="northeast" xml:space="preserve"><value>الشمال الشرقي</value></data>
+<data name="east" xml:space="preserve"><value>الشرق</value></data>
+<data name="southeast" xml:space="preserve"><value>الجنوب الشرقي</value></data>
+<data name="south" xml:space="preserve"><value>الجنوب</value></data>
+<data name="southwest" xml:space="preserve"><value>الجنوب الغربي</value></data>
+<data name="west" xml:space="preserve"><value>الغرب</value></data>
+<data name="northwest" xml:space="preserve"><value>الشمال الغربي</value></data>
+<data name="Routed step distances are unavailable. Recalculate the route." xml:space="preserve"><value>مسافات خطوات المسار غير متاحة. أعد حساب المسار.</value></data>
+<data name="Edit Walking Paths" xml:space="preserve"><value>تعديل مسارات السير</value></data>
+<data name="Exit Edit Mode" xml:space="preserve"><value>إنهاء وضع التعديل</value></data>
+<data name="Hide Walking Paths" xml:space="preserve"><value>إخفاء مسارات السير</value></data>
+<data name="Show Walking Paths" xml:space="preserve"><value>إظهار مسارات السير</value></data>
+<data name="Validate Walking Network" xml:space="preserve"><value>فحص شبكة السير</value></data>
+<data name="Path Editing" xml:space="preserve"><value>تعديل المسار</value></data>
+<data name="Select a start point on the map." xml:space="preserve"><value>اختر نقطة البداية على الخريطة.</value></data>
+<data name="Save Segment" xml:space="preserve"><value>حفظ المقطع</value></data>
+<data name="Cancel Selection" xml:space="preserve"><value>إلغاء التحديد</value></data>
+<data name="Delete Selected Segment" xml:space="preserve"><value>حذف المقطع المحدد</value></data>
+<data name="Loading walking paths..." xml:space="preserve"><value>جارٍ تحميل مسارات السير...</value></data>
+<data name="Editing help" xml:space="preserve"><value>مساعدة التعديل</value></data>
+<data name="Network Validation" xml:space="preserve"><value>فحص الشبكة</value></data>
+<data name="Clear Network Highlights" xml:space="preserve"><value>مسح تمييز الشبكة</value></data>
+<data name="Walking paths loaded. Choose Edit Walking Paths to add or delete segments." xml:space="preserve"><value>تم تحميل مسارات السير. اختر تعديل مسارات السير لإضافة المقاطع أو حذفها.</value></data>
+<data name="University ID card (Admin only)" xml:space="preserve"><value>بطاقة جامعية (للمسؤول فقط)</value></data>
+<data name="Mark as Delivered" xml:space="preserve"><value>تسجيل التسليم</value></data>
+<data name="Item" xml:space="preserve"><value>عنصر</value></data>
+<data name="A student account with this Student ID already exists." xml:space="preserve"><value>يوجد حساب طالب بهذا الرقم الجامعي بالفعل.</value></data>
+<data name="Start: {0}" xml:space="preserve"><value>البداية: {0}</value></data>
+<data name="End: {0}" xml:space="preserve"><value>النهاية: {0}</value></data>
+<data name="Segment selected ({0} m). You can delete it or click the map to start another segment." xml:space="preserve"><value>تم تحديد مقطع بطول {0} متر. يمكنك حذفه أو النقر على الخريطة لبدء مقطع آخر.</value></data>
+<data name="Component {0} · Node {1}" xml:space="preserve"><value>المجموعة {0} · العقدة {1}</value></data>
+<data name="Component {0} · Edge {1}" xml:space="preserve"><value>المجموعة {0} · المقطع {1}</value></data>
+<data name="Snapped to node {0}" xml:space="preserve"><value>تم الالتقاط إلى العقدة {0}</value></data>
+<data name="Snapped to edge {0} — shared junction on save" xml:space="preserve"><value>تم الالتقاط إلى المقطع {0} — وصلة مشتركة عند الحفظ</value></data>
+<data name="New endpoint (not snapped)" xml:space="preserve"><value>نقطة نهاية جديدة (دون التقاط)</value></data>
+<data name="{0} active nodes, {1} active edges, {2} connected components. {3} No data was changed." xml:space="preserve"><value>{0} عقدة نشطة، {1} مقطع نشط، {2} مجموعة متصلة. {3} لم تتغير أي بيانات.</value></data>
+<data name="The graph is fully connected." xml:space="preserve"><value>الشبكة متصلة بالكامل.</value></data>
+<data name="The graph is disconnected." xml:space="preserve"><value>توجد أجزاء غير متصلة في الشبكة.</value></data>
+<data name="The graph is empty." xml:space="preserve"><value>الشبكة فارغة.</value></data>
+<data name="ISOLATED" xml:space="preserve"><value>معزولة</value></data>
+<data name="ISOLATED NODE" xml:space="preserve"><value>عقدة معزولة</value></data>
+<data name="single-edge component" xml:space="preserve"><value>مجموعة من مقطع واحد</value></data>
+<data name="Component {0}: nodes [{1}]; edges [{2}]" xml:space="preserve"><value>المجموعة {0}: العقد [{1}]؛ المقاطع [{2}]</value></data>
+<data name="Active edges excluded from routing because an endpoint is inactive: {0}" xml:space="preserve"><value>المقاطع المستبعدة من التوجيه لأن إحدى نهاياتها غير نشطة: {0}</value></data>
+<data name="Checking saved walking network..." xml:space="preserve"><value>جارٍ فحص شبكة السير المحفوظة...</value></data>
+<data name="Validation complete. Select a component to locate it on the map." xml:space="preserve"><value>اكتمل الفحص. اختر مجموعة لعرض مكانها على الخريطة.</value></data>
+<data name="Click a start point, then an end point. Green rings show snapping within 3 meters to a node or edge. Crossings become shared junctions on save." xml:space="preserve"><value>اختر نقطة البداية ثم نقطة النهاية. تشير الدوائر الخضراء إلى الالتقاط ضمن 3 أمتار من عقدة أو مقطع. تصبح التقاطعات وصلات مشتركة عند الحفظ.</value></data>
+<data name="Walking path editing is off." xml:space="preserve"><value>وضع تعديل المسارات غير مفعّل.</value></data>
+<data name="Selection cancelled. Click a start point." xml:space="preserve"><value>أُلغي التحديد. اختر نقطة البداية.</value></data>
+<data name="Choose an end point more than 3 meters from the start." xml:space="preserve"><value>اختر نقطة نهاية تبعد أكثر من 3 أمتار عن البداية.</value></data>
+<data name="Start selected. Click the end point." xml:space="preserve"><value>تم تحديد البداية. اختر نقطة النهاية.</value></data>
+<data name="Preview ready. Save Segment to store this walking path." xml:space="preserve"><value>المعاينة جاهزة. اختر حفظ المقطع لتخزين المسار.</value></data>
+<data name="Segment saved. Intersections use shared nodes. Validate Walking Network to check connectivity." xml:space="preserve"><value>تم حفظ المقطع. تستخدم التقاطعات عقدًا مشتركة. اختر فحص شبكة السير للتحقق من الاتصال.</value></data>
+<data name="Segment deleted. Shared nodes were retained." xml:space="preserve"><value>حُذف المقطع مع الاحتفاظ بالعقد المشتركة.</value></data>
+<data name="Walking paths could not load. Reload the page to retry. The campus map remains available." xml:space="preserve"><value>تعذّر تحميل مسارات السير. أعد تحميل الصفحة للمحاولة. تبقى خريطة الحرم متاحة.</value></data>
+<data name="Green rings indicate snapping within 3 meters to a node or path. Saving joins crossings and splits affected paths at shared junctions. Validation inspects the network without repairing gaps." xml:space="preserve"><value>تشير الدوائر الخضراء إلى الالتقاط ضمن 3 أمتار من عقدة أو مسار. يصل الحفظ التقاطعات ويقسم المسارات عند الوصلات المشتركة. يفحص التحقق الشبكة دون إصلاح الفجوات.</value></data>
+<data name="Filter reports by item type and date." xml:space="preserve"><value>صفِّ البلاغات حسب نوع العنصر والتاريخ.</value></data>
+  <data name="Turn right. Continue for {0}." xml:space="preserve"><value>????? ??????. ???? ????? ?????? {0}.</value></data>
+  <data name="Turn left. Continue for {0}." xml:space="preserve"><value>????? ??????. ???? ????? ?????? {0}.</value></data>
+  <data name="Turn around. Continue for {0}." xml:space="preserve"><value>?????. ???? ????? ?????? {0}.</value></data>
+  <data name="Then turn right." xml:space="preserve"><value>?? ????? ??????.</value></data>
+  <data name="Then turn left." xml:space="preserve"><value>?? ????? ??????.</value></data>
+  <data name="Then turn around." xml:space="preserve"><value>?? ?????.</value></data>
 </root>

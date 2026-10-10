@@ -62,6 +62,7 @@ internal static class UiRenderChecks
                 new Claim(ClaimTypes.Name, "campus.community.member@example.test"),
                 new Claim(ClaimTypes.Role, role)
             }, "UiRenderFixture"));
+            if (role == "Anonymous") http.User = new ClaimsPrincipal(new ClaimsIdentity());
             var route = new RouteData();
             route.Values["controller"] = controller;
             route.Values["action"] = action;
@@ -74,6 +75,8 @@ internal static class UiRenderChecks
             if (!view.Success) throw new InvalidOperationException(string.Join(",", view.SearchedLocations));
             await using var writer = new StringWriter();
             var data = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()) { Model = model };
+            data["Entrances"] = new List<UniSphere.Models.Campus.CampusEntrance>();
+            data["EntranceNodes"] = new List<UniSphere.Models.Campus.CampusNode>();
             var temp = new TempDataDictionary(http, scope.ServiceProvider.GetRequiredService<ITempDataProvider>());
             await view.View.RenderAsync(new ViewContext(context, view.View, data, temp, writer, new HtmlHelperOptions()));
             var html = writer.ToString();
@@ -84,7 +87,7 @@ internal static class UiRenderChecks
             renderedFiles.Add(fileName);
             await File.WriteAllTextAsync(System.IO.Path.Combine(output,
                 System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName + "-" + fileName), html);
-            Check(html.Contains("product-footer"), "Shared layout renders: " + role + "/" + controller + "/" + action);
+            Check(controller == "Account" && (action is "Login" or "Register") ? html.Contains("auth-workspace") && !html.Contains("site-header") : html.Contains("product-footer"), "Shared layout renders: " + role + "/" + controller + "/" + action);
             return html;
         }
         foreach (var role in new[] { "Student", "SuperAdmin", "Driver" })
@@ -159,6 +162,21 @@ internal static class UiRenderChecks
             var localizer = app.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource>>();
             Check(localizer["كلية الزرقاء التقنية المتوسطة"].Value == (culture == "ar" ? "كلية الزرقاء التقنية المتوسطة" : "Zarqa Technical Intermediate College"), culture + " technical college resource translation");
             var dashboardHtml = await Render("SuperAdmin", "Dashboard", "Index", new UniSphere.ViewModels.Admin.AdminDashboardViewModel { TotalBuildings = 7, ActiveBuildings = 6, UserCount = 321 }, "Admin");
+            Check(dashboardHtml.Contains("/Campus/Map?manageRoutes=true#campus-path-editor"), culture + " Task 1 direct route editor link");
+            foreach (var page in new[] { "Login", "Register" })
+            {
+                var auth = await Render("Anonymous", "Account", page, page == "Login" ? (object)new UniSphere.ViewModels.Account.LoginViewModel() : new UniSphere.ViewModels.Account.RegisterViewModel());
+                var decodedAuth = System.Net.WebUtility.HtmlDecode(auth);
+                Check(auth.Contains("id=\"theme-toggle\"") && auth.Contains("language-switch") && !auth.Contains("site-header") && !auth.Contains("navbar-expand"), culture + " standalone auth controls without global navbar");
+                Check(auth.Contains("data-password-toggle=\"Password\"") && (page != "Register" || auth.Contains("data-password-toggle=\"ConfirmPassword\"")), culture + " Task 3 accessible password controls on " + page);
+                Check(decodedAuth.Contains(localizer["One Smart Platform"].Value) && decodedAuth.Contains(localizer["Report lost or found items and recover your belongings."].Value), culture + " Task 5 balanced auth messaging on " + page);
+                if (page == "Login") Check(decodedAuth.IndexOf(localizer["New student?"].Value, StringComparison.Ordinal) > decodedAuth.IndexOf("bi-box-arrow-in-right", StringComparison.Ordinal), culture + " Task 2 registration CTA follows Sign In");
+                else Check(auth.Contains("name=\"StudentId\"") && !auth.Contains("name=\"Email\"") && decodedAuth.Contains("@edu.zu.jo"), culture + " Task 4 ID field and fixed suffix");
+            }
+            var home = await Render("Anonymous", "Home", "Index");
+            Check(!home.Contains("href=\"#services\""), culture + " Task 7 hero scroll buttons removed");
+            var reports = await Render("SuperAdmin", "LostAndFound", "Index", new List<UniSphere.Models.LostAndFound.LostAndFoundItem>(), "Admin");
+            Check(reports.Contains("name=\"type\"") && reports.Contains("name=\"sort\"") && reports.Contains("value=\"cards\"") && reports.Contains("value=\"oldest\""), culture + " Task 9 server filter controls render");
             Check(dashboardHtml.Contains("admin-workspace") && dashboardHtml.Contains("admin.css") && dashboardHtml.Contains(">321</strong>") && dashboardHtml.Contains("/Admin/LostAndFound"), culture + " Admin dashboard uses actual model counts and existing management routes");
             var adminBuildings = UniSphere.Data.CampusPlaceSeeds.All.Select((p, i) => new UniSphere.Models.Campus.Building
             {

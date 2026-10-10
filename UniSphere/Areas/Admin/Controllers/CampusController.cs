@@ -19,12 +19,15 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
 {
     public async Task<IActionResult> Index() => View(new CampusManagementViewModel
     {
-        Buildings = await CampusDirectory.WithStructure(context.Buildings.AsNoTracking()).OrderBy(b => b.Name).ToListAsync()
+        Buildings = await CampusDirectory.WithStructure(context.Buildings.AsNoTracking()
+            .Where(b => b.ReferenceKey == null || !b.ReferenceKey.StartsWith(CampusBuildingNormalizer.ArchivePrefix))).OrderBy(b => b.Name).ToListAsync()
     });
 
     public async Task<IActionResult> BuildingDetails(int id)
     {
         var building = await UniSphere.Services.CampusDirectory.WithStructure(context.Buildings.AsNoTracking()).SingleOrDefaultAsync(b => b.Id == id);
+        if (building != null && CampusBuildingNormalizer.CanonicalId(building) is int canonicalId)
+            return RedirectToAction(nameof(BuildingDetails), new { id = canonicalId });
         ViewBag.Entrances = await context.CampusEntrances.AsNoTracking().Where(e => e.BuildingId == id).OrderBy(e => e.Id).ToListAsync();
         ViewBag.EntranceNodes = await context.CampusNodes.AsNoTracking().Where(n => n.IsActive).OrderBy(n => n.Id).ToListAsync();
         return building == null ? NotFound() : View(new BuildingDetailsViewModel { Building = building });
@@ -33,7 +36,9 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
     [HttpPost]
     public async Task<IActionResult> SaveEntrance(int buildingId, CampusEntranceForm model)
     {
-        if (!await context.Buildings.AnyAsync(b => b.Id == buildingId)) return NotFound();
+        var building = await context.Buildings.FindAsync(buildingId);
+        if (building == null) return NotFound();
+        buildingId = CampusBuildingNormalizer.CanonicalId(building) ?? buildingId;
         if (!ModelState.IsValid ||
             !await context.CampusNodes.AnyAsync(n => n.Id == model.CampusNodeId && n.IsActive))
         {
@@ -80,6 +85,8 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
     public async Task<IActionResult> EditBuilding(int id)
     {
         var b = await context.Buildings.FindAsync(id);
+        if (b != null && CampusBuildingNormalizer.CanonicalId(b) is int canonicalId)
+            return RedirectToAction(nameof(EditBuilding), new { id = canonicalId });
         return b == null ? NotFound() : View("BuildingForm", new BuildingFormViewModel { Id = b.Id, Name = b.Name, Code = b.Code, Description = b.Description, Latitude = b.Latitude, Longitude = b.Longitude, ImagePath = b.ImagePath, IsActive = b.IsActive, OfficialNameConfirmed = b.OfficialNameConfirmed, Category = b.Category });
     }
 
@@ -89,6 +96,8 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
         if (id != model.Id) return BadRequest();
         var building = await context.Buildings.FindAsync(id);
         if (building == null) return NotFound();
+        if (CampusBuildingNormalizer.CanonicalId(building) is int canonicalId)
+            return RedirectToAction(nameof(BuildingDetails), new { id = canonicalId });
         model.ImagePath = building.ImagePath;
         ModelState.Remove(nameof(model.ImagePath));
         // An unchanged stable identifier must survive an ordinary metadata edit verbatim.
@@ -107,6 +116,8 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
     {
         var building = await context.Buildings.FindAsync(id);
         if (building == null) return NotFound();
+        if (CampusBuildingNormalizer.CanonicalId(building) is int canonicalId)
+            return RedirectToAction(nameof(BuildingDetails), new { id = canonicalId });
         building.IsActive = isActive;
         await context.SaveChangesAsync();
         return RedirectToAction(nameof(BuildingDetails), new { id });

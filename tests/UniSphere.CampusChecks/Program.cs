@@ -18,6 +18,24 @@ using UniSphere.ViewModels.Campus;
 using AdminCampusController = UniSphere.Areas.Admin.Controllers.CampusController;
 using StudentCampusController = UniSphere.Controllers.CampusController;
 
+if (args.Contains("--registration-audit"))
+{
+    await RegistrationAuditChecks.RunAsync();
+    return;
+}
+
+if (args.Contains("--platform-audit"))
+{
+    await PlatformAuditChecks.RunAsync();
+    return;
+}
+
+if (args.Contains("--building-normalization"))
+{
+    await BuildingNormalizationChecks.RunAsync(args.Contains("--apply"));
+    return;
+}
+
 if (args.Contains("--admin-campus-audit"))
 {
     await AdminCampusChecks.AuditAsync(args.Contains("--repair"));
@@ -127,9 +145,9 @@ if (args.Contains("--database") || isolatedDatabase != null)
                 ActionDescriptor = new Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor()
             }
         };
-        var email = "12345678@zu.edu.jo";
+        var email = "12345678@edu.zu.jo";
         var password = "CampusCheck7!" + suffix;
-        var registration = await account.Register(new UniSphere.ViewModels.Account.RegisterViewModel { FullName = "Campus Check", Email = email, Password = password, ConfirmPassword = password });
+        var registration = await account.Register(new UniSphere.ViewModels.Account.RegisterViewModel { FullName = "Campus Check", StudentId = "12345678", Password = password, ConfirmPassword = password });
         Check(registration is RedirectToActionResult, "Existing Student registration succeeds");
         var student = (await users.FindByEmailAsync(email))!;
         Check(await users.IsInRoleAsync(student, "Student") && !await users.IsInRoleAsync(student, "Admin"), "Registration assigns only Student role");

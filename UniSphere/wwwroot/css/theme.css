@@ -4,6 +4,7 @@
     --bg:#f8fbff; --surface:#fff; --surface-2:#edf5ff; --text:#10264a;
     --text-muted:#516783; --primary:#076bea; --primary-hover:#0754be;
     --border:#dce7f4; --shadow:0 8px 30px #163c7010; --hero-rgb:237,246,255;
+    --surface-elevated:var(--surface); --radius:1rem; --spacing:.5rem;
     --blue-soft:#e6f1ff; --teal-soft:#e3f8f2; --orange-soft:#fff0df; --purple-soft:#f0eaff;
     --blue:#0968db; --teal:#087d70; --orange:#ae5409; --purple:#7345ce;
     --us-navy:var(--text); --us-text:var(--text); --us-muted:var(--text-muted);
@@ -19,6 +20,33 @@
     --blue:#72b2ff; --teal:#65d6bf; --orange:#ffc582; --purple:#be9cff;
 }
 body { background:var(--bg); color:var(--text); }
+.card,.admin-panel { border-radius:var(--radius); }
+.admin-campus-actions { display:flex; flex-direction:column; gap:calc(var(--spacing) * 2); }
+.admin-campus-actions .btn { width:100%; }
+.auth-utilities { display:flex; justify-content:flex-end; padding-block:1rem 0; }
+.auth-utilities .preferences-controls { margin:0; }
+.auth-workspace .site-main { padding-top:1rem; }
+.auth-workspace .back-link { display:flex; width:fit-content; align-items:center; gap:.5rem; }
+.auth-workspace .eyebrow { display:block; margin-bottom:.5rem; }
+.auth-workspace .account-layout { margin-block:0 1.5rem; }
+.input-group-text { background:var(--surface-2); color:var(--text-muted); border-color:var(--border); }
+.password-control,.student-email-control { flex-wrap:nowrap; border-radius:.7rem; }
+.password-control .form-control,.student-email-control .form-control { min-height:46px; }
+.password-control .btn { flex:0 0 46px; padding:.5rem; }
+.password-control .btn:hover { transform:none; }
+.student-email-control .input-group-text { white-space:nowrap; font-size:.9rem; }
+.input-group:focus-within { box-shadow:0 0 0 .2rem color-mix(in srgb,var(--primary) 20%,transparent); }
+.password-control .form-control:focus,.student-email-control .form-control:focus { box-shadow:none; }
+.password-control > :first-child,.student-email-control > :first-child { border-radius:.7rem 0 0 .7rem !important; }
+.password-control > :last-child,.student-email-control > :last-child { border-radius:0 .7rem .7rem 0 !important; }
+html[dir=rtl] .password-control > :first-child { border-radius:0 .7rem .7rem 0 !important; }
+html[dir=rtl] .password-control > :last-child { border-radius:.7rem 0 0 .7rem !important; }
+.btn:disabled,.btn.disabled { opacity:.6; cursor:not-allowed; }
+@media(max-width:575px) {
+    .auth-utilities { padding-top:.75rem; }
+    .auth-workspace .account-form-side { padding:0; }
+    .auth-workspace .auth-card .card-body { padding:1.25rem !important; }
+}
 body,button,input,select,textarea { font-family:"Segoe UI",Tahoma,Arial,sans-serif; }
 html[lang=ar] body { font-family:Tahoma,"Segoe UI",Arial,sans-serif; line-height:1.8; }
 html[lang=ar] :is(h1,h2,h3,.eyebrow,.brand-wordmark) { letter-spacing:normal; }

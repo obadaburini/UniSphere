@@ -32,8 +32,8 @@ internal static class RealCampusChecks
         var originalAliases = await db.BuildingAliases.AsNoTracking().Select(a => new { a.Id, a.BuildingId, a.Name }).ToListAsync();
         await ZarqaCampusSeeder.SeedAsync(db);
         check(originalBuildings.All(b => db.Buildings.Any(saved => saved.Id == b.Id && saved.Name == b.Name)), "Coordinate update preserves existing building IDs and names");
-        check(originalContents.All(c => db.BuildingContents.Any(saved => saved.Id == c.Id && saved.BuildingId == c.BuildingId && saved.Name == c.Name))
-            && originalAliases.All(a => db.BuildingAliases.Any(saved => saved.Id == a.Id && saved.BuildingId == a.BuildingId && saved.Name == a.Name)), "Physical grouping preserves all existing faculties and aliases on their original IDs");
+        check(originalContents.All(c => db.BuildingContents.Any(saved => saved.Id == c.Id && saved.Name == c.Name))
+            && originalAliases.All(a => db.BuildingAliases.Any(saved => saved.Id == a.Id && saved.Name == a.Name)), "Normalization preserves faculty and alias IDs and names while transferring ownership");
         await CampusUpdateChecks.RunAsync(db, check);
         await VerifiedCoordinateChecks.RunAsync(db, check);
         await CampusPlaceChecks.RunAsync(db, check);

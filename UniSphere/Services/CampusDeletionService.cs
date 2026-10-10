@@ -20,6 +20,8 @@ public class CampusDeletionService(ApplicationDbContext db)
         var name = entity switch { Building b => b.Name, BuildingCode c => c.Value, BuildingContent c => c.Name, BuildingAlias a => a.Name , _ => kind + " " + id };
         string? reason = entity switch
         {
+            Building b when CampusBuildingNormalizer.CanonicalId(b) != null => "This archive preserves merged building metadata and legacy links.",
+            Building when await db.Buildings.AnyAsync(b => b.ReferenceKey == CampusBuildingNormalizer.ArchivePrefix + id) => "This building has merged archives. Deactivate it to preserve legacy links and archived data.",
             Building when await db.BuildingCodes.AnyAsync(c => c.BuildingId == id) || await db.BuildingContents.AnyAsync(c => c.BuildingId == id) || await db.BuildingAliases.AnyAsync(c => c.BuildingId == id) => "Remove this building's additional codes, faculties / entities, and aliases first.",
             _ => null
         };

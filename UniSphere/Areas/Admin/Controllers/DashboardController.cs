@@ -29,7 +29,7 @@ public class DashboardController : Controller
     {
         var model = new AdminDashboardViewModel
         {
-            TotalBuildings = await _context.Buildings.CountAsync(),
+            TotalBuildings = await _context.Buildings.CountAsync(b => b.ReferenceKey == null || !b.ReferenceKey.StartsWith(CampusBuildingNormalizer.ArchivePrefix)),
             ActiveBuildings = await _context.Buildings.CountAsync(b => b.IsActive),
             BusCount = await _context.Buses.CountAsync(),
             RouteCount = await _context.BusRoutes.CountAsync(),

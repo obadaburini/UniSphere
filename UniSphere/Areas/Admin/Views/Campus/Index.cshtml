@@ -25,9 +25,10 @@
     <article class="directory-card" data-campus-building data-search="@(AdminCampusPresentation.SearchText(b) + " " + name + " " + T[b.Category])">
         <div class="directory-photo"><img src="@Url.Content(imagePath)" alt="@imageAlt" width="1280" height="853" loading="lazy" /><span>@imageLabel</span></div>
         <div class="directory-card-body">
-            <div class="directory-card-title"><span class="building-icon"><i class="bi bi-buildings" aria-hidden="true"></i></span><div><h2>@name</h2><span class="building-code">@T["Building code"]: <bdi>@b.Code</bdi></span></div></div>
+            <div class="directory-card-title"><span class="building-icon"><i class="bi bi-buildings" aria-hidden="true"></i></span><div><h2>@name</h2><span class="building-code">@T["Building code"]: <bdi>@string.Join(" / ", b.DisplayCodes.Distinct())</bdi></span></div></div>
             <div class="campus-badges"><span class="campus-category">@T[b.Category]</span><span class="badge @(b.IsActive ? "bg-success" : "bg-secondary")">@T[b.IsActive ? "Active" : "Inactive"]</span></div>
             @if (plusCode != null) { <dl class="campus-metadata"><div><dt>@T["Plus Code"]</dt><dd><bdi>@plusCode</bdi></dd></div></dl> }
+            <ul>@foreach (var content in b.Contents.Where(c => c.IsActive)) { <li>@T[content.Name]</li> }</ul>
             <div class="directory-card-actions">
                 <a asp-action="BuildingDetails" asp-route-id="@b.Id" class="btn campus-details-link">@T["View Details"] <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
                 <a asp-action="EditBuilding" asp-route-id="@b.Id" class="btn">@T["Edit Building"] <i class="bi bi-pencil" aria-hidden="true"></i></a>

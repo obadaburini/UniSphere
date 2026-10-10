@@ -18,6 +18,8 @@ public static class ZarqaCampusSeeder
             """);
         var exclusions = (await db.CampusSeedExclusions.Select(e => e.Key).ToListAsync()).ToHashSet();
         var buildings = await CampusDirectory.WithStructure(db.Buildings).ToListAsync();
+        await CampusBuildingNormalizer.NormalizeAsync(db, buildings);
+        buildings = buildings.Where(b => CampusBuildingNormalizer.CanonicalId(b) == null).ToList();
         foreach (var reference in CampusDirectory.References)
         {
             if (exclusions.Contains("building:" + reference.SeedReferenceKey)) continue;

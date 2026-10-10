@@ -624,4 +624,93 @@
   <data name="Choose a route to continue." xml:space="preserve"><value>Choose a route to continue.</value></data>
   <data name="Unnamed Entrance" xml:space="preserve"><value>Unnamed Entrance</value></data>
   <data name="Select an active walking node and use at most 150 characters for the entrance name." xml:space="preserve"><value>Select an active walking node and use at most 150 characters for the entrance name.</value></data>
+<data name="Manage Routes" xml:space="preserve"><value>Manage Routes</value></data>
+<data name="Student ID" xml:space="preserve"><value>Student ID</value></data>
+<data name="Enter digits only for your Student ID." xml:space="preserve"><value>Enter digits only for your Student ID.</value></data>
+<data name="Enter your Student ID. Your university email is generated automatically." xml:space="preserve"><value>Enter your Student ID. Your university email is generated automatically.</value></data>
+<data name="Show password" xml:space="preserve"><value>Show password</value></data>
+<data name="Hide password" xml:space="preserve"><value>Hide password</value></data>
+<data name="One Smart Platform" xml:space="preserve"><value>One Smart Platform</value></data>
+<data name="Find your way and reconnect with your belongings at Zarqa University." xml:space="preserve"><value>Find your way and reconnect with your belongings at Zarqa University.</value></data>
+<data name="Find buildings and navigate campus." xml:space="preserve"><value>Find buildings and navigate campus.</value></data>
+<data name="Report lost or found items and recover your belongings." xml:space="preserve"><value>Report lost or found items and recover your belongings.</value></data>
+<data name="Item type" xml:space="preserve"><value>Item type</value></data>
+<data name="All" xml:space="preserve"><value>All</value></data>
+<data name="University ID Cards" xml:space="preserve"><value>University ID Cards</value></data>
+<data name="Other Found Items" xml:space="preserve"><value>Other Found Items</value></data>
+<data name="Date sorting" xml:space="preserve"><value>Date sorting</value></data>
+<data name="Newest First" xml:space="preserve"><value>Newest First</value></data>
+<data name="Oldest First" xml:space="preserve"><value>Oldest First</value></data>
+<data name="Walking directions" xml:space="preserve"><value>Walking directions</value></data>
+<data name="{0} meters" xml:space="preserve"><value>{0} meters</value></data>
+<data name="{0} kilometers" xml:space="preserve"><value>{0} kilometers</value></data>
+<data name="Continue {0} for {1}." xml:space="preserve"><value>Continue {0} for {1}.</value></data>
+<data name="Turn right and continue for {0}." xml:space="preserve"><value>Turn right and continue for {0}.</value></data>
+<data name="Turn left and continue for {0}." xml:space="preserve"><value>Turn left and continue for {0}.</value></data>
+<data name="Turn around and continue for {0}." xml:space="preserve"><value>Turn around and continue for {0}.</value></data>
+<data name="Walking route: {0}. {1}" xml:space="preserve"><value>Walking route: {0}. {1}</value></data>
+<data name="north" xml:space="preserve"><value>north</value></data>
+<data name="northeast" xml:space="preserve"><value>northeast</value></data>
+<data name="east" xml:space="preserve"><value>east</value></data>
+<data name="southeast" xml:space="preserve"><value>southeast</value></data>
+<data name="south" xml:space="preserve"><value>south</value></data>
+<data name="southwest" xml:space="preserve"><value>southwest</value></data>
+<data name="west" xml:space="preserve"><value>west</value></data>
+<data name="northwest" xml:space="preserve"><value>northwest</value></data>
+<data name="Routed step distances are unavailable. Recalculate the route." xml:space="preserve"><value>Routed step distances are unavailable. Recalculate the route.</value></data>
+<data name="Edit Walking Paths" xml:space="preserve"><value>Edit Walking Paths</value></data>
+<data name="Exit Edit Mode" xml:space="preserve"><value>Exit Edit Mode</value></data>
+<data name="Hide Walking Paths" xml:space="preserve"><value>Hide Walking Paths</value></data>
+<data name="Show Walking Paths" xml:space="preserve"><value>Show Walking Paths</value></data>
+<data name="Validate Walking Network" xml:space="preserve"><value>Validate Walking Network</value></data>
+<data name="Path Editing" xml:space="preserve"><value>Path Editing</value></data>
+<data name="Select a start point on the map." xml:space="preserve"><value>Select a start point on the map.</value></data>
+<data name="Save Segment" xml:space="preserve"><value>Save Segment</value></data>
+<data name="Cancel Selection" xml:space="preserve"><value>Cancel Selection</value></data>
+<data name="Delete Selected Segment" xml:space="preserve"><value>Delete Selected Segment</value></data>
+<data name="Loading walking paths..." xml:space="preserve"><value>Loading walking paths...</value></data>
+<data name="Editing help" xml:space="preserve"><value>Editing help</value></data>
+<data name="Network Validation" xml:space="preserve"><value>Network Validation</value></data>
+<data name="Clear Network Highlights" xml:space="preserve"><value>Clear Network Highlights</value></data>
+<data name="Walking paths loaded. Choose Edit Walking Paths to add or delete segments." xml:space="preserve"><value>Walking paths loaded. Choose Edit Walking Paths to add or delete segments.</value></data>
+<data name="University ID card (Admin only)" xml:space="preserve"><value>University ID card (Admin only)</value></data>
+<data name="Mark as Delivered" xml:space="preserve"><value>Mark as Delivered</value></data>
+<data name="Item" xml:space="preserve"><value>Item</value></data>
+<data name="A student account with this Student ID already exists." xml:space="preserve"><value>A student account with this Student ID already exists.</value></data>
+<data name="Start: {0}" xml:space="preserve"><value>Start: {0}</value></data>
+<data name="End: {0}" xml:space="preserve"><value>End: {0}</value></data>
+<data name="Segment selected ({0} m). You can delete it or click the map to start another segment." xml:space="preserve"><value>Segment selected ({0} m). You can delete it or click the map to start another segment.</value></data>
+<data name="Component {0} · Node {1}" xml:space="preserve"><value>Component {0} · Node {1}</value></data>
+<data name="Component {0} · Edge {1}" xml:space="preserve"><value>Component {0} · Edge {1}</value></data>
+<data name="Snapped to node {0}" xml:space="preserve"><value>Snapped to node {0}</value></data>
+<data name="Snapped to edge {0} — shared junction on save" xml:space="preserve"><value>Snapped to edge {0} — shared junction on save</value></data>
+<data name="New endpoint (not snapped)" xml:space="preserve"><value>New endpoint (not snapped)</value></data>
+<data name="{0} active nodes, {1} active edges, {2} connected components. {3} No data was changed." xml:space="preserve"><value>{0} active nodes, {1} active edges, {2} connected components. {3} No data was changed.</value></data>
+<data name="The graph is fully connected." xml:space="preserve"><value>The graph is fully connected.</value></data>
+<data name="The graph is disconnected." xml:space="preserve"><value>The graph is disconnected.</value></data>
+<data name="The graph is empty." xml:space="preserve"><value>The graph is empty.</value></data>
+<data name="ISOLATED" xml:space="preserve"><value>ISOLATED</value></data>
+<data name="ISOLATED NODE" xml:space="preserve"><value>ISOLATED NODE</value></data>
+<data name="single-edge component" xml:space="preserve"><value>single-edge component</value></data>
+<data name="Component {0}: nodes [{1}]; edges [{2}]" xml:space="preserve"><value>Component {0}: nodes [{1}]; edges [{2}]</value></data>
+<data name="Active edges excluded from routing because an endpoint is inactive: {0}" xml:space="preserve"><value>Active edges excluded from routing because an endpoint is inactive: {0}</value></data>
+<data name="Checking saved walking network..." xml:space="preserve"><value>Checking saved walking network...</value></data>
+<data name="Validation complete. Select a component to locate it on the map." xml:space="preserve"><value>Validation complete. Select a component to locate it on the map.</value></data>
+<data name="Click a start point, then an end point. Green rings show snapping within 3 meters to a node or edge. Crossings become shared junctions on save." xml:space="preserve"><value>Click a start point, then an end point. Green rings show snapping within 3 meters to a node or edge. Crossings become shared junctions on save.</value></data>
+<data name="Walking path editing is off." xml:space="preserve"><value>Walking path editing is off.</value></data>
+<data name="Selection cancelled. Click a start point." xml:space="preserve"><value>Selection cancelled. Click a start point.</value></data>
+<data name="Choose an end point more than 3 meters from the start." xml:space="preserve"><value>Choose an end point more than 3 meters from the start.</value></data>
+<data name="Start selected. Click the end point." xml:space="preserve"><value>Start selected. Click the end point.</value></data>
+<data name="Preview ready. Save Segment to store this walking path." xml:space="preserve"><value>Preview ready. Save Segment to store this walking path.</value></data>
+<data name="Segment saved. Intersections use shared nodes. Validate Walking Network to check connectivity." xml:space="preserve"><value>Segment saved. Intersections use shared nodes. Validate Walking Network to check connectivity.</value></data>
+<data name="Segment deleted. Shared nodes were retained." xml:space="preserve"><value>Segment deleted. Shared nodes were retained.</value></data>
+<data name="Walking paths could not load. Reload the page to retry. The campus map remains available." xml:space="preserve"><value>Walking paths could not load. Reload the page to retry. The campus map remains available.</value></data>
+<data name="Green rings indicate snapping within 3 meters to a node or path. Saving joins crossings and splits affected paths at shared junctions. Validation inspects the network without repairing gaps." xml:space="preserve"><value>Green rings indicate snapping within 3 meters to a node or path. Saving joins crossings and splits affected paths at shared junctions. Validation inspects the network without repairing gaps.</value></data>
+<data name="Filter reports by item type and date." xml:space="preserve"><value>Filter reports by item type and date.</value></data>
+  <data name="Turn right. Continue for {0}." xml:space="preserve"><value>Turn right. Continue for {0}.</value></data>
+  <data name="Turn left. Continue for {0}." xml:space="preserve"><value>Turn left. Continue for {0}.</value></data>
+  <data name="Turn around. Continue for {0}." xml:space="preserve"><value>Turn around. Continue for {0}.</value></data>
+  <data name="Then turn right." xml:space="preserve"><value>Then turn right.</value></data>
+  <data name="Then turn left." xml:space="preserve"><value>Then turn left.</value></data>
+  <data name="Then turn around." xml:space="preserve"><value>Then turn around.</value></data>
 </root>

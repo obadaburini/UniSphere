@@ -24,10 +24,17 @@
     var transportationEnabled = Features.Value.TransportationEnabled;
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
+    var standaloneAuth = ViewData["StandaloneAuth"] is true;
     var transportationActive = currentController is "Buses" or "BusRoutes" or "Stations" or "Trips" or "Drivers";
 }
-<body class="d-flex flex-column min-vh-100 @(currentArea == "Admin" ? "admin-workspace" : null)">
+<body class="d-flex flex-column min-vh-100 @(currentArea == "Admin" ? "admin-workspace" : null) @(standaloneAuth ? "auth-workspace" : null)">
     <a href="#main-content" class="skip-link">@T["Skip to content"]</a>
+    @if (standaloneAuth)
+    {
+        <div class="container auth-utilities"><partial name="_PreferencesControls" /></div>
+    }
+    else
+    {
     <header class="site-header">
         <nav class="navbar navbar-expand-xl navbar-light" aria-label="@T["Main navigation"]">
             <div class="container">
@@ -57,14 +64,7 @@
                             </ul>
                         </li> }
                     </ul>
-                    <div class="preferences-controls">
-                        <button type="button" id="theme-toggle" class="theme-toggle" aria-label="@T["Dark mode"]" aria-pressed="false"><i class="bi bi-sun" aria-hidden="true"></i><i class="bi bi-moon-stars" aria-hidden="true"></i></button>
-                        <form asp-area="" asp-controller="Culture" asp-action="Set" method="post" class="language-switch" aria-label="@T["Language"]">
-                            <input type="hidden" name="returnUrl" value="@(Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString)" />
-                            <button name="culture" value="en" lang="en" aria-label="English" aria-pressed="@(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en" ? "true" : "false")">EN</button>
-                            <button name="culture" value="ar" lang="ar" aria-label="العربية" aria-pressed="@(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "true" : "false")">AR</button>
-                        </form>
-                    </div>
+                    <partial name="_PreferencesControls" />
                     <ul class="navbar-nav align-items-lg-center gap-lg-1 auth-nav">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
@@ -103,6 +103,7 @@
             </div>
         </nav>
     </header>
+    }
     @if ((transportationEnabled && transportationActive) || currentArea == "Admin")
     {
         <div class="workspace-bar"><div class="container workspace-bar-inner">
@@ -142,6 +143,8 @@
             @RenderBody()
         </main>
     </div>
+    @if (!standaloneAuth)
+    {
     <footer class="product-footer">
         <div class="container">
             <div class="footer-grid">
@@ -155,6 +158,7 @@
             <div class="footer-bottom"><small>&copy; @DateTime.UtcNow.Year UniSphere. @T["All rights reserved."]</small><span>@T["One campus. More possibilities."]</span></div>
         </div>
     </footer>
+    }
     
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

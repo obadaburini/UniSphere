@@ -18,13 +18,12 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             let offEpisode=false, lastReroute=0;
             const voice=window.CampusVoice;
             voice?.initialize(document.getElementById("navigator-voice"),document.getElementById("navigator-voice-status"));
-            const walkingSpeed = Number(panel.dataset.walkingSpeed);
             const distanceLabel = document.getElementById("walking-route-distance"), timeLabel = document.getElementById("walking-route-time");
             const formatDistance = meters => meters < 1000 ? routeText("{0} m", Math.round(meters)) : routeText("{0} km", (meters / 1000).toFixed(1));
             function metrics() {
                 const meters = navigation ? Math.max(0, navigation.total - navigation.progress) : null;
                 const distance = meters === null ? "—" : formatDistance(meters);
-                const seconds = meters === null || !(walkingSpeed > 0) ? null : meters / walkingSpeed;
+                const seconds = meters === null ? null : navigation.total > 0 ? navigation.duration * meters / navigation.total : 0;
                 const eta = navigation?.completed ? routeText("Arrived") : seconds === null ? "—" : seconds < 60 ? routeText("< 1 min") : routeText("{0} min", Math.round(seconds / 60));
                 if (distanceLabel && distanceLabel.textContent !== distance) distanceLabel.textContent = distance;
                 if (timeLabel && timeLabel.textContent !== eta) timeLabel.textContent = eta;
@@ -121,6 +120,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 stopTracking(); navigation = null; if(!keepVoice)voice?.stop();
                 calculate.textContent = routeText("Recalculate Route");
                 delete panel.dataset.navigationState;
+                document.getElementById("walking-route-steps")?.replaceChildren();
                 generation++; request?.abort(); overlay.clearLayers(); options?.replaceChildren(); if (accessibility) accessibility.textContent = "";
                 status.textContent = message;
                 metrics(); controls();
@@ -175,7 +175,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                         const button = document.createElement("button");
                         button.type = "button"; button.className = "btn btn-sm btn-outline-primary"; button.dataset.mode = mode;
                         button.textContent = routeText(label) + " · " + formatDistance(choice.totalDistanceMeters) +
-                            " · " + routeText("{0} min", Math.max(1, Math.round(choice.totalDistanceMeters / walkingSpeed / 60)));
+                            " · " + routeText("{0} min", Math.max(1, Math.round(choice.durationSeconds / 60)));
                         button.addEventListener("click", () => show(mode)); options?.append(button);
                     }
                     // Keep a step-free preference during GPS rerouting; never silently switch to stairs.
@@ -203,8 +203,10 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                     L.polyline(points, { color: "#fff", weight: 9, opacity: .95, interactive: false }).addTo(overlay);
                 }
                 const lengths = [0];
-                for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1] + map.distance(points[i - 1], points[i]));
-                navigation = { points, lengths, total: lengths.at(-1), progress: 0, completed: false,
+                if (!Array.isArray(result.segmentDistancesMeters) || result.segmentDistancesMeters.length !== points.length - 1 || result.segmentDistancesMeters.some(d => !Number.isFinite(d) || d <= 0)) throw new Error(routeText("Routed step distances are unavailable. Recalculate the route."));
+                for (const distance of result.segmentDistancesMeters) lengths.push(lengths.at(-1) + distance);
+                if (Math.abs(lengths.at(-1) - result.totalDistanceMeters) > 0.01) throw new Error(routeText("Routed step distances are unavailable. Recalculate the route."));
+                navigation = { points, lengths, steps: result.steps || [], duration: result.durationSeconds, total: result.totalDistanceMeters, progress: 0, completed: false,
                     traveled: L.polyline([], { color: "#6b7280", weight: 5, opacity: 1, interactive: false, className: "campus-route-traveled" }).addTo(overlay),
                     remaining: L.polyline(points, { color: "#008cff", weight: 5, opacity: 1, interactive: false, className: "campus-route-line" }).addTo(overlay) };
                 for (const point of [points[0], points[points.length - 1]])
@@ -217,7 +219,10 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 map.fitBounds(bounds, { padding: [45, 45], maxZoom: 18, animate: false });
                 calculate.textContent = routeText("Recalculate Route");
                 panel.dataset.navigationState = "navigating";
-                voice?.begin(points,lengths,offEpisode);
+                voice?.begin(points,lengths,offEpisode,result.steps || []);
+                const instructions = document.getElementById("walking-route-steps");
+                instructions?.replaceChildren();
+                for (const step of result.steps || []) { const item = document.createElement("li"); item.textContent = voice.describe(step); instructions?.append(item); }
                 if (location.source !== "manual") startTracking();
             }
             window.addEventListener("campus:location", event => {
@@ -246,7 +251,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             clearButton.addEventListener("click", () => { clear(routeText("Route cleared. Select a destination or update your location to start again.")); });
             const suspend = () => { voice?.stop(); stopTracking(); if (busy) clear(routeText("Navigation paused. Update your location to resume.")); };
             window.addEventListener("pagehide", suspend);
-            window.addEventListener("pageshow", event => { if (event.persisted && navigation && !navigation.completed) { voice?.begin(navigation.points,navigation.lengths,true); if(window.CampusLocation?.get()?.source !== "manual") startTracking(); } });
+            window.addEventListener("pageshow", event => { if (event.persisted && navigation && !navigation.completed) { voice?.begin(navigation.points,navigation.lengths,true,navigation.steps); if(window.CampusLocation?.get()?.source !== "manual") startTracking(); } });
             map.on("unload", suspend);
             controls();
         }

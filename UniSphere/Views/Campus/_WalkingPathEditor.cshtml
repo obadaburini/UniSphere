@@ -6,27 +6,27 @@
              data-validate-url="@Url.Action("ValidateNetwork", "CampusPaths", new { area = "" })"
              data-delete-url="@Url.Action("Delete", "CampusPaths", new { area = "" })">
         @Html.AntiForgeryToken()
-        <h2 class="h6">Walking Paths <span class="campus-admin-badge">Admin</span></h2>
+        <h2 class="h6">@T["Walking Paths"] <span class="campus-admin-badge">@T["Admin"]</span></h2>
         <div class="action-toolbar">
-            <button type="button" id="path-edit" class="btn btn-outline-primary" disabled aria-pressed="false">Edit Walking Paths</button>
-            <button type="button" id="path-toggle" class="btn btn-outline-secondary" disabled aria-pressed="true">Hide Walking Paths</button>
-            <button type="button" id="path-validate" class="btn btn-outline-primary" disabled>Validate Walking Network</button>
+            <button type="button" id="path-edit" class="btn btn-outline-primary" disabled aria-pressed="false">@T["Edit Walking Paths"]</button>
+            <button type="button" id="path-toggle" class="btn btn-outline-secondary" disabled aria-pressed="true">@T["Hide Walking Paths"]</button>
+            <button type="button" id="path-validate" class="btn btn-outline-primary" disabled>@T["Validate Walking Network"]</button>
         </div>
         <div id="path-editing-panel" hidden>
-            <h3 class="h6 mt-3">Path Editing</h3>
-            <p id="path-endpoints" class="small" role="status">Select a start point on the map.</p>
+            <h3 class="h6 mt-3">@T["Path Editing"]</h3>
+            <p id="path-endpoints" class="small" role="status">@T["Select a start point on the map."]</p>
             <div class="action-toolbar">
-            <button type="button" id="path-save" class="btn btn-primary" hidden disabled>Save Segment</button>
-            <button type="button" id="path-cancel" class="btn btn-outline-secondary" hidden>Cancel Selection</button>
+            <button type="button" id="path-save" class="btn btn-primary" hidden disabled>@T["Save Segment"]</button>
+            <button type="button" id="path-cancel" class="btn btn-outline-secondary" hidden>@T["Cancel Selection"]</button>
             <button type="button" id="path-stairs" class="btn btn-outline-primary" hidden>@T["Mark as stairs"]</button>
-            <button type="button" id="path-delete" class="btn btn-outline-danger" hidden disabled>Delete Selected Segment</button>
+            <button type="button" id="path-delete" class="btn btn-outline-danger" hidden disabled>@T["Delete Selected Segment"]</button>
             </div>
         </div>
-        <p id="path-status" class="small mb-0 mt-2" role="status">Loading walking paths...</p>
+        <p id="path-status" class="small mb-0 mt-2" role="status">@T["Loading walking paths..."]</p>
         <p id="path-snap-status" class="small mb-0" role="status"></p>
-        <details class="small mt-2"><summary>Editing help</summary><p>Green rings indicate snapping within 3 meters to a node or path. Saving joins crossings and splits affected paths at shared junctions. Validation inspects the network without repairing gaps.</p></details>
-        <div id="path-validation-panel" hidden><h3 class="h6 mt-3">Network Validation</h3>
-        <button type="button" id="path-validation-clear" class="btn btn-sm btn-outline-secondary" hidden>Clear Network Highlights</button>
+        <details class="small mt-2"><summary>@T["Editing help"]</summary><p>@T["Green rings indicate snapping within 3 meters to a node or path. Saving joins crossings and splits affected paths at shared junctions. Validation inspects the network without repairing gaps."]</p></details>
+        <div id="path-validation-panel" hidden><h3 class="h6 mt-3">@T["Network Validation"]</h3>
+        <button type="button" id="path-validation-clear" class="btn btn-sm btn-outline-secondary" hidden>@T["Clear Network Highlights"]</button>
         <div id="path-validation-results" class="small mt-2" style="max-height:18rem;overflow:auto" hidden></div>
         </div>
     </section>

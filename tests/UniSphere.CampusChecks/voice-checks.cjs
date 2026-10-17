@@ -3,6 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 let checks=0;const check=(ok,name)=>{assert.ok(ok,name);checks++;console.log('PASS '+name)};
 const xml=fs.readFileSync(path.join(__dirname,'../../UniSphere/Resources/SharedResource.ar.resx'),'utf8');
 const arabic=new Map([...xml.matchAll(/<data name="([^"]+)"[^>]*>\s*<value>([\s\S]*?)<\/value>/g)].map(m=>[m[1],m[2]]));
+for(const key of ['Turn right. Continue for {0}.','Turn left. Continue for {0}.','Turn around. Continue for {0}.','Then turn right.','Then turn left.','Then turn around.'])check(/[\u0600-\u06ff]/.test(arabic.get(key))&&!arabic.get(key).includes('???'),'UTF-8 Arabic voice resource: '+key);
 for(const lang of ['en','ar']){
  let now=10000,cancelled=0;const utterances=[],events={};
  const button={disabled:false,attrs:{},children:{span:{},i:{}},setAttribute(k,v){this.attrs[k]=v},querySelector(k){return this.children[k]},addEventListener(k,f){events[k]=f}};

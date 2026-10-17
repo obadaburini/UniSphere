@@ -8,6 +8,7 @@ namespace UniSphere.Data;
 
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
+    public DbSet<EmailOtpChallenge> EmailOtpChallenges => Set<EmailOtpChallenge>();
     public DbSet<CampusNode> CampusNodes => Set<CampusNode>();
     public DbSet<CampusEntrance> CampusEntrances => Set<CampusEntrance>();
     public DbSet<CampusEdge> CampusEdges => Set<CampusEdge>();
@@ -33,6 +34,16 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<ApplicationUser>().Property(x => x.StudentId).HasMaxLength(64);
+        builder.Entity<ApplicationUser>().HasIndex(x => x.StudentId).IsUnique().HasFilter("[StudentId] IS NOT NULL");
+        builder.Entity<EmailOtpChallenge>(entity =>
+        {
+            entity.HasIndex(x => new { x.UserId, x.Purpose }).IsUnique();
+            entity.Property(x => x.CodeHash).HasMaxLength(512);
+            entity.Property(x => x.ResetGrantHash).HasMaxLength(64);
+            entity.Property(x => x.Version).IsRowVersion();
+            entity.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
         builder.ConfigureCampus();
         builder.ConfigureCampusPaths();
         builder.ConfigureLostAndFound();

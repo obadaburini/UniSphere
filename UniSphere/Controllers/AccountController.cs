@@ -1,131 +1,204 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 using UniSphere.Constants;
 using UniSphere.Models;
+using UniSphere.Services;
+using UniSphere.Services.Email;
 using UniSphere.ViewModels.Account;
 
 namespace UniSphere.Controllers;
-
-public class AccountController : Controller
+public class AccountController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn,
+    StudentAuthEmailService email, StudentEmailCooldown cooldown) : Controller
 {
-    private readonly UserManager<ApplicationUser> _userManager;
-    private readonly SignInManager<ApplicationUser> _signInManager;
+    [AllowAnonymous, HttpGet]
+    public IActionResult Register() => View();
 
-    public AccountController(
-        UserManager<ApplicationUser> userManager,
-        SignInManager<ApplicationUser> signInManager)
-    {
-        _userManager = userManager;
-        _signInManager = signInManager;
-    }
-
-    [AllowAnonymous]
-    [HttpGet]
-    public IActionResult Register()
-    {
-        return View();
-    }
-
-    [AllowAnonymous]
-    [HttpPost]
-    [ValidateAntiForgeryToken]
+    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("student-email")]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
-        var email = UniSphere.Services.StudentEmail.FromStudentId(model.StudentId);
-        if (email == null) ModelState.AddModelError(nameof(model.StudentId), HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()["Enter digits only for your Student ID."]);
-        if (!ModelState.IsValid)
+        if (!System.Text.RegularExpressions.Regex.IsMatch(model.StudentId ?? "", @"\A[0-9]{1,64}\z"))
+            ModelState.AddModelError(nameof(model.StudentId), Text("Enter digits only for your Student ID."));
+        if (!new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(model.Email) || string.IsNullOrWhiteSpace(model.Email))
+            ModelState.AddModelError(nameof(model.Email), Text("Enter a valid email address."));
+        if (!ModelState.IsValid) return View(model);
+        var existing = await users.Users.SingleOrDefaultAsync(x => x.StudentId == model.StudentId);
+        // Reserve IDs belonging to legacy accounts even when a collision prevented automatic backfill.
+        existing ??= await users.FindByEmailAsync(model.StudentId + "@zu.edu.jo") ?? await users.FindByEmailAsync(model.StudentId + "@edu.zu.jo");
+        if (existing != null)
         {
+            var pending = !existing.EmailConfirmed && await StudentAuthentication.RequiresConfirmationAsync(users, existing) &&
+                !await users.IsLockedOutAsync(existing) && await users.CheckPasswordAsync(existing, model.Password);
+            ModelState.AddModelError(nameof(model.StudentId), Text(pending
+                ? "An account already exists for this Student ID, but it has not been verified yet."
+                : "A student account with this Student ID already exists."));
+            if (pending) ViewData["VerificationIdentifier"] = model.StudentId;
             return View(model);
         }
-
-        if (await _userManager.FindByEmailAsync(email!) != null ||
-            await _userManager.FindByEmailAsync(model.StudentId + "@zu.edu.jo") != null)
+        var address = model.Email.Trim();
+        if (await users.FindByEmailAsync(address) != null || await users.FindByNameAsync(address) != null)
         {
-            ModelState.AddModelError(nameof(model.StudentId), HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()["A student account with this Student ID already exists."]);
+            ModelState.AddModelError(nameof(model.Email), Text("An account with this email already exists."));
             return View(model);
         }
-
-        var user = new ApplicationUser
+        var user = new ApplicationUser { FullName = model.FullName.Trim(), StudentId = model.StudentId, Email = address, UserName = address };
+        IdentityResult created;
+        try { created = await users.CreateAsync(user, model.Password); }
+        catch (DbUpdateException) // Unique indexes also prevent simultaneous duplicate registrations.
         {
-            FullName = model.FullName.Trim(),
-            UserName = email,
-            Email = email
-        };
-
-        var createResult = await _userManager.CreateAsync(user, model.Password);
-        if (createResult.Succeeded)
-        {
-            var roleResult = await _userManager.AddToRoleAsync(user, RoleNames.Student);
-            if (roleResult.Succeeded)
-            {
-                await _signInManager.SignInAsync(user, isPersistent: false);
-                return RedirectToAction("Index", "Home");
-            }
-
-            await _userManager.DeleteAsync(user);
-            AddErrors(roleResult);
+            ModelState.AddModelError(string.Empty, Text("An account with this Student ID or email already exists."));
             return View(model);
         }
-
-        AddErrors(createResult);
-        return View(model);
+        if (!created.Succeeded) { AddErrors(created); return View(model); }
+        var role = await users.AddToRoleAsync(user, RoleNames.Student);
+        if (!role.Succeeded) { await users.DeleteAsync(user); AddErrors(role); return View(model); }
+        var delivered = await email.SendConfirmationAsync(user, HttpContext.RequestAborted);
+        TempData["VerificationDeliveryFailed"] = !delivered;
+        TempData["OtpIdentifier"] = user.Email;
+        return RedirectToAction(nameof(VerifyEmail));
     }
 
-    [AllowAnonymous]
-    [HttpGet]
-    public IActionResult Login(string? returnUrl = null)
-    {
-        ViewData["ReturnUrl"] = returnUrl;
-        return View();
-    }
+    [AllowAnonymous, HttpGet]
+    public IActionResult Login(string? returnUrl = null) { ViewData["ReturnUrl"] = returnUrl; return View(); }
 
-    [AllowAnonymous]
-    [HttpPost]
-    [ValidateAntiForgeryToken]
+    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
     {
         ViewData["ReturnUrl"] = returnUrl;
-
-        if (!ModelState.IsValid)
+        if (!ModelState.IsValid) return View(model);
+        var user = await ResolveAsync(model.Identifier);
+        if (user == null)
         {
+            ModelState.AddModelError(string.Empty, Text("Account does not exist."));
             return View(model);
         }
-
-        var result = await _signInManager.PasswordSignInAsync(
-            model.Email.Trim(), model.Password, model.RememberMe, lockoutOnFailure: false);
-
-        if (result.Succeeded)
+        var result = await signIn.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: false);
+        if (result.Succeeded) return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl! : Url.Action("Index", "Home")!);
+        if (result.IsNotAllowed && user != null && !user.EmailConfirmed &&
+            await StudentAuthentication.RequiresConfirmationAsync(users, user) && !await users.IsLockedOutAsync(user) && await users.CheckPasswordAsync(user, model.Password))
         {
-            return LocalRedirect(returnUrl ?? Url.Action("Index", "Home")!);
+            ModelState.AddModelError(string.Empty, Text("Your account has not been verified yet."));
+            ViewData["VerificationIdentifier"] = model.Identifier.Trim();
+            return View(model);
         }
-
-        ModelState.AddModelError(string.Empty, HttpContext.RequestServices
-            .GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()["Invalid login attempt."]);
+        ModelState.AddModelError(string.Empty, Text("Invalid login attempt."));
         return View(model);
     }
 
-    [Authorize]
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Logout()
+    private async Task<ApplicationUser?> ResolveAsync(string identifier)
     {
-        await _signInManager.SignOutAsync();
-        return RedirectToAction("Index", "Home");
-    }
-
-    [AllowAnonymous]
-    [HttpGet]
-    public IActionResult AccessDenied()
-    {
-        return View();
-    }
-
-    private void AddErrors(IdentityResult result)
-    {
-        foreach (var error in result.Errors)
+        identifier = identifier.Trim();
+        if (System.Text.RegularExpressions.Regex.IsMatch(identifier, @"\A[0-9]+\z"))
         {
-            ModelState.AddModelError(string.Empty, error.Description);
+            var student = await users.Users.SingleOrDefaultAsync(x => x.StudentId == identifier);
+            return student != null && await StudentAuthentication.RequiresConfirmationAsync(users, student) ? student : null;
         }
+        return await users.FindByEmailAsync(identifier) ?? await users.FindByNameAsync(identifier);
     }
+    private async Task<ApplicationUser?> StudentAsync(string identifier)
+    {
+        var user = await ResolveAsync(identifier);
+        return user != null && await StudentAuthentication.RequiresConfirmationAsync(users, user) ? user : null;
+    }
+
+    [Authorize, HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Logout() { await signIn.SignOutAsync(); return RedirectToAction("Index", "Home"); }
+    [AllowAnonymous, HttpGet]
+    public IActionResult AccessDenied() => View();
+
+    [AllowAnonymous, HttpGet]
+    public IActionResult VerifyEmail()
+    {
+        ViewData["VerificationDeliveryFailed"] = TempData["VerificationDeliveryFailed"] is true;
+        return View(new EmailOtpViewModel { Identifier = TempData.Peek("OtpIdentifier") as string ?? "" });
+    }
+    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("student-email")]
+    public async Task<IActionResult> VerifyEmail(EmailOtpViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+        var user = await StudentAsync(model.Identifier);
+        if (user != null && await email.VerifyEmailAsync(user.Email!, model.Code, HttpContext.RequestAborted))
+        {
+            TempData.Remove("OtpIdentifier");
+            // The code proves mailbox ownership once. Do not bypass lockout or existing two-factor requirements.
+            if (await signIn.CanSignInAsync(user) && !await users.IsLockedOutAsync(user) && !await users.GetTwoFactorEnabledAsync(user))
+            {
+                await signIn.SignInAsync(user, isPersistent: false);
+                return RedirectToAction("Index", "Home");
+            }
+            return RedirectToAction(nameof(Login));
+        }
+        ModelState.AddModelError(nameof(model.Code), Text("Invalid or expired code. Request a new code."));
+        return View(model);
+    }
+
+    [AllowAnonymous, HttpGet]
+    public IActionResult ResendVerification(string? identifier = null) => View(new StudentEmailViewModel { Identifier = identifier is { Length: <= 256 } ? identifier : "" });
+    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("student-email")]
+    public async Task<IActionResult> ResendVerification(StudentEmailViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+        var user = await StudentAsync(model.Identifier);
+        if (cooldown.TryAcquire(user?.Id ?? users.NormalizeEmail(model.Identifier.Trim())))
+            if (user != null && !user.EmailConfirmed) await email.SendConfirmationAsync(user, HttpContext.RequestAborted);
+        TempData["OtpIdentifier"] = model.Identifier.Trim();
+        TempData["OtpRequested"] = true;
+        return RedirectToAction(nameof(VerifyEmail));
+    }
+
+    [AllowAnonymous, HttpGet]
+    public IActionResult ForgotPassword() => View(new StudentEmailViewModel());
+    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("student-email")]
+    public async Task<IActionResult> ForgotPassword(StudentEmailViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+        var user = await StudentAsync(model.Identifier);
+        if (cooldown.TryAcquire(user?.Id ?? users.NormalizeEmail(model.Identifier.Trim())))
+            if (user != null) await email.SendResetAsync(user, HttpContext.RequestAborted);
+        TempData["OtpIdentifier"] = model.Identifier.Trim();
+        TempData["OtpRequested"] = true;
+        return RedirectToAction(nameof(VerifyResetCode));
+    }
+    [AllowAnonymous, HttpGet]
+    public IActionResult VerifyResetCode() => View(new EmailOtpViewModel { Identifier = TempData.Peek("OtpIdentifier") as string ?? "" });
+    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("student-email")]
+    public async Task<IActionResult> VerifyResetCode(EmailOtpViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+        var user = await StudentAsync(model.Identifier);
+        var grant = user == null ? null : await email.VerifyResetCodeAsync(user.Email!, model.Code, HttpContext.RequestAborted);
+        if (grant != null)
+        {
+            TempData["ResetIdentifier"] = model.Identifier.Trim();
+            TempData["ResetGrant"] = grant;
+            return RedirectToAction(nameof(ResetPassword));
+        }
+        ModelState.AddModelError(nameof(model.Code), Text("Invalid or expired code. Request a new code."));
+        return View(model);
+    }
+    [AllowAnonymous, HttpGet]
+    public IActionResult ResetPassword()
+    {
+        var grant = TempData["ResetGrant"] as string;
+        var identifier = TempData["ResetIdentifier"] as string;
+        return grant != null && identifier != null ? View(new ResetPasswordViewModel { Identifier = identifier, Grant = grant }) : RedirectToAction(nameof(ForgotPassword));
+    }
+    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("student-email")]
+    public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+        var user = await StudentAsync(model.Identifier);
+        var result = user == null ? IdentityResult.Failed(new IdentityError { Code = "InvalidCode" }) :
+            await email.ResetPasswordAsync(user.Email!, model.Grant, model.Password, HttpContext.RequestAborted);
+        if (result.Succeeded) return RedirectToAction(nameof(PasswordResetComplete));
+        ModelState.AddModelError(string.Empty, Text(result.Errors.Any(x => x.Code == "InvalidCode")
+            ? "Invalid or expired code. Request a new code." : "Choose a stronger password that meets the password requirements."));
+        return View(model);
+    }
+    [AllowAnonymous, HttpGet]
+    public IActionResult PasswordResetComplete() => View("AuthNotice", new AuthNoticeViewModel("Password reset complete", "Your password has been reset successfully."));
+    private string Text(string key) => HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[key];
+    private void AddErrors(IdentityResult result) { foreach (var error in result.Errors) ModelState.AddModelError(string.Empty, error.Description); }
 }

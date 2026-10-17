@@ -2,7 +2,7 @@
 @inject Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource> T
 @{
     ViewData["Title"] = T["Found item #{0}", Model.Id].Value;
-    var uploaderNumber = UniSphere.Services.StudentEmail.Number(Model.User?.Email);
+    var uploaderNumber = UniSphere.Services.StudentEmail.StudentNumber(Model.User);
     var email = UniSphere.Services.LostAndFound.UniversityCardContact.Email(Model.CardOwnerUniversityNumber);
     var greeting = string.IsNullOrWhiteSpace(Model.CardOwnerName) ? T["Hello,"].Value : T["Hello {0},", Model.CardOwnerName].Value;
     var message = greeting + "\n" + T["Your university card has been found and is registered in the UniSphere Lost & Found system."].Value

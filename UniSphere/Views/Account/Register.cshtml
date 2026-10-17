@@ -15,6 +15,7 @@
 
                 <form asp-action="Register" method="post">
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <partial name="_VerificationRecovery" />
 
                     <div class="mb-3">
                         <label asp-for="FullName" class="form-label">@T["Full name"]</label>
@@ -24,10 +25,15 @@
 
                     <div class="mb-3">
                         <label asp-for="StudentId" class="form-label">@T["Student ID"]</label>
-                        <div class="input-group student-email-control" dir="ltr"><input asp-for="StudentId" class="form-control" inputmode="numeric" pattern="[0-9]+" maxlength="64" autocomplete="username" aria-describedby="student-email-suffix student-id-help" /><span id="student-email-suffix" class="input-group-text">@@edu.zu.jo</span></div><small id="student-id-help" class="text-secondary">@T["Enter your Student ID. Your university email is generated automatically."]</small>
+                        <input asp-for="StudentId" class="form-control" inputmode="numeric" pattern="[0-9]+" maxlength="64" autocomplete="username" dir="ltr" />
                         <span asp-validation-for="StudentId" class="text-danger"></span>
                     </div>
 
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label">@T["Email"]</label>
+                        <input asp-for="Email" class="form-control" autocomplete="email" dir="ltr" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
                     <div class="mb-3">
                         <label asp-for="Password" class="form-label">@T["Password"]</label>
                         <div class="input-group password-control"><input asp-for="Password" class="form-control" autocomplete="new-password" /><button type="button" class="btn btn-outline-secondary" data-password-toggle="Password" aria-controls="Password" aria-pressed="false" aria-label="@T["Show password"]"><i class="bi bi-eye" aria-hidden="true"></i></button></div>
@@ -42,6 +48,7 @@
 
                     <button type="submit" class="btn btn-primary w-100"><i class="bi bi-person-plus" aria-hidden="true"></i> @T["Create Student Account"]</button>
                 </form>
+                <p class="text-center text-secondary small mt-3 mb-0">@T["Already registered but not verified?"] <a asp-action="ResendVerification">@T["Send New Verification Code"]</a></p>
                 <p class="text-center text-secondary mt-4 mb-0">@T["Already registered?"] <a asp-action="Login">@T["Sign in"]</a></p>
             </div>
         </div>

@@ -1,3 +1,5 @@
+> Historical audit: the canonical student domain was corrected to `@zu.edu.jo` on 2026-10-11. Earlier domain references below describe the implementation at that time; see `STUDENT_EMAIL_DOMAIN_AUDIT.md`.
+
 # UniSphere ten-task audit
 
 Completed locally on 2026-10-10. Working behavior was inspected before changes. Earlier building-normalization work remains preserved; see `CAMPUS_BUILDING_NORMALIZATION.md` for its data-transfer details.

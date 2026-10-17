@@ -2,9 +2,11 @@ using System.Text.RegularExpressions;
 namespace UniSphere.Services;
 public static class StudentEmail
 {
+    // Legacy parsing remains for existing records, not account registration or delivery.
+    public static string? StudentNumber(UniSphere.Models.ApplicationUser? user) =>
+        user?.StudentId is { Length: > 0 and <= 64 } id && Regex.IsMatch(id, @"\A[0-9]+\z") ? id : Number(user?.Email);
     public const string Pattern = @"[0-9]+@(?:zu\.edu\.jo|edu\.zu\.jo)";
-    public static string? FromStudentId(string? id) => id is { Length: > 0 and <= 64 } && Regex.IsMatch(id, @"\A[0-9]+\z") ? id + "@edu.zu.jo" : null;
-    public const string Error = "Use your numeric student number followed by @zu.edu.jo.";
+    public const string Error = "A valid Student ID is required for this account.";
     public static string Normalize(string? email) => (email ?? "").Trim().ToLowerInvariant();
     public static string? Number(string? email)
     {

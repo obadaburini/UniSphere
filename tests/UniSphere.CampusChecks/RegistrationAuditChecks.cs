@@ -21,30 +21,34 @@ internal static class RegistrationAuditChecks
         var collection = new ServiceCollection().AddLogging().AddUniSphereLocalization();
         collection.AddControllersWithViews(); collection.AddSingleton(db);
         collection.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
-        collection.AddIdentity<ApplicationUser, IdentityRole>(options => { options.User.RequireUniqueEmail = true; options.SignIn.RequireConfirmedAccount = false; options.Password.RequiredLength = 6; options.Password.RequireNonAlphanumeric = false; }).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
+        collection.AddIdentity<ApplicationUser, IdentityRole>(options => { options.User.RequireUniqueEmail = true; options.SignIn.RequireConfirmedAccount = false; options.Password.RequiredLength = 6; options.Password.RequireNonAlphanumeric = false; }).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders().AddSignInManager<StudentSignInManager>();
         using var services = collection.BuildServiceProvider();
         var http = new DefaultHttpContext { RequestServices = services };
         services.GetRequiredService<IHttpContextAccessor>().HttpContext = http;
         var users = services.GetRequiredService<UserManager<ApplicationUser>>();
+        var roles = services.GetRequiredService<RoleManager<IdentityRole>>();
+        if (!await roles.RoleExistsAsync("Student")) await roles.CreateAsync(new IdentityRole("Student"));
         var signIn = services.GetRequiredService<SignInManager<ApplicationUser>>();
-        UniSphere.Controllers.AccountController Controller() => new(users, signIn) { ControllerContext = new() {
+        UniSphere.Controllers.AccountController Controller() => new(users, signIn, StudentAuthTestSupport.Email(users, services), new StudentEmailCooldown()) { ControllerContext = new() {
             HttpContext = http, RouteData = new Microsoft.AspNetCore.Routing.RouteData(),
             ActionDescriptor = new Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor() } };
         var id = "9" + DateTime.UtcNow.Ticks;
         const string password = "AuditPass123!";
-        var form = new RegisterViewModel { FullName = "Rollback-only registration audit", StudentId = id, Password = password, ConfirmPassword = password };
+        var form = new RegisterViewModel { FullName = "Rollback-only registration audit", StudentId = id, Email = "registration-" + id + "@example.invalid", Password = password, ConfirmPassword = password };
         Check(await Controller().Register(form) is RedirectToActionResult, "Task 4: real Identity registration succeeds");
-        var user = await users.FindByEmailAsync(id + "@edu.zu.jo");
-        Check(user != null && user.UserName == id + "@edu.zu.jo" && await users.IsInRoleAsync(user, "Student"), "Task 4: generated email and Student-only role persisted");
+        var user = await users.FindByEmailAsync(form.Email);
+        Check(user != null && user.UserName == form.Email && user.StudentId == id && await users.IsInRoleAsync(user, "Student"), "Task 4: entered email, separate StudentId and Student-only role persisted");
         var duplicate = Controller();
         Check(await duplicate.Register(form) is ViewResult && !duplicate.ModelState.IsValid, "Task 4: duplicate student registration rejected");
         var legacyId = "8" + DateTime.UtcNow.Ticks;
-        var legacy = new ApplicationUser { UserName = legacyId + "@zu.edu.jo", Email = legacyId + "@zu.edu.jo", FullName = "Rollback-only legacy fixture" };
+        var legacy = new ApplicationUser { UserName = legacyId + "@edu.zu.jo", Email = legacyId + "@edu.zu.jo", FullName = "Rollback-only legacy fixture" };
         Check((await users.CreateAsync(legacy, password)).Succeeded, "Legacy account fixture created inside transaction");
         var legacyDuplicate = Controller();
-        Check(await legacyDuplicate.Register(new() { FullName = form.FullName, StudentId = legacyId, Password = password, ConfirmPassword = password }) is ViewResult && !legacyDuplicate.ModelState.IsValid, "Task 4: legacy email cannot create a duplicate Student ID");
-        Check(await Controller().Login(new() { Email = id + "@edu.zu.jo", Password = password }, "/") is LocalRedirectResult, "Task 4: login with generated university email succeeds");
-        Check(await Controller().Login(new() { Email = legacy.Email!, Password = password }, "/") is LocalRedirectResult, "Existing legacy account login preserved");
+        Check(await legacyDuplicate.Register(new() { FullName = form.FullName, StudentId = legacyId, Email = "legacyduplicate@example.invalid", Password = password, ConfirmPassword = password }) is ViewResult && !legacyDuplicate.ModelState.IsValid, "Task 4: legacy email cannot create a duplicate Student ID");
+        Check(!user!.EmailConfirmed && await Controller().Login(new() { Identifier = id, Password = password }, "/") is ViewResult, "Unconfirmed student cannot sign in");
+        Check((await users.ConfirmEmailAsync(user, await users.GenerateEmailConfirmationTokenAsync(user))).Succeeded, "Student confirmed with Identity token");
+        Check(await Controller().Login(new() { Identifier = id, Password = password }, "/") is LocalRedirectResult, "Task 4: login with independent StudentId succeeds");
+        Check(await Controller().Login(new() { Identifier = legacy.Email!, Password = password }, "/") is LocalRedirectResult, "Existing legacy account login preserved");
         var office = new UniSphere.Models.LostAndFound.SecurityOffice { Name = "Rollback-only filter audit " + id };
         var fixtures = Enumerable.Range(0, 3).Select(i => new UniSphere.Models.LostAndFound.LostAndFoundItem {
             UserId = user!.Id, SecurityOffice = office, ImagePath = "/uploads/audit-fixture.jpg", FoundLocation = "Rollback-only fixture",

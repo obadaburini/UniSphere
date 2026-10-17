@@ -1,3 +1,5 @@
+> Historical audit: the canonical student domain was corrected to `@zu.edu.jo` on 2026-10-11. Earlier domain references below describe the implementation at that time; see `STUDENT_EMAIL_DOMAIN_AUDIT.md`.
+
 # Targeted UniSphere polish audit — 2026-10-10
 
 This pass supersedes the earlier shared-navbar requirement for Login and Register. Existing functionality and earlier normalization changes remain preserved.

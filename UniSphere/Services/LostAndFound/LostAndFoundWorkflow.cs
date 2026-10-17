@@ -32,7 +32,7 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
     public async Task<string?> SaveAsync(LostAndFoundForm form, LostAndFoundItem item, bool creating, CancellationToken token)
     {
         var uploader = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == item.UserId, token);
-        var reporter = UniSphere.Services.StudentEmail.Number(uploader?.Email);
+        var reporter = UniSphere.Services.StudentEmail.StudentNumber(uploader);
         if (reporter == null) return UniSphere.Services.StudentEmail.Error;
         form.StudentUniversityNumber = reporter;
         var validation = new List<ValidationResult>();

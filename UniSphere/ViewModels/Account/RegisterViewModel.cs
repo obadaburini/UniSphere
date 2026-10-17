@@ -15,6 +15,10 @@ public class RegisterViewModel
     [Display(Name = "Student ID")]
     public string StudentId { get; set; } = string.Empty;
 
+    [Required, EmailAddress, StringLength(256)]
+    [Display(Name = "Email")]
+    public string Email { get; set; } = string.Empty;
+
     [Required]
     [DataType(DataType.Password)]
     [StringLength(100, MinimumLength = 6)]

@@ -1,0 +1,14 @@
+@{
+    Layout = "/Views/Shared/_Layout.cshtml";
+    ViewData["StandaloneAuth"] = true;
+}
+<div class="account-layout">
+    <partial name="_AccountIntro" />
+    <div class="account-form-side"><div class="account-form-wrap"><div class="card auth-card border-0"><div class="card-body p-4 p-md-5">
+        <a asp-area="" asp-controller="Home" asp-action="Index" class="back-link mb-4"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to home"]</a>
+        @RenderBody()
+    </div></div></div></div>
+</div>
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

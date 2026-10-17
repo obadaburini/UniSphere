@@ -1,19 +1,13 @@
-using System.ComponentModel.DataAnnotations;
-
+﻿using System.ComponentModel.DataAnnotations;
 namespace UniSphere.ViewModels.Account;
-
 public class LoginViewModel
 {
-    [Required]
-    [EmailAddress]
-    [Display(Name = "Email")]
-    public string Email { get; set; } = string.Empty;
-
-    [Required]
-    [DataType(DataType.Password)]
+    [Required, StringLength(256)]
+    [Display(Name = "Student ID or Email")]
+    public string Identifier { get; set; } = "";
+    [Required, DataType(DataType.Password)]
     [Display(Name = "Password")]
-    public string Password { get; set; } = string.Empty;
-
+    public string Password { get; set; } = "";
     [Display(Name = "Remember me")]
     public bool RememberMe { get; set; }
 }

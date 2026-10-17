@@ -966,3 +966,5 @@ body .footer-grid nav > a, body .footer-grid nav > span, body .footer-grid > div
   body .hero-actions .btn { width: 100%; }
   body .footer-grid nav > a { min-height: 32px; display: flex; align-items: center; }
 }
+
+.otp-code { text-align:center; font-size:clamp(1.4rem,5vw,2rem); letter-spacing:.45em; font-variant-numeric:tabular-nums; padding-inline:1rem; }

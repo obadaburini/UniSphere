@@ -4,7 +4,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
  const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://localhost'),lang=url.searchParams.get('culture')==='ar'?'ar':'en';
-  const page={'/Account/Login':'Anonymous-Account-Login','/Account/Register':'Anonymous-Account-Register','/Admin/Dashboard':'Admin-AdminDashboard-Index','/Admin/LostAndFound':'Admin-AdminLostAndFound-Index','/':'Anonymous-Home-Index','/Campus/Directory':'Student-Campus-Directory','/Campus/Map':'Student-Campus-Map','/LostAndFound':'Student-LostAndFound-Index'}[url.pathname];
+  const page={'/Account/LoginUnverified':'Anonymous-Account-LoginUnverified','/Account/RegisterUnverified':'Anonymous-Account-RegisterUnverified','/Account/Login':'Anonymous-Account-Login','/Account/Register':'Anonymous-Account-Register','/Account/ForgotPassword':'Anonymous-Account-ForgotPassword','/Account/ResendVerification':'Anonymous-Account-ResendVerification','/Account/ResetPassword':'Anonymous-Account-ResetPassword','/Account/AuthNotice':'Anonymous-Account-AuthNotice','/Account/VerifyEmail':'Anonymous-Account-VerifyEmail','/Account/VerifyResetCode':'Anonymous-Account-VerifyResetCode','/Admin/Dashboard':'Admin-AdminDashboard-Index','/Admin/LostAndFound':'Admin-AdminLostAndFound-Index','/':'Anonymous-Home-Index','/Campus/Directory':'Student-Campus-Directory','/Campus/Map':'Student-Campus-Map','/LostAndFound':'Student-LostAndFound-Index'}[url.pathname];
   const file=page?path.join(renders,`${lang}-${page}.html`):path.join(root,'UniSphere/wwwroot',decodeURIComponent(url.pathname));
   if(!fs.existsSync(file)){res.writeHead(404);res.end();return;}
   res.setHeader('Content-Type',page?'text/html; charset=utf-8':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'application/octet-stream');res.end(fs.readFileSync(file));
@@ -15,7 +15,10 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  let socket,checks=0;
  try{
   const portFile=path.join(directory,'DevToolsActivePort');for(let i=0;i<100&&!fs.existsSync(portFile);i++)await delay(100);
-  const port=fs.readFileSync(portFile,'utf8').split('\n')[0],tabs=await(await fetch(`http://127.0.0.1:${port}/json`)).json();
+  let port;
+  for(let i=0;i<100&&!port;i++){try{const candidate=fs.readFileSync(portFile,'utf8').split('\n')[0];if(/^\d+$/.test(candidate))port=candidate;}catch{}if(!port)await delay(100);}
+  if(!port)throw Error('Chrome debugging port did not become readable');
+  const tabs=await(await fetch(`http://127.0.0.1:${port}/json`)).json();
   socket=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);await new Promise((r,j)=>{socket.onopen=r;socket.onerror=j});
   let id=0;const pending=new Map();socket.onmessage=e=>{const d=JSON.parse(e.data),p=pending.get(d.id);if(p){pending.delete(d.id);d.error?p.reject(d.error):p.resolve(d.result)}};
   const call=(method,params={})=>new Promise((r,j)=>{pending.set(++id,{resolve:r,reject:j});socket.send(JSON.stringify({id,method,params}))});
@@ -30,12 +33,21 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
   }
   for(const width of [1440,390])for(const lang of ['en','ar'])for(const theme of ['light','dark']){
    await call('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width===390});
-   for(const page of ['Login','Register']){
+   for(const page of ['Login','Register','LoginUnverified','RegisterUnverified','ForgotPassword','ResendVerification','ResetPassword','AuthNotice','VerifyEmail','VerifyResetCode']){
     await call('Page.navigate',{url:`http://127.0.0.1:${server.address().port}/Account/${page}?culture=${lang}`});
-    for(let i=0;i<100;i++){if(await evaluate('!!window.uiText && document.readyState === "complete" && !!document.querySelector("[data-password-toggle]")'))break;await delay(50);}
+    for(let i=0;i<100;i++){if(await evaluate('!!window.uiText && document.readyState === "complete"'))break;await delay(50);}
     await evaluate(`document.documentElement.dataset.theme=${JSON.stringify(theme)};document.documentElement.style.colorScheme=${JSON.stringify(theme)};`);
     await capture(page,width,lang,theme);
-    for(const field of page==='Register'?['Password','ConfirmPassword']:['Password']){
+    if(page.endsWith('Unverified')) {
+     check(await evaluate(`!!document.querySelector('.verification-recovery a[href="/Account/ResendVerification?identifier=202301895"]')`),page+' prefilled resend action visible');
+     check(await evaluate(`document.querySelector('.verification-recovery a').textContent.trim()==='${lang==='ar'?'إرسال رمز تفعيل جديد':'Send New Verification Code'}'`),page+' resend action localized');
+     check(await evaluate(`document.querySelector('[role="alert"]').textContent.includes('${lang==='ar'?(page==='LoginUnverified'?'حسابك غير مفعّل بعد.':'يوجد حساب بهذا الرقم الجامعي'): (page==='LoginUnverified'?'Your account has not been verified yet.':'An account already exists for this Student ID')}')`),page+' localized explanation visible');
+    }
+    if(['Login','Register','ForgotPassword'].includes(page)) {
+     const expected=page==='Register'||page==='VerificationRequested'?'/Account/ResendVerification':page==='ResetRequested'?'/Account/ForgotPassword':null;
+     check(await evaluate(expected?`!!document.querySelector('a[href="${expected}"]:not(.btn-primary)')`:`!document.querySelector('a[href="/Account/ResendVerification"]') && !!document.querySelector('a[href="/Account/${page==='Login'?'ForgotPassword':'Login'}"]')`),page+' contextual secondary retry navigation');
+    }
+    for(const field of ['Register','ResetPassword'].includes(page)?['Password','ConfirmPassword']:page==='Login'?['Password']:[]){
      await evaluate(`document.getElementById('${field}').value='Password123!';document.querySelector('[data-password-toggle="${field}"]').focus();`);
      await call('Page.bringToFront');
      await call('Input.dispatchKeyEvent',{type:'rawKeyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
@@ -49,8 +61,17 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
     check(await evaluate('!document.querySelector(".site-header, .navbar") && document.querySelectorAll("#theme-toggle").length===1'),'Auth has no global navbar or duplicate controls');
     if(page==='Register'){
      check(await evaluate(`document.getElementById('StudentId').value='123x';!document.getElementById('StudentId').checkValidity()`),'Nonnumeric Student ID fails browser validation');
-     check(await evaluate(`document.getElementById('StudentId').value='202301183';document.getElementById('StudentId').checkValidity() && document.getElementById('student-email-suffix').textContent==='@edu.zu.jo' && !document.querySelector('input[name="Email"]')`),'Digits accepted; suffix fixed and no editable email');
-     check(await evaluate('(()=>{const a=document.getElementById("StudentId").getBoundingClientRect(),b=document.getElementById("student-email-suffix").getBoundingClientRect();return Math.abs(a.top-b.top)<2 && Math.abs(a.right-b.left)<3 && Math.abs(a.height-b.height)<2;})()'),'Student ID and fixed suffix are attached in one row');
+     check(await evaluate(`document.getElementById('StudentId').value='202301183';document.getElementById('StudentId').checkValidity() && !!document.querySelector('input[name="Email"]') && !document.getElementById('student-email-suffix')`),'Numeric StudentId and separate email have no fixed domain suffix');
+     check(await evaluate(`document.getElementById('Email').value='student@example.com';document.getElementById('Email').checkValidity()`),'Entered real email accepted');
+    }
+    if(['Login','ForgotPassword','ResendVerification'].includes(page)){
+     check(await evaluate(`document.getElementById('Identifier').value='202301183';document.getElementById('Identifier').checkValidity()`),'Numeric student identifier accepted');
+     check(await evaluate(`document.getElementById('Identifier').value='student@example.com';document.getElementById('Identifier').checkValidity()`),'Email identifier accepted');
+    }
+    if(['VerifyEmail','VerifyResetCode'].includes(page)){
+     check(await evaluate(`document.getElementById('Code').value='012345';document.getElementById('Code').checkValidity() && document.getElementById('Code').value==='012345'`),'Complete OTP paste preserves leading zero');
+     check(await evaluate(`document.getElementById('Code').value='12345';!document.getElementById('Code').checkValidity()`),'Short OTP rejected');
+     check(await evaluate(`document.querySelectorAll('form:not(.language-switch) input[name="__RequestVerificationToken"]').length===1 && document.getElementById('Code').getAttribute('inputmode')==='numeric' && !!document.querySelector('button[formaction][formnovalidate]')`),'OTP verification and resend share antiforgery and current identifier');
     }
    }
    for(const path of ['/', '/Campus/Directory', '/Campus/Map', '/LostAndFound', '/Admin/Dashboard']) {

@@ -18,6 +18,21 @@ using UniSphere.ViewModels.Campus;
 using AdminCampusController = UniSphere.Areas.Admin.Controllers.CampusController;
 using StudentCampusController = UniSphere.Controllers.CampusController;
 
+if (args.Contains("--otp-migration")) { await EmailAuthChecks.CheckMigrationAsync(); return; }
+
+if (args.Contains("--smtp"))
+{
+    var count = 0;
+    await EmailAuthChecks.CheckSenderAsync((ok, name) => { if (!ok) throw new InvalidOperationException(name); Console.WriteLine("PASS: " + name); count++; });
+    Console.WriteLine($"All {count} SMTP checks passed; transport intercepted, no real emails sent.");
+    return;
+}
+if (args.Contains("--email-auth") || args.Contains("--email-auth-local"))
+{
+    await EmailAuthChecks.RunAsync(args.Contains("--email-auth-local"));
+    return;
+}
+
 if (args.Contains("--registration-audit"))
 {
     await RegistrationAuditChecks.RunAsync();
@@ -122,6 +137,7 @@ if (args.Contains("--database") || isolatedDatabase != null)
         // Exercise the unchanged Account controller and Identity stores in this same rollback transaction.
         var identityServices = new ServiceCollection();
         identityServices.AddLogging();
+        identityServices.AddUniSphereLocalization();
         identityServices.AddControllersWithViews();
         identityServices.AddSingleton(db);
         identityServices.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
@@ -130,13 +146,13 @@ if (args.Contains("--database") || isolatedDatabase != null)
             options.SignIn.RequireConfirmedAccount = false;
             options.Password.RequiredLength = 6;
             options.Password.RequireNonAlphanumeric = false;
-        }).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
+        }).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders().AddSignInManager<StudentSignInManager>();
         using var identityProvider = identityServices.BuildServiceProvider();
         var httpContext = new DefaultHttpContext { RequestServices = identityProvider };
         identityProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = httpContext;
         var users = identityProvider.GetRequiredService<UserManager<UniSphere.Models.ApplicationUser>>();
         var signIn = identityProvider.GetRequiredService<SignInManager<UniSphere.Models.ApplicationUser>>();
-        var account = new UniSphere.Controllers.AccountController(users, signIn)
+        var account = new UniSphere.Controllers.AccountController(users, signIn, StudentAuthTestSupport.Email(users, identityProvider), new StudentEmailCooldown())
         {
             ControllerContext = new ControllerContext
             {
@@ -145,14 +161,15 @@ if (args.Contains("--database") || isolatedDatabase != null)
                 ActionDescriptor = new Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor()
             }
         };
-        var email = "12345678@edu.zu.jo";
+        var email = "12345678@zu.edu.jo";
         var password = "CampusCheck7!" + suffix;
         var registration = await account.Register(new UniSphere.ViewModels.Account.RegisterViewModel { FullName = "Campus Check", StudentId = "12345678", Password = password, ConfirmPassword = password });
         Check(registration is RedirectToActionResult, "Existing Student registration succeeds");
         var student = (await users.FindByEmailAsync(email))!;
         Check(await users.IsInRoleAsync(student, "Student") && !await users.IsInRoleAsync(student, "Admin"), "Registration assigns only Student role");
+        Check((await users.ConfirmEmailAsync(student, await users.GenerateEmailConfirmationTokenAsync(student))).Succeeded, "Student email confirmed before login");
         Check(await account.Logout() is RedirectToActionResult, "Existing logout succeeds");
-        Check(await account.Login(new UniSphere.ViewModels.Account.LoginViewModel { Email = email, Password = password }, "/") is LocalRedirectResult, "Existing Student login succeeds");
+        Check(await account.Login(new UniSphere.ViewModels.Account.LoginViewModel { Identifier = email, Password = password }, "/") is LocalRedirectResult, "Existing Student login succeeds");
         var dashboard = new UniSphere.Areas.Admin.Controllers.DashboardController(db, users);
         var dashboardModel = (UniSphere.ViewModels.Admin.AdminDashboardViewModel)((ViewResult)await dashboard.Index()).Model!;
         Check(dashboardModel.TotalBuildings > 0 && dashboardModel.ActiveBuildings > 0, "Admin dashboard loads Campus and Transportation counts");

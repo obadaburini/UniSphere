@@ -15,11 +15,12 @@
 
                 <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <partial name="_VerificationRecovery" />
 
                     <div class="mb-3">
-                        <label asp-for="Email" class="form-label">@T["Email"]</label>
-                        <input asp-for="Email" class="form-control" autocomplete="email" placeholder="name@university.edu" />
-                        <span asp-validation-for="Email" class="text-danger"></span>
+                        <label asp-for="Identifier" class="form-label">@T["Student ID or Email"]</label>
+                        <input asp-for="Identifier" class="form-control" autocomplete="username" placeholder="202301895 / admin@@zu.edu.jo" dir="ltr" />
+                        <span asp-validation-for="Identifier" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
@@ -35,6 +36,7 @@
 
                     <button type="submit" class="btn btn-primary w-100"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> @T["Sign in"]</button>
                 </form>
+                <p class="text-center mt-3 mb-0"><a asp-action="ForgotPassword">@T["Forgot your password?"]</a></p>
                 <p class="text-center text-secondary mt-4 mb-0">@T["New student?"] <a asp-action="Register">@T["Create a student account"]</a></p>
             </div>
         </div>

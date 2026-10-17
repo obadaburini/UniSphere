@@ -111,7 +111,7 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         var uploader = await db.LostAndFoundItems.Where(x => x.Id == form.Id).Select(x => x.User).FirstOrDefaultAsync(token);
         form.UploaderName = uploader?.FullName;
         form.UploaderEmail = uploader?.Email;
-        form.StudentUniversityNumber = UniSphere.Services.StudentEmail.Number(uploader?.Email) ?? "";
+        form.StudentUniversityNumber = UniSphere.Services.StudentEmail.StudentNumber(uploader) ?? "";
         form.ReviewReady = form.ReviewReady || !string.IsNullOrEmpty(form.ReviewToken);
         form.Offices = await db.SecurityOffices.OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync(token);
         return View(form.ReviewReady ? "~/Views/LostAndFound/Review.cshtml" : "~/Views/LostAndFound/Form.cshtml", form);

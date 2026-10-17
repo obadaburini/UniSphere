@@ -6,7 +6,7 @@ namespace UniSphere.Data;
 
 public static class DbInitializer
 {
-    public static async Task InitializeAsync(IServiceProvider services)
+    public static async Task InitializeAsync(IServiceProvider services, bool seedCampus = true)
     {
         using var scope = services.CreateScope();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
@@ -31,65 +31,69 @@ public static class DbInitializer
 
         await SeedAdminAsync(userManager, configuration, logger);
 
-        await ZarqaCampusSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
+        if (seedCampus) await ZarqaCampusSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
     }
 
-    private static async Task SeedAdminAsync(
+    public const string AdminEmail = "admin@zu.edu.jo";
+
+    public static async Task SeedAdminAsync(
         UserManager<ApplicationUser> userManager,
         IConfiguration configuration,
         ILogger logger)
     {
-        var email = configuration["AdminSeed:Email"]?.Trim();
+        var configuredEmail = configuration["AdminSeed:Email"]?.Trim();
+        var email = AdminEmail;
         var password = configuration["AdminSeed:Password"];
         var fullName = configuration["AdminSeed:FullName"]?.Trim();
 
-        if (string.IsNullOrWhiteSpace(email))
-        {
-            var existing = await userManager.GetUsersInRoleAsync(RoleNames.Admin);
-            if (existing.Count == 1) email = existing[0].Email;
-            else { logger.LogWarning("Configure AdminSeed:Email to identify the main administrator."); return; }
-        }
-
-        if (string.IsNullOrWhiteSpace(email)) return;
         var admin = await userManager.FindByEmailAsync(email);
         if (admin is null)
         {
-            if ((await userManager.GetUsersInRoleAsync(RoleNames.Admin)).Count > 0 || (await userManager.GetUsersInRoleAsync(RoleNames.SuperAdmin)).Count > 0)
+            // Reuse the configured old administrator, or a single unambiguous top-level account.
+            var existing = (await userManager.GetUsersInRoleAsync(RoleNames.Admin))
+                .Concat(await userManager.GetUsersInRoleAsync(RoleNames.SuperAdmin)).DistinctBy(x => x.Id).ToList();
+            var configured = string.IsNullOrWhiteSpace(configuredEmail) ? null : await userManager.FindByEmailAsync(configuredEmail);
+            admin = configured != null && existing.Any(x => x.Id == configured.Id) ? configured
+                : existing.Count == 1 ? existing[0] : null;
+            if (admin != null)
             {
-                logger.LogWarning("Main administrator already exists. Check AdminSeed:Email; no duplicate was created.");
-                return;
+                admin.Email = email;
+                admin.UserName = email;
+                admin.EmailConfirmed = true;
+                Ensure(await userManager.UpdateAsync(admin));
+                Ensure(await userManager.UpdateSecurityStampAsync(admin));
             }
-            if (string.IsNullOrWhiteSpace(password) || string.IsNullOrWhiteSpace(fullName)) return;
-            admin = new ApplicationUser
+            else
             {
-                UserName = email,
-                Email = email,
-                FullName = fullName
-            };
+                if (string.IsNullOrWhiteSpace(password) || string.IsNullOrWhiteSpace(fullName))
+                    throw new InvalidOperationException("Configure AdminSeed:Password and AdminSeed:FullName in User Secrets before creating the primary administrator.");
+                admin = new ApplicationUser
+                {
+                    UserName = email,
+                    Email = email,
+                    FullName = fullName,
+                    EmailConfirmed = true
+                };
 
-            var createResult = await userManager.CreateAsync(admin, password);
-            if (!createResult.Succeeded)
-            {
-                logger.LogError(
-                    "System Admin account could not be created: {Errors}",
-                    string.Join("; ", createResult.Errors.Select(error => error.Description)));
-                return;
+                Ensure(await userManager.CreateAsync(admin, password));
+
+                logger.LogInformation("System Admin account {AdminEmail} was created.", email);
             }
-
-            logger.LogInformation("System Admin account {AdminEmail} was created.", email);
         }
 
-        if (!await userManager.IsInRoleAsync(admin, RoleNames.SuperAdmin))
+        if (!admin.EmailConfirmed || admin.UserName != email)
         {
-            var roleResult = await userManager.AddToRoleAsync(admin, RoleNames.SuperAdmin);
-            if (!roleResult.Succeeded)
-            {
-                logger.LogError(
-                    "The Admin role could not be assigned to {AdminEmail}: {Errors}",
-                    email,
-                    string.Join("; ", roleResult.Errors.Select(error => error.Description)));
-            }
+            admin.EmailConfirmed = true;
+            admin.UserName = email;
+            Ensure(await userManager.UpdateAsync(admin));
         }
+        foreach (var role in new[] { RoleNames.Admin, RoleNames.SuperAdmin })
+            if (!await userManager.IsInRoleAsync(admin, role)) Ensure(await userManager.AddToRoleAsync(admin, role));
+    }
+
+    private static void Ensure(IdentityResult result)
+    {
+        if (!result.Succeeded) throw new InvalidOperationException("Administrator seed failed: " + string.Join(", ", result.Errors.Select(x => x.Code)));
     }
 
 }

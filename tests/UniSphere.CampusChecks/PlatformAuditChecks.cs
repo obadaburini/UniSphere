@@ -16,16 +16,20 @@ internal static class PlatformAuditChecks
             if (!condition) throw new InvalidOperationException(name);
             Console.WriteLine("PASS: " + name);
         }
-        Check(StudentEmail.FromStudentId("202301183") == "202301183@edu.zu.jo", "Task 4: server-generated university email");
+        Check(new RegisterViewModel { StudentId = "202301895", Email = "student@example.invalid" }.Email == "student@example.invalid", "Registration stores a separate entered email");
+        Check(StudentEmail.Number("202301895@zu.edu.jo") == "202301895", "Canonical student email parses numeric ID");
+        Check(StudentEmail.Number("202301895@edu.zu.jo") == "202301895", "Legacy student email still parses numeric ID");
+        foreach (var email in new[] { "202301895@gmail.com", "202301895@zu.edu.jo.evil", "202301895@edu.zu.jo.evil", "202301895@student.edu", "abc@zu.edu.jo" })
+            Check(StudentEmail.Number(email) == null, "Reject invalid student email domain/local part: " + email);
         foreach (var input in new[] { "", "abc", "2023x", "2023@edu.zu.jo", "١٢٣", "123\n", " 123", new string('1', 65) })
         {
-            var model = new RegisterViewModel { FullName = "Student", StudentId = input, Password = "Test123!", ConfirmPassword = "Test123!" };
-            Check(!Validator.TryValidateObject(model, new ValidationContext(model), [], true) && StudentEmail.FromStudentId(input) == null, "Task 4: reject invalid ID " + input.Replace("\n", "\\n"));
+            var model = new RegisterViewModel { FullName = "Student", StudentId = input, Email = "student@example.invalid", Password = "Test123!", ConfirmPassword = "Test123!" };
+            Check(!Validator.TryValidateObject(model, new ValidationContext(model), [], true), "Task 4: reject invalid ID " + input.Replace("\n", "\\n"));
         }
         var collection = new ServiceCollection().AddLogging().AddUniSphereLocalization();
         collection.AddControllersWithViews();
         using var services = collection.BuildServiceProvider();
-        var controller = new UniSphere.Controllers.AccountController(null!, null!) { ControllerContext = new() { HttpContext = new DefaultHttpContext { RequestServices = services } } };
+        var controller = new UniSphere.Controllers.AccountController(null!, null!, null!, null!) { ControllerContext = new() { HttpContext = new DefaultHttpContext { RequestServices = services } } };
         Check(await controller.Register(new() { StudentId = "123abc" }) is ViewResult && !controller.ModelState.IsValid, "Task 4: direct server action rejects nonnumeric ID before Identity access");
         Check(StudentEmail.Number("202301183@edu.zu.jo") == "202301183" && StudentEmail.Number("202301183@zu.edu.jo") == "202301183", "Task 4: new and legacy account emails supported in Lost & Found");
         var points = new[] { new CampusPathNodeDto(1, 0, 0), new CampusPathNodeDto(2, .001, 0), new CampusPathNodeDto(3, .001, .001), new CampusPathNodeDto(4, .002, .001) };

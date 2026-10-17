@@ -269,6 +269,7 @@
 <data name="Campus routing is unavailable. Please try again." xml:space="preserve"><value>التنقل في الحرم الجامعي غير متاح. حاول مجددًا.</value></data>
 <data name="The saved walking route has no valid points." xml:space="preserve"><value>لا يحتوي مسار المشي المحفوظ على نقاط صالحة.</value></data>
 <data name="Route from your selected location. Choose Use My Location for live guidance." xml:space="preserve"><value>المسار من الموقع المحدد. اختر «استخدم موقعي» للحصول على إرشاد مباشر.</value></data>
+<data name="The blue route starts about {0} m from your location. No walking path is mapped across that gap." xml:space="preserve"><value>يبدأ المسار الأزرق على بُعد نحو {0} م من موقعك. لا يوجد ممر مشي موثّق لهذه المسافة.</value></data>
 <data name="Your starting location is too far from a campus walking path. Choose a closer location and try again." xml:space="preserve"><value>نقطة الانطلاق بعيدة عن مسار المشي الجامعي. اختر موقعًا أقرب وحاول مجددًا.</value></data>
 <data name="No walking route is available from this location to your destination. Try another starting location." xml:space="preserve"><value>لا يتوفر مسار مشي من هذا الموقع إلى وجهتك. جرّب نقطة انطلاق أخرى.</value></data>
 <data name="Starting point ready. Choose Start Navigation." xml:space="preserve"><value>نقطة الانطلاق جاهزة. اختر «ابدأ التنقل».</value></data>
@@ -783,4 +784,10 @@
   <data name="A valid Student ID is required for this account." xml:space="preserve"><value>يلزم وجود رقم جامعي صحيح لهذا الحساب.</value></data>
   <data name="We could not send your code. Please request a new code after one minute." xml:space="preserve"><value>تعذّر إرسال رمز التحقق. اطلب رمزًا جديدًا بعد دقيقة.</value></data>
   <data name="Account does not exist." xml:space="preserve"><value>الحساب غير موجود.</value></data>
+  <data name="Incorrect password. You have 2 attempts remaining before your account is temporarily locked." xml:space="preserve"><value>كلمة المرور غير صحيحة. تبقى لديك محاولتان قبل إيقاف الحساب مؤقتًا.</value></data>
+  <data name="Incorrect password. You have 1 attempt remaining before your account is temporarily locked." xml:space="preserve"><value>كلمة المرور غير صحيحة. تبقت لديك محاولة واحدة قبل إيقاف الحساب مؤقتًا.</value></data>
+  <data name="Your account has been temporarily locked for 1 hour because of repeated failed login attempts. You can use Forgot Password if needed." xml:space="preserve"><value>تم إيقاف حسابك مؤقتًا لمدة ساعة بسبب تكرار محاولات تسجيل الدخول الفاشلة. يمكنك استخدام نسيت كلمة المرور إذا لزم الأمر.</value></data>
+  <data name="Your verification code is:" xml:space="preserve"><value>رمز التحقق الخاص بك هو:</value></data>
+  <data name="Your password reset code is:" xml:space="preserve"><value>رمز إعادة تعيين كلمة المرور الخاص بك هو:</value></data>
+  <data name="If you did not request this code, you can ignore this email." xml:space="preserve"><value>إذا لم تطلب هذا الرمز، يمكنك تجاهل هذه الرسالة.</value></data>
 </root>

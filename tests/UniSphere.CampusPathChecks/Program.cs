@@ -159,6 +159,21 @@ var routeResponse = await client.GetAsync("/CampusRouting/Route?destination=buil
 var studentRoute = await routeResponse.Content.ReadFromJsonAsync<CampusRouteDto>();
 Check(routeResponse.IsSuccessStatusCode && studentRoute!.EdgeIds.SequenceEqual(new[] { joined.Id }), "Student GET routes over saved graph without write access");
 Check(studentRoute!.StartNodeId == joined.Start.Id, "Student coordinates override supplied testing node");
+var httpNodeCount = await httpDb.CampusNodes.CountAsync();
+var httpEdgeCount = await httpDb.CampusEdges.CountAsync();
+var middleLatitude = (joined.Start.Latitude + joined.End.Latitude) / 2;
+var middleLongitude = (joined.Start.Longitude + joined.End.Longitude) / 2;
+var middleQuery = "&latitude=" + middleLatitude.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+    "&longitude=" + middleLongitude.ToString(System.Globalization.CultureInfo.InvariantCulture);
+var middleResponse = await client.GetAsync("/CampusRouting/Route?destination=building-" + routeBuilding.Id + middleQuery);
+var middleRoute = await middleResponse.Content.ReadFromJsonAsync<CampusRouteDto>();
+Check(middleResponse.IsSuccessStatusCode && middleRoute is { IsProjectedStart: true } &&
+      middleRoute.StartNodeId < 0 && middleRoute.Points[0].Id == middleRoute.StartNodeId &&
+      middleRoute.EdgeIds.SequenceEqual(new[] { joined.Id }) && middleRoute.TotalDistanceMeters < joined.DistanceMeters &&
+      Math.Abs(middleRoute.SegmentDistancesMeters.Sum() - middleRoute.TotalDistanceMeters) < 1e-9,
+    "HTTP response exposes projected start and partial edge weight to the browser");
+Check(await httpDb.CampusNodes.CountAsync() == httpNodeCount && await httpDb.CampusEdges.CountAsync() == httpEdgeCount,
+    "HTTP projected route never persists temporary graph elements");
 Check((await client.GetAsync("/CampusRouting/Route?destination=building-" + routeBuilding.Id + "&startNodeId=" + joined.Start.Id)).StatusCode == HttpStatusCode.BadRequest,
     "Student cannot silently fall back to a manual/default start node without location");
 Check((await client.PostAsJsonAsync("/CampusPaths/Delete?id=" + joined.Id, new { })).StatusCode == HttpStatusCode.Forbidden, "Student with token still cannot edit paths");

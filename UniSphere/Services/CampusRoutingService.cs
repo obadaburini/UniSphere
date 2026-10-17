@@ -6,6 +6,9 @@ namespace UniSphere.Services;
 
 public sealed class CampusRoutingService(ApplicationDbContext context, IConfiguration configuration)
 {
+    private const double EndpointToleranceMeters = 0.25;
+    private sealed record RoutingEdge(int Id, int StartNodeId, int EndNodeId, double DistanceMeters, bool IsStairs);
+
     public async Task<CampusRouteStartsDto> GetStartsAsync(CancellationToken ct = default)
     {
         var nodes = await context.CampusNodes.AsNoTracking().Where(n => n.IsActive).OrderBy(n => n.Id)
@@ -42,20 +45,54 @@ public sealed class CampusRoutingService(ApplicationDbContext context, IConfigur
         var nodes = await context.CampusNodes.AsNoTracking().Where(n => n.IsActive).OrderBy(n => n.Id)
             .Select(n => new CampusPathNodeDto(n.Id, n.Latitude, n.Longitude)).ToListAsync(ct);
         if (nodes.Count == 0) throw new ArgumentException("No active campus walking nodes are available yet.");
+        var edges = await context.CampusEdges.AsNoTracking()
+            .Where(e => e.IsActive && e.StartNode.IsActive && e.EndNode.IsActive)
+            .OrderBy(e => e.Id)
+            .Select(e => new RoutingEdge(e.Id, e.StartNodeId, e.EndNodeId, e.DistanceMeters, e.IsStairs)).ToListAsync(ct);
+        var byId = nodes.ToDictionary(n => n.Id);
         var startNodeId = requestedStartNodeId ?? 0;
-        double startOffset = 0;
+        double startOffset = 0, startFraction = 0;
+        RoutingEdge? splitEdge = null;
+        CampusPathNodeDto? virtualStart = null;
         if (latitude.HasValue && longitude.HasValue)
         {
-            var nearest = nodes.Select(n => new { Node = n, Distance = CampusPathService.DistanceMeters(latitude.Value, longitude.Value, n.Latitude, n.Longitude) })
-                .OrderBy(n => n.Distance).ThenBy(n => n.Node.Id).First();
+            var geometry = new CampusPathGeometry(latitude.Value, longitude.Value);
+            var nearest = edges.Where(e => double.IsFinite(e.DistanceMeters) && e.DistanceMeters > 0)
+                .Select(edge => {
+                    var a = geometry.Project(byId[edge.StartNodeId].Latitude, byId[edge.StartNodeId].Longitude);
+                    var b = geometry.Project(byId[edge.EndNodeId].Latitude, byId[edge.EndNodeId].Longitude);
+                    var fraction = Math.Clamp(CampusPathGeometry.Parameter(new(0, 0), a, b), 0, 1);
+                    var point = a + (b - a) * fraction;
+                    return new { Edge = edge, Fraction = fraction, Point = point, Length = Math.Sqrt((b - a).LengthSquared), Distance = Math.Sqrt(point.LengthSquared) };
+                }).Where(candidate => double.IsFinite(candidate.Distance) && double.IsFinite(candidate.Length) && candidate.Length > 0)
+                .OrderBy(candidate => candidate.Distance).ThenBy(candidate => candidate.Edge.Id).FirstOrDefault();
+            if (nearest == null) throw new ArgumentException("No active campus walking paths are available yet.");
             var configuredLimit = configuration.GetValue<double?>("CampusRouting:MaxStartDistanceMeters") ?? 100;
             var limit = double.IsFinite(configuredLimit) && configuredLimit > 0 && configuredLimit <= 500 ? configuredLimit : 100;
             if (nearest.Distance > limit)
-                throw new ArgumentException($"No active walking node is near your location. The nearest is {Math.Round(nearest.Distance):N0} m away; you must be within {limit:N0} m of the campus walking graph.");
-            startNodeId = nearest.Node.Id;
+                throw new ArgumentException($"No active walking path is near your location. The nearest is {Math.Round(nearest.Distance):N0} m away; you must be within {limit:N0} m of the campus walking graph.");
             startOffset = nearest.Distance;
+            if (nearest.Fraction * nearest.Length <= EndpointToleranceMeters) startNodeId = nearest.Edge.StartNodeId;
+            else if ((1 - nearest.Fraction) * nearest.Length <= EndpointToleranceMeters) startNodeId = nearest.Edge.EndNodeId;
+            else
+            {
+                var id = -1;
+                while (byId.ContainsKey(id))
+                {
+                    if (id == int.MinValue) throw new InvalidOperationException("No temporary routing node ID is available.");
+                    id--;
+                }
+                var coordinates = geometry.Coordinates(nearest.Point);
+                virtualStart = new CampusPathNodeDto(id, coordinates.Latitude, coordinates.Longitude);
+                startNodeId = id; splitEdge = nearest.Edge; startFraction = nearest.Fraction;
+            }
+            if (virtualStart == null)
+            {
+                var node = byId[startNodeId];
+                startOffset = Math.Sqrt(geometry.Project(node.Latitude, node.Longitude).LengthSquared);
+            }
         }
-        if (!nodes.Any(n => n.Id == startNodeId)) throw new ArgumentException("Choose an active starting node.");
+        if (virtualStart == null && !byId.ContainsKey(startNodeId)) throw new ArgumentException("Choose an active starting node.");
         var entrances = await context.CampusEntrances.AsNoTracking()
             .Where(e => e.BuildingId == buildingId).OrderBy(e => e.Id)
             .Select(e => new { e.CampusNodeId, e.IsActive }).ToListAsync(ct);
@@ -71,23 +108,31 @@ public sealed class CampusRoutingService(ApplicationDbContext context, IConfigur
             targets.Add(nearest);
             destinationOffset = CampusPathService.DistanceMeters(lat, lng, nearest.Latitude, nearest.Longitude);
         }
-        var edges = await context.CampusEdges.AsNoTracking()
-            .Where(e => e.IsActive && e.StartNode.IsActive && e.EndNode.IsActive)
-            .Select(e => new { e.Id, e.StartNodeId, e.EndNodeId, e.DistanceMeters, e.IsStairs }).ToListAsync(ct);
         if (transaction != null) await transaction.CommitAsync(ct);
         CampusRouteDto? FindRoute(bool stepFree)
         {
-            var adjacency = nodes.ToDictionary(n => n.Id, _ => new List<(int Node, int Edge, double Weight)>());
+            var routeNodes = virtualStart == null ? nodes : [..nodes, virtualStart];
+            var adjacency = routeNodes.ToDictionary(n => n.Id, _ => new List<(int Node, int Edge, double Weight, bool IsStairs)>());
+            void Connect(int from, int to, RoutingEdge edge, double weight)
+            {
+                adjacency[from].Add((to, edge.Id, weight, edge.IsStairs));
+                adjacency[to].Add((from, edge.Id, weight, edge.IsStairs));
+            }
             foreach (var edge in edges)
             {
                 if (stepFree && edge.IsStairs) continue;
                 if (!double.IsFinite(edge.DistanceMeters) || edge.DistanceMeters <= 0) continue;
                 // Canonically stored segments represent undirected physical walking paths.
-                adjacency[edge.StartNodeId].Add((edge.EndNodeId, edge.Id, edge.DistanceMeters));
-                adjacency[edge.EndNodeId].Add((edge.StartNodeId, edge.Id, edge.DistanceMeters));
+                if (splitEdge?.Id == edge.Id)
+                {
+                    var firstWeight = edge.DistanceMeters * startFraction;
+                    Connect(edge.StartNodeId, startNodeId, edge, firstWeight);
+                    Connect(startNodeId, edge.EndNodeId, edge, edge.DistanceMeters - firstWeight);
+                }
+                else Connect(edge.StartNodeId, edge.EndNodeId, edge, edge.DistanceMeters);
             }
             var distances = new Dictionary<int, double> { [startNodeId] = 0 };
-            var previous = new Dictionary<int, (int Node, int Edge)>();
+            var previous = new Dictionary<int, (int Node, int Edge, double Weight, bool IsStairs)>();
             var queue = new PriorityQueue<int, double>();
             queue.Enqueue(startNodeId, 0);
             while (queue.TryDequeue(out var current, out var distance))
@@ -99,24 +144,26 @@ public sealed class CampusRoutingService(ApplicationDbContext context, IConfigur
                 {
                     var candidate = distance + next.Weight;
                     if (candidate >= distances.GetValueOrDefault(next.Node, double.PositiveInfinity)) continue;
-                    distances[next.Node] = candidate; previous[next.Node] = (current, next.Edge);
+                    distances[next.Node] = candidate; previous[next.Node] = (current, next.Edge, next.Weight, next.IsStairs);
                     queue.Enqueue(next.Node, candidate);
                 }
             }
             var end = targets.Where(n => distances.ContainsKey(n.Id)).OrderBy(n => distances[n.Id]).ThenBy(n => n.Id).FirstOrDefault();
             if (end == null) return null;
             var total = distances[end.Id];
-            var byId = nodes.ToDictionary(n => n.Id);
+            var routeById = routeNodes.ToDictionary(n => n.Id);
             var points = new List<CampusPathNodeDto> { end };
             var edgeIds = new List<int>();
+            var segmentDistances = new List<double>();
+            var includesStairs = false;
             for (var current = end.Id; current != startNodeId;)
             {
-                var step = previous[current]; edgeIds.Add(step.Edge); current = step.Node; points.Add(byId[current]);
+                var step = previous[current]; edgeIds.Add(step.Edge); segmentDistances.Add(step.Weight);
+                includesStairs |= step.IsStairs; current = step.Node; points.Add(routeById[current]);
             }
-            points.Reverse(); edgeIds.Reverse();
-            var segmentDistances = edgeIds.Select(id => edges.Single(e => e.Id == id).DistanceMeters).ToArray();
+            points.Reverse(); edgeIds.Reverse(); segmentDistances.Reverse();
             return new CampusRouteDto(destination, building.Name, startNodeId, end.Id, points, edgeIds, total,
-                destinationOffset, startOffset) { IncludesStairs = edges.Any(e => e.IsStairs && edgeIds.Contains(e.Id)),
+                destinationOffset, startOffset) { IncludesStairs = includesStairs, IsProjectedStart = virtualStart != null,
                     SegmentDistancesMeters = segmentDistances, Steps = CampusRouteGuidance.Create(points, segmentDistances) };
         }
         var fastest = FindRoute(false) ?? throw new ArgumentException("No walking route is available. The saved paths do not connect your starting node to this destination.");

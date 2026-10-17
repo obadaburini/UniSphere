@@ -64,6 +64,12 @@ internal static class EntranceStairsChecks
             "Step-free route excludes stairs");
         check(route.StepFreeRoute!.DestinationNodeId == near.Id && route.DestinationNodeId != route.StepFreeRoute.DestinationNodeId,
             "Different route modes select different entrances");
+        var stairLocation = await routing.RouteFromLocationAsync(key, -48.0002, -78);
+        check(stairLocation.StartNodeId < 0 && stairLocation.Points[0].Id == stairLocation.StartNodeId &&
+              stairLocation.EdgeIds.SequenceEqual(new[] { stairs.Id }) && stairLocation.TotalDistanceMeters is > 3 and < 4,
+            "Starting inside a stair edge uses only its remaining weighted portion");
+        check(stairLocation.IncludesStairs && !stairLocation.StepFreeAvailable && stairLocation.StepFreeRoute == null,
+            "Virtual start inside stairs cannot escape stair restriction through a false step-free route");
         await paths.SetStairsAsync(flat.Id, true);
         route = await routing.RouteAsync(key, start.Id);
         check(route.IncludesStairs && !route.StepFreeAvailable && route.StepFreeRoute == null, "Unreachable step-free route is safe and explicit");

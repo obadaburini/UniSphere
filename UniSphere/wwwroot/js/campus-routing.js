@@ -20,6 +20,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             voice?.initialize(document.getElementById("navigator-voice"),document.getElementById("navigator-voice-status"));
             const distanceLabel = document.getElementById("walking-route-distance"), timeLabel = document.getElementById("walking-route-time");
             const formatDistance = meters => meters < 1000 ? routeText("{0} m", Math.round(meters)) : routeText("{0} km", (meters / 1000).toFixed(1));
+            const gapMessage = meters => routeText("The blue route starts about {0} m from your location. No walking path is mapped across that gap.", Math.round(meters));
             function metrics() {
                 const meters = navigation ? Math.max(0, navigation.total - navigation.progress) : null;
                 const distance = meters === null ? "—" : formatDistance(meters);
@@ -67,6 +68,13 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                     if (distance < nearest.distance) nearest = { distance, along: n.lengths[i] + t * (n.lengths[i + 1] - n.lengths[i]) };
                 }
                 if (n.points.length === 1) nearest = { distance: map.distance(point, n.points[0]), along: 0 };
+                const distanceToStart = map.distance(point, n.points[0]);
+                if (n.progress === 0 && n.startOffset > arrivalMeters && distanceToStart > arrivalMeters && distanceToStart <= n.startOffset + 15) {
+                    status.textContent = gapMessage(distanceToStart);
+                    panel.dataset.navigationState = "approaching";
+                    element.dispatchEvent(new CustomEvent("campus:routing-status", { detail: status.textContent }));
+                    return;
+                }
                 if (nearest.distance > offRouteMeters) {
                     status.textContent = routeText("You are off the walking route. Return to the saved path or choose Recalculate Route from your current location.");
                     panel.dataset.navigationState = "off-route";
@@ -124,6 +132,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 generation++; request?.abort(); overlay.clearLayers(); options?.replaceChildren(); if (accessibility) accessibility.textContent = "";
                 status.textContent = message;
                 metrics(); controls();
+                element.dispatchEvent(new CustomEvent("campus:routing-status", { detail: status.textContent }));
             }
             function schedule(force = false, rerouting=false) {
                 const location = window.CampusLocation?.get();
@@ -133,8 +142,8 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                     clear(destination ? routeText("Use My Location or set your starting location manually.") : routeText("Choose a destination.")); return;
                 }
                 const key = [destination.buildingId, location.latitude, location.longitude, location.source === "manual"].join(":");
-                if(!force && lastKey?.split(':')[0]===String(destination.buildingId) && lastLocation?.source===location.source && map.distance([lastLocation.latitude,lastLocation.longitude],[location.latitude,location.longitude])<5)return;
-                if (key === lastKey && (!force || busy)) return;
+                if(!force && !retry && lastKey?.split(':')[0]===String(destination.buildingId) && lastLocation?.source===location.source && map.distance([lastLocation.latitude,lastLocation.longitude],[location.latitude,location.longitude])<5)return;
+                if (key === lastKey && busy) return;
                 if (!rerouting) offEpisode = false;
                 clear(routeText(rerouting ? "You are off route. Recalculating route." : "Calculating route..."),rerouting); lastKey = key; lastLocation=location; busy = true; controls();
                 timer = setTimeout(() => { timer = null; route(); }, 100);
@@ -191,6 +200,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                         status.textContent = isAdmin ? message : /near your location|nearest is/i.test(message) ? routeText("Your starting location is too far from a campus walking path. Choose a closer location and try again.") :
                             /connect|starting node|walking node|graph|valid points/i.test(message) ? routeText("No walking route is available from this location to your destination. Try another starting location.") : message;
                         retry = true;
+                        element.dispatchEvent(new CustomEvent("campus:routing-status", { detail: status.textContent }));
                     }
                 } finally {
                     if (current === generation) { busy = false; controls(); }
@@ -206,13 +216,16 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 if (!Array.isArray(result.segmentDistancesMeters) || result.segmentDistancesMeters.length !== points.length - 1 || result.segmentDistancesMeters.some(d => !Number.isFinite(d) || d <= 0)) throw new Error(routeText("Routed step distances are unavailable. Recalculate the route."));
                 for (const distance of result.segmentDistancesMeters) lengths.push(lengths.at(-1) + distance);
                 if (Math.abs(lengths.at(-1) - result.totalDistanceMeters) > 0.01) throw new Error(routeText("Routed step distances are unavailable. Recalculate the route."));
-                navigation = { points, lengths, steps: result.steps || [], duration: result.durationSeconds, total: result.totalDistanceMeters, progress: 0, completed: false,
+                navigation = { points, lengths, steps: result.steps || [], duration: result.durationSeconds, total: result.totalDistanceMeters,
+                    startOffset: Number.isFinite(result.startOffsetMeters) ? Math.max(0, result.startOffsetMeters) : 0, progress: 0, completed: false,
                     traveled: L.polyline([], { color: "#6b7280", weight: 5, opacity: 1, interactive: false, className: "campus-route-traveled" }).addTo(overlay),
                     remaining: L.polyline(points, { color: "#008cff", weight: 5, opacity: 1, interactive: false, className: "campus-route-line" }).addTo(overlay) };
                 for (const point of [points[0], points[points.length - 1]])
                     L.circleMarker(point, { radius: 6, color: "#fff", weight: 2, fillColor: "#6b7280", fillOpacity: 1, interactive: false }).addTo(overlay);
                 name.textContent = destination?.name || result.destinationName;
-                status.textContent = location.source === "manual" ? routeText("Route from your selected location. Choose Use My Location for live guidance.") : routeText("Follow the blue walking route.");
+                status.textContent = navigation.startOffset > arrivalMeters ? gapMessage(navigation.startOffset) :
+                    location.source === "manual" ? routeText("Route from your selected location. Choose Use My Location for live guidance.") : routeText("Follow the blue walking route.");
+                element.dispatchEvent(new CustomEvent("campus:routing-status", { detail: status.textContent }));
                 metrics();
                 const bounds = [...points, [location.latitude, location.longitude]];
                 if (Number.isFinite(destination.latitude) && Number.isFinite(destination.longitude)) bounds.push([destination.latitude, destination.longitude]);
@@ -233,7 +246,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 else clear(event.detail.message || routeText("Set your starting location."));
             });
             element.addEventListener("campus:destination", event => {
-                if (destination?.buildingId && destination.buildingId === event.detail?.buildingId) return;
+                if (destination?.buildingId && destination.buildingId === event.detail?.buildingId) { if (retry) schedule(); return; }
                 destination = event.detail;
                 name.textContent = destination?.name || routeText("Choose a destination");
                 schedule();

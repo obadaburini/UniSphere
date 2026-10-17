@@ -9,6 +9,7 @@ public sealed record CampusRouteDto(string DestinationKey, string DestinationNam
     public double DurationSeconds => TotalDistanceMeters / 1.4;
     public string GuidanceSource => "saved-campus-walking-graph";
     public bool IncludesStairs { get; init; }
+    public bool IsProjectedStart { get; init; }
     public CampusRouteDto? StepFreeRoute { get; init; }
     public bool StepFreeAvailable { get; init; }
 }

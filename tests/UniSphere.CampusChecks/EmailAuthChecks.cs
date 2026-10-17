@@ -31,7 +31,7 @@ internal static class EmailAuthChecks
         var collection = new ServiceCollection().AddLogging().AddUniSphereLocalization();
         collection.AddControllersWithViews(); collection.AddSingleton(db);
         collection.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
-        collection.AddIdentity<ApplicationUser, IdentityRole>(o => { o.User.RequireUniqueEmail = true; o.Password.RequiredLength = 6; o.Password.RequireNonAlphanumeric = false; })
+        collection.AddIdentity<ApplicationUser, IdentityRole>(o => { o.User.RequireUniqueEmail = true; o.Password.RequiredLength = 6; o.Password.RequireNonAlphanumeric = false; o.Lockout.MaxFailedAccessAttempts = 5; o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromHours(1); o.Lockout.AllowedForNewUsers = true; })
             .AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders().AddSignInManager<StudentSignInManager>()
             .AddTokenProvider<StudentResetTokenProvider>("StudentPasswordReset");
         collection.Configure<IdentityOptions>(o => o.Tokens.PasswordResetTokenProvider = "StudentPasswordReset");
@@ -65,6 +65,7 @@ internal static class EmailAuthChecks
             Check(student.StudentId == id && student.Email == address && student.UserName == address && student.NormalizedEmail == users.NormalizeEmail(address), "Independent numeric StudentId and entered Identity email stored without generated suffix");
             Check(!student.EmailConfirmed && (await users.GetRolesAsync(student)).SequenceEqual(new[] { "Student" }) && !http.Response.Headers.ContainsKey("Set-Cookie"), "Registration creates signed-out unverified Student only");
             Check(sender.Messages.Count == 1 && sender.Messages[0].Recipient == address, "IEmailSender receives the stored email");
+            Check(sender.Messages[0].Subject == "UniSphere Verification Code" && !sender.Messages[0].Plain.Contains("http") && !sender.Messages[0].Html.Contains("href="), "Verification email uses a simple subject and no links");
             var first = Code(); var challenge = await Challenge(EmailOtpPurpose.EmailVerification);
             Check(Regex.IsMatch(first, @"\A[0-9]{6}\z") && challenge.CodeHash != first && challenge.CodeHash.Length > 60, "CSPRNG code has six digits and is stored only as a salted password hash");
             Check(challenge.ExpiresAtUtc - challenge.CreatedAtUtc == TimeSpan.FromMinutes(10), "OTP expires after ten minutes");
@@ -81,11 +82,13 @@ internal static class EmailAuthChecks
             Check(await blocked.Login(new() { Identifier = id, Password = password }, "/") is ViewResult && Error(blocked, "Your account has not been verified yet.") && (string?)blocked.ViewData["VerificationIdentifier"] == id, "Correct-password unverified Student gets code recovery by StudentId");
             var wrong = Controller();
             Check(await wrong.Login(new() { Identifier = id, Password = "Wrong123!" }, "/") is ViewResult && Error(wrong, "Invalid login attempt.") && wrong.ViewData["VerificationIdentifier"] == null, "Wrong password reveals no verification state");
+            var pendingFailures = await users.GetAccessFailedCountAsync(student);
+            Check(await Controller().Login(new() { Identifier = id, Password = password }, "/") is ViewResult && await users.GetAccessFailedCountAsync(student) == pendingFailures, "Correct password on unverified Student does not increment failures");
             var missing = Controller();
-            Check(await missing.Login(new() { Identifier = "000000000000", Password = password }, "/") is ViewResult && Error(missing, "Account does not exist."), "Unknown identifier shows the requested account-not-found message");
+            Check(await missing.Login(new() { Identifier = "000000000000", Password = password }, "/") is ViewResult && Error(missing, "Invalid login attempt."), "Unknown identifier gets the same generic login message");
             await users.SetLockoutEndDateAsync(student, DateTimeOffset.UtcNow.AddMinutes(2));
             var locked = Controller();
-            Check(await locked.Login(new() { Identifier = address, Password = password }, "/") is ViewResult && Error(locked, "Invalid login attempt."), "Locked account remains denied without verification disclosure");
+            Check(await locked.Login(new() { Identifier = address, Password = password }, "/") is ViewResult && Error(locked, "Your account has been temporarily locked for 1 hour because of repeated failed login attempts. You can use Forgot Password if needed."), "Locked account remains denied without verification disclosure");
             await users.SetLockoutEndDateAsync(student, null);
             Check(!await mail.VerifyEmailAsync(address, first == "000000" ? "111111" : "000000"), "Wrong verification code rejected");
             challenge = await Challenge(EmailOtpPurpose.EmailVerification);
@@ -107,6 +110,24 @@ internal static class EmailAuthChecks
             Check(await Controller().VerifyEmail(new() { Identifier = id, Code = valid }) is RedirectToActionResult { ActionName: "Index", ControllerName: "Home" } && student.EmailConfirmed && http.Response.Headers.ContainsKey("Set-Cookie"), "Correct OTP confirms email once, signs Student in and opens Home");
             Check(!await mail.VerifyEmailAsync(address, valid), "Used verification code cannot be replayed");
             Check(await Controller().Login(new() { Identifier = id, Password = password }, "/") is LocalRedirectResult && await Controller().Login(new() { Identifier = address.ToUpperInvariant(), Password = password }, "/") is LocalRedirectResult, "Verified Student signs in by StudentId or normalized email");
+            Check(await users.GetAccessFailedCountAsync(student) == 0, "Successful login resets previous failed access count");
+            var badPassword = "DefinitelyWrong123!";
+            for (var attempt = 1; attempt <= 5; attempt++)
+            {
+                var login = Controller();
+                var expected = attempt switch {
+                    3 => "Incorrect password. You have 2 attempts remaining before your account is temporarily locked.",
+                    4 => "Incorrect password. You have 1 attempt remaining before your account is temporarily locked.",
+                    5 => "Your account has been temporarily locked for 1 hour because of repeated failed login attempts. You can use Forgot Password if needed.",
+                    _ => "Invalid login attempt." };
+                Check(await login.Login(new() { Identifier = id, Password = badPassword }, "/") is ViewResult && Error(login, expected), "Student failed password attempt " + attempt + " shows expected message");
+            }
+            var lockoutEnd = await users.GetLockoutEndDateAsync(student);
+            Check(lockoutEnd != null && lockoutEnd.Value - DateTimeOffset.UtcNow > TimeSpan.FromMinutes(59) && lockoutEnd.Value - DateTimeOffset.UtcNow <= TimeSpan.FromHours(1), "Fifth failure locks student for one hour");
+            var duringLockout = Controller();
+            Check(await duringLockout.Login(new() { Identifier = id, Password = password }, "/") is ViewResult && Error(duringLockout, "Your account has been temporarily locked for 1 hour because of repeated failed login attempts. You can use Forgot Password if needed."), "Correct password is denied during lockout");
+            await users.SetLockoutEndDateAsync(student, DateTimeOffset.UtcNow.AddSeconds(-1));
+            Check(await Controller().Login(new() { Identifier = id, Password = password }, "/") is LocalRedirectResult && await users.GetAccessFailedCountAsync(student) == 0, "Correct password succeeds after lockout and resets failures");
             var verifiedDuplicate = Controller();
             Check(await verifiedDuplicate.Register(new() { StudentId = id, Email = address, FullName = "Duplicate", Password = password, ConfirmPassword = password }) is ViewResult && Error(verifiedDuplicate, "A student account with this Student ID already exists."), "Verified duplicate keeps standard message");
             // Independent request window; database cooldown remains enforced across service instances.
@@ -115,6 +136,7 @@ internal static class EmailAuthChecks
             var recovery = Recovery();
             Check(await recovery.ForgotPassword(new() { Identifier = id }) is RedirectToActionResult { ActionName: "VerifyResetCode" } && sender.Messages[^1].Recipient == address, "StudentId recovery sends reset OTP to stored email");
             var reset = Code();
+            Check(sender.Messages[^1].Subject == "UniSphere Password Reset Code" && !sender.Messages[^1].Plain.Contains("http") && !sender.Messages[^1].Html.Contains("href="), "Reset email contains the OTP without links");
             var unknown = Recovery();
             Check(await unknown.ForgotPassword(new() { Identifier = "unknown@example.invalid" }) is RedirectToActionResult { ActionName: "VerifyResetCode" }, "Unknown account has same neutral recovery redirect");
             Check(await mail.VerifyResetCodeAsync(address, reset == "000000" ? "111111" : "000000") == null, "Wrong reset OTP rejected");
@@ -128,7 +150,10 @@ internal static class EmailAuthChecks
             Check((await Challenge(EmailOtpPurpose.PasswordReset)).ResetGrantHash != grant, "Reset grant stored hashed");
             Check(!(await mail.ResetPasswordAsync(address, new string('0',64), changed)).Succeeded, "Forged reset grant rejected");
             Check(!(await mail.ResetPasswordAsync(address, grant!, "weak")).Succeeded && await users.CheckPasswordAsync(student, password), "Identity password validators preserved");
+            await users.AccessFailedAsync(student);
+            await users.SetLockoutEndDateAsync(student, DateTimeOffset.UtcNow.AddMinutes(2));
             Check((await mail.ResetPasswordAsync(address, grant!, changed)).Succeeded && !await users.CheckPasswordAsync(student, password) && await users.CheckPasswordAsync(student, changed), "Identity reset changes password safely");
+            Check(await users.GetAccessFailedCountAsync(student) == 0 && !await users.IsLockedOutAsync(student), "Password reset clears failed attempts and student lockout");
             Check(!(await mail.ResetPasswordAsync(address, grant!, "Another123!")).Succeeded, "Reset grant cannot be reused");
             await Age(EmailOtpPurpose.PasswordReset);
             using var emailRecoveryCooldown = new StudentEmailCooldown();
@@ -138,7 +163,7 @@ internal static class EmailAuthChecks
             try {
                 CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ar");
                 await Age(EmailOtpPurpose.PasswordReset); await mail.SendResetAsync(student);
-                Check(sender.Messages[^1].Subject.Any(c => c >= '\u0600' && c <= '\u06ff') && sender.Messages[^1].Html.Contains("dir=\"rtl\"") && !sender.Messages[^1].Html.Contains("href="), "Arabic OTP template is localized RTL with no callback links");
+                Check(sender.Messages[^1].Subject == "UniSphere Password Reset Code" && sender.Messages[^1].Html.Contains("dir=\"rtl\"") && sender.Messages[^1].Plain.Any(c => c >= '\u0600' && c <= '\u06ff') && !sender.Messages[^1].Html.Contains("href="), "Arabic OTP body is localized RTL with no callback links");
             } finally { CultureInfo.CurrentUICulture = culture; }
             foreach (var role in new[] { "Admin", "SuperAdmin", "Driver", "CampusAdmin", "LostFoundAdmin" }) {
                 var staff = new ApplicationUser { UserName = role == "Admin" ? "admin@zu.edu.jo" : role.ToLowerInvariant() + "-" + id + "@example.invalid", Email = role == "Admin" ? "admin@zu.edu.jo" : role.ToLowerInvariant() + "-" + id + "@example.invalid", FullName = "OTP staff fixture" };

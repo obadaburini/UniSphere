@@ -8,8 +8,14 @@ const { spawn } = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 (async () => {
-    const leaflet = await (await fetch('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js')).text();
-    const css = await (await fetch('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css')).text();
+    const leafletFile = async name => {
+        for (const base of ['https://unpkg.com/leaflet@1.9.4/dist/', 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/']) {
+            try { const response = await fetch(base + name); if (response.ok) return response.text(); } catch { /* Try the mirror. */ }
+        }
+        throw new Error('Leaflet test dependency is unavailable.');
+    };
+    const leaflet = await leafletFile('leaflet.js');
+    const css = await leafletFile('leaflet.css');
     const server = http.createServer((req, res) => { res.setHeader('Content-Type', 'text/html'); res.end('<!doctype html><style>' + css + '</style><body></body>'); });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'unisphere-routing-browser-'));
@@ -17,8 +23,13 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
     let socket, checks = 0;
     try {
         const portFile = path.join(directory, 'DevToolsActivePort');
-        for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await delay(200);
-        const port = fs.readFileSync(portFile, 'utf8').split('\n')[0];
+        let port;
+        for (let i = 0; i < 100 && !port; i++) {
+            try { if (fs.existsSync(portFile)) port = fs.readFileSync(portFile, 'utf8').split('\n')[0]; }
+            catch (error) { if (error.code !== 'EBUSY') throw error; }
+            if (!port) await delay(200);
+        }
+        if (!port) throw new Error('Chrome DevTools did not become ready.');
         const tabs = await (await fetch('http://127.0.0.1:' + port + '/json')).json();
         socket = new WebSocket(tabs.find(tab => tab.type === 'page').webSocketDebuggerUrl);
         await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
@@ -34,6 +45,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
         const check = (value, label) => { if (!value) throw new Error(label); console.log('PASS ' + label); checks++; };
         const waitFor = async expression => { const until = Date.now() + 5000; while (Date.now() < until) { if (await evaluate(expression)) return; await delay(50); } throw new Error('Timed out waiting for: ' + expression); };
         const script = name => evaluate('(()=>{' + fs.readFileSync(path.join(root, 'UniSphere/wwwroot/js', name), 'utf8') + '})()');
+        if (process.argv.includes('--mobile')) await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
         await call('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port }); await delay(300);
         await evaluate(leaflet);
         // Avoid dependence on remote map tiles while exercising the actual layer controls.
@@ -43,7 +55,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
         await evaluate(`auditMap.remove(); CampusLocation.clear(); document.body.innerHTML =
             '<select id="finder-where-to"><option value="">Choose</option></select><input id="navigator-room"><p id="navigator-room-result"></p><button id="finder-clear-selection"></button>' +
             '<button id="finder-recenter">Recenter</button><button id="finder-locate">Set My Location</button><button id="finder-pick-location">Choose Location on Map</button><button id="finder-clear-location">Clear Location</button>' +
-            '<p id="finder-status"></p><div id="campus-finder-map" data-destination="building-1" style="height:450px"></div><div id="finder-selection"></div>' +
+            '<p id="finder-status"></p><p id="finder-route-status" hidden></p><div id="campus-finder-map" data-destination="building-1" style="height:450px"></div><div id="finder-selection"></div>' +
             '<section id="campus-walking-route" data-walking-speed="1.4" data-route-url="/CampusRouting/Route"><div id="walking-route-options"></div><p id="walking-route-accessibility"></p><button id="walking-route-calculate">Calculate</button><button id="walking-route-clear">Clear</button><p id="walking-route-status"></p><p id="walking-route-destination"></p><span id="walking-route-distance"></span><span id="walking-route-time"></span></section>' +
             '<script id="campus-path-config" data-list-url="/CampusPaths/List"><\/script>';
             window.originalMap = L.map; L.map = (...args) => window.routingMap = originalMap(...args);
@@ -59,7 +71,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
                 if (url.pathname === '/CampusRouting/Route') {
                     routeCalls.push(url.href);
                     if (routeError) return {ok:false,json:async()=>({message:routeError})};
-                    data = {points:window.singlePointRoute ? [lastNode] : [edge.start,edge.end,lastNode],destinationName:'Destination',startNodeId:1,destinationNodeId:3,startOffsetMeters:11,destinationOffsetMeters:11,totalDistanceMeters:window.singlePointRoute ? 0 : 280,segmentDistancesMeters:window.singlePointRoute ? [] : [140,140],steps:[],durationSeconds:window.singlePointRoute ? 0 : 200,includesStairs:!!window.stairRoute,stepFreeAvailable:!window.noStepFree};
+                    data = {points:window.singlePointRoute ? [lastNode] : [edge.start,edge.end,lastNode],destinationName:'Destination',startNodeId:1,destinationNodeId:3,startOffsetMeters:window.routeStartOffset ?? 11,destinationOffsetMeters:11,totalDistanceMeters:window.singlePointRoute ? 0 : 280,segmentDistancesMeters:window.singlePointRoute ? [] : [140,140],steps:[],durationSeconds:window.singlePointRoute ? 0 : 200,includesStairs:!!window.stairRoute,stepFreeAvailable:!window.noStepFree};
                     if (window.stairRoute && !window.noStepFree) data.stepFreeRoute = {...data,points:[edge.start,lastNode],totalDistanceMeters:350,segmentDistancesMeters:[350],steps:[],durationSeconds:250,includesStairs:false};
                 } else if (url.pathname === '/CampusPaths/List') data = savedEdges;
                 else if (url.pathname === '/CampusPaths/ValidateNetwork') data = {activeNodeCount:4,activeEdgeCount:2,isFullyConnected:false,inactiveEndpointEdgeIds:[],components:[{id:1,nodes:[edge.start,edge.end,lastNode],edgeIds:[1,2]},{id:2,nodes:[{id:99,latitude:32.063,longitude:36.152}],edgeIds:[]}]};
@@ -76,6 +88,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
         check(await evaluate('CampusLocation.get().latitude === 32.06 && JSON.parse(sessionStorage.getItem("unisphere-campus-location")).source === "browser"'), 'Browser coordinates stored in shared and same-tab state');
         check(await evaluate('new URL(routeCalls.at(-1)).searchParams.get("latitude") === "32.06" && new URL(routeCalls.at(-1)).searchParams.get("longitude") === "36.15" && new URL(routeCalls.at(-1)).searchParams.get("destination") === "building-1"'), 'Campus Walking Route sends browser coordinates and selected building');
         check(await evaluate('document.querySelectorAll(".finder-user-marker").length === 1 && document.querySelectorAll(".campus-route-line").length === 1'), 'Student marker remains visible with walking route');
+        check(await evaluate('document.getElementById("finder-route-status").textContent.includes("Follow the blue walking route.") && !document.getElementById("finder-route-status").hidden'), 'Phone controls show route outcome above the map');
         check(await evaluate(`(() => {
             let route;
             routingMap.eachLayer(layer => { if (layer.options?.className === 'campus-route-line') route = layer; });
@@ -86,6 +99,14 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
         check(await evaluate('document.querySelectorAll(".finder-distance-line").length === 0 && !document.body.textContent.includes("straight line") && !document.body.textContent.includes("Estimated walking time")'), 'No direct origin-to-building line or straight-line estimate in walking mode');
         check(await evaluate(`document.getElementById("walking-route-distance").textContent === "280 m" && document.getElementById("walking-route-time").textContent === "3 min" && !document.body.textContent.includes("Starts at node")`), "Routed edge weights provide distance and ETA without debug values");
         check(await evaluate('[[32.06,36.15],[32.0601,36.15],[32.061,36.151],[32.0619,36.15],[32.062,36.15]].every(p => routingMap.getBounds().contains(p))'), 'Map fits student, every route point, and destination');
+        await evaluate('routeStartOffset = 60; CampusLocation.set({latitude:32.0595,longitude:36.15,accuracy:5}, "browser")'); await delay(180);
+        check(await evaluate('document.getElementById("walking-route-status").textContent.includes("No walking path is mapped across that gap") && document.getElementById("walking-route-distance").textContent === "280 m"'), 'Unmapped approach stays outside route distance and ETA');
+        await evaluate('window.callsBeforeApproach = routeCalls.length; gpsUpdate({coords:{latitude:32.0595,longitude:36.15,accuracy:5}})');
+        check(await evaluate('routeCalls.length === callsBeforeApproach && document.getElementById("campus-walking-route").dataset.navigationState === "approaching"'), 'GPS off the mapped path does not endlessly recalculate while approaching its start');
+        await evaluate('routeStartOffset = 11; CampusLocation.set({latitude:32.06,longitude:36.15,accuracy:5}, "browser")'); await delay(180);
+        await evaluate('window.routeLine = () => { let line; routingMap.eachLayer(layer => { if (layer.options?.className === "campus-route-line") line = layer; }); return line; }; CampusLocation.set({latitude:32.06,longitude:36.15}, "manual")'); await delay(180);
+        await evaluate('window.manualGeometry = JSON.stringify(routeLine().getLatLngs()); window.manualUrl = routeCalls.at(-1); CampusLocation.set({latitude:32.06,longitude:36.15,accuracy:5}, "browser")'); await delay(180);
+        check(await evaluate('new URL(manualUrl).searchParams.get("latitude") === new URL(routeCalls.at(-1)).searchParams.get("latitude") && JSON.stringify(routeLine().getLatLngs()) === manualGeometry'), 'Manual and GPS origins at the same coordinates produce the same route geometry');
         check(await evaluate(`!document.querySelector('.leaflet-control-layers') && !document.querySelector('.campus-walking-path') && (() => { const tiles=[]; routingMap.eachLayer(l => { if (l instanceof L.TileLayer) tiles.push(l); }); return tiles.length === 1 && tiles[0]._url.includes('World_Imagery'); })()`), 'Student sees Satellite only, no switch and no walking network');
         await delay(350);
         await evaluate(`window.initialCalls = routeCalls.length; window.initialZoom = routingMap.getZoom(); window.initialCenter = routingMap.getCenter();
@@ -154,8 +175,11 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
         for (const message of ['No walking route is available. The saved paths do not connect.', 'No active walking node is near your location. You must be within 100 m of the campus walking graph.']) {
             await evaluate('routeError = ' + JSON.stringify(message) + ';document.getElementById("walking-route-calculate").click()'); await delay(180);
             check(await evaluate('document.getElementById("walking-route-status").textContent.length > 0 && ' + 'document.querySelectorAll(".campus-route-line").length === 0 && document.querySelectorAll(".finder-user-marker").length === 1'), 'Server error clears route and preserves student marker: ' + message);
+            check(await evaluate('document.getElementById("finder-route-status").textContent === document.getElementById("walking-route-status").textContent'), 'Phone controls show route failure beside location controls');
             check(await evaluate('document.querySelectorAll(".finder-distance-line").length === 0 && !document.querySelector(".finder-distance-overlay") && document.getElementById("walking-route-distance").textContent === "\u2014"'), 'Route failure never falls back to a direct line or stale distance');
         }
+        await evaluate('routeError = null; window.callsBeforeRetry = routeCalls.length; const point = CampusLocation.get(); CampusLocation.set(point, point.source);'); await delay(180);
+        check(await evaluate('routeCalls.length === callsBeforeRetry + 1 && !!document.querySelector(".campus-route-line")'), 'Same-location update retries a failed route');
         await evaluate('document.getElementById("finder-locate").click();locationFailure({code:1})');
         check(await evaluate('!CampusLocation.get() && document.getElementById("walking-route-status").textContent.includes("permission was denied") && document.getElementById("walking-route-calculate").disabled'), 'Permission denial clears routing state and shows clear message');
         await evaluate(`document.body.insertAdjacentHTML('beforeend', '<section id="campus-path-editor" data-stairs-url="/CampusPaths/SetStairs" data-create-url="/CampusPaths/Create" data-delete-url="/CampusPaths/Delete" data-validate-url="/CampusPaths/ValidateNetwork"><input name="__RequestVerificationToken" value="fixture-token"><button id="path-edit"></button><button id="path-save"></button><button id="path-cancel"></button><button id="path-stairs"></button><button id="path-delete"></button><button id="path-toggle"></button><button id="path-validate"></button><button id="path-validation-clear"></button><p id="path-snap-status"></p><div id="path-validation-results"></div><p id="path-status"></p></section>');

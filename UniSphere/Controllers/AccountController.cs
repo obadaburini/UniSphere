@@ -43,7 +43,7 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
             ModelState.AddModelError(nameof(model.Email), Text("An account with this email already exists."));
             return View(model);
         }
-        var user = new ApplicationUser { FullName = model.FullName.Trim(), StudentId = model.StudentId, Email = address, UserName = address };
+        var user = new ApplicationUser { FullName = model.FullName.Trim(), StudentId = model.StudentId, Email = address, UserName = address, LockoutEnabled = true };
         IdentityResult created;
         try { created = await users.CreateAsync(user, model.Password); }
         catch (DbUpdateException) // Unique indexes also prevent simultaneous duplicate registrations.
@@ -71,20 +71,43 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
         var user = await ResolveAsync(model.Identifier);
         if (user == null)
         {
-            ModelState.AddModelError(string.Empty, Text("Account does not exist."));
+            ModelState.AddModelError(string.Empty, Text("Invalid login attempt."));
             return View(model);
+        }
+        var student = await StudentAuthentication.RequiresConfirmationAsync(users, user);
+        if (student)
+        {
+            // Older student rows may predate Identity's lockout default.
+            if (!await users.GetLockoutEnabledAsync(user) && !(await users.SetLockoutEnabledAsync(user, true)).Succeeded)
+                return LoginError(model, "Invalid login attempt.");
+            if (await users.IsLockedOutAsync(user)) return LoginError(model, "Your account has been temporarily locked for 1 hour because of repeated failed login attempts. You can use Forgot Password if needed.");
+            if (!await users.CheckPasswordAsync(user, model.Password))
+            {
+                if (!(await users.AccessFailedAsync(user)).Succeeded) return LoginError(model, "Invalid login attempt.");
+                if (await users.IsLockedOutAsync(user)) return LoginError(model, "Your account has been temporarily locked for 1 hour because of repeated failed login attempts. You can use Forgot Password if needed.");
+                return LoginError(model, (await users.GetAccessFailedCountAsync(user)) switch
+                {
+                    3 => "Incorrect password. You have 2 attempts remaining before your account is temporarily locked.",
+                    4 => "Incorrect password. You have 1 attempt remaining before your account is temporarily locked.",
+                    _ => "Invalid login attempt."
+                });
+            }
         }
         var result = await signIn.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: false);
         if (result.Succeeded) return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl! : Url.Action("Index", "Home")!);
-        if (result.IsNotAllowed && user != null && !user.EmailConfirmed &&
-            await StudentAuthentication.RequiresConfirmationAsync(users, user) && !await users.IsLockedOutAsync(user) && await users.CheckPasswordAsync(user, model.Password))
+        if (result.IsNotAllowed && student && !user.EmailConfirmed)
         {
             ModelState.AddModelError(string.Empty, Text("Your account has not been verified yet."));
             ViewData["VerificationIdentifier"] = model.Identifier.Trim();
             return View(model);
         }
-        ModelState.AddModelError(string.Empty, Text("Invalid login attempt."));
-        return View(model);
+        return LoginError(model, "Invalid login attempt.");
+    }
+
+    private IActionResult LoginError(LoginViewModel model, string message)
+    {
+        ModelState.AddModelError(string.Empty, Text(message));
+        return View(nameof(Login), model);
     }
 
     private async Task<ApplicationUser?> ResolveAsync(string identifier)

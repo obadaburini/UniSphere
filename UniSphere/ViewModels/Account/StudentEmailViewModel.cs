@@ -9,7 +9,7 @@ public class StudentEmailViewModel
 }
 public class EmailOtpViewModel : StudentEmailViewModel
 {
-    [Required, RegularExpression("[0-9]{6}", ErrorMessage = "Enter the 6-digit code.")]
+    [Required, RegularExpression(@"\A[0-9]{6}\z", ErrorMessage = "Enter the 6-digit code.")]
     [Display(Name = "Verification code")]
     public string Code { get; set; } = "";
 }

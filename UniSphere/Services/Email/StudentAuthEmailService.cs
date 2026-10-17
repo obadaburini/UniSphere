@@ -47,15 +47,15 @@ public sealed class StudentAuthEmailService(ApplicationDbContext db, UserManager
             await db.SaveChangesAsync(token);
             await transaction.CommitAsync(token);
             var reset = purpose == EmailOtpPurpose.PasswordReset;
-            var subject = text[reset ? "Your UniSphere password reset code" : "Your UniSphere verification code"].Value;
-            var instruction = text[reset ? "Enter this code in UniSphere to reset your password." : "Enter this code in UniSphere to verify your email."].Value;
+            var subject = reset ? "UniSphere Password Reset Code" : "UniSphere Verification Code";
+            var instruction = text[reset ? "Your password reset code is:" : "Your verification code is:"].Value;
             var expiration = text["This code expires in 10 minutes."].Value;
-            var ignore = text["If you did not request this code, ignore this email."].Value;
+            var ignore = text["If you did not request this code, you can ignore this email."].Value;
             string E(string value) => HtmlEncoder.Default.Encode(value);
             var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
             var direction = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr";
-            var html = $"<!doctype html><html lang=\"{language}\" dir=\"{direction}\"><body style=\"font-family:Arial,sans-serif;background:#f4f7fc;padding:24px;color:#10264a\"><main style=\"max-width:560px;margin:auto;background:white;padding:32px;border-radius:16px\"><h1>UniSphere</h1><h2>{E(subject)}</h2><p>{E(instruction)}</p><p dir=\"ltr\" style=\"font-size:36px;font-weight:bold;letter-spacing:8px\">{code}</p><p>{E(expiration)}</p><p>{E(ignore)}</p></main></body></html>";
-            return await sender.SendAsync(user.Email!, subject, html, $"UniSphere\n{subject}\n{instruction}\n{code}\n{expiration}\n{ignore}", token);
+            var html = $"<!doctype html><html lang=\"{language}\" dir=\"{direction}\"><head><meta charset=\"utf-8\"></head><body><p>UniSphere</p><p>{E(instruction)}</p><p dir=\"ltr\">{code}</p><p>{E(expiration)}</p><p>{E(ignore)}</p></body></html>";
+            return await sender.SendAsync(user.Email!, subject, html, $"UniSphere\n\n{instruction}\n\n{code}\n\n{expiration}\n\n{ignore}", token);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -105,6 +105,10 @@ public sealed class StudentAuthEmailService(ApplicationDbContext db, UserManager
             !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(challenge.ResetGrantHash), Encoding.UTF8.GetBytes(GrantHash(user, grant)))) return InvalidCode();
         var result = await users.ResetPasswordAsync(user, await users.GeneratePasswordResetTokenAsync(user), password);
         if (!result.Succeeded) return result;
+        var cleared = await users.ResetAccessFailedCountAsync(user);
+        if (!cleared.Succeeded) return cleared;
+        var unlocked = await users.SetLockoutEndDateAsync(user, null);
+        if (!unlocked.Succeeded) return unlocked;
         challenge.ResetGrantHash = null;
         challenge.ResetGrantExpiresAtUtc = null;
         await db.SaveChangesAsync(token);

@@ -28,7 +28,7 @@ public static class StudentAuthentication
     public static async Task<bool> RequiresConfirmationAsync(UserManager<ApplicationUser> users, ApplicationUser user)
     {
         var roles = await users.GetRolesAsync(user);
-        return roles.Contains(RoleNames.Student) && !roles.Any(role => role is RoleNames.Driver or RoleNames.Admin or RoleNames.SuperAdmin or RoleNames.CampusAdmin or RoleNames.LostFoundAdmin);
+        return roles.Contains(RoleNames.Student) && !roles.Any(role => role is RoleNames.Admin or RoleNames.SuperAdmin or RoleNames.CampusAdmin or RoleNames.LostFoundAdmin);
     }
 }
 

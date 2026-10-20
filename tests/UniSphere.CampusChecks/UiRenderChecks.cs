@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using UniSphere.Models;
-using UniSphere.Models.Transportation;
+
 using UniSphere.ViewModels.Campus;
 using UniSphere.Services;
 
@@ -80,6 +80,7 @@ internal static class UiRenderChecks
                 data.ModelState.AddModelError(string.Empty, scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource>>()[action == "Login" ? "Your account has not been verified yet." : "An account already exists for this Student ID, but it has not been verified yet."].Value);
             }
             data["VerificationDeliveryFailed"] = deliveryFailed;
+            data["ResetDeliveryFailed"] = deliveryFailed;
             data["Entrances"] = new List<UniSphere.Models.Campus.CampusEntrance>();
             data["EntranceNodes"] = new List<UniSphere.Models.Campus.CampusNode>();
             var temp = new TempDataDictionary(http, scope.ServiceProvider.GetRequiredService<ITempDataProvider>());
@@ -95,32 +96,14 @@ internal static class UiRenderChecks
             Check(controller == "Account" && (action is "Login" or "Register" or "ForgotPassword" or "ResendVerification" or "ResetPassword" or "AuthNotice" or "VerifyEmail" or "VerifyResetCode") ? html.Contains("auth-workspace") && !html.Contains("site-header") : html.Contains("product-footer"), "Shared layout renders: " + role + "/" + controller + "/" + action);
             return html;
         }
-        foreach (var role in new[] { "Student", "SuperAdmin", "Driver" })
+        foreach (var role in new[] { "Student", "SuperAdmin" })
         {
             var home = await Render(role, "Home", "Index");
             Check(home.Contains("account-menu") && home.Contains("action=\"/Account/Logout\"") && home.Contains("__RequestVerificationToken"), role + " account dropdown preserves POST logout and antiforgery");
             Check(home.Contains("admin-nav-link") == (role == "SuperAdmin"), role + " Admin navigation visibility");
-            Check(!home.Contains("href=\"/Trips/MyTrips\""), role + " My Trips hidden while Transportation disabled");
-            Check(!home.Contains("href=\"/Buses\"") && !home.Contains("href=\"/Trips\""), role + " Transportation links hidden");
+            Check(!home.Contains("href=\"/Trips/MyTrips\""), role + " My Trips absent after module removal");
+            Check(!home.Contains("href=\"/Buses\"") && !home.Contains("href=\"/Trips\""), role + " Obsolete module links absent");
         }
-        var bus = new Bus { Id = 1, BusNumber = "U-01", PlateNumber = "Review vehicle", Capacity = 40 };
-        var routeModel = new BusRoute { Id = 1, Name = "University Route", Description = "UI review sample" };
-        var station = new Station { Id = 1, Name = "Main Gate" };
-        var trip = new Trip { Id = 1, Bus = bus, BusRoute = routeModel, DriverProfile = new DriverProfile { ApplicationUser = new ApplicationUser { FullName = "Review Driver" } }, DepartureDateTime = DateTime.Today.AddHours(8), ExpectedArrivalDateTime = DateTime.Today.AddHours(9) };
-        foreach (var role in new[] { "Student", "SuperAdmin" })
-        {
-            await Render(role, "Buses", "Index", new List<Bus> { bus });
-            await Render(role, "BusRoutes", "Index", new List<BusRoute> { routeModel });
-            await Render(role, "Stations", "Index", new List<Station> { station });
-            await Render(role, "Trips", "Index", new List<Trip> { trip });
-            foreach (var item in new (string Controller, object Model)[] { ("Buses", bus), ("BusRoutes", new UniSphere.ViewModels.Transportation.BusRouteDetailsViewModel { Route = routeModel }), ("Stations", station), ("Trips", trip) })
-            {
-                var html = await Render(role, item.Controller, "Details", item.Model);
-                Check(html.Contains("page-back") && html.Contains("aria-current=\"page\""), item.Controller + " has explicit back navigation and breadcrumbs");
-            }
-        }
-        var driverTrip = await Render("Driver", "Trips", "Details", trip);
-        Check(driverTrip.Contains("href=\"/Trips/MyTrips\" class=\"back-link page-back\""), "Driver trip back link returns to My Trips");
         await Render("SuperAdmin", "Campus", "BuildingForm", new BuildingFormViewModel(), "Admin");
         await Render("Student", "Campus", "Map");
         await Render("Student", "Campus", "Directory", Array.Empty<UniSphere.Services.CampusDestination>());
@@ -172,13 +155,13 @@ internal static class UiRenderChecks
             {
                 var auth = await Render("Anonymous", "Account", page, page == "Login" ? (object)new UniSphere.ViewModels.Account.LoginViewModel() : new UniSphere.ViewModels.Account.RegisterViewModel());
                 var decodedAuth = System.Net.WebUtility.HtmlDecode(auth);
-                Check(page == "Login" ? !auth.Contains("href=\"/Account/ResendVerification\"") && auth.Contains("href=\"/Account/ForgotPassword\"") && auth.Contains("href=\"/Account/Register\"") : auth.Contains("href=\"/Account/ResendVerification\"") && decodedAuth.Contains(localizer["Already registered but not verified?"].Value), culture + " contextual resend placement on " + page);
+                Check(auth.Contains("href=\"/Account/ResendVerification\"") && decodedAuth.Contains(localizer["Activate account"].Value) && decodedAuth.Contains(localizer["Already registered but not verified?"].Value), culture + " existing unverified account has an activation option on " + page);
                 Check(auth.Contains("id=\"theme-toggle\"") && auth.Contains("language-switch") && !auth.Contains("site-header") && !auth.Contains("navbar-expand"), culture + " standalone auth controls without global navbar");
                 Check(auth.Contains("data-password-toggle=\"Password\"") && (page != "Register" || auth.Contains("data-password-toggle=\"ConfirmPassword\"")), culture + " Task 3 accessible password controls on " + page);
                 Check(decodedAuth.Contains(localizer["One Smart Platform"].Value) && decodedAuth.Contains(localizer["Report lost or found items and recover your belongings."].Value), culture + " Task 5 balanced auth messaging on " + page);
                 var blockedHtml = await Render("Anonymous", "Account", page, page == "Login" ? (object)new UniSphere.ViewModels.Account.LoginViewModel() : new UniSphere.ViewModels.Account.RegisterViewModel(), artifact: page + "Unverified", verificationStudentId: "202301895");
                 var blockedText = System.Net.WebUtility.HtmlDecode(blockedHtml);
-                Check(blockedHtml.Contains("class=\"mb-3 verification-recovery\"") && blockedHtml.Contains("/Account/ResendVerification?identifier=202301895") && blockedText.Contains(localizer["Send New Verification Code"].Value), culture + " unverified " + page + " has localized prefilled resend action");
+                Check(blockedHtml.Contains("class=\"mb-3 verification-recovery\"") && blockedHtml.Contains("/Account/ResendVerification?identifier=202301895") && blockedText.Contains(localizer["Activate account"].Value), culture + " unverified " + page + " has localized prefilled activation action");
                 Check(blockedText.Contains(localizer[page == "Login" ? "Your account has not been verified yet." : "An account already exists for this Student ID, but it has not been verified yet."].Value) && (culture != "ar" || System.Text.RegularExpressions.Regex.IsMatch(blockedText, @"[\u0600-\u06ff]")), culture + " unverified " + page + " localized explanation renders");
                 if (page == "Login") Check(auth.Contains("name=\"Identifier\"") && decodedAuth.Contains(localizer["Student ID or Email"].Value) && !auth.Contains("student-email-suffix"), culture + " login accepts StudentId or email");
                 if (page == "Login") Check(decodedAuth.IndexOf(localizer["New student?"].Value, StringComparison.Ordinal) > decodedAuth.IndexOf("bi-box-arrow-in-right", StringComparison.Ordinal), culture + " Task 2 registration CTA follows Sign In");
@@ -194,7 +177,7 @@ internal static class UiRenderChecks
                 if (page == "ForgotPassword") Check(!recovery.Contains("href=\"/Account/ResendVerification\"") && recovery.Contains("href=\"/Account/Login\""), culture + " forgot password offers only relevant navigation");
                 if (culture == "ar") Check(localizer[page == "ForgotPassword" ? "Forgot your password?" : "Reset Password"].Value.Any(c => c >= '\u0600' && c <= '\u06ff') && !recovery.Contains("????"), "Arabic recovery resources contain real Arabic characters: " + page);
                 Check(!recovery.Contains("site-header") && recovery.Contains("theme-toggle") && recovery.Contains("language-switch"), culture + " standalone recovery layout: " + page);
-                Check(System.Net.WebUtility.HtmlDecode(recovery).Contains(localizer[page == "ForgotPassword" ? "Forgot your password?" : page == "AuthNotice" ? "Check Your University Email" : page == "ResetPassword" ? "Reset Password" : "Send New Verification Code"].Value), culture + " localized recovery heading: " + page);
+                Check(System.Net.WebUtility.HtmlDecode(recovery).Contains(localizer[page == "ForgotPassword" ? "Forgot your password?" : page == "AuthNotice" ? "Check Your University Email" : page == "ResetPassword" ? "Reset Password" : "Activate account"].Value), culture + " localized recovery heading: " + page);
                 if (page is "ForgotPassword" or "ResendVerification") Check(recovery.Contains("name=\"Identifier\"") && recovery.Contains("__RequestVerificationToken"), culture + " identifier and antiforgery: " + page);
                 if (page == "ResetPassword") Check(recovery.Contains("data-password-toggle=\"ConfirmPassword\"") && recovery.Contains("__RequestVerificationToken"), culture + " reset toggles and antiforgery");
             }
@@ -202,11 +185,14 @@ internal static class UiRenderChecks
             {
                 var otp = await Render("Anonymous", "Account", page, new UniSphere.ViewModels.Account.EmailOtpViewModel { Identifier = "student@example.invalid" });
                 Check(otp.Contains("autocomplete=\"one-time-code\"") && otp.Contains("inputmode=\"numeric\"") && otp.Contains("maxlength=\"6\"") && otp.Contains("pattern=\"[0-9]{6}\""), culture + " OTP supports six-digit paste and numeric keyboard: " + page);
+                Check(otp.Contains("data-val-regex-pattern=\"^[0-9]{6}$\"") && !otp.Contains("data-val-regex-pattern=\"\\A"), culture + " OTP regex is compatible with JavaScript validation: " + page);
                 Check(otp.Contains("name=\"Identifier\"") && otp.Contains("__RequestVerificationToken") && !otp.Contains("student-email-suffix") && !otp.Contains("trycloudflare.com"), culture + " OTP forms protected and independent of public links: " + page);
                 Check(System.Net.WebUtility.HtmlDecode(otp).Contains(localizer[page == "VerifyEmail" ? "Verify Your Email" : "Verify Reset Code"].Value), culture + " OTP title localized: " + page);
             }
             var failureHtml = await Render("Anonymous", "Account", "VerifyEmail", new UniSphere.ViewModels.Account.EmailOtpViewModel { Identifier = "student@example.invalid" }, artifact: "VerifyEmailDeliveryFailed", deliveryFailed: true);
-            Check(System.Net.WebUtility.HtmlDecode(failureHtml).Contains(localizer["We could not send your code. Please request a new code after one minute."].Value) && failureHtml.Contains("alert-warning"), culture + " OTP delivery failure warning renders localized recovery guidance");
+            Check(System.Net.WebUtility.HtmlDecode(failureHtml).Contains(localizer["We could not send a new code. Check your details and try again after one minute. An existing code may still be valid."].Value) && failureHtml.Contains("alert-warning") && !failureHtml.Contains(">If an eligible account exists, a code was submitted"), culture + " OTP delivery failure warning renders localized recovery guidance");
+            var resetFailure = await Render("Anonymous", "Account", "VerifyResetCode", new UniSphere.ViewModels.Account.EmailOtpViewModel { Identifier = "student@example.invalid" }, deliveryFailed: true);
+            Check(resetFailure.Contains("alert-warning") && !resetFailure.Contains(">If an eligible account exists, a code was submitted"), culture + " Reset delivery failure does not claim success");
             var home = await Render("Anonymous", "Home", "Index");
             Check(!home.Contains("href=\"#services\""), culture + " Task 7 hero scroll buttons removed");
             var reports = await Render("SuperAdmin", "LostAndFound", "Index", new List<UniSphere.Models.LostAndFound.LostAndFoundItem>(), "Admin");

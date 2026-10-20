@@ -40,11 +40,12 @@ builder.Services.Configure<UniSphere.Services.Email.EmailOptions>(builder.Config
 builder.Services.Configure<UniSphere.Services.Email.SmtpOptions>(builder.Configuration.GetSection("Smtp"));
 builder.Services.AddScoped<UniSphere.Services.Email.IEmailSender, UniSphere.Services.Email.SmtpEmailSender>();
 builder.Services.AddScoped<UniSphere.Services.Email.StudentAuthEmailService>();
+builder.Services.AddSingleton<UniSphere.Services.Email.IEmailOtpGenerator, UniSphere.Services.Email.EmailOtpGenerator>();
 builder.Services.AddSingleton<StudentEmailCooldown>();
 builder.Services.AddRateLimiter(options =>
 {
     options.AddPolicy("student-email", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+        (context.Connection.RemoteIpAddress?.ToString() ?? "unknown") + ":" + context.Request.RouteValues["action"], _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
         { PermitLimit = 5, Window = TimeSpan.FromMinutes(15), QueueLimit = 0, AutoReplenishment = true }));
     options.OnRejected = async (context, cancellationToken) =>
     {
@@ -76,7 +77,6 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
-builder.Services.Configure<UniSphere.Services.ApplicationFeatureOptions>(builder.Configuration.GetSection("Features"));
 builder.Services.AddUniSphereLocalization();
 builder.Services.AddControllersWithViews().AddDataAnnotationsLocalization(options =>
     options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(UniSphere.SharedResource)));
@@ -134,7 +134,6 @@ app.UseStaticFiles();
 app.UseRouting();
 app.UseRequestLocalization();
 app.UseRateLimiter();
-app.UseMiddleware<UniSphere.Services.TransportationFeatureMiddleware>();
 
 app.UseAuthentication();
 app.UseAuthorization();

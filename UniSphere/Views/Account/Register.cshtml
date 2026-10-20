@@ -11,7 +11,7 @@
                 <a asp-controller="Home" asp-action="Index" class="back-link mb-4"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to home"]</a>
                 <span class="eyebrow">@T["Join the platform"]</span>
                 <h1 class="h2 mb-2">@T["Create your student account"]</h1>
-                <p class="text-secondary mb-4">@T["Student registration gives you secure access to UniSphere campus services. Driver accounts are created by an administrator."]</p>
+                <p class="text-secondary mb-4">@T["Create your student account to access UniSphere campus services."]</p>
 
                 <form asp-action="Register" method="post">
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
@@ -48,7 +48,7 @@
 
                     <button type="submit" class="btn btn-primary w-100"><i class="bi bi-person-plus" aria-hidden="true"></i> @T["Create Student Account"]</button>
                 </form>
-                <p class="text-center text-secondary small mt-3 mb-0">@T["Already registered but not verified?"] <a asp-action="ResendVerification">@T["Send New Verification Code"]</a></p>
+                <p class="text-center text-secondary small mt-3 mb-0">@T["Already registered but not verified?"] <a asp-action="ResendVerification">@T["Activate account"]</a></p>
                 <p class="text-center text-secondary mt-4 mb-0">@T["Already registered?"] <a asp-action="Login">@T["Sign in"]</a></p>
             </div>
         </div>

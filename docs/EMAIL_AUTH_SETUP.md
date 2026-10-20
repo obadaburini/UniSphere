@@ -1,5 +1,7 @@
 # UniSphere Gmail SMTP and OTP authentication
 
+Current repair/deployment status (2026-10-20): see [REPAIR_REPORT_2026-10-20.md](REPAIR_REPORT_2026-10-20.md). Its results supersede the historical validation counts below. The transportation removal migration was applied to the configured development database after confirming all six obsolete tables were empty; 18 unrelated table row counts were preserved. Gmail TLS was validated; SMTP authentication and inbox delivery have not been verified. No new secret names are required.
+
 ## Behavior
 
 As of 2026-10-17, public registration asks for Full Name, unique numeric Student ID, unique valid Email, Password and Confirm Password. It accepts a real entered email address rather than generating StudentId@zu.edu.jo. The earlier university-only policy has been replaced by the explicit updated product request. StudentId is independent of Email/UserName and can remain stable for a future email-change flow.

@@ -40,7 +40,7 @@ internal static class EmailAuthChecks
         services.GetRequiredService<IHttpContextAccessor>().HttpContext = http;
         var users = services.GetRequiredService<UserManager<ApplicationUser>>();
         var roles = services.GetRequiredService<RoleManager<IdentityRole>>();
-        foreach (var role in new[] { "Student", "Admin", "SuperAdmin", "Driver", "CampusAdmin", "LostFoundAdmin" })
+        foreach (var role in new[] { "Student", "Admin", "SuperAdmin", "CampusAdmin", "LostFoundAdmin" })
             if (!await roles.RoleExistsAsync(role)) await roles.CreateAsync(new IdentityRole(role));
         var signIn = services.GetRequiredService<SignInManager<ApplicationUser>>();
         var sender = new RecordingEmailSender();
@@ -76,6 +76,7 @@ internal static class EmailAuthChecks
             Check(await wrongDuplicate.Register(new() { StudentId = id, Email = "different-" + address, FullName = "Duplicate", Password = "Wrong123!", ConfirmPassword = "Wrong123!" }) is ViewResult && Error(wrongDuplicate, "A student account with this Student ID already exists.") && wrongDuplicate.ViewData["VerificationIdentifier"] == null, "Duplicate registration does not reveal verification state for a wrong password");
             var duplicateEmail = Controller();
             Check(await duplicateEmail.Register(new() { StudentId = id + "1", Email = address.ToUpperInvariant(), FullName = "Duplicate", Password = password, ConfirmPassword = password }) is ViewResult && Error(duplicateEmail, "An account with this email already exists."), "Duplicate email blocked using Identity normalization");
+            Check((string?)duplicateEmail.ViewData["VerificationIdentifier"] == address, "Existing unverified email with correct password offers activation for the existing account");
             var badId = Controller();
             Check(await badId.Register(new() { StudentId = "abc", Email = address, FullName = "Invalid", Password = password, ConfirmPassword = password }) is ViewResult && !badId.ModelState.IsValid, "Nonnumeric StudentId is rejected");
             var blocked = Controller();
@@ -165,7 +166,7 @@ internal static class EmailAuthChecks
                 await Age(EmailOtpPurpose.PasswordReset); await mail.SendResetAsync(student);
                 Check(sender.Messages[^1].Subject == "UniSphere Password Reset Code" && sender.Messages[^1].Html.Contains("dir=\"rtl\"") && sender.Messages[^1].Plain.Any(c => c >= '\u0600' && c <= '\u06ff') && !sender.Messages[^1].Html.Contains("href="), "Arabic OTP body is localized RTL with no callback links");
             } finally { CultureInfo.CurrentUICulture = culture; }
-            foreach (var role in new[] { "Admin", "SuperAdmin", "Driver", "CampusAdmin", "LostFoundAdmin" }) {
+            foreach (var role in new[] { "Admin", "SuperAdmin", "CampusAdmin", "LostFoundAdmin" }) {
                 var staff = new ApplicationUser { UserName = role == "Admin" ? "admin@zu.edu.jo" : role.ToLowerInvariant() + "-" + id + "@example.invalid", Email = role == "Admin" ? "admin@zu.edu.jo" : role.ToLowerInvariant() + "-" + id + "@example.invalid", FullName = "OTP staff fixture" };
                 Check((await users.CreateAsync(staff, password)).Succeeded, role + " fixture created"); fixtureIds.Add(staff.Id); await users.AddToRoleAsync(staff, role);
                 Check(await Controller().Login(new() { Identifier = staff.Email!, Password = password }, "/") is LocalRedirectResult && staff.StudentId == null && await signIn.CanSignInAsync(staff), role + " login is exempt from Student OTP and StudentId");
@@ -235,6 +236,7 @@ internal static class EmailAuthChecks
                 Check(method.GetCustomAttributes(typeof(ValidateAntiForgeryTokenAttribute), true).Any(), method.Name + " preserves antiforgery");
             foreach (var action in new[] { "Register", "ResendVerification", "ForgotPassword", "VerifyEmail", "VerifyResetCode", "ResetPassword" })
                 Check(typeof(AccountController).GetMethods().Single(m => m.Name == action && m.GetCustomAttributes(typeof(HttpPostAttribute),true).Any()).GetCustomAttributes(typeof(Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute),true).Any(), action + " preserves rate limiting");
+            await OtpRegressionChecks.RunAsync(db, services, Check);
             await CheckSenderAsync(Check);
             Console.WriteLine($"All {count} OTP/email/auth checks passed. No real email sent. Dedicated test database retained.");
         }

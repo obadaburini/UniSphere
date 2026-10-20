@@ -1,4 +1,3 @@
-@inject Microsoft.Extensions.Options.IOptionsSnapshot<UniSphere.Services.ApplicationFeatureOptions> Features
 @inject Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource> T
 @model AdminDashboardViewModel
 @{ ViewData["Title"] = T["Admin Dashboard"].Value; }
@@ -29,17 +28,3 @@
         </div>
     </div></section>
 </div>
-@if (Features.Value.TransportationEnabled)
-{
-    <section class="admin-panel" aria-labelledby="transport-heading">
-        <div class="admin-panel-heading"><span class="admin-icon"><i class="bi bi-bus-front" aria-hidden="true"></i></span><div><h2 id="transport-heading">@T["Transportation overview"]</h2><p>@T["Fleet, drivers, and trip activity."]</p></div></div>
-        <div class="row g-3 mb-3">
-            @foreach (var stat in new[] { ("Buses", Model.BusCount), ("Routes", Model.RouteCount), ("Stations", Model.StationCount), ("Active drivers", Model.ActiveDrivers), ("Scheduled trips", Model.ScheduledTrips), ("In progress", Model.InProgressTrips), ("Completed trips", Model.CompletedTrips), ("Total drivers", Model.TotalDrivers) })
-            { <div class="col-6 col-md-3"><div class="admin-mini-stat"><strong>@stat.Item2</strong><span>@T[stat.Item1]</span></div></div> }
-        </div>
-        <nav class="d-flex flex-wrap gap-2" aria-label="@T["Transportation"]">
-            @foreach (var controller in new[] { "Buses", "BusRoutes", "Stations", "Drivers", "Trips" })
-            { <a asp-area="" asp-controller="@controller" asp-action="Index" class="btn btn-outline-primary">@T[controller == "BusRoutes" ? "Routes" : controller]</a> }
-        </nav>
-    </section>
-}

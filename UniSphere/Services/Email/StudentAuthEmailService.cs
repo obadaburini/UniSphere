@@ -12,7 +12,8 @@ using UniSphere.Models;
 namespace UniSphere.Services.Email;
 
 public sealed class StudentAuthEmailService(ApplicationDbContext db, UserManager<ApplicationUser> users,
-    IEmailSender sender, IStringLocalizer<SharedResource> text, ILogger<StudentAuthEmailService> logger)
+    IEmailSender sender, IStringLocalizer<SharedResource> text, ILogger<StudentAuthEmailService> logger,
+    IEmailOtpGenerator? generator = null)
 {
     private readonly PasswordHasher<EmailOtpChallenge> hasher = new();
     public Task<bool> SendConfirmationAsync(ApplicationUser user, CancellationToken token = default) => IssueAsync(user, EmailOtpPurpose.EmailVerification, token);
@@ -26,6 +27,8 @@ public sealed class StudentAuthEmailService(ApplicationDbContext db, UserManager
             // The unique key and serializable range locks serialize resends across instances.
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
             await db.Users.FromSqlInterpolated($"SELECT * FROM [AspNetUsers] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {user.Id}").SingleAsync(token);
+            await db.Entry(user).ReloadAsync(token);
+            if (!Eligible(user, purpose)) return false;
             var now = DateTimeOffset.UtcNow;
             var challenge = await db.EmailOtpChallenges.SingleOrDefaultAsync(x => x.UserId == user.Id && x.Purpose == purpose, token);
             if (challenge != null && challenge.CreatedAtUtc > now.AddMinutes(-1)) return false;
@@ -35,8 +38,9 @@ public sealed class StudentAuthEmailService(ApplicationDbContext db, UserManager
                 db.EmailOtpChallenges.Add(challenge);
             }
             string code;
-            do { code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", CultureInfo.InvariantCulture); }
-            while (challenge.CodeHash.Length > 0 && hasher.VerifyHashedPassword(challenge, challenge.CodeHash, BoundCode(user, purpose, code)) != PasswordVerificationResult.Failed);
+            do { code = (generator ?? new EmailOtpGenerator()).Generate(); }
+            while (challenge.CodeHash.Length > 0 && Matches(challenge, user, purpose, code));
+            if (code.Length != 6 || code.Any(c => c is < '0' or > '9')) throw new InvalidOperationException("Invalid OTP generator output.");
             challenge.CreatedAtUtc = now;
             challenge.ExpiresAtUtc = now.AddMinutes(10);
             challenge.UsedAtUtc = null;
@@ -120,7 +124,7 @@ public sealed class StudentAuthEmailService(ApplicationDbContext db, UserManager
     {
         var challenge = await db.EmailOtpChallenges.SingleOrDefaultAsync(x => x.UserId == user.Id && x.Purpose == purpose, token);
         if (challenge == null || challenge.UsedAtUtc != null || challenge.ExpiresAtUtc <= DateTimeOffset.UtcNow || challenge.FailedAttemptCount >= 5) return null;
-        if (code.Length != 6 || code.Any(c => c is < '0' or > '9') || hasher.VerifyHashedPassword(challenge, challenge.CodeHash, BoundCode(user, purpose, code)) == PasswordVerificationResult.Failed)
+        if (code.Length != 6 || code.Any(c => c is < '0' or > '9') || !Matches(challenge, user, purpose, code))
         {
             challenge.FailedAttemptCount++;
             if (challenge.FailedAttemptCount >= 5) challenge.UsedAtUtc = DateTimeOffset.UtcNow;
@@ -133,12 +137,20 @@ public sealed class StudentAuthEmailService(ApplicationDbContext db, UserManager
     {
         var normalized = users.NormalizeEmail(email.Trim());
         var user = await db.Users.FromSqlInterpolated($"SELECT * FROM [AspNetUsers] WITH (UPDLOCK, HOLDLOCK) WHERE [NormalizedEmail] = {normalized}").SingleOrDefaultAsync();
+        if (user != null) await db.Entry(user).ReloadAsync();
         return user != null && await StudentAuthentication.RequiresConfirmationAsync(users, user) ? user : null;
     }
     private static bool Eligible(ApplicationUser user, EmailOtpPurpose purpose) =>
         !string.IsNullOrWhiteSpace(user.Email) && new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(user.Email) &&
         (purpose != EmailOtpPurpose.EmailVerification || !user.EmailConfirmed);
-    private static string BoundCode(ApplicationUser user, EmailOtpPurpose purpose, string code) => $"{user.Id}:{user.Email}:{user.SecurityStamp}:{purpose}:{code}";
+    // Mailbox proof is independent of password/security-stamp changes. Password recovery
+    // must not silently invalidate a pending email-verification code.
+    private static string BoundCode(ApplicationUser user, EmailOtpPurpose purpose, string code) =>
+        $"v2:{user.Id}:{user.Email?.Trim().ToUpperInvariant()}:{(purpose == EmailOtpPurpose.PasswordReset ? user.SecurityStamp : "")}:{purpose}:{code}";
+    private bool Matches(EmailOtpChallenge challenge, ApplicationUser user, EmailOtpPurpose purpose, string code) =>
+        hasher.VerifyHashedPassword(challenge, challenge.CodeHash, BoundCode(user, purpose, code)) != PasswordVerificationResult.Failed ||
+        // Allow already-issued v1 challenges to finish their ten-minute lifetime after deployment.
+        hasher.VerifyHashedPassword(challenge, challenge.CodeHash, $"{user.Id}:{user.Email}:{user.SecurityStamp}:{purpose}:{code}") != PasswordVerificationResult.Failed;
     private static string GrantHash(ApplicationUser user, string grant) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{user.Id}:{user.SecurityStamp}:{grant}")));
     private static IdentityResult InvalidCode() => IdentityResult.Failed(new IdentityError { Code = "InvalidCode", Description = "Invalid or expired code. Request a new code." });
 }

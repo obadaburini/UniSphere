@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using UniSphere.Data;
 using UniSphere.Models;
 using UniSphere.Models.LostAndFound;
-using UniSphere.Models.Transportation;
+
 
 internal static class UploaderMigrationChecks
 {
@@ -15,25 +15,28 @@ internal static class UploaderMigrationChecks
         var user = new ApplicationUser { Id = "migration-driver", UserName = "migration-driver" };
         var archive = new ApplicationUser { Id = "unisphere-deleted-student-history", UserName = "archive", LockoutEnabled = true, LockoutEnd = DateTimeOffset.MaxValue };
         var office = new SecurityOffice { Name = "Migration history" };
-        db.AddRange(user, archive, office);
+        // Current Identity model has StudentId; the historical schema does not yet.
+        await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO AspNetUsers (Id,UserName,FullName,EmailConfirmed,PhoneNumberConfirmed,TwoFactorEnabled,LockoutEnabled,AccessFailedCount) VALUES ({user.Id},{user.UserName},'Migration fixture',0,0,0,0,0),({archive.Id},{archive.UserName},'Archive fixture',0,0,0,1,0)");
+        db.Add(office);
         await db.SaveChangesAsync();
         var report = new LostAndFoundItem { UserId = archive.Id, StudentUniversityNumber = "", SecurityOfficeId = office.Id, FoundLocation = "Library", ImagePath = "private/history.jpg" };
-        var driver = new DriverProfile { ApplicationUserId = user.Id, LicenseNumber = "MIGRATION" };
-        db.AddRange(report, driver);
+        db.Add(report);
         await db.SaveChangesAsync();
         var foreignKeys = await db.Database.SqlQueryRaw<string>("SELECT name COLLATE DATABASE_DEFAULT + ':' + delete_referential_action_desc COLLATE DATABASE_DEFAULT AS Value FROM sys.foreign_keys ORDER BY name").ToListAsync();
-        await migrator.MigrateAsync();
+        await migrator.MigrateAsync("20261002181807_ExpandUploaderStudentNumber");
         db.ChangeTracker.Clear();
-        check(!(await db.Database.GetPendingMigrationsAsync()).Any(), "All migrations applied to disposable LocalDB");
+        check((await db.Database.GetAppliedMigrationsAsync()).Contains("20261002181807_ExpandUploaderStudentNumber"), "Uploader migration applied to disposable LocalDB");
         check(await db.Database.SqlQueryRaw<int>("SELECT CAST(max_length AS int) AS Value FROM sys.columns WHERE object_id = OBJECT_ID('dbo.LostAndFoundItems') AND name = 'StudentUniversityNumber'").SingleAsync() == 508, "Uploader schema is nvarchar(254)");
         check(await db.Database.SqlQueryRaw<int>("SELECT CAST(max_length AS int) AS Value FROM sys.columns WHERE object_id = OBJECT_ID('dbo.LostAndFoundItems') AND name = 'CardOwnerUniversityNumber'").SingleAsync() == 18, "Card owner schema retains nvarchar(9)");
         check(foreignKeys.SequenceEqual(await db.Database.SqlQueryRaw<string>("SELECT name COLLATE DATABASE_DEFAULT + ':' + delete_referential_action_desc COLLATE DATABASE_DEFAULT AS Value FROM sys.foreign_keys ORDER BY name").ToListAsync()), "Migration preserves every foreign key and delete restriction");
-        check(await db.LostAndFoundItems.AnyAsync(x => x.Id == report.Id && x.UserId == archive.Id && x.ImagePath == report.ImagePath) && await db.DriverProfiles.AnyAsync(x => x.Id == driver.Id && x.LicenseNumber == driver.LicenseNumber), "Migration preserves existing anonymous submissions and driver profiles");
+        check(await db.LostAndFoundItems.AnyAsync(x => x.Id == report.Id && x.UserId == archive.Id && x.ImagePath == report.ImagePath) , "Migration preserves existing anonymous submissions");
         db.LostAndFoundItems.Remove(await db.LostAndFoundItems.SingleAsync(x => x.Id == report.Id));
         db.SecurityOffices.Remove(await db.SecurityOffices.SingleAsync(x => x.Id == office.Id));
         await db.SaveChangesAsync();
-        // Accounts and driver history remain for read-only cleanup checks.
+        // Historical accounts remain for read-only cleanup checks.
         await db.Database.ExecuteSqlRawAsync("DBCC CHECKIDENT ('SecurityOffices', RESEED, 0)");
+        await migrator.MigrateAsync();
+        check(!(await db.Database.GetPendingMigrationsAsync()).Any(), "All migrations including module removal applied to disposable LocalDB");
     }
 }
 

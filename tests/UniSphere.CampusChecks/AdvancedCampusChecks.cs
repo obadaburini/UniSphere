@@ -16,7 +16,14 @@ using UniSphere.ViewModels.Campus;
 
 internal static class AdvancedCampusChecks
 {
-    public static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=");
+    public static readonly byte[] Png = CreatePng();
+    private static byte[] CreatePng()
+    {
+        using var image = new SixLabors.ImageSharp.Image<SixLabors.ImageSharp.PixelFormats.Rgba32>(2, 2);
+        using var output = new MemoryStream();
+        image.Save(output, new SixLabors.ImageSharp.Formats.Png.PngEncoder());
+        return output.ToArray();
+    }
     private static IFormFile File(byte[] bytes, string name) => new FormFile(new MemoryStream(bytes), 0, bytes.Length, "ImageUpload", name);
     public static async Task RunFileChecksAsync(UploadTestContext storage, Action<bool, string> check)
     {

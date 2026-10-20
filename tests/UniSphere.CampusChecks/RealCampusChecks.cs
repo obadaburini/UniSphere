@@ -9,10 +9,6 @@ internal static class RealCampusChecks
 {
     public static void Features(Action<bool, string> check)
     {
-        check(!new ApplicationFeatureOptions().TransportationEnabled, "Transportation defaults to disabled");
-        foreach (var controller in new[] { "Buses", "BusRoutes", "Stations", "Trips", "Drivers" })
-            check(TransportationFeatureMiddleware.IsTransportationController(controller.ToLowerInvariant()), "Transportation gate covers " + controller);
-        check(!TransportationFeatureMiddleware.IsTransportationController("Campus"), "Campus remains available");
         foreach (var controller in new[] { typeof(UniSphere.Areas.Admin.Controllers.CampusDeleteController), typeof(UniSphere.Areas.Admin.Controllers.CampusDirectoryController) })
         {
             check(controller.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true).Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>().Any(a => a.Roles == UniSphere.Constants.RoleNames.CampusAccess) && controller.IsDefined(typeof(Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute), true), "Directory mutation authorization and anti-forgery: " + controller.Name);
@@ -68,16 +64,5 @@ internal static class RealCampusChecks
         var emptyBuilding = new Building { Name = "Disposable deletion fixture", Code = "DEL-" + Guid.NewGuid().ToString("N")[..8] };
         db.Buildings.Add(emptyBuilding); await db.SaveChangesAsync();
         check(await deletion.DeleteAsync("Building", emptyBuilding.Id) == null && !await db.Buildings.AnyAsync(b => b.Id == emptyBuilding.Id), "Empty building deletion succeeds");
-        foreach (var enabled in new[] { false, true })
-        {
-            var called = false; var http = new DefaultHttpContext(); http.Request.RouteValues["controller"] = "Trips";
-            await new TransportationFeatureMiddleware(_ => { called = true; return Task.CompletedTask; }).InvokeAsync(http, new FeatureSnapshot(enabled));
-            check(called == enabled && (enabled || http.Response.StatusCode == 404), "Transportation middleware enabled=" + enabled);
-        }
-    }
-    private sealed class FeatureSnapshot(bool enabled) : IOptionsSnapshot<ApplicationFeatureOptions>
-    {
-        public ApplicationFeatureOptions Value => new() { TransportationEnabled = enabled };
-        public ApplicationFeatureOptions Get(string? name) => Value;
     }
 }

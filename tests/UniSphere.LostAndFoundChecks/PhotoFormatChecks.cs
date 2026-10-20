@@ -38,6 +38,7 @@ internal static class PhotoFormatChecks
                 var saved = await storage.ReadAsync(path, default);
                 check(path.StartsWith("blob/items/", StringComparison.Ordinal) && saved?.SequenceEqual(normalized.Bytes) == true,
                     "Normal Lost & Found JPEG upload saves and reads back the normalized image");
+                await storage.DeleteAsync(path);
             }
         }
         async Task Reject(byte[] data, string extension, string mime, string label, bool dimensions = false)

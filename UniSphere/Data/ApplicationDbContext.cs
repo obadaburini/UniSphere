@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using UniSphere.Models;
-using UniSphere.Models.Transportation;
 using UniSphere.Models.Campus;
 
 namespace UniSphere.Data;
@@ -19,12 +18,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
     }
 
-    public DbSet<Bus> Buses => Set<Bus>();
-    public DbSet<BusRoute> BusRoutes => Set<BusRoute>();
-    public DbSet<Station> Stations => Set<Station>();
-    public DbSet<RouteStation> RouteStations => Set<RouteStation>();
-    public DbSet<DriverProfile> DriverProfiles => Set<DriverProfile>();
-    public DbSet<Trip> Trips => Set<Trip>();
     public DbSet<Building> Buildings => Set<Building>();
     public DbSet<BuildingCode> BuildingCodes => Set<BuildingCode>();
     public DbSet<BuildingContent> BuildingContents => Set<BuildingContent>();
@@ -47,37 +40,5 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         builder.ConfigureCampus();
         builder.ConfigureCampusPaths();
         builder.ConfigureLostAndFound();
-
-        builder.Entity<RouteStation>(entity =>
-        {
-            entity.HasKey(item => new { item.BusRouteId, item.StationId });
-            entity.HasIndex(item => new { item.BusRouteId, item.StopOrder }).IsUnique();
-
-            entity.HasOne(item => item.BusRoute)
-                .WithMany(route => route.RouteStations)
-                .HasForeignKey(item => item.BusRouteId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            entity.HasOne(item => item.Station)
-                .WithMany(station => station.RouteStations)
-                .HasForeignKey(item => item.StationId)
-                .OnDelete(DeleteBehavior.Restrict);
-        });
-
-        builder.Entity<DriverProfile>(entity =>
-        {
-            entity.HasIndex(x => x.ApplicationUserId).IsUnique();
-            entity.HasIndex(x => x.LicenseNumber).IsUnique();
-            entity.HasOne(x => x.ApplicationUser).WithOne(x => x.DriverProfile)
-                .HasForeignKey<DriverProfile>(x => x.ApplicationUserId).OnDelete(DeleteBehavior.Restrict);
-        });
-        builder.Entity<Trip>(entity =>
-        {
-            entity.HasIndex(x => new { x.BusId, x.DepartureDateTime, x.ExpectedArrivalDateTime });
-            entity.HasIndex(x => new { x.DriverProfileId, x.DepartureDateTime, x.ExpectedArrivalDateTime });
-            entity.HasOne(x => x.Bus).WithMany(x => x.Trips).HasForeignKey(x => x.BusId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasOne(x => x.BusRoute).WithMany(x => x.Trips).HasForeignKey(x => x.BusRouteId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasOne(x => x.DriverProfile).WithMany(x => x.Trips).HasForeignKey(x => x.DriverProfileId).OnDelete(DeleteBehavior.Restrict);
-        });
     }
 }

@@ -9,13 +9,7 @@
 <data name="Lost &amp; Found" xml:space="preserve"><value>المفقودات والموجودات</value></data>
 <data name="Services" xml:space="preserve"><value>الخدمات</value></data>
 <data name="Transportation" xml:space="preserve"><value>المواصلات</value></data>
-<data name="University Transportation" xml:space="preserve"><value>مواصلات الجامعة</value></data>
-<data name="Buses" xml:space="preserve"><value>الحافلات</value></data>
 <data name="Routes" xml:space="preserve"><value>المسارات</value></data>
-<data name="Stations" xml:space="preserve"><value>المحطات</value></data>
-<data name="Trips" xml:space="preserve"><value>الرحلات</value></data>
-<data name="Drivers" xml:space="preserve"><value>السائقون</value></data>
-<data name="My Trips" xml:space="preserve"><value>رحلاتي</value></data>
 <data name="Admin" xml:space="preserve"><value>الإدارة</value></data>
 <data name="Overview" xml:space="preserve"><value>نظرة عامة</value></data>
 <data name="Campus Management" xml:space="preserve"><value>إدارة الحرم الجامعي</value></data>
@@ -116,7 +110,6 @@
 <data name="Create a student account" xml:space="preserve"><value>إنشاء حساب طالب</value></data>
 <data name="Join the platform" xml:space="preserve"><value>انضم إلى المنصة</value></data>
 <data name="Create your student account" xml:space="preserve"><value>أنشئ حسابك الطلابي</value></data>
-<data name="Student registration gives you secure access to UniSphere campus services. Driver accounts are created by an administrator." xml:space="preserve"><value>يتيح تسجيل الطلاب دخولًا آمنًا إلى خدمات UniSphere. تُنشأ حسابات السائقين بواسطة الإدارة.</value></data>
 <data name="Full name" xml:space="preserve"><value>الاسم الكامل</value></data>
 <data name="Confirm password" xml:space="preserve"><value>تأكيد كلمة المرور</value></data>
 <data name="Create Student Account" xml:space="preserve"><value>إنشاء حساب طالب</value></data>
@@ -297,7 +290,6 @@
 <data name="The field {0} must be between {1} and {2}." xml:space="preserve"><value>يجب أن تكون قيمة {0} بين {1} و{2}.</value></data>
 <data name="Admin workspace" xml:space="preserve"><value>مساحة الإدارة</value></data>
 <data name="Admin navigation" xml:space="preserve"><value>تنقل الإدارة</value></data>
-<data name="Transportation navigation" xml:space="preserve"><value>تنقل المواصلات</value></data>
 <data name="Back to Campus" xml:space="preserve"><value>العودة إلى الحرم الجامعي</value></data>
 <data name="Back to Building" xml:space="preserve"><value>العودة إلى المبنى</value></data>
 <data name="Back to Floor" xml:space="preserve"><value>العودة إلى الطابق</value></data>
@@ -467,13 +459,7 @@
   <data name="Keep buildings, floors, and rooms up to date." xml:space="preserve"><value>حدّث معلومات المباني والطوابق والقاعات.</value></data>
   <data name="Active buildings" xml:space="preserve"><value>المباني النشطة</value></data>
   <data name="Active rooms" xml:space="preserve"><value>القاعات النشطة</value></data>
-  <data name="Transportation overview" xml:space="preserve"><value>ملخص النقل</value></data>
-  <data name="Fleet, drivers, and trip activity." xml:space="preserve"><value>المركبات والسائقون وحركة الرحلات.</value></data>
-  <data name="Active drivers" xml:space="preserve"><value>السائقون النشطون</value></data>
-  <data name="Total drivers" xml:space="preserve"><value>إجمالي السائقين</value></data>
-  <data name="Scheduled trips" xml:space="preserve"><value>الرحلات المجدولة</value></data>
   <data name="In progress" xml:space="preserve"><value>قيد التنفيذ</value></data>
-  <data name="Completed trips" xml:space="preserve"><value>الرحلات المكتملة</value></data>
   <data name="Delivered" xml:space="preserve"><value>تم التسليم</value></data>
   <data name="Lost and Found management" xml:space="preserve"><value>إدارة المفقودات والموجودات</value></data>
   <data name="Review found items, identify card owners, and record deliveries." xml:space="preserve"><value>راجع المعثورات وحدد أصحاب البطاقات وسجّل التسليم.</value></data>
@@ -715,7 +701,6 @@
   <data name="Then turn left." xml:space="preserve"><value>ثم انعطف يسارًا.</value></data>
   <data name="Then turn around." xml:space="preserve"><value>ثم استدر.</value></data>
   <data name="Forgot your password?" xml:space="preserve"><value>نسيت كلمة المرور؟</value></data>
-  <data name="Send Reset Link" xml:space="preserve"><value>إرسال رابط إعادة تعيين كلمة المرور</value></data>
   <data name="Check Your University Email" xml:space="preserve"><value>تحقق من بريدك الجامعي</value></data>
   <data name="Verify Email" xml:space="preserve"><value>تأكيد البريد الإلكتروني</value></data>
   <data name="Resend Verification Email" xml:space="preserve"><value>إعادة إرسال رسالة التفعيل</value></data>
@@ -727,33 +712,18 @@
   <data name="Reset your UniSphere password" xml:space="preserve"><value>إعادة تعيين كلمة المرور لحسابك في UniSphere</value></data>
   <data name="We received a request to reset your UniSphere password." xml:space="preserve"><value>تلقينا طلبًا لإعادة تعيين كلمة المرور لحسابك في UniSphere.</value></data>
   <data name="Welcome to UniSphere. Confirm your university email to finish setting up your student account." xml:space="preserve"><value>مرحبًا بك في UniSphere. أكد بريدك الجامعي لإكمال إعداد حسابك الطلابي.</value></data>
-  <data name="This link confirms ownership of your university email. Please verify it before signing in." xml:space="preserve"><value>يؤكد هذا الرابط ملكيتك للبريد الجامعي. يرجى تأكيده قبل تسجيل الدخول.</value></data>
   <data name="If you did not request this, you can ignore this email." xml:space="preserve"><value>إذا لم تطلب ذلك، يمكنك تجاهل هذه الرسالة.</value></data>
-  <data name="This password reset link expires in 2 hours." xml:space="preserve"><value>تنتهي صلاحية رابط إعادة تعيين كلمة المرور بعد ساعتين.</value></data>
-  <data name="This verification link expires in 24 hours." xml:space="preserve"><value>تنتهي صلاحية رابط التفعيل بعد 24 ساعة.</value></data>
-  <data name="If the button does not work, open this link:" xml:space="preserve"><value>إذا لم يعمل الزر، افتح هذا الرابط:</value></data>
   <data name="Your account was created, but the verification email could not be sent. Please try resending it later." xml:space="preserve"><value>تم إنشاء حسابك، لكن تعذر إرسال رسالة التفعيل. يرجى محاولة إعادة إرسالها لاحقًا.</value></data>
-  <data name="Your account was created. A verification link was submitted for delivery to your university email. Please verify your email before signing in." xml:space="preserve"><value>تم إنشاء حسابك وإرسال رابط التفعيل للتسليم إلى بريدك الجامعي. يرجى تأكيد بريدك قبل تسجيل الدخول.</value></data>
   <data name="Email verified" xml:space="preserve"><value>تم تأكيد البريد الإلكتروني</value></data>
-  <data name="Verification link unavailable" xml:space="preserve"><value>رابط التفعيل غير متاح</value></data>
   <data name="Email verified successfully. You can now sign in." xml:space="preserve"><value>تم تأكيد بريدك الإلكتروني بنجاح. يمكنك الآن تسجيل الدخول.</value></data>
-  <data name="This verification link is invalid or expired." xml:space="preserve"><value>رابط التفعيل غير صالح أو انتهت صلاحيته.</value></data>
-  <data name="If an eligible unverified account exists for this Student ID, a verification link was submitted for delivery. Please check your university email or try again later." xml:space="preserve"><value>إذا وُجد حساب مؤهل غير مفعل لهذا الرقم الجامعي، فقد تم تقديم رابط التفعيل للتسليم. تحقق من بريدك الجامعي أو حاول لاحقًا.</value></data>
-  <data name="If an eligible account exists for this Student ID, a password reset link was submitted for delivery to the university email. Please check your inbox or try again later." xml:space="preserve"><value>إذا وُجد حساب مؤهل لهذا الرقم الجامعي، فقد تم تقديم رابط إعادة تعيين كلمة المرور للتسليم إلى البريد الجامعي. تحقق من بريدك أو حاول لاحقًا.</value></data>
   <data name="Choose a stronger password that meets the password requirements." xml:space="preserve"><value>اختر كلمة مرور أقوى تستوفي متطلبات كلمة المرور.</value></data>
   <data name="Password reset complete" xml:space="preserve"><value>اكتملت إعادة تعيين كلمة المرور</value></data>
   <data name="Your password has been reset successfully." xml:space="preserve"><value>تمت إعادة تعيين كلمة المرور بنجاح.</value></data>
-  <data name="Reset link unavailable" xml:space="preserve"><value>رابط إعادة التعيين غير متاح</value></data>
-  <data name="This password reset link is invalid, expired, or already used. Please request a new link." xml:space="preserve"><value>رابط إعادة تعيين كلمة المرور غير صالح أو منتهي الصلاحية أو مستخدم سابقًا. يرجى طلب رابط جديد.</value></data>
   <data name="Too many requests. Please try again later." xml:space="preserve"><value>طلبات كثيرة جدًا. يرجى المحاولة لاحقًا.</value></data>
-  <data name="Enter your Student ID to request a password reset link at your university email. Verify your email first if your account is new." xml:space="preserve"><value>أدخل رقمك الجامعي لطلب رابط إعادة تعيين كلمة المرور على بريدك الجامعي. أكد بريدك أولًا إذا كان حسابك جديدًا.</value></data>
-  <data name="Enter your Student ID to request another verification link. Check your inbox and spam folder." xml:space="preserve"><value>أدخل رقمك الجامعي لطلب رابط تفعيل جديد. تحقق من صندوق الوارد والبريد غير المرغوب فيه.</value></data>
   <data name="Choose a new password with at least 6 characters, including uppercase and lowercase letters and a number." xml:space="preserve"><value>اختر كلمة مرور جديدة تتكون من 6 أحرف على الأقل، وتتضمن أحرفًا إنجليزية كبيرة وصغيرة ورقمًا.</value></data>
-  <data name="Check your university inbox and spam folder for a verification link, or request another link below." xml:space="preserve"><value>تحقق من بريدك الجامعي والبريد غير المرغوب فيه بحثًا عن رابط التفعيل، أو اطلب رابطًا آخر أدناه.</value></data>
   <data name="Already registered but not verified?" xml:space="preserve"><value>أنشأت حساباً ولم تفعّله بعد؟</value></data>
   <data name="Didn't receive the email?" xml:space="preserve"><value>لم تصلك الرسالة؟</value></data>
   <data name="Send another verification email" xml:space="preserve"><value>إرسال رسالة تفعيل أخرى</value></data>
-  <data name="Send another reset link" xml:space="preserve"><value>إرسال رابط آخر لإعادة تعيين كلمة المرور</value></data>
   <data name="Back to Sign In" xml:space="preserve"><value>العودة إلى تسجيل الدخول</value></data>
 <data name="University email" xml:space="preserve"><value>البريد الجامعي</value></data><data name="Students: sign in using IDNUMBER@zu.edu.jo." xml:space="preserve"><value>للطلبة: سجّل الدخول باستخدام IDNUMBER@zu.edu.jo.</value></data>  <data name="Your account has not been verified yet. Please verify your university email before signing in." xml:space="preserve"><value>حسابك غير مفعّل بعد. يرجى تفعيل بريدك الجامعي قبل تسجيل الدخول.</value></data>
   <data name="An account already exists for this Student ID, but it has not been verified yet." xml:space="preserve"><value>يوجد حساب بهذا الرقم الجامعي، لكنه غير مفعّل بعد.</value></data>
@@ -790,4 +760,8 @@
   <data name="Your verification code is:" xml:space="preserve"><value>رمز التحقق الخاص بك هو:</value></data>
   <data name="Your password reset code is:" xml:space="preserve"><value>رمز إعادة تعيين كلمة المرور الخاص بك هو:</value></data>
   <data name="If you did not request this code, you can ignore this email." xml:space="preserve"><value>إذا لم تطلب هذا الرمز، يمكنك تجاهل هذه الرسالة.</value></data>
+  <data name="We could not send a new code. Check your details and try again after one minute. An existing code may still be valid." xml:space="preserve"><value>تعذر إرسال رمز جديد. تحقق من بياناتك وحاول مجددًا بعد دقيقة. قد يظل الرمز السابق صالحًا.</value></data>
+  <data name="Check your inbox and spam folder for your code." xml:space="preserve"><value>تحقق من البريد الوارد والبريد غير المرغوب فيه للعثور على الرمز.</value></data>
+  <data name="Create your student account to access UniSphere campus services." xml:space="preserve"><value>أنشئ حسابك الطلابي للوصول إلى خدمات الحرم الجامعي في UniSphere.</value></data>
+  <data name="Activate account" xml:space="preserve"><value>تفعيل الحساب</value></data>
 </root>

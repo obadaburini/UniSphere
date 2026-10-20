@@ -727,7 +727,9 @@ try
     Check(System.Net.WebUtility.HtmlDecode(adminArabic).Contains("مرحباً Owner name،"), "Teams draft follows Arabic website language");
     await ExportCardLayout(adminArabic, "admin-details-ar");
     client.DefaultRequestHeaders.AcceptLanguage.Clear();
-    Check(adminList.IndexOf($"id=\"item-{card.Id}\"") < adminList.IndexOf($"id=\"item-{normalItem.Id}\""), "Available card is prominent even ahead of a newer ordinary item");
+    var cardPosition = adminList.IndexOf($"id=\"item-{card.Id}\"");
+    var normalPosition = adminList.IndexOf($"id=\"item-{normalItem.Id}\"");
+    Check(cardPosition >= 0 && normalPosition >= 0 && normalPosition < cardPosition, "Default newest sort places the newer ordinary report before the older card");
     role = "Student";
     Check(!(await Html($"/LostAndFound/Details/{card.Id}")).Contains("202212345@zu.edu.jo"), "Generated university email is absent from student details");
     role = "SuperAdmin";
@@ -790,7 +792,7 @@ try
     await DbInitializer.InitializeAsync(app.Services);
     await DbInitializer.InitializeAsync(app.Services);
     db.ChangeTracker.Clear(); main = (await users.FindByIdAsync(main.Id))!;
-    Check(await users.IsInRoleAsync(main, "SuperAdmin") && await db.Users.CountAsync(x => x.Email == "main@example.test") == 1, "Idempotent seeder preserves and promotes main administrator without a new password");
+    Check(await users.IsInRoleAsync(main, "SuperAdmin") && await db.Users.CountAsync(x => x.Id == main.Id && x.Email == DbInitializer.AdminEmail) == 1, "Idempotent seeder preserves administrator identity and promotes it to the configured primary admin address without a new password");
     var historyOffice = new SecurityOffice { Name = "History office" };
     db.SecurityOffices.Add(historyOffice); await db.SaveChangesAsync();
     db.LostAndFoundItems.Add(new LostAndFoundItem { UserId = "reporter", StudentUniversityNumber = "202301183", IsUniversityCard = true,

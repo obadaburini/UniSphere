@@ -1,4 +1,3 @@
-@inject Microsoft.Extensions.Options.IOptionsSnapshot<UniSphere.Services.ApplicationFeatureOptions> Features
 @{ ViewData["Title"] = T["Your Campus. Smarter."]; }
 <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
 <div class="home-page">
@@ -13,7 +12,6 @@
 <section id="services" class="home-services" aria-label="@T["Your campus essentials"]"><div class="home-service-grid">
 <a asp-controller="Campus" asp-action="Directory" class="home-service home-service-blue"><span class="home-service-icon"><i class="bi bi-map" aria-hidden="true"></i></span><div><h3>@T["Campus"]</h3><p>@T["Navigate campus, find buildings and rooms easily."]</p></div><i class="bi bi-arrow-right service-arrow" aria-hidden="true"></i></a>
 <a asp-area="@(UniSphere.Constants.RoleNames.CanLostFound(User) ? "Admin" : "")" asp-controller="LostAndFound" asp-action="Index" class="home-service home-service-peach"><span class="home-service-icon"><i class="bi bi-briefcase" aria-hidden="true"></i></span><div><h3>@T["Lost & Found"]</h3><p>@T["Report or find lost items on campus."]</p></div><i class="bi bi-arrow-right service-arrow" aria-hidden="true"></i></a>
-@if (Features.Value.TransportationEnabled) { <a asp-controller="Trips" asp-action="Index" class="home-service home-service-mint"><span class="home-service-icon"><i class="bi bi-bus-front" aria-hidden="true"></i></span><div><h3>@T["Transportation"]</h3><p>@T["Plan your journey to and from university."]</p></div><i class="bi bi-arrow-right service-arrow" aria-hidden="true"></i></a> }
 </div></section>
 <section class="home-university" aria-labelledby="university-heading"><div class="home-university-photo"><img src="~/images/campus/zarqa-campus-view.jpg" alt="@T["Zarqa University campus courtyard"]" width="1920" height="600" loading="lazy" /></div><div class="home-university-copy"><h2 id="university-heading">@T["Zarqa University"]</h2><p>@T["A place to learn, connect, and find your own direction. Make yourself at home with UniSphere."]</p><div class="university-values"><span><i class="bi bi-mortarboard" aria-hidden="true"></i>@T["Learning"]</span><span><i class="bi bi-people" aria-hidden="true"></i>@T["Community"]</span><span><i class="bi bi-buildings" aria-hidden="true"></i>@T["Campus life"]</span></div></div></section>
 <section class="home-info"><span class="home-service-icon"><i class="bi bi-stars" aria-hidden="true"></i></span><div><h2>@T["Your everyday companion"]</h2><p>@T["Find your next destination, reunite someone with their belongings, or manage your student account."]</p></div></section>

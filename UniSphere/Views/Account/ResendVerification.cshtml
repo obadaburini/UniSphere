@@ -1,10 +1,10 @@
 @model UniSphere.ViewModels.Account.StudentEmailViewModel
 @{
     Layout = "_AuthLayout";
-    ViewData["Title"] = T["Send New Verification Code"];
+    ViewData["Title"] = T["Activate account"];
 }
 <span class="eyebrow">UniSphere</span>
-<h1 class="h2 mb-3">@T["Send New Verification Code"]</h1>
+<h1 class="h2 mb-3">@T["Activate account"]</h1>
 <p class="text-secondary mb-4">@T["Enter your Student ID or registered email to request a new code."]</p>
 <form asp-action="ResendVerification" method="post">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>

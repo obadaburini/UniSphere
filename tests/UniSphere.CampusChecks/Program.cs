@@ -18,7 +18,9 @@ using UniSphere.ViewModels.Campus;
 using AdminCampusController = UniSphere.Areas.Admin.Controllers.CampusController;
 using StudentCampusController = UniSphere.Controllers.CampusController;
 
+if (args.Contains("--development-check")) { await DevelopmentValidationChecks.RunAsync(args.Contains("--apply-development-migration"), args.Contains("--smtp-connection") || args.Contains("--smtp-tls-only"), args.Contains("--smtp-tls-only")); return; }
 if (args.Contains("--otp-migration")) { await EmailAuthChecks.CheckMigrationAsync(); return; }
+if (args.Contains("--transportation-migration")) { await TransportationMigrationChecks.RunAsync(); return; }
 
 if (args.Contains("--smtp"))
 {
@@ -97,7 +99,7 @@ var model = db.GetService<IDesignTimeModel>().Model;
 bool Unique<T>(params string[] properties) => model.FindEntityType(typeof(T))!.GetIndexes().Any(i => i.IsUnique && i.Properties.Select(p => p.Name).SequenceEqual(properties));
 Check(Unique<Building>("Code"), "Unique building code");
 Check(!model.GetEntityTypes().Any(e => new[] { "Rooms", "Floors", "NavigationNodes", "NavigationEdges" }.Contains(e.GetTableName())), "No obsolete indoor tables in EF model");
-Check(model.FindEntityType(typeof(UniSphere.Models.Transportation.Trip)) != null && model.FindEntityType(typeof(UniSphere.Models.ApplicationUser)) != null, "Transportation and Identity remain in the same model");
+Check(!model.GetEntityTypes().Any(e => e.GetTableName() == "Trips") && model.FindEntityType(typeof(UniSphere.Models.ApplicationUser)) != null, "Obsolete trips absent and Identity preserved");
 var validation = new List<ValidationResult>();
 var invalidBuilding = new BuildingFormViewModel { Name = "Building", Code = "B", Latitude = 10 };
 Check(!Validator.TryValidateObject(invalidBuilding, new ValidationContext(invalidBuilding), validation, true), "Coordinate pair validation");
@@ -163,7 +165,7 @@ if (args.Contains("--database") || isolatedDatabase != null)
         };
         var email = "12345678@zu.edu.jo";
         var password = "CampusCheck7!" + suffix;
-        var registration = await account.Register(new UniSphere.ViewModels.Account.RegisterViewModel { FullName = "Campus Check", StudentId = "12345678", Password = password, ConfirmPassword = password });
+        var registration = await account.Register(new UniSphere.ViewModels.Account.RegisterViewModel { FullName = "Campus Check", StudentId = "12345678", Email = email, Password = password, ConfirmPassword = password });
         Check(registration is RedirectToActionResult, "Existing Student registration succeeds");
         var student = (await users.FindByEmailAsync(email))!;
         Check(await users.IsInRoleAsync(student, "Student") && !await users.IsInRoleAsync(student, "Admin"), "Registration assigns only Student role");
@@ -172,8 +174,8 @@ if (args.Contains("--database") || isolatedDatabase != null)
         Check(await account.Login(new UniSphere.ViewModels.Account.LoginViewModel { Identifier = email, Password = password }, "/") is LocalRedirectResult, "Existing Student login succeeds");
         var dashboard = new UniSphere.Areas.Admin.Controllers.DashboardController(db, users);
         var dashboardModel = (UniSphere.ViewModels.Admin.AdminDashboardViewModel)((ViewResult)await dashboard.Index()).Model!;
-        Check(dashboardModel.TotalBuildings > 0 && dashboardModel.ActiveBuildings > 0, "Admin dashboard loads Campus and Transportation counts");
-        Check(await db.Buses.CountAsync() >= 0 && await db.Trips.CountAsync() >= 0 && await db.Users.CountAsync() >= 0, "Existing transportation and Identity tables query successfully");
+        Check(dashboardModel.TotalBuildings > 0 && dashboardModel.ActiveBuildings > 0, "Admin dashboard loads Campus counts");
+        Check(await db.Users.CountAsync() >= 0, "Identity table queries successfully after module removal");
         await AdvancedCampusChecks.RunDatabaseChecksAsync(db, uploads, Check);
     }
     finally { await transaction.RollbackAsync(); }

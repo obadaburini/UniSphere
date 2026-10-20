@@ -37,6 +37,7 @@
                     <button type="submit" class="btn btn-primary w-100"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> @T["Sign in"]</button>
                 </form>
                 <p class="text-center mt-3 mb-0"><a asp-action="ForgotPassword">@T["Forgot your password?"]</a></p>
+                <p class="text-center text-secondary small mt-3 mb-0">@T["Already registered but not verified?"] <a asp-action="ResendVerification">@T["Activate account"]</a></p>
                 <p class="text-center text-secondary mt-4 mb-0">@T["New student?"] <a asp-action="Register">@T["Create a student account"]</a></p>
             </div>
         </div>

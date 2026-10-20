@@ -35,7 +35,7 @@ public class SmtpEmailSender(IOptions<EmailOptions> emailOptions,
         var email = emailOptions.Value;
         var smtp = smtpOptions.Value;
         if (!string.Equals(email.Provider, "GmailSmtp", StringComparison.OrdinalIgnoreCase) ||
-            string.IsNullOrWhiteSpace(smtp.Host) || smtp.Port is < 1 or > 65535 ||
+            string.IsNullOrWhiteSpace(smtp.Host) || smtp.Port is < 1 or > 65535 || smtp.Port == 465 ||
             string.IsNullOrWhiteSpace(smtp.Username) || string.IsNullOrWhiteSpace(smtp.Password) || !smtp.EnableSsl ||
             !MailAddress.TryCreate(email.FromAddress, out var address) || address.Address != email.FromAddress)
         {
@@ -62,10 +62,15 @@ public class SmtpEmailSender(IOptions<EmailOptions> emailOptions,
             logger.LogInformation("Email delivery succeeded.");
             return true;
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception exception)
         {
             // Exception messages can contain server responses, recipients and credentials.
-            logger.LogWarning("Email delivery failed ({FailureType}).", exception.GetType().Name);
+            logger.LogWarning("Email delivery failed ({FailureType}, {SmtpStatus}).", exception.GetType().Name,
+                exception is SmtpException smtpException ? smtpException.StatusCode.ToString() : "None");
             return false;
         }
     }

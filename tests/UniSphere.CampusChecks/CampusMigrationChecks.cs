@@ -36,9 +36,9 @@ internal static class CampusMigrationChecks
             INSERT INTO CampusEdges (StartNodeId, EndNodeId, DistanceMeters, IsActive, CreatedAt) VALUES (@start, SCOPE_IDENTITY(), 111, 1, SYSUTCDATETIME());
             """);
         var nodes = await db.CampusNodes.AsNoTracking().OrderBy(n => n.Id).ToListAsync();
-        var edges = await db.CampusEdges.AsNoTracking().OrderBy(e => e.Id).ToListAsync();
+        var edges = await db.CampusEdges.AsNoTracking().OrderBy(e => e.Id).Select(e => new { e.Id, e.StartNodeId, e.EndNodeId, e.DistanceMeters, e.IsActive, e.CreatedAt }).ToListAsync();
         var before = await db.Database.SqlQueryRaw<string>("SELECT name AS Value FROM sys.tables WHERE name NOT IN ('Floors','Rooms','NavigationNodes','NavigationEdges') ORDER BY name").ToListAsync();
-        await migrator.MigrateAsync();
+        await migrator.MigrateAsync("20260926175034_RemoveIndoorRoomsAndFloors");
         var after = await db.Database.SqlQueryRaw<string>("SELECT name AS Value FROM sys.tables ORDER BY name").ToListAsync();
         Check(before.SequenceEqual(after), "Every unrelated table, including Identity and Lost & Found, is retained");
         Check(await db.Buildings.AnyAsync(b => b.Id == building.Id && b.Latitude == 32.059 && b.Longitude == 36.155)
@@ -48,12 +48,13 @@ internal static class CampusMigrationChecks
         foreach (var e in edges) Check(await db.CampusEdges.AnyAsync(x => x.Id == e.Id && x.StartNodeId == e.StartNodeId && x.EndNodeId == e.EndNodeId && x.DistanceMeters == e.DistanceMeters && x.IsActive == e.IsActive && x.CreatedAt == e.CreatedAt), "Outdoor edge preserved byte-for-value " + e.Id);
         await migrator.MigrateAsync(previous);
         Check(await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM Rooms").SingleAsync() == 0, "Down restores schema, not deleted room data");
-        await migrator.MigrateAsync();
+        await migrator.MigrateAsync("20260926175034_RemoveIndoorRoomsAndFloors");
         Check(await db.CampusEdges.CountAsync() == edges.Count && await db.Buildings.AnyAsync(b => b.Id == building.Id), "Down/Up round trip retains outdoor data");
         // This entire database is deleted after the suite. Remove this fixture so seed checks see a clean campus.
         await db.Database.ExecuteSqlRawAsync("DELETE FROM CampusEdges; DELETE FROM CampusNodes;");
         db.BuildingContents.RemoveRange(await db.BuildingContents.Where(c => c.BuildingId == building.Id).ToListAsync());
         db.BuildingAliases.RemoveRange(await db.BuildingAliases.Where(c => c.BuildingId == building.Id).ToListAsync());
         await db.SaveChangesAsync(); db.Buildings.Remove(building); await db.SaveChangesAsync();
+        await migrator.MigrateAsync();
     }
 }

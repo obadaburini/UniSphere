@@ -26,7 +26,7 @@ Admin-only directory management adds codes, faculties/entities, and aliases. Con
 
 Home presents Campus Navigation and Lost & Found as matching service cards. Lost & Found is visible on Home, navigation, and the footer, with a lightweight Coming Soon page. No Lost & Found backend was added.
 
-`Features:TransportationEnabled` remains **false** in `appsettings.json`. Disabled routes return 404 and navigation/shortcuts are hidden. A temporary enabled preview restored Transportation navigation and the normal authentication redirects for all six tested route entry points. No Transportation code or tables were removed.
+Updated 2026-10-20: the obsolete transportation module and its feature flag have been removed from the application. The new `RemoveTransportationModule` migration dropped its six empty dedicated tables on the configured development database. It also passed populated-fixture preservation tests in an isolated database. Campus Directory, Navigator and walking-path data remain separate and retained. See [the current repair report](REPAIR_REPORT_2026-10-20.md).
 
 ## Migration
 

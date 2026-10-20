@@ -9,7 +9,9 @@ public class StudentEmailViewModel
 }
 public class EmailOtpViewModel : StudentEmailViewModel
 {
-    [Required, RegularExpression(@"\A[0-9]{6}\z", ErrorMessage = "Enter the 6-digit code.")]
+    // This expression is also emitted into jQuery Validation and must use JavaScript-compatible anchors.
+    [Required, StringLength(6, MinimumLength = 6, ErrorMessage = "Enter the 6-digit code."),
+     RegularExpression(@"^[0-9]{6}$", ErrorMessage = "Enter the 6-digit code.")]
     [Display(Name = "Verification code")]
     public string Code { get; set; } = "";
 }

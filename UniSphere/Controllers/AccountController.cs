@@ -38,9 +38,13 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
             return View(model);
         }
         var address = model.Email.Trim();
-        if (await users.FindByEmailAsync(address) != null || await users.FindByNameAsync(address) != null)
+        var existingEmail = await users.FindByEmailAsync(address) ?? await users.FindByNameAsync(address);
+        if (existingEmail != null)
         {
             ModelState.AddModelError(nameof(model.Email), Text("An account with this email already exists."));
+            if (!existingEmail.EmailConfirmed && await StudentAuthentication.RequiresConfirmationAsync(users, existingEmail) &&
+                !await users.IsLockedOutAsync(existingEmail) && await users.CheckPasswordAsync(existingEmail, model.Password))
+                ViewData["VerificationIdentifier"] = existingEmail.Email;
             return View(model);
         }
         var user = new ApplicationUser { FullName = model.FullName.Trim(), StudentId = model.StudentId, Email = address, UserName = address, LockoutEnabled = true };
@@ -164,8 +168,10 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
     {
         if (!ModelState.IsValid) return View(model);
         var user = await StudentAsync(model.Identifier);
-        if (cooldown.TryAcquire(user?.Id ?? users.NormalizeEmail(model.Identifier.Trim())))
-            if (user != null && !user.EmailConfirmed) await email.SendConfirmationAsync(user, HttpContext.RequestAborted);
+        var delivered = false;
+        if (cooldown.TryAcquire("EmailVerification:" + (user?.Id ?? users.NormalizeEmail(model.Identifier.Trim()))))
+            if (user != null && !user.EmailConfirmed) delivered = await email.SendConfirmationAsync(user, HttpContext.RequestAborted);
+        TempData["VerificationDeliveryFailed"] = !delivered;
         TempData["OtpIdentifier"] = model.Identifier.Trim();
         TempData["OtpRequested"] = true;
         return RedirectToAction(nameof(VerifyEmail));
@@ -178,14 +184,20 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
     {
         if (!ModelState.IsValid) return View(model);
         var user = await StudentAsync(model.Identifier);
-        if (cooldown.TryAcquire(user?.Id ?? users.NormalizeEmail(model.Identifier.Trim())))
-            if (user != null) await email.SendResetAsync(user, HttpContext.RequestAborted);
+        var delivered = false;
+        if (cooldown.TryAcquire("PasswordReset:" + (user?.Id ?? users.NormalizeEmail(model.Identifier.Trim()))))
+            if (user != null) delivered = await email.SendResetAsync(user, HttpContext.RequestAborted);
+        TempData["ResetDeliveryFailed"] = !delivered;
         TempData["OtpIdentifier"] = model.Identifier.Trim();
         TempData["OtpRequested"] = true;
         return RedirectToAction(nameof(VerifyResetCode));
     }
     [AllowAnonymous, HttpGet]
-    public IActionResult VerifyResetCode() => View(new EmailOtpViewModel { Identifier = TempData.Peek("OtpIdentifier") as string ?? "" });
+    public IActionResult VerifyResetCode()
+    {
+        ViewData["ResetDeliveryFailed"] = TempData["ResetDeliveryFailed"] is true;
+        return View(new EmailOtpViewModel { Identifier = TempData.Peek("OtpIdentifier") as string ?? "" });
+    }
     [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("student-email")]
     public async Task<IActionResult> VerifyResetCode(EmailOtpViewModel model)
     {

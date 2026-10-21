@@ -1,5 +1,18 @@
 # Campus photographs
 
+Update 2026-10-21: the user supplied six additional building photographs, copied unchanged from their screenshots. These replace the general-photo fallback on the corresponding cards (administrator uploads still take precedence):
+
+| Asset | Matching card | Supplied screenshot |
+| --- | --- | --- |
+| `library-building.png` | University Library | `Screenshot 2026-10-21 123020.png` |
+| `engineering-building.png` | Engineering / Arts and Design | `Screenshot 2026-10-21 122836.png` |
+| `admissions-building.png` | Admissions, Registration and Finance | `Screenshot 2026-10-21 122525.png` |
+| `journalism-law-building.png` | Journalism / Law | `Screenshot 2026-10-21 122448.png` |
+| `dentistry-building.png` | Dentistry | `Screenshot 2026-10-21 122807.png` |
+| `qasasbeh-building.png` | Muath Al Kasasbeh | `Screenshot 2026-10-21 122710.png` |
+
+The supplied `122759.png` is a tiny blank fragment, so it is not used. The Journalism/Law screenshot contains a captured tooltip; the source image is preserved as supplied. The older provenance notes below describe the original assets.
+
 Downloaded from official Zarqa University servers on 2026-09-25 for this requested university project redesign. Original image content is unchanged; cropping is presentation-only (`object-fit: cover`). These are university photographs, not generated assets. Copyright remains with the original owner; no open-content license is asserted.
 
 | Local asset | Official source | Verified use |

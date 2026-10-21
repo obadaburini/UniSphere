@@ -18,6 +18,19 @@ public record CampusDestination(string Key, int? BuildingId, string Name, string
 
 public class CampusDirectory(ApplicationDbContext context)
 {
+    // User-supplied building photographs; keep administrator uploads when configured.
+    public static string? BuildingImage(Building building) => !string.IsNullOrWhiteSpace(building.ImagePath)
+        ? building.ImagePath
+        : (ReferenceFor(building)?.Key ?? building.ReferenceKey) switch
+        {
+            "building-l" => "/images/campus/engineering-building.png",
+            "building-s" => "/images/campus/journalism-law-building.png",
+            "qasasbeh" => "/images/campus/qasasbeh-building.png",
+            "building-tah" => "/images/campus/dentistry-building.png",
+            "zu-library" => "/images/campus/library-building.png",
+            "zu-admissions-finance" => "/images/campus/admissions-building.png",
+            _ => null
+        };
     // Compatibility grouping until startup normalizes legacy wing records.
     // Prefer the canonical primary code, never average or invent coordinates.
     public static IReadOnlyList<CampusDestination> PhysicalDestinations(IEnumerable<Building> buildings) => buildings
@@ -29,7 +42,7 @@ public class CampusDirectory(ApplicationDbContext context)
             return new CampusDestination("building-" + b.Id, b.Id, reference?.Name ?? b.Name,
                 string.Join(" / ", b.DisplayCodes.Concat(group.Where(x => x != b).SelectMany(x => x.DisplayCodes)).Distinct()), b.Category,
                 string.Join(" · ", group.SelectMany(x => x.Contents).Where(c => c.IsActive).Select(c => c.Name).Distinct()),
-                b.Latitude, b.Longitude, "/Campus/Map?buildingId=" + b.Id) { ImagePath = b.ImagePath };
+                b.Latitude, b.Longitude, "/Campus/Map?buildingId=" + b.Id) { ImagePath = BuildingImage(b) };
         }).OrderBy(b => b.Name).ToList();
 
     public async Task<IReadOnlyList<CampusDestination>> PhysicalAsync(CancellationToken ct) =>
@@ -86,7 +99,7 @@ public class CampusDirectory(ApplicationDbContext context)
             || b.Contents.Any(c => c.IsActive && c.Name.Replace("ـ", "").ToUpper().Contains(term))
             || b.Aliases.Any(a => a.IsActive && a.Name.Replace("ـ", "").ToUpper().Contains(term)));
     }
-    public static CampusDestination FromBuilding(Building b) => new("building-" + b.Id, b.Id, b.Name, string.Join(" / ", b.DisplayCodes), b.Category, string.Join(" · ", b.Contents.Where(c => c.IsActive).Select(c => c.Name)), b.Latitude, b.Longitude, "/Campus/Building/" + b.Id) { ImagePath = b.ImagePath };
+    public static CampusDestination FromBuilding(Building b) => new("building-" + b.Id, b.Id, b.Name, string.Join(" / ", b.DisplayCodes), b.Category, string.Join(" · ", b.Contents.Where(c => c.IsActive).Select(c => c.Name)), b.Latitude, b.Longitude, "/Campus/Building/" + b.Id) { ImagePath = BuildingImage(b) };
     public async Task<IReadOnlyList<CampusDestination>> SearchAsync(string? search, string? category, int page, int size, CancellationToken cancellationToken)
     {
         if (search?.Length > 150) return [];

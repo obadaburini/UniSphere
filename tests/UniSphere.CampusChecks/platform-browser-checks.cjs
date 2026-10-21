@@ -80,7 +80,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
     await evaluate(`document.documentElement.dataset.theme=${JSON.stringify(theme)}`);
     await capture(path.replaceAll('/','-')||'Home',width,lang,theme);
     check(await evaluate('document.documentElement.scrollWidth <= innerWidth+2'),`${path} ${lang} ${theme} ${width}px no overflow`);
-    if(path==='/Admin/Dashboard')check(await evaluate('(()=>{const a=[...document.querySelectorAll(".admin-campus-actions a")],t=a[0].getBoundingClientRect(),b=a[1].getBoundingClientRect();return a[0].getAttribute("href")==="/Admin/Campus" && a[1].getAttribute("href").includes("manageRoutes=true") && b.top>t.bottom && Math.abs(t.left-b.left)<1 && Math.abs(t.width-b.width)<1;})()'),'Campus Management above Manage Routes with equal aligned widths');
+    if(path==='/Admin/Dashboard')check(await evaluate('(()=>{const cards=[...document.querySelectorAll(".admin-dashboard-card")];return cards.length===2 && cards.every(c=>c.querySelectorAll("a.btn").length===1) && cards.some(c=>c.querySelector("a.btn").getAttribute("href")==="/Admin/Campus") && !document.querySelector(".admin-stat");})()'),'Dashboard has one clear action per section');
    }
   }
   for(const saved of ['dark','light']) {

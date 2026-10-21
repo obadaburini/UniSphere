@@ -149,8 +149,8 @@ internal static class UiRenderChecks
             System.Globalization.CultureInfo.CurrentUICulture = new(culture);
             var localizer = app.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource>>();
             Check(localizer["كلية الزرقاء التقنية المتوسطة"].Value == (culture == "ar" ? "كلية الزرقاء التقنية المتوسطة" : "Zarqa Technical Intermediate College"), culture + " technical college resource translation");
-            var dashboardHtml = await Render("SuperAdmin", "Dashboard", "Index", new UniSphere.ViewModels.Admin.AdminDashboardViewModel { TotalBuildings = 7, ActiveBuildings = 6, UserCount = 321 }, "Admin");
-            Check(dashboardHtml.Contains("/Campus/Map?manageRoutes=true#campus-path-editor"), culture + " Task 1 direct route editor link");
+            var dashboardHtml = await Render("SuperAdmin", "Dashboard", "Index", new UniSphere.ViewModels.Admin.AdminDashboardViewModel { TotalBuildings = 7, ActiveBuildings = 6 }, "Admin");
+            Check(dashboardHtml.Contains("href=\"/Admin/Campus\"") && dashboardHtml.Contains("href=\"/Admin/LostAndFound\"") && !dashboardHtml.Contains("manageRoutes=true"), culture + " dashboard has one entry per management area");
             foreach (var page in new[] { "Login", "Register" })
             {
                 var auth = await Render("Anonymous", "Account", page, page == "Login" ? (object)new UniSphere.ViewModels.Account.LoginViewModel() : new UniSphere.ViewModels.Account.RegisterViewModel());
@@ -197,7 +197,7 @@ internal static class UiRenderChecks
             Check(!home.Contains("href=\"#services\""), culture + " Task 7 hero scroll buttons removed");
             var reports = await Render("SuperAdmin", "LostAndFound", "Index", new List<UniSphere.Models.LostAndFound.LostAndFoundItem>(), "Admin");
             Check(reports.Contains("name=\"type\"") && reports.Contains("name=\"sort\"") && reports.Contains("value=\"cards\"") && reports.Contains("value=\"oldest\""), culture + " Task 9 server filter controls render");
-            Check(dashboardHtml.Contains("admin-workspace") && dashboardHtml.Contains("admin.css") && dashboardHtml.Contains(">321</strong>") && dashboardHtml.Contains("/Admin/LostAndFound"), culture + " Admin dashboard uses actual model counts and existing management routes");
+            Check(dashboardHtml.Contains("admin-workspace") && dashboardHtml.Contains("admin.css") && dashboardHtml.Contains(">6</strong>") && dashboardHtml.Contains("/Admin/LostAndFound"), culture + " Admin dashboard shows active buildings and management routes");
             var adminBuildings = UniSphere.Data.CampusPlaceSeeds.All.Select((p, i) => new UniSphere.Models.Campus.Building
             {
                 Id = i + 100, Name = p.ArabicName, Code = p.Key, ReferenceKey = p.Key,
@@ -209,11 +209,15 @@ internal static class UiRenderChecks
             Check(adminCampus.Contains("css/campus-directory.css") && adminCampus.Contains("directory-photo") &&
                 adminCampus.Contains("building-code") && adminCampus.Contains("directory-card-actions"),
                 culture + " Admin Campus cards reuse directory design and include image, code, and admin actions");
-            Check(adminCampus.Contains("name=\"isActive\"") && adminCampus.Contains("name=\"__RequestVerificationToken\""),
-                culture + " Admin Campus card activation action remains protected");
+            Check(adminCampus.Contains("/Campus/Directory") && adminCampus.Contains("manageRoutes=true") &&
+                !adminCampus.Contains("name=\"isActive\""), culture + " Admin Campus brings preview and routes together with one card action");
+            var adminDirectory = await Render("SuperAdmin", "Campus", "Directory", Array.Empty<CampusDestination>());
+            var studentDirectory = await Render("Student", "Campus", "Directory", Array.Empty<CampusDestination>());
+            Check(adminDirectory.Contains("directory-admin-link") && !studentDirectory.Contains("directory-admin-link"), culture + " directory returns authorized admins to management");
             var library = adminBuildings.Single(b => b.Category == "Library");
             library.IsActive = false;
             var detail = await Render("SuperAdmin", "Campus", "BuildingDetails", new BuildingDetailsViewModel { Building = library }, "Admin");
+            Check(detail.Contains("name=\"isActive\"") && detail.Contains("name=\"__RequestVerificationToken\""), culture + " Building activation remains protected on details");
             Check(detail.Contains("data-satellite-only=\"true\"") && detail.Contains("campus-map-data"), culture + " inactive Admin detail retains satellite marker");
             var create = await Render("SuperAdmin", "Campus", "BuildingForm", new BuildingFormViewModel(), "Admin");
             var edit = await Render("SuperAdmin", "Campus", "BuildingForm", new BuildingFormViewModel { Id = library.Id, Name = library.Name, Code = library.Code, Category = library.Category, Latitude = library.Latitude, Longitude = library.Longitude, IsActive = false, ImagePath = "/favicon.ico" }, "Admin", "EditBuilding");

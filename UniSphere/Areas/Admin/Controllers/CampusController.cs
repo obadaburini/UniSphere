@@ -87,7 +87,7 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
         var b = await context.Buildings.FindAsync(id);
         if (b != null && CampusBuildingNormalizer.CanonicalId(b) is int canonicalId)
             return RedirectToAction(nameof(EditBuilding), new { id = canonicalId });
-        return b == null ? NotFound() : View("BuildingForm", new BuildingFormViewModel { Id = b.Id, Name = b.Name, Code = b.Code, Description = b.Description, Latitude = b.Latitude, Longitude = b.Longitude, ImagePath = b.ImagePath, IsActive = b.IsActive, OfficialNameConfirmed = b.OfficialNameConfirmed, Category = b.Category });
+        return b == null ? NotFound() : View("BuildingForm", new BuildingFormViewModel { Id = b.Id, Name = b.Name, Code = b.Code, Description = b.Description, Latitude = b.Latitude, Longitude = b.Longitude, ImagePath = CampusDirectory.BuildingImage(b), IsActive = b.IsActive, OfficialNameConfirmed = b.OfficialNameConfirmed, Category = b.Category });
     }
 
     [HttpPost]

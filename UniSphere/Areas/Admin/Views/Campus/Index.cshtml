@@ -3,15 +3,19 @@
 @{ ViewData["Title"] = T["Campus Management"]; }
 <link rel="stylesheet" href="~/css/campus-directory.css" asp-append-version="true" />
 <div class="admin-campus">
-<a asp-controller="Dashboard" asp-action="Index" class="campus-back">@T["Back to Admin Dashboard"]</a>
-<header class="admin-page-header"><div><h1>@T["Campus Management"]</h1><p>@T["Build a clear directory, one location at a time."]</p></div><a asp-action="CreateBuilding" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> @T["Add Building"]</a></header>
+<header class="admin-page-header"><div><span class="eyebrow">@T["Campus Management"]</span><h1>@T["Campus Directory"]</h1><p>@T["Manage buildings and preview what students see."]</p></div><a asp-action="CreateBuilding" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> @T["Add Building"]</a></header>
+<nav class="campus-management-nav" aria-label="@T["Campus directory tools"]">
+    <span aria-current="page"><i class="bi bi-grid" aria-hidden="true"></i> @T["Buildings"]</span>
+    <a asp-area="" asp-controller="Campus" asp-action="Directory"><i class="bi bi-eye" aria-hidden="true"></i> @T["Preview directory"]</a>
+    <a asp-area="" asp-controller="Campus" asp-action="Map" asp-route-manageRoutes="true" asp-fragment="campus-path-editor"><i class="bi bi-signpost-split" aria-hidden="true"></i> @T["Manage Routes"]</a>
+</nav>
 <section class="campus-list-toolbar" aria-label="@T["University buildings"]">
     <div><h2>@T["University buildings"]</h2><p class="text-muted mb-0">@Model.Buildings.Count @T["Buildings"] · @Model.Buildings.Count(b => b.IsActive) @T["Active"]</p></div>
     <div class="campus-search"><label for="campus-search" class="form-label">@T["Search campus locations"]</label><input id="campus-search" type="search" class="form-control" placeholder="@T["Search buildings, codes, categories..."]" aria-controls="campus-building-list" /><span id="campus-search-count" class="small text-muted" role="status" aria-live="polite"></span></div>
 </section>
 @if (Model.Buildings.Count == 0)
 {
-    <div class="campus-surface text-center"><h2>@T["Your campus starts here"]</h2><p>@T["Add your first building, then manage its faculties and services."]</p><a asp-action="CreateBuilding" class="btn btn-primary">@T["Add Building"]</a></div>
+    <div class="campus-surface text-center"><h2>@T["Your campus starts here"]</h2><p class="mb-0">@T["Add your first building, then manage its faculties and services."]</p></div>
 }
 <div id="campus-building-list" class="directory-grid">
 @foreach (var b in Model.Buildings)
@@ -19,9 +23,10 @@
     var name = T[AdminCampusPresentation.DisplayName(b)].Value;
     var plusCode = AdminCampusPresentation.PlusCode(b);
     var farouq = b.Code.Contains("أ");
-    var imagePath = b.ImagePath ?? (farouq ? "~/images/campus/farouq-building.jpg" : "~/images/campus/zarqa-campus-view.jpg");
-    var imageAlt = b.ImagePath != null ? name : T[farouq ? "Farouq building at Zarqa University" : "Zarqa University courtyard — general campus photograph"].Value;
-    var imageLabel = b.ImagePath != null ? T["Building image"].Value : T[farouq ? "Farouq building" : "General campus photograph"].Value;
+    var imagePath = CampusDirectory.BuildingImage(b) ?? (farouq ? "~/images/campus/farouq-building.jpg" : "~/images/campus/zarqa-campus-view.jpg");
+    var hasBuildingImage = CampusDirectory.BuildingImage(b) != null;
+    var imageAlt = hasBuildingImage ? name : T[farouq ? "Farouq building at Zarqa University" : "Zarqa University courtyard — general campus photograph"].Value;
+    var imageLabel = hasBuildingImage ? T["Building image"].Value : T[farouq ? "Farouq building" : "General campus photograph"].Value;
     <article class="directory-card" data-campus-building data-search="@(AdminCampusPresentation.SearchText(b) + " " + name + " " + T[b.Category])">
         <div class="directory-photo"><img src="@Url.Content(imagePath)" alt="@imageAlt" width="1280" height="853" loading="lazy" /><span>@imageLabel</span></div>
         <div class="directory-card-body">
@@ -30,9 +35,7 @@
             @if (plusCode != null) { <dl class="campus-metadata"><div><dt>@T["Plus Code"]</dt><dd><bdi>@plusCode</bdi></dd></div></dl> }
             <ul>@foreach (var content in b.Contents.Where(c => c.IsActive)) { <li>@T[content.Name]</li> }</ul>
             <div class="directory-card-actions">
-                <a asp-action="BuildingDetails" asp-route-id="@b.Id" class="btn campus-details-link">@T["View Details"] <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
-                <a asp-action="EditBuilding" asp-route-id="@b.Id" class="btn">@T["Edit Building"] <i class="bi bi-pencil" aria-hidden="true"></i></a>
-                <form asp-action="SetBuildingActive" asp-route-id="@b.Id" method="post"><input type="hidden" name="isActive" value="@((!b.IsActive).ToString())" /><button class="btn">@T[b.IsActive ? "Deactivate" : "Activate"] <i class="bi @(b.IsActive ? "bi-toggle-on" : "bi-toggle-off")" aria-hidden="true"></i></button></form>
+                <a asp-action="BuildingDetails" asp-route-id="@b.Id" class="btn campus-details-link">@T["Manage location"] <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
             </div>
         </div>
     </article>

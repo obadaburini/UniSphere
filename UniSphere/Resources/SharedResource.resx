@@ -763,4 +763,11 @@
   <data name="Check your inbox and spam folder for your code." xml:space="preserve"><value>Check your inbox and spam folder for your code.</value></data>
   <data name="Create your student account to access UniSphere campus services." xml:space="preserve"><value>Create your student account to access UniSphere campus services.</value></data>
   <data name="Activate account" xml:space="preserve"><value>Activate account</value></data>
+  <data name="Choose the area you want to manage." xml:space="preserve"><value>Choose the area you want to manage.</value></data>
+  <data name="Manage locations, photos and walking routes in one place." xml:space="preserve"><value>Manage locations, photos and walking routes in one place.</value></data>
+  <data name="Manage buildings and preview what students see." xml:space="preserve"><value>Manage buildings and preview what students see.</value></data>
+  <data name="Campus directory tools" xml:space="preserve"><value>Campus directory tools</value></data>
+  <data name="Preview directory" xml:space="preserve"><value>Preview directory</value></data>
+  <data name="Manage directory" xml:space="preserve"><value>Manage directory</value></data>
+  <data name="Manage location" xml:space="preserve"><value>Manage location</value></data>
 </root>

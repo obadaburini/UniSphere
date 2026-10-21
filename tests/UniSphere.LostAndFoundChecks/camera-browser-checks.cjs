@@ -82,7 +82,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
      check(await evaluate('document.body.classList.contains("admin-workspace") && document.documentElement.scrollWidth<=innerWidth'), 'Admin layout scoped and no overflow: '+route+' '+width+' '+theme);
      if(route.startsWith('/admin-directory'))check(await evaluate('document.querySelectorAll("form[action*=CampusDirectory]").length===3'), 'Building directory retains code, faculty and alias management');
      if(route.startsWith('/admin-dashboard')) {
-      check(await evaluate('document.querySelectorAll(".admin-stat").length===3 && document.querySelector(".admin-stat:last-child")!==null && document.querySelectorAll(".admin-task-list a").length===2'),'Dashboard real counts and management actions');
+      check(await evaluate('document.querySelectorAll(".admin-dashboard-card").length===2 && [...document.querySelectorAll(".admin-dashboard-card")].every(card=>card.querySelectorAll("a.btn").length===1)'),'Dashboard has two focused management actions');
       if(width===390 || width===1440)await screenshot('admin-dashboard-'+culture+'-'+theme+'-'+width);
      }
      if(route.startsWith('/admin-details')) {

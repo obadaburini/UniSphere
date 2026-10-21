@@ -18,7 +18,7 @@ using UniSphere.ViewModels.Campus;
 using AdminCampusController = UniSphere.Areas.Admin.Controllers.CampusController;
 using StudentCampusController = UniSphere.Controllers.CampusController;
 
-if (args.Contains("--development-check")) { await DevelopmentValidationChecks.RunAsync(args.Contains("--apply-development-migration"), args.Contains("--smtp-connection") || args.Contains("--smtp-tls-only"), args.Contains("--smtp-tls-only")); return; }
+if (args.Contains("--development-check")) { await DevelopmentValidationChecks.RunAsync(args.Contains("--apply-development-migration"), args.Contains("--smtp-connection") || args.Contains("--smtp-tls-only") || args.Contains("--smtp-self-send"), args.Contains("--smtp-tls-only"), args.Contains("--smtp-self-send")); return; }
 if (args.Contains("--otp-migration")) { await EmailAuthChecks.CheckMigrationAsync(); return; }
 if (args.Contains("--transportation-migration")) { await TransportationMigrationChecks.RunAsync(); return; }
 
@@ -29,9 +29,9 @@ if (args.Contains("--smtp"))
     Console.WriteLine($"All {count} SMTP checks passed; transport intercepted, no real emails sent.");
     return;
 }
-if (args.Contains("--email-auth") || args.Contains("--email-auth-local"))
+if (args.Contains("--email-auth") || args.Contains("--email-auth-local") || args.Contains("--email-auth-existing"))
 {
-    await EmailAuthChecks.RunAsync(args.Contains("--email-auth-local"));
+    await EmailAuthChecks.RunAsync(args.Contains("--email-auth-local") || args.Contains("--email-auth-existing"), args.Contains("--email-auth-existing"));
     return;
 }
 
@@ -172,7 +172,7 @@ if (args.Contains("--database") || isolatedDatabase != null)
         Check((await users.ConfirmEmailAsync(student, await users.GenerateEmailConfirmationTokenAsync(student))).Succeeded, "Student email confirmed before login");
         Check(await account.Logout() is RedirectToActionResult, "Existing logout succeeds");
         Check(await account.Login(new UniSphere.ViewModels.Account.LoginViewModel { Identifier = email, Password = password }, "/") is LocalRedirectResult, "Existing Student login succeeds");
-        var dashboard = new UniSphere.Areas.Admin.Controllers.DashboardController(db, users);
+        var dashboard = new UniSphere.Areas.Admin.Controllers.DashboardController(db);
         var dashboardModel = (UniSphere.ViewModels.Admin.AdminDashboardViewModel)((ViewResult)await dashboard.Index()).Model!;
         Check(dashboardModel.TotalBuildings > 0 && dashboardModel.ActiveBuildings > 0, "Admin dashboard loads Campus counts");
         Check(await db.Users.CountAsync() >= 0, "Identity table queries successfully after module removal");

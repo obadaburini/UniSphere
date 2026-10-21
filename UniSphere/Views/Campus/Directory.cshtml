@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="~/css/campus-directory.css" asp-append-version="true" />
 <div class="campus-page">
 <header class="directory-hero"><div class="directory-heading"><span class="home-kicker"><i class="bi bi-map" aria-hidden="true"></i> @T["Campus"]</span><h1>@T["Campus Directory"]</h1><p>@T["Explore Zarqa University buildings and faculties."]</p></div>
-<form method="get" class="directory-search-bar"><label for="directory-search" class="visually-hidden">@T["Search Campus Directory"]</label><i class="bi bi-search" aria-hidden="true"></i><input id="directory-search" name="search" value="@ViewData["Search"]" maxlength="150" class="form-control" placeholder="@T["Search by building, faculty or code"]" /><button class="btn btn-primary">@T["Search"]</button></form><partial name="_CampusNav" /></header>
+<form method="get" class="directory-search-bar"><label for="directory-search" class="visually-hidden">@T["Search Campus Directory"]</label><i class="bi bi-search" aria-hidden="true"></i><input id="directory-search" name="search" value="@ViewData["Search"]" maxlength="150" class="form-control" placeholder="@T["Search by building, faculty or code"]" /><button class="btn btn-primary">@T["Search"]</button></form><partial name="_CampusNav" />@if (UniSphere.Constants.RoleNames.CanCampus(User)) { <a asp-area="Admin" asp-controller="Campus" asp-action="Index" class="directory-admin-link"><i class="bi bi-pencil-square" aria-hidden="true"></i> @T["Manage directory"]</a> }</header>
 @if (Model.Count == 0) { <p class="alert alert-info">@T["No matching buildings. Try another code or faculty name."]</p> }
 <div class="directory-grid">
 @foreach (var b in Model) {

@@ -20,14 +20,20 @@ using UniSphere.ViewModels.Account;
 
 internal static class EmailAuthChecks
 {
-    public static async Task RunAsync(bool local = false)
+    public static async Task RunAsync(bool local = false, bool skipMigrations = false)
     {
         if (!local) throw new InvalidOperationException("Use --email-auth-local: OTP checks are isolated from application databases.");
         var count = 0;
         void Check(bool ok, string name) { if (!ok) throw new InvalidOperationException(name); Console.WriteLine("PASS: " + name); count++; }
         const string connection = @"Server=(localdb)\MSSQLLocalDB;Database=UniSphereOtpChecks;Trusted_Connection=True;TrustServerCertificate=True";
         await using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(connection).Options);
-        await db.Database.MigrateAsync(); // Dedicated retained database; validates the complete migration chain.
+        if (skipMigrations)
+        {
+            if (!await db.Database.CanConnectAsync() ||
+                await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sys.tables WHERE name IN ('AspNetUsers', 'AspNetRoles', 'EmailOtpChallenges')").SingleAsync() != 3)
+                throw new InvalidOperationException("The existing OTP test database is unavailable or lacks required OTP tables.");
+        }
+        else await db.Database.MigrateAsync(); // Dedicated retained database; validates the complete migration chain.
         var collection = new ServiceCollection().AddLogging().AddUniSphereLocalization();
         collection.AddControllersWithViews(); collection.AddSingleton(db);
         collection.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
@@ -279,7 +285,7 @@ internal static class EmailAuthChecks
         var logs = new SafeLogger<SmtpEmailSender>();
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
             ["Email:Provider"] = "GmailSmtp", ["Email:FromAddress"] = "unisphere.project1@gmail.com",
-            ["Email:FromName"] = "UniSphere", ["Smtp:Host"] = "smtp.gmail.com", ["Smtp:Port"] = "587",
+            ["Email:FromName"] = "UniSphere", ["Smtp:Host"] = "smtp.gmail.com", ["Smtp:Port"] = "465",
             ["Smtp:Username"] = "unisphere.project1@gmail.com", ["Smtp:Password"] = "FAKE_TEST_PASSWORD",
             ["Smtp:EnableSsl"] = "true" }).Build();
         var services = new ServiceCollection().AddLogging();
@@ -307,30 +313,50 @@ internal static class EmailAuthChecks
         await Invalid("Missing password fails before transport", () => smtp.Value.Password = "", () => smtp.Value.Password = "FAKE_TEST_PASSWORD");
         await Invalid("Missing host fails before transport", () => smtp.Value.Host = "", () => smtp.Value.Host = "smtp.gmail.com");
         await Invalid("Missing username fails before transport", () => smtp.Value.Username = "", () => smtp.Value.Username = "unisphere.project1@gmail.com");
-        await Invalid("Invalid port fails before transport", () => smtp.Value.Port = 0, () => smtp.Value.Port = 587);
+        await Invalid("Invalid port fails before transport", () => smtp.Value.Port = 0, () => smtp.Value.Port = 465);
         await Invalid("Disabled TLS fails before transport", () => smtp.Value.EnableSsl = false, () => smtp.Value.EnableSsl = true);
         await Invalid("Invalid FromAddress fails before transport", () => email.Value.FromAddress = "invalid", () => email.Value.FromAddress = "unisphere.project1@gmail.com");
         await Invalid("Display-name FromAddress rejected", () => email.Value.FromAddress = "Name <from@example.invalid>", () => email.Value.FromAddress = "unisphere.project1@gmail.com");
         await Invalid("Unsupported provider fails before transport", () => email.Value.Provider = "unsupported", () => email.Value.Provider = "GmailSmtp");
         check(!await sender.SendAsync("invalid recipient", "Test", "Test", "Test"), "Invalid recipient fails safely");
+        sender.WaitForCancellation = true;
+        sender.OverrideTimeout = TimeSpan.FromMilliseconds(25);
+        check(!await sender.SendAsync("123@zu.edu.jo", "Test", "Test", "Test") &&
+            logs.Messages.Any(m => m.Contains("InternalTimeout") && m.Contains("Phase=ConnectAndTls") && m.Contains("ElapsedMs=")),
+            "SMTP internal timeout is identified with elapsed time");
+        sender.OverrideTimeout = TimeSpan.FromSeconds(15);
+        using (var request = new CancellationTokenSource())
+        {
+            request.CancelAfter(TimeSpan.FromMilliseconds(25));
+            try
+            {
+                await sender.SendAsync("123@zu.edu.jo", "Test", "Test", "Test", request.Token);
+                throw new InvalidOperationException("Request cancellation was swallowed.");
+            }
+            catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        }
+        check(logs.Messages.Any(m => m.Contains("RequestAborted") && m.Contains("ElapsedMs=")),
+            "Request cancellation is propagated and identified with elapsed time");
         check(logs.Messages.Any(m => m.Contains("not configured")) && !logs.Messages.Any(m => m.Contains("FAKE_TEST_PASSWORD") || m.Contains("SensitiveTestValue") || m.Contains("123@")), "Logs exclude passwords, bodies, tokens and recipients");
     }
     private sealed class InterceptedSmtpSender(IOptions<EmailOptions> email, IOptions<SmtpOptions> smtp, ILogger<SmtpEmailSender> logger)
         : SmtpEmailSender(email, smtp, logger)
     {
         public int Calls;
-        public bool Throw, ValidMessage;
-        protected override Task SendMessageAsync(System.Net.Mail.MailMessage message, SmtpOptions options, CancellationToken token)
+        public bool Throw, ValidMessage, WaitForCancellation;
+        public TimeSpan OverrideTimeout = TimeSpan.FromSeconds(15);
+        protected override TimeSpan SendTimeout => OverrideTimeout;
+        protected override async Task SendMessageAsync(MimeKit.MimeMessage message, SmtpOptions options, CancellationToken token, Action<string> setPhase)
         {
             Calls++;
             if (Throw) throw new System.Net.Mail.SmtpException("SensitiveTestValue FAKE_TEST_PASSWORD 123@zu.edu.jo");
-            ValidMessage = options.Host == "smtp.gmail.com" && options.Port == 587 && options.EnableSsl &&
-                message.From?.Address == "unisphere.project1@gmail.com" && message.From.DisplayName == "UniSphere" &&
-                message.To.Single().Address == "123@zu.edu.jo" && message.Subject == "\u062a\u062d\u0642\u0642" &&
-                message.SubjectEncoding?.WebName == "utf-8" && message.BodyEncoding?.WebName == "utf-8" &&
-                message.AlternateViews.Count == 2 && message.AlternateViews.All(v => v.ContentType.CharSet == "utf-8") &&
-                message.AlternateViews[0].ContentType.MediaType == "text/plain" && message.AlternateViews[1].ContentType.MediaType == "text/html";
-            return Task.CompletedTask;
+            if (WaitForCancellation) { setPhase("ConnectAndTls"); await Task.Delay(Timeout.InfiniteTimeSpan, token); return; }
+            var from = message.From.Mailboxes.Single();
+            var to = message.To.Mailboxes.Single();
+            ValidMessage = options.Host == "smtp.gmail.com" && options.Port == 465 && options.EnableSsl &&
+                from.Address == "unisphere.project1@gmail.com" && from.Name == "UniSphere" &&
+                to.Address == "123@zu.edu.jo" && message.Subject == "\u062a\u062d\u0642\u0642" &&
+                message.TextBody == "\u0645\u0631\u062d\u0628\u0627" && message.HtmlBody == "<p>\u0645\u0631\u062d\u0628\u0627</p>";
         }
     }
     private sealed class SafeLogger<T> : ILogger<T>

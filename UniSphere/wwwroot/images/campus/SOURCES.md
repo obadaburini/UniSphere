@@ -1,5 +1,13 @@
 # Campus photographs
 
+Update 2026-10-21: The original files `sports-hall.jpg`, `health-center.jpg`, `law-media-building.png`, and `campus-square.jpg` were copied unchanged from the user's `Desktop/صور كليات` folder. They match the sports hall, health center, Law/Media, and Square photographs supplied in chat and are displayed on those directory and administrator cards. Administrator uploads still take precedence.
+
+The sports hall's previous database `ImagePath` is cleared once by campus seeding so this supplied file becomes the displayed image. The one-time marker preserves later administrator uploads.
+
+Update 2026-10-21: `user-supplied/al-quds-hall.jpeg` and `user-supplied/islamic-bank.jpeg` were copied unchanged from the user's `Desktop/صور كليات` folder. They replace the temporary hall reconstruction and show the user's original auditorium and bank photographs. No generated bank photograph is used by the site.
+
+Update 2026-10-21: An alternate copy of the courtyard photograph was retrieved from [22 الإعلامي](https://22ale3lami.net/assets/2022-05/images/38346_1758562228.jpg). The user clarified that this scene belongs to the Square rather than the Khwarizmi building. The site's Square card now uses the original file supplied by the user; the alternate copy is not used by the site.
+
 Update 2026-10-21: the user supplied six additional building photographs, copied unchanged from their screenshots. These replace the general-photo fallback on the corresponding cards (administrator uploads still take precedence):
 
 | Asset | Matching card | Supplied screenshot |
@@ -11,7 +19,7 @@ Update 2026-10-21: the user supplied six additional building photographs, copied
 | `dentistry-building.png` | Dentistry | `Screenshot 2026-10-21 122807.png` |
 | `qasasbeh-building.png` | Muath Al Kasasbeh | `Screenshot 2026-10-21 122710.png` |
 
-The supplied `122759.png` is a tiny blank fragment, so it is not used. The Journalism/Law screenshot contains a captured tooltip; the source image is preserved as supplied. The older provenance notes below describe the original assets.
+The supplied `122759.png` is a tiny blank fragment, so it is not used. The captured browser tooltip in the Journalism/Law photograph was removed on 2026-10-21 at the user's request; the building signage remains. The older provenance notes below describe the original assets.
 
 Downloaded from official Zarqa University servers on 2026-09-25 for this requested university project redesign. Original image content is unchanged; cropping is presentation-only (`object-fit: cover`). These are university photographs, not generated assets. Copyright remains with the original owner; no open-content license is asserted.
 

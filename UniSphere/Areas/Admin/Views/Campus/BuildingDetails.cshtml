@@ -16,7 +16,7 @@
     <div class="action-toolbar"><a asp-action="EditBuilding" asp-route-id="@b.Id" class="btn btn-primary">@T["Edit Building"]</a><a asp-controller="CampusDirectory" asp-action="Index" asp-route-buildingId="@b.Id" class="btn btn-outline-primary">@T["Manage Codes / Faculties / Aliases"]</a><form asp-action="SetBuildingActive" asp-route-id="@b.Id" method="post"><input type="hidden" name="isActive" value="@((!b.IsActive).ToString())" /><button class="btn @(b.IsActive ? "btn-outline-danger" : "btn-outline-success")">@T[b.IsActive ? "Deactivate" : "Activate"]</button></form></div>
 </section>
 @if (!b.IsActive) { <p class="alert alert-info">@T["This building is hidden from student Campus pages."]</p> }
-@if (b.ImagePath != null) { <img src="@b.ImagePath" alt="@name" class="campus-upload-preview mb-3" /> }
+@if (CampusDirectory.BuildingImage(b) is string imagePath) { <img src="@Url.Content(imagePath)" alt="@name" class="campus-upload-preview mb-3" /> }
 <section class="campus-surface" id="campus-entrances" data-paths-url="@Url.Action("List", "CampusPaths", new { area = "" })"><h2>@T["Building entrances"]</h2>
 <p>@T["Select an existing walking node on the map for the entrance. Draw a path to the entrance first if needed."]</p>
 @if (TempData["EntranceError"] is string error) { <p class="alert alert-danger" role="alert">@T[error]</p> }

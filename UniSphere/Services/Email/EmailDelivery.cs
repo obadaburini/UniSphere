@@ -1,8 +1,8 @@
-using System.Net;
 using System.Net.Mail;
-using System.Net.Mime;
-using System.Text;
+using System.Diagnostics;
+using MailKit.Security;
 using Microsoft.Extensions.Options;
+using MimeKit;
 
 namespace UniSphere.Services.Email;
 
@@ -16,7 +16,7 @@ public sealed class EmailOptions
 public sealed class SmtpOptions
 {
     public string Host { get; set; } = "";
-    public int Port { get; set; } = 587;
+    public int Port { get; set; } = 465;
     public string Username { get; set; } = "";
     public string Password { get; set; } = "";
     public bool EnableSsl { get; set; } = true;
@@ -35,56 +35,61 @@ public class SmtpEmailSender(IOptions<EmailOptions> emailOptions,
         var email = emailOptions.Value;
         var smtp = smtpOptions.Value;
         if (!string.Equals(email.Provider, "GmailSmtp", StringComparison.OrdinalIgnoreCase) ||
-            string.IsNullOrWhiteSpace(smtp.Host) || smtp.Port is < 1 or > 65535 || smtp.Port == 465 ||
+            string.IsNullOrWhiteSpace(smtp.Host) || smtp.Port is not (465 or 587) ||
             string.IsNullOrWhiteSpace(smtp.Username) || string.IsNullOrWhiteSpace(smtp.Password) || !smtp.EnableSsl ||
             !MailAddress.TryCreate(email.FromAddress, out var address) || address.Address != email.FromAddress)
         {
             logger.LogWarning("SMTP email delivery is not configured.");
             return false;
         }
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(SendTimeout);
+        var watch = Stopwatch.StartNew();
+        var phase = "Prepare";
         try
         {
-            using var message = new MailMessage
-            {
-                From = new MailAddress(email.FromAddress, email.FromName, Encoding.UTF8),
-                Subject = subject,
-                SubjectEncoding = Encoding.UTF8,
-                BodyEncoding = Encoding.UTF8,
-                HeadersEncoding = Encoding.UTF8,
-                Body = plainText
-            };
-            message.To.Add(new MailAddress(recipient));
-            message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(plainText, Encoding.UTF8, MediaTypeNames.Text.Plain));
-            message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(html, Encoding.UTF8, MediaTypeNames.Text.Html));
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(TimeSpan.FromSeconds(15));
-            await SendMessageAsync(message, smtp, timeout.Token);
-            logger.LogInformation("Email delivery succeeded.");
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(email.FromName, email.FromAddress));
+            message.To.Add(new MailboxAddress("", recipient));
+            message.Subject = subject;
+            message.Body = new BodyBuilder { TextBody = plainText, HtmlBody = html }.ToMessageBody();
+            await SendMessageAsync(message, smtp, timeout.Token, next => phase = next);
+            logger.LogInformation("SMTP delivery succeeded (Phase={Phase}, ElapsedMs={ElapsedMs}).",
+                phase, watch.ElapsedMilliseconds);
             return true;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            logger.LogWarning("SMTP delivery canceled (Reason={Reason}, Phase={Phase}, ElapsedMs={ElapsedMs}).",
+                "RequestAborted", phase, watch.ElapsedMilliseconds);
             throw;
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+        {
+            logger.LogWarning("SMTP delivery canceled (Reason={Reason}, Phase={Phase}, ElapsedMs={ElapsedMs}).",
+                "InternalTimeout", phase, watch.ElapsedMilliseconds);
+            return false;
         }
         catch (Exception exception)
         {
             // Exception messages can contain server responses, recipients and credentials.
-            logger.LogWarning("Email delivery failed ({FailureType}, {SmtpStatus}).", exception.GetType().Name,
-                exception is SmtpException smtpException ? smtpException.StatusCode.ToString() : "None");
+            logger.LogWarning("SMTP delivery failed (Phase={Phase}, ElapsedMs={ElapsedMs}, FailureType={FailureType}).",
+                phase, watch.ElapsedMilliseconds, exception.GetType().Name);
             return false;
         }
     }
 
-    protected virtual async Task SendMessageAsync(MailMessage message, SmtpOptions options, CancellationToken cancellationToken)
+    protected virtual TimeSpan SendTimeout => TimeSpan.FromSeconds(15);
+
+    protected virtual async Task SendMessageAsync(MimeMessage message, SmtpOptions options, CancellationToken cancellationToken, Action<string> setPhase)
     {
-        using var client = new SmtpClient(options.Host, options.Port)
-        {
-            DeliveryMethod = SmtpDeliveryMethod.Network,
-            UseDefaultCredentials = false,
-            Credentials = new NetworkCredential(options.Username, options.Password),
-            // SmtpClient negotiates STARTTLS and fails if the server cannot provide it.
-            EnableSsl = options.EnableSsl
-        };
-        await client.SendMailAsync(message, cancellationToken);
+        using var client = new MailKit.Net.Smtp.SmtpClient();
+        setPhase(options.Port == 465 ? "ConnectAndTls" : "ConnectAndStartTls");
+        await client.ConnectAsync(options.Host, options.Port,
+            options.Port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls, cancellationToken);
+        setPhase("Authenticate");
+        await client.AuthenticateAsync(options.Username, options.Password, cancellationToken);
+        setPhase("Send");
+        await client.SendAsync(message, cancellationToken);
     }
 }

@@ -119,6 +119,14 @@ public static class ZarqaCampusSeeder
                 db.Buildings.Add(building); buildings.Add(building);
             }
             building.ReferenceKey ??= place.Key;
+            // Clear the sports hall's previous database photo once so the supplied
+            // original in CampusDirectory is used. Later administrator uploads remain in place.
+            const string sportsHallImageMarker = "image:zu-sports-hall:20261021";
+            if (place.Key == "zu-sports-hall" && !exclusions.Contains(sportsHallImageMarker))
+            {
+                building.ImagePath = null;
+                db.CampusSeedExclusions.Add(new CampusSeedExclusion { Key = sportsHallImageMarker });
+            }
             if (building.Latitude == null && building.Longitude == null)
             {
                 building.Latitude = place.Latitude; building.Longitude = place.Longitude;

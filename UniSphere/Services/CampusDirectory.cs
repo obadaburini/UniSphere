@@ -24,10 +24,15 @@ public class CampusDirectory(ApplicationDbContext context)
         : (ReferenceFor(building)?.Key ?? building.ReferenceKey) switch
         {
             "building-l" => "/images/campus/engineering-building.png",
-            "building-s" => "/images/campus/journalism-law-building.png",
+            "building-s" => "/images/campus/user-supplied/law-media-building.png",
             "qasasbeh" => "/images/campus/qasasbeh-building.png",
             "building-tah" => "/images/campus/dentistry-building.png",
             "zu-library" => "/images/campus/library-building.png",
+            "zu-quds-hall" => "/images/campus/user-supplied/al-quds-hall.jpeg",
+            "zu-islamic-bank" => "/images/campus/user-supplied/islamic-bank.jpeg",
+            "zu-sports-hall" => "/images/campus/user-supplied/sports-hall.jpg",
+            "zu-health-center" => "/images/campus/user-supplied/health-center.jpg",
+            "zu-square" => "/images/campus/user-supplied/campus-square.jpg",
             "zu-admissions-finance" => "/images/campus/admissions-building.png",
             _ => null
         };

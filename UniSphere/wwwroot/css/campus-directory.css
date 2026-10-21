@@ -8,12 +8,15 @@ html[dir=rtl] .directory-hero::after { transform:scaleX(-1); }
 .directory-search-bar { background:var(--surface); border-color:var(--border); max-width:650px; margin:16px 0; padding:7px 12px; box-shadow:var(--shadow); }
 .directory-hero .campus-tabs a { background:var(--surface); color:var(--text); }
 .directory-hero .campus-tabs a[aria-current=page] { background:#086ae4; color:white; }
+.directory-admin-link { display:inline-flex; align-items:center; gap:8px; min-height:40px; margin:10px 0 0; padding:8px 14px; border-radius:10px; background:var(--surface); color:var(--text); text-decoration:none; font-weight:600; }
+.directory-admin-link:hover { color:var(--primary); }
 .directory-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:22px; }
 .directory-card { --accent:var(--blue); --accent-soft:var(--blue-soft); background:var(--surface); border-color:var(--border); box-shadow:var(--shadow); border-radius:20px; }
 .directory-card:nth-child(4n+2) { --accent:var(--teal); --accent-soft:var(--teal-soft); }
 .directory-card:nth-child(4n+3) { --accent:var(--orange); --accent-soft:var(--orange-soft); }
 .directory-card:nth-child(4n) { --accent:var(--purple); --accent-soft:var(--purple-soft); }
 .directory-photo { aspect-ratio:2.05; background:var(--surface-2); }
+.directory-photo img[src$="/sports-hall.jpg"] { object-position:center 10%; }
 .directory-photo span { background:var(--surface); color:var(--text-muted); inset-inline-start:10px; inset-inline-end:auto; bottom:17px; font-size:.62rem; padding:3px 7px; }
 .directory-card-body { position:relative; background:var(--surface); margin-top:-12px; border-radius:18px 18px 0 0; padding:18px 16px 14px; }
 .directory-card-title { display:flex; gap:12px; align-items:start; }

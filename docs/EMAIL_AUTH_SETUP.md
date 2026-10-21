@@ -1,6 +1,6 @@
 # UniSphere Gmail SMTP and OTP authentication
 
-Current repair/deployment status (2026-10-20): see [REPAIR_REPORT_2026-10-20.md](REPAIR_REPORT_2026-10-20.md). Its results supersede the historical validation counts below. The transportation removal migration was applied to the configured development database after confirming all six obsolete tables were empty; 18 unrelated table row counts were preserved. Gmail TLS was validated; SMTP authentication and inbox delivery have not been verified. No new secret names are required.
+Current mail status (2026-10-20): the development network completed TLS, authentication and SMTP acceptance on port 465 with MailKit. Port 587 opened a TCP connection but returned no SMTP greeting before timeout. Inbox arrival remains unverified. The running application must be restarted to load this change. See [REPAIR_REPORT_2026-10-20.md](REPAIR_REPORT_2026-10-20.md) for earlier repair history; no new secret names are required.
 
 ## Behavior
 
@@ -31,10 +31,10 @@ Gmail SMTP remains the delivery provider and the existing User Secrets configura
 | Email:FromAddress | unisphere.project1@gmail.com |
 | Email:FromName | UniSphere |
 | Smtp:Host | smtp.gmail.com |
-| Smtp:Port | 587 |
+| Smtp:Port | 465 |
 | Smtp:Username | unisphere.project1@gmail.com |
 | Smtp:Password | Gmail App Password |
-| Smtp:EnableSsl | true (STARTTLS) |
+| Smtp:EnableSsl | true (TLS from connection start) |
 
 Store secrets in User Secrets or protected environment variables (for example Smtp__Password), never source control. Use an App Password, never the normal Gmail password. SMTP acceptance does not prove inbox delivery. Check recipient inbox/spam/quarantine manually when testing live mail.
 

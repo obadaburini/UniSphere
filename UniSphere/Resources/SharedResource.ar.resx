@@ -764,4 +764,11 @@
   <data name="Check your inbox and spam folder for your code." xml:space="preserve"><value>تحقق من البريد الوارد والبريد غير المرغوب فيه للعثور على الرمز.</value></data>
   <data name="Create your student account to access UniSphere campus services." xml:space="preserve"><value>أنشئ حسابك الطلابي للوصول إلى خدمات الحرم الجامعي في UniSphere.</value></data>
   <data name="Activate account" xml:space="preserve"><value>تفعيل الحساب</value></data>
+  <data name="Choose the area you want to manage." xml:space="preserve"><value>اختر القسم الذي تريد إدارته.</value></data>
+  <data name="Manage locations, photos and walking routes in one place." xml:space="preserve"><value>أدر المباني والصور ومسارات المشي من مكان واحد.</value></data>
+  <data name="Manage buildings and preview what students see." xml:space="preserve"><value>أدر المباني وعاين الدليل كما يراه الطلاب.</value></data>
+  <data name="Campus directory tools" xml:space="preserve"><value>أدوات دليل الحرم الجامعي</value></data>
+  <data name="Preview directory" xml:space="preserve"><value>معاينة الدليل</value></data>
+  <data name="Manage directory" xml:space="preserve"><value>إدارة الدليل</value></data>
+  <data name="Manage location" xml:space="preserve"><value>إدارة الموقع</value></data>
 </root>

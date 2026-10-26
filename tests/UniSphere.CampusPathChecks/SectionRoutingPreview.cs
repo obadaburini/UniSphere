@@ -33,6 +33,7 @@ internal static class SectionRoutingPreview
             ContentRootPath = Path.Combine(root, "UniSphere"), WebRootPath = Path.Combine(root, "UniSphere/wwwroot") });
         builder.Logging.ClearProviders();
         builder.Services.AddScoped(_ => new ApplicationDbContext(options));
+        builder.Services.AddIdentityCore<UniSphere.Models.ApplicationUser>().AddEntityFrameworkStores<ApplicationDbContext>();
         builder.Services.AddScoped<CampusRoutingService>(); builder.Services.AddScoped<CampusPathService>(); builder.Services.AddScoped<CampusDirectory>();
         builder.Services.AddScoped<ICampusImageStorage, CampusImageStorage>();
         builder.Services.AddAuthentication("Test").AddScheme<AuthenticationSchemeOptions, TestAuthentication>("Test", _ => { });

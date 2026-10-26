@@ -27,6 +27,7 @@ internal static class UiRenderChecks
             ContentRootPath = System.IO.Path.GetFullPath("UniSphere")
         });
         builder.Logging.ClearProviders();
+        builder.Services.AddSingleton<Microsoft.AspNetCore.Identity.UserManager<ApplicationUser>, HeaderFixtureUserManager>();
         builder.Services.AddUniSphereLocalization();
         builder.Services.AddControllersWithViews().AddDataAnnotationsLocalization(options =>
             options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(UniSphere.SharedResource)));
@@ -270,4 +271,21 @@ internal static class UiRenderChecks
         await File.WriteAllLinesAsync(System.IO.Path.Combine(output, "manifest.txt"), renderedFiles.Distinct());
         Console.WriteLine($"All {checks} Razor UI checks passed. Artifacts: {output}");
     }
+}
+
+// Read-only identity fixture: rendering the account card never needs a real database.
+internal sealed class HeaderFixtureUserManager : Microsoft.AspNetCore.Identity.UserManager<ApplicationUser>
+{
+    public HeaderFixtureUserManager() : base(
+        new Microsoft.AspNetCore.Identity.EntityFrameworkCore.UserStore<ApplicationUser, Microsoft.AspNetCore.Identity.IdentityRole, UniSphere.Data.ApplicationDbContext>(
+            new UniSphere.Data.ApplicationDbContext(new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<UniSphere.Data.ApplicationDbContext>().Options)),
+        Microsoft.Extensions.Options.Options.Create(new Microsoft.AspNetCore.Identity.IdentityOptions()),
+        new Microsoft.AspNetCore.Identity.PasswordHasher<ApplicationUser>(), [], [],
+        new Microsoft.AspNetCore.Identity.UpperInvariantLookupNormalizer(), new Microsoft.AspNetCore.Identity.IdentityErrorDescriber(),
+        new ServiceCollection().BuildServiceProvider(), Microsoft.Extensions.Logging.Abstractions.NullLogger<Microsoft.AspNetCore.Identity.UserManager<ApplicationUser>>.Instance) { }
+    public override Task<ApplicationUser?> GetUserAsync(ClaimsPrincipal principal) => Task.FromResult<ApplicationUser?>(new ApplicationUser
+    {
+        Id = "ui-review-only", FullName = principal.IsInRole("Student") ? "Campus Student" : "Campus Administrator",
+        Email = principal.Identity?.Name, UserName = principal.Identity?.Name
+    });
 }

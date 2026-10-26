@@ -7,6 +7,11 @@
         document.documentElement.dataset.theme = theme;
         document.documentElement.style.colorScheme = theme;
         toggle?.setAttribute('aria-pressed', String(theme === 'dark'));
+        if (toggle) {
+            toggle.querySelector('i').className = theme === 'dark' ? 'bi bi-moon-stars' : 'bi bi-sun';
+            toggle.setAttribute('aria-label', theme === 'dark' ? toggle.dataset.lightLabel : toggle.dataset.darkLabel);
+            toggle.title = toggle.getAttribute('aria-label');
+        }
         window.dispatchEvent(new CustomEvent('unisphere:theme', { detail: theme }));
     };
     apply(document.documentElement.dataset.theme);

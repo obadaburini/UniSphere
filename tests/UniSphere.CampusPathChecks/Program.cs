@@ -110,6 +110,7 @@ builder.WebHost.UseUrls("http://127.0.0.1:0");
 await using var httpDb = new ApplicationDbContext(options);
 await using var httpTransaction = await httpDb.Database.BeginTransactionAsync();
 builder.Services.AddSingleton(httpDb);
+builder.Services.AddIdentityCore<UniSphere.Models.ApplicationUser>().AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddScoped<CampusPathService>();
 builder.Services.AddScoped<CampusRoutingService>();
 builder.Services.AddScoped<CampusDirectory>();

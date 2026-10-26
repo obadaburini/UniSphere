@@ -10,6 +10,32 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             const clearButton = document.getElementById("walking-route-clear"), status = document.getElementById("walking-route-status");
             const name = document.getElementById("walking-route-destination");
             const overlay = L.layerGroup().addTo(map);
+            const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+            let routeReveal = [];
+            function finishRouteReveal() {
+                const animations = routeReveal;
+                routeReveal = [];
+                for (const animation of animations) animation.cancel();
+            }
+            function revealRoute(layers) {
+                finishRouteReveal();
+                if (reducedMotion.matches) return;
+                // Animate only the painted strokes; routing and GPS retain the full geometry.
+                for (const layer of layers) {
+                    const path = layer?.getElement();
+                    if (!path?.animate || !path.getTotalLength) continue;
+                    const length = path.getTotalLength();
+                    if (!Number.isFinite(length) || length <= 0) continue;
+                    const animation = path.animate([
+                        { strokeDasharray: `${length} ${length}`, strokeDashoffset: length },
+                        { strokeDasharray: `${length} ${length}`, strokeDashoffset: 0 }
+                    ], { duration: 800, easing: "linear" });
+                    animation.onfinish = finishRouteReveal;
+                    routeReveal.push(animation);
+                }
+            }
+            map.on("movestart zoomstart", finishRouteReveal);
+            reducedMotion.addEventListener("change", finishRouteReveal);
             const options = document.getElementById("walking-route-options");
             const accessibility = document.getElementById("walking-route-accessibility");
             let preferredMode = "fastest";
@@ -39,6 +65,9 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             }
             function renderProgress() {
                 const n = navigation;
+                // The first GPS fix often repeats the origin; keep the introduction playing.
+                if (routeReveal.length && n.progress === 0 && !n.completed) return;
+                finishRouteReveal();
                 let i = 0;
                 while (i < n.lengths.length - 2 && n.lengths[i + 1] <= n.progress) i++;
                 const a = n.points[i], b = n.points[i + 1] || a;
@@ -124,6 +153,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 clearButton.hidden = !navigation && !busy;
             }
             function clear(message, keepVoice=false) {
+                finishRouteReveal();
                 clearTimeout(timer); timer = null; lastKey = null; busy = false; retry = false;
                 stopTracking(); navigation = null; if(!keepVoice)voice?.stop();
                 calculate.textContent = routeText("Recalculate Route");
@@ -137,12 +167,14 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             function schedule(force = false, rerouting=false) {
                 const location = window.CampusLocation?.get();
                 if (editing) return;
-                if(document.getElementById("navigator-room")?.validity.valid===false){clear(routeText("Enter a whole room number from 0 to 499 (maximum 3 digits)."));return;}
+                const roomField = document.getElementById("navigator-room");
+                if(roomField?.validity.valid===false){clear(roomField.validationMessage || routeText(window.CampusRoomInput?.invalidMessage || "Enter a valid room or section code."));return;}
                 if (!destination?.buildingId || !location) {
                     clear(destination ? routeText("Use My Location or set your starting location manually.") : routeText("Choose a destination.")); return;
                 }
-                const key = [destination.buildingId, location.latitude, location.longitude, location.source === "manual"].join(":");
-                if(!force && !retry && lastKey?.split(':')[0]===String(destination.buildingId) && lastLocation?.source===location.source && map.distance([lastLocation.latitude,lastLocation.longitude],[location.latitude,location.longitude])<5)return;
+                const roomKey = encodeURIComponent(roomField?.value.trim() || "");
+                const key = [destination.buildingId, roomKey, location.latitude, location.longitude, location.source === "manual"].join(":");
+                if(!force && !retry && lastKey?.split(':')[0]===String(destination.buildingId) && lastKey?.split(':')[1]===roomKey && lastLocation?.source===location.source && map.distance([lastLocation.latitude,lastLocation.longitude],[location.latitude,location.longitude])<5)return;
                 if (key === lastKey && busy) return;
                 if (!rerouting) offEpisode = false;
                 clear(routeText(rerouting ? "You are off route. Recalculating route." : "Calculating route..."),rerouting); lastKey = key; lastLocation=location; busy = true; controls();
@@ -171,7 +203,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                     const show = (mode) => {
                         preferredMode = mode;
                         const selected = mode === "stepFree" && result.stepFreeRoute ? result.stepFreeRoute : result;
-                        stopTracking(); overlay.clearLayers();
+                        stopTracking(); finishRouteReveal(); overlay.clearLayers();
                         retry = false; displayRoute(selected, location); controls();
                         if (accessibility) accessibility.textContent = routeText(selected.includesStairs ? "Includes stairs" : "Step-free") +
                             (!result.stepFreeAvailable ? " — " + routeText("No step-free route is available to this destination.") : "");
@@ -209,19 +241,24 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             function displayRoute(result, location) {
                 const points = result.points.map(n => [n.latitude, n.longitude]);
                 if (!points.length || points.some(p => !Number.isFinite(p[0]) || !Number.isFinite(p[1]))) throw new Error(routeText("The saved walking route has no valid points."));
-                if (points.length > 1) {
-                    L.polyline(points, { color: "#fff", weight: 9, opacity: .95, interactive: false }).addTo(overlay);
-                }
                 const lengths = [0];
                 if (!Array.isArray(result.segmentDistancesMeters) || result.segmentDistancesMeters.length !== points.length - 1 || result.segmentDistancesMeters.some(d => !Number.isFinite(d) || d <= 0)) throw new Error(routeText("Routed step distances are unavailable. Recalculate the route."));
                 for (const distance of result.segmentDistancesMeters) lengths.push(lengths.at(-1) + distance);
                 if (Math.abs(lengths.at(-1) - result.totalDistanceMeters) > 0.01) throw new Error(routeText("Routed step distances are unavailable. Recalculate the route."));
+                const outline = points.length > 1 ? L.polyline(points, { color: "#fff", weight: 9, opacity: .95, interactive: false, noClip: true }).addTo(overlay) : null;
                 navigation = { points, lengths, steps: result.steps || [], duration: result.durationSeconds, total: result.totalDistanceMeters,
                     startOffset: Number.isFinite(result.startOffsetMeters) ? Math.max(0, result.startOffsetMeters) : 0, progress: 0, completed: false,
                     traveled: L.polyline([], { color: "#6b7280", weight: 5, opacity: 1, interactive: false, className: "campus-route-traveled" }).addTo(overlay),
-                    remaining: L.polyline(points, { color: "#008cff", weight: 5, opacity: 1, interactive: false, className: "campus-route-line" }).addTo(overlay) };
-                for (const point of [points[0], points[points.length - 1]])
-                    L.circleMarker(point, { radius: 6, color: "#fff", weight: 2, fillColor: "#6b7280", fillOpacity: 1, interactive: false }).addTo(overlay);
+                    remaining: L.polyline(points, { color: "#008cff", weight: 5, opacity: 1, interactive: false, noClip: true, className: "campus-route-line" }).addTo(overlay) };
+                L.circleMarker(points[0], { radius: 5, color: "#fff", weight: 2, fillColor: "#516783", fillOpacity: 1, interactive: false }).addTo(overlay);
+                const entranceLabel = document.createElement("span"); entranceLabel.className = "campus-entrance-label";
+                const entranceIcon = document.createElement("span");
+                entranceIcon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h16M6 21V3h12v18M10 3v18m4-10v2"/></svg>';
+                const entranceName = document.createElement("span"); entranceName.dir = "auto";
+                entranceName.textContent = result.destinationEntranceId ? result.requestedSectionCode ? routeText("Entrance {0}",result.requestedSectionCode) : routeText("Destination entrance") : routeText("Walking route end");
+                entranceLabel.append(entranceIcon,entranceName);
+                L.marker(points[points.length - 1], { icon:L.divIcon({className:"campus-entrance-marker",html:entranceLabel,iconSize:[18,18],iconAnchor:[9,9]}),
+                    keyboard:false,interactive:false,zIndexOffset:1000 }).addTo(overlay);
                 name.textContent = destination?.name || result.destinationName;
                 status.textContent = navigation.startOffset > arrivalMeters ? gapMessage(navigation.startOffset) :
                     location.source === "manual" ? routeText("Route from your selected location. Choose Use My Location for live guidance.") : routeText("Follow the blue walking route.");
@@ -230,6 +267,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 const bounds = [...points, [location.latitude, location.longitude]];
                 if (Number.isFinite(destination.latitude) && Number.isFinite(destination.longitude)) bounds.push([destination.latitude, destination.longitude]);
                 map.fitBounds(bounds, { padding: [45, 45], maxZoom: 18, animate: false });
+                revealRoute([outline, navigation.remaining]);
                 calculate.textContent = routeText("Recalculate Route");
                 panel.dataset.navigationState = "navigating";
                 voice?.begin(points,lengths,offEpisode,result.steps || []);
@@ -262,7 +300,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             });
             calculate.addEventListener("click", () => schedule(true));
             clearButton.addEventListener("click", () => { clear(routeText("Route cleared. Select a destination or update your location to start again.")); });
-            const suspend = () => { voice?.stop(); stopTracking(); if (busy) clear(routeText("Navigation paused. Update your location to resume.")); };
+            const suspend = () => { finishRouteReveal(); voice?.stop(); stopTracking(); if (busy) clear(routeText("Navigation paused. Update your location to resume.")); };
             window.addEventListener("pagehide", suspend);
             window.addEventListener("pageshow", event => { if (event.persisted && navigation && !navigation.completed) { voice?.begin(navigation.points,navigation.lengths,true,navigation.steps); if(window.CampusLocation?.get()?.source !== "manual") startTracking(); } });
             map.on("unload", suspend);

@@ -771,4 +771,25 @@
   <data name="Preview directory" xml:space="preserve"><value>معاينة الدليل</value></data>
   <data name="Manage directory" xml:space="preserve"><value>إدارة الدليل</value></data>
   <data name="Manage location" xml:space="preserve"><value>إدارة الموقع</value></data>
+  <data name="Enter a section code, a room number from 0 to 499, or both (e.g. أ205)." xml:space="preserve"><value>أدخل رمز الجناح أو رقم قاعة من 0 إلى 499 أو كليهما (مثل أ205).</value></data>
+  <data name="This section code does not belong to the selected building." xml:space="preserve"><value>رمز الجناح لا يتبع المبنى المحدد.</value></data>
+  <data name="Include the section code with the room number for this building (e.g. أ205)." xml:space="preserve"><value>أضف رمز الجناح إلى رقم القاعة لهذا المبنى (مثل أ205).</value></data>
+  <data name="No verified entrance is configured for this section. Please contact Campus administration." xml:space="preserve"><value>لا يوجد مدخل موثّق لهذا الجناح. يرجى التواصل مع إدارة الحرم.</value></data>
+  <data name="Section {0}. Navigation uses entrances verified for this section." xml:space="preserve"><value>الجناح {0}. يستخدم التوجيه المداخل الموثّقة لهذا الجناح.</value></data>
+  <data name="Room / section code" xml:space="preserve"><value>رقم القاعة / رمز الجناح</value></data>
+  <data name="e.g. أ205 or ب" xml:space="preserve"><value>مثل أ205 أو ب</value></data>
+  <data name="Include the section code for buildings with multiple sections. Room numbers also show floor guidance." xml:space="preserve"><value>أضف رمز الجناح للمباني متعددة الأجنحة. يوضح رقم القاعة الطابق أيضًا.</value></data>
+  <data name="Sections served by this entrance" xml:space="preserve"><value>الأجنحة التي يخدمها هذا المدخل</value></data>
+  <data name="Select only verified sections. Unassigned entrances are excluded when a specific section is requested in a multi-section building." xml:space="preserve"><value>حدّد الأجنحة الموثّقة فقط. تُستبعد المداخل غير المعيّنة عند طلب جناح محدد في مبنى متعدد الأجنحة.</value></data>
+  <data name="Sections" xml:space="preserve"><value>الأجنحة</value></data>
+  <data name="Unassigned / general" xml:space="preserve"><value>غير معيّن / عام</value></data>
+  <data name="Entrance section assignments are unavailable until the database update is applied. Existing entrances can still be viewed and edited." xml:space="preserve"><value>ربط المداخل بالأجنحة غير متاح حتى تطبيق تحديث قاعدة البيانات. يمكنك الاستمرار في عرض المداخل الموجودة وتعديلها.</value></data>
+  <data name="Section-specific navigation is temporarily unavailable. Please contact Campus administration." xml:space="preserve"><value>التوجيه إلى جناح محدد غير متاح مؤقتًا. يرجى التواصل مع إدارة الحرم.</value></data>
+  <data name="Unavailable until database update" xml:space="preserve"><value>غير متاح حتى تحديث قاعدة البيانات</value></data>
+  <data name="This university ID card has already been reported. Your upload was not saved." xml:space="preserve"><value>هذه البطاقة الجامعية مرفوعة مسبقًا. لم يتم حفظ عملية الرفع.</value></data>
+  <data name="Map symbols" xml:space="preserve"><value>رموز الخريطة</value></data>
+  <data name="Entrance {0}" xml:space="preserve"><value>مدخل {0}</value></data>
+  <data name="Destination entrance" xml:space="preserve"><value>مدخل الوجهة</value></data>
+  <data name="Walking route end" xml:space="preserve"><value>نهاية مسار المشي</value></data>
+  <data name="Room {0} · {1}" xml:space="preserve"><value>القاعة {0} · {1}</value></data>
 </root>

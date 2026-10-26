@@ -14,6 +14,8 @@
 .directory-card:hover { transform:translateY(-4px); box-shadow:0 15px 32px #24456814; }
 .directory-photo { position:relative; aspect-ratio:16/9; background:#e5eff8; overflow:hidden; }
 .directory-photo img { width:100%; height:100%; object-fit:cover; }
+/* Fill the standard card frame while keeping the college sign visible. */
+.directory-photo img[src$="/technical-college.webp"] { object-position:center 12%; }
 .directory-photo span { position:absolute; bottom:12px; left:12px; background:#fffffff0; color:#345873; padding:5px 10px; border-radius:20px; font-size:.67rem; }
 .directory-card-body { display:flex; flex-direction:column; align-items:stretch; padding:24px; flex:1; }
 .building-code { align-self:flex-end; background:#e9f1fe; color:#215995; font-size:.9rem; font-weight:750; padding:5px 14px; border-radius:8px; margin-bottom:14px; }

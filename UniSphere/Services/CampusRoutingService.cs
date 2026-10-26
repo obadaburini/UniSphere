@@ -4,7 +4,7 @@ using UniSphere.ViewModels.Campus;
 
 namespace UniSphere.Services;
 
-public sealed class CampusRoutingService(ApplicationDbContext context, IConfiguration configuration)
+public sealed class CampusRoutingService(ApplicationDbContext context, IConfiguration configuration, ILogger<CampusRoutingService>? logger = null)
 {
     private const double EndpointToleranceMeters = 0.25;
     private sealed record RoutingEdge(int Id, int StartNodeId, int EndNodeId, double DistanceMeters, bool IsStairs);
@@ -18,27 +18,32 @@ public sealed class CampusRoutingService(ApplicationDbContext context, IConfigur
     }
 
     // Explicit-node entry point is retained for Admin/testing callers only.
-    public Task<CampusRouteDto> RouteAsync(string? destination, int startNodeId, CancellationToken ct = default) =>
-        RouteCoreAsync(destination, startNodeId, null, null, ct);
+    public Task<CampusRouteDto> RouteAsync(string? destination, int startNodeId, CancellationToken ct = default, string? roomNumber = null) =>
+        RouteCoreAsync(destination, startNodeId, null, null, ct, roomNumber);
 
-    public Task<CampusRouteDto> RouteFromLocationAsync(string? destination, double? latitude, double? longitude, CancellationToken ct = default)
+    public Task<CampusRouteDto> RouteFromLocationAsync(string? destination, double? latitude, double? longitude, CancellationToken ct = default, string? roomNumber = null)
     {
         if (latitude is not double lat || longitude is not double lng || !double.IsFinite(lat) || !double.IsFinite(lng) || Math.Abs(lat) > 90 || Math.Abs(lng) > 180)
             throw new ArgumentException("Set My Location to provide valid current coordinates before calculating a route.");
-        return RouteCoreAsync(destination, null, lat, lng, ct);
+        return RouteCoreAsync(destination, null, lat, lng, ct, roomNumber);
     }
 
-    private async Task<CampusRouteDto> RouteCoreAsync(string? destination, int? requestedStartNodeId, double? latitude, double? longitude, CancellationToken ct)
+    private async Task<CampusRouteDto> RouteCoreAsync(string? destination, int? requestedStartNodeId, double? latitude, double? longitude, CancellationToken ct, string? roomNumber)
     {
         if (destination == null || !destination.StartsWith("building-", StringComparison.Ordinal) ||
             !int.TryParse(destination[9..], out var buildingId))
             throw new ArgumentException("Choose Campus Walking Route from an existing building or faculty.");
+        if (!NavigatorRoomInput.TryParse(roomNumber, out var requestedRoom)) throw new ArgumentException(NavigatorRoomInput.InvalidMessage);
         var legacy = await context.Buildings.AsNoTracking().SingleOrDefaultAsync(b => b.Id == buildingId, ct);
         if (legacy != null) buildingId = CampusBuildingNormalizer.CanonicalId(legacy) ?? buildingId;
         destination = "building-" + buildingId;
-        var building = await context.Buildings.AsNoTracking().Where(b => b.Id == buildingId && b.IsActive)
-            .Select(b => new { b.Name, b.Latitude, b.Longitude }).SingleOrDefaultAsync(ct);
+        var building = await context.Buildings.AsNoTracking().Include(b => b.AdditionalCodes)
+            .SingleOrDefaultAsync(b => b.Id == buildingId && b.IsActive, ct);
         if (building == null) throw new ArgumentException("This destination building is no longer available.");
+        requestedRoom.ValidateFor(building);
+        var sectionsAvailable = await CampusEntranceSchema.SectionsAvailableAsync(context, ct);
+        if (!sectionsAvailable && requestedRoom.SectionCode != null) throw new ArgumentException(CampusEntranceSchema.RoutingMessage);
+        logger?.LogDebug("Campus destination {BuildingId}, input {RoomInput}, section {Section}, room {RoomNumber}", buildingId, roomNumber, requestedRoom.SectionCode, requestedRoom.RoomNumber);
         // Read a consistent saved graph; do not fabricate connectors or routes.
         await using var transaction = context.Database.CurrentTransaction == null
             ? await context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct) : null;
@@ -93,12 +98,17 @@ public sealed class CampusRoutingService(ApplicationDbContext context, IConfigur
             }
         }
         if (virtualStart == null && !byId.ContainsKey(startNodeId)) throw new ArgumentException("Choose an active starting node.");
-        var entrances = await context.CampusEntrances.AsNoTracking()
-            .Where(e => e.BuildingId == buildingId).OrderBy(e => e.Id)
-            .Select(e => new { e.CampusNodeId, e.IsActive }).ToListAsync(ct);
-        var targets = nodes.Where(n => entrances.Any(e => e.IsActive && e.CampusNodeId == n.Id)).ToList();
+        var entranceQuery = context.CampusEntrances.AsNoTracking().Where(e => e.BuildingId == buildingId);
+        if (sectionsAvailable) entranceQuery = entranceQuery.Include(e => e.Sections);
+        var entrances = await entranceQuery.OrderBy(e => e.Id).ToListAsync(ct);
+        var eligible = entrances.Where(e => requestedRoom.Allows(e, building) && byId.ContainsKey(e.CampusNodeId)).ToList();
+        foreach (var entrance in entrances)
+            logger?.LogDebug("Campus entrance {EntranceId} node {NodeId}: {Eligibility}", entrance.Id, entrance.CampusNodeId,
+                eligible.Contains(entrance) ? "eligible" : !entrance.IsActive ? "inactive" : !byId.ContainsKey(entrance.CampusNodeId) ? "inactive node" : "section mismatch or unverified section");
+        if (requestedRoom.SectionCode != null && eligible.Count == 0) throw new ArgumentException(NavigatorRoomInput.NoEntranceMessage);
+        var targets = nodes.Where(n => eligible.Any(e => e.CampusNodeId == n.Id)).ToList();
         double destinationOffset = 0;
-        if (entrances.Count == 0)
+        if (entrances.Count == 0 && requestedRoom.SectionCode == null)
         {
             if (building.Latitude is not double lat || building.Longitude is not double lng ||
                 !double.IsFinite(lat) || !double.IsFinite(lng) || Math.Abs(lat) > 90 || Math.Abs(lng) > 180)
@@ -148,9 +158,13 @@ public sealed class CampusRoutingService(ApplicationDbContext context, IConfigur
                     queue.Enqueue(next.Node, candidate);
                 }
             }
+            foreach (var entrance in eligible)
+                logger?.LogDebug("Campus candidate {EntranceId}, step-free {StepFree}, graph distance {Distance}", entrance.Id, stepFree, distances.GetValueOrDefault(entrance.CampusNodeId, double.PositiveInfinity));
             var end = targets.Where(n => distances.ContainsKey(n.Id)).OrderBy(n => distances[n.Id]).ThenBy(n => n.Id).FirstOrDefault();
             if (end == null) return null;
             var total = distances[end.Id];
+            var selectedEntrance = eligible.FirstOrDefault(e => e.CampusNodeId == end.Id);
+            logger?.LogDebug("Campus selected entrance {EntranceId}, section {Section}, graph distance {Distance}", selectedEntrance?.Id, requestedRoom.SectionCode, total);
             var routeById = routeNodes.ToDictionary(n => n.Id);
             var points = new List<CampusPathNodeDto> { end };
             var edgeIds = new List<int>();
@@ -164,7 +178,9 @@ public sealed class CampusRoutingService(ApplicationDbContext context, IConfigur
             points.Reverse(); edgeIds.Reverse(); segmentDistances.Reverse();
             return new CampusRouteDto(destination, building.Name, startNodeId, end.Id, points, edgeIds, total,
                 destinationOffset, startOffset) { IncludesStairs = includesStairs, IsProjectedStart = virtualStart != null,
-                    SegmentDistancesMeters = segmentDistances, Steps = CampusRouteGuidance.Create(points, segmentDistances) };
+                    SegmentDistancesMeters = segmentDistances, Steps = CampusRouteGuidance.Create(points, segmentDistances),
+                    CanonicalBuildingId = buildingId, RequestedSectionCode = requestedRoom.SectionCode, RoomNumber = requestedRoom.RoomNumber,
+                    DestinationEntranceId = selectedEntrance?.Id };
         }
         var fastest = FindRoute(false) ?? throw new ArgumentException("No walking route is available. The saved paths do not connect your starting node to this destination.");
         var stepFree = fastest.IncludesStairs ? FindRoute(true) : fastest;

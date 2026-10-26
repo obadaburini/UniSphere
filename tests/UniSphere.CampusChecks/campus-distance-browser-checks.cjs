@@ -8,11 +8,11 @@ module.exports=async({evaluate,check,delay})=>{
  await evaluate(fs.readFileSync(path.resolve(__dirname,'../../UniSphere/wwwroot/js/campus-finder.js'),'utf8'));await delay(150);
  check(await evaluate('locationCalls===0 && document.getElementById("finder-where-to").value==="building-9001" && auditMap.getCenter().equals([32.060526,36.156108])'),'Directory preselects Farouq and focuses its verified point without requesting location');
  check(await evaluate('document.querySelectorAll("#finder-where-to option").length===4'),'One destination per physical building, no faculty duplicates');
- await evaluate('document.getElementById("finder-where-to").value="building-9002";document.getElementById("finder-where-to").dispatchEvent(new Event("change"));document.getElementById("navigator-room").value="205";document.getElementById("navigator-room").dispatchEvent(new Event("input"));');
+ await evaluate('document.getElementById("finder-where-to").value="building-9002";document.getElementById("finder-where-to").dispatchEvent(new Event("change"));document.getElementById("navigator-room").value="د205";document.getElementById("navigator-room").dispatchEvent(new Event("input"));');
  await delay(400);
  check(await evaluate('document.getElementById("navigator-room-result").textContent.includes("Room 205 · Second Floor") && auditMap.distance(auditMap.getCenter(),[32.058942,36.155241]) < 2'),'Khwarizmi 205 derives Second Floor and keeps building coordinates');
  for(const [value,label] of [['0','Ground Floor'],['99','Ground Floor'],['100','First Floor'],['199','First Floor'],['٢٠٥','Second Floor'],['315','Third Floor'],['400','Fourth Floor'],['499','Fourth Floor']]){
-  await evaluate('document.getElementById("navigator-room").value='+JSON.stringify(value)+';document.getElementById("navigator-room").dispatchEvent(new Event("input"));');
+  await evaluate('document.getElementById("navigator-room").value='+JSON.stringify('هـ'+value)+';document.getElementById("navigator-room").dispatchEvent(new Event("input"));');
   check(await evaluate('document.getElementById("navigator-room-result").textContent.includes('+JSON.stringify(label)+')'),'Floor convention '+value);
  }
  for(const invalid of ['-1','2.5','1e2','abc','500','501','1000']){await evaluate('document.getElementById("navigator-room").value='+JSON.stringify(invalid)+';document.getElementById("navigator-room").dispatchEvent(new Event("input"));');check(await evaluate('!document.getElementById("navigator-room").checkValidity()'),'Reject invalid room '+invalid);}

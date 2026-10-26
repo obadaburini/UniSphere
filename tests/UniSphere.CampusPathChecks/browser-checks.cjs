@@ -51,6 +51,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
         // Avoid dependence on remote map tiles while exercising the actual layer controls.
         await evaluate(`L.TileLayer.prototype.getTileUrl = () => 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';`);
         for (const name of ['campus-location.js', 'campus-paths.js', 'campus-map-layers.js']) await script(name);
+        await script('campus-room-input.js');
         await require('../UniSphere.CampusChecks/campus-distance-browser-checks.cjs')({ evaluate, check, delay });
         await evaluate(`auditMap.remove(); CampusLocation.clear(); document.body.innerHTML =
             '<select id="finder-where-to"><option value="">Choose</option></select><input id="navigator-room"><p id="navigator-room-result"></p><button id="finder-clear-selection"></button>' +
@@ -82,12 +83,43 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
                 return response;
             }; void 0;`);
         await evaluate(`window.watchStarts = 0; window.watchStops = 0; navigator.geolocation.watchPosition = (success, failure) => { watchStarts++; window.gpsUpdate = success; window.gpsFailure = failure; return 0; }; navigator.geolocation.clearWatch = () => watchStops++;`);
-        await script('campus-routing.js'); await script('campus-finder.js'); await delay(200);
+        await script('campus-room-input.js'); await script('campus-routing.js'); await script('campus-finder.js'); await delay(200);
         check(await evaluate('routeCalls.length === 0 && document.getElementById("walking-route-calculate").disabled && !document.getElementById("campus-path-editor")'), 'Student requires location and has no path editor');
+        // Hold the first draw briefly so slow/headless machines can inspect its initial frames.
+        await evaluate(`window.routeDrawAnimations = () => document.getAnimations().filter(a => a.effect.getKeyframes().some(frame => frame.strokeDashoffset !== undefined));
+        window.originalAnimate = Element.prototype.animate; Element.prototype.animate = function(frames, options) {
+            const animation = originalAnimate.call(this, frames, options);
+            if (frames[0]?.strokeDashoffset) { animation.pause(); animation.currentTime = 80; }
+            return animation;
+        };`);
         await evaluate('document.getElementById("finder-locate").click(); locationSuccess({coords:{latitude:32.06,longitude:36.15}});'); await delay(200);
         check(await evaluate('CampusLocation.get().latitude === 32.06 && JSON.parse(sessionStorage.getItem("unisphere-campus-location")).source === "browser"'), 'Browser coordinates stored in shared and same-tab state');
         check(await evaluate('new URL(routeCalls.at(-1)).searchParams.get("latitude") === "32.06" && new URL(routeCalls.at(-1)).searchParams.get("longitude") === "36.15" && new URL(routeCalls.at(-1)).searchParams.get("destination") === "building-1"'), 'Campus Walking Route sends browser coordinates and selected building');
         check(await evaluate('document.querySelectorAll(".finder-user-marker").length === 1 && document.querySelectorAll(".campus-route-line").length === 1'), 'Student marker remains visible with walking route');
+        check(await evaluate(`(() => {
+            const path = document.querySelector('.campus-route-line');
+            window.revealAnimation = path.getAnimations()[0];
+            window.revealOffset = parseFloat(getComputedStyle(path).strokeDashoffset);
+            const valid = revealAnimation?.playState === 'paused' && revealOffset > 0 &&
+                revealOffset < path.getTotalLength() && routeDrawAnimations().length === 2;
+            Element.prototype.animate = originalAnimate;
+            routeDrawAnimations().forEach(animation => animation.play());
+            return valid;
+        })()`), 'Blue route and white outline progressively draw together from the route start');
+        await delay(120);
+        check(await evaluate(`parseFloat(getComputedStyle(document.querySelector('.campus-route-line')).strokeDashoffset) < revealOffset`), 'Visible route grows toward the destination over real browser frames');
+        await delay(800);
+        check(await evaluate(`document.querySelector('.campus-route-line').getAnimations().length === 0 && getComputedStyle(document.querySelector('.campus-route-line')).strokeDasharray === 'none'`), 'Completed reveal leaves a solid route with no animation or dash styles');
+        await call('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+        await evaluate(`CampusLocation.set({latitude:32.06,longitude:36.15}, 'manual')`); await delay(180);
+        check(await evaluate(`!!document.querySelector('.campus-route-line') && routeDrawAnimations().length === 0`), 'Reduced motion renders the full route immediately');
+        await call('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+        await evaluate(`CampusLocation.set({latitude:32.06,longitude:36.15}, 'browser')`); await delay(180);
+        check(await evaluate(`document.querySelector('.campus-route-line').getAnimations().length === 1`), 'A newly calculated route starts its own reveal');
+        await evaluate(`gpsUpdate({coords:{latitude:edge.start.latitude,longitude:edge.start.longitude,accuracy:5}})`);
+        check(await evaluate(`document.querySelector('.campus-route-line').getAnimations().length === 1`), 'Initial GPS fix at the route start does not interrupt the reveal');
+        await evaluate(`routingMap.fire('movestart'); void 0;`);
+        check(await evaluate(`routeDrawAnimations().length === 0 && getComputedStyle(document.querySelector('.campus-route-line')).strokeDasharray === 'none'`), 'Map interaction finishes the reveal without leaving a dashed or hidden route');
         check(await evaluate('document.getElementById("finder-route-status").textContent.includes("Follow the blue walking route.") && !document.getElementById("finder-route-status").hidden'), 'Phone controls show route outcome above the map');
         check(await evaluate(`(() => {
             let route;
@@ -114,6 +146,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
             window.traveledLine = () => { let line; routingMap.eachLayer(l => { if(l.options?.className === 'campus-route-traveled') line=l; }); return line; };
             gpsUpdate({coords:{latitude:32.061,longitude:36.151,accuracy:5}}); window.confirmedPath = JSON.stringify(traveledLine().getLatLngs());`);
         check(await evaluate(`routeCalls.length === initialCalls && traveledLine().getLatLngs().length >= 2 && routeLine().options.color === '#008cff' && traveledLine().options.color === '#6b7280'`), 'GPS splits route blue/gray without requesting another route');
+        check(await evaluate(`routeLine().getElement().getAnimations().length === 0`), 'Live walking progress finishes the introduction before updating route geometry');
         check(await evaluate(`parseInt(document.getElementById('walking-route-distance').textContent) < 150 && document.getElementById('walking-route-time').textContent === '2 min' && document.getElementById('walking-route-calculate').hidden`), 'Remaining distance and ETA decrease and normal navigation hides recalculation');
         check(await evaluate(`routingMap.getZoom() === initialZoom && routingMap.getCenter().equals(initialCenter) && (() => { let marker; routingMap.eachLayer(l => { if(l.options?.className === 'finder-user-marker') marker=l; }); return marker.getLatLng().equals([32.061,36.151]); })()`), 'GPS moves student marker without camera jumps');
         await evaluate(`gpsUpdate({coords:{latitude:32.0609,longitude:36.1509,accuracy:5}})`);
@@ -180,6 +213,7 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
         }
         await evaluate('routeError = null; window.callsBeforeRetry = routeCalls.length; const point = CampusLocation.get(); CampusLocation.set(point, point.source);'); await delay(180);
         check(await evaluate('routeCalls.length === callsBeforeRetry + 1 && !!document.querySelector(".campus-route-line")'), 'Same-location update retries a failed route');
+        await require('./section-browser-checks.cjs')({ evaluate, check, delay });
         await evaluate('document.getElementById("finder-locate").click();locationFailure({code:1})');
         check(await evaluate('!CampusLocation.get() && document.getElementById("walking-route-status").textContent.includes("permission was denied") && document.getElementById("walking-route-calculate").disabled'), 'Permission denial clears routing state and shows clear message');
         await evaluate(`document.body.insertAdjacentHTML('beforeend', '<section id="campus-path-editor" data-stairs-url="/CampusPaths/SetStairs" data-create-url="/CampusPaths/Create" data-delete-url="/CampusPaths/Delete" data-validate-url="/CampusPaths/ValidateNetwork"><input name="__RequestVerificationToken" value="fixture-token"><button id="path-edit"></button><button id="path-save"></button><button id="path-cancel"></button><button id="path-stairs"></button><button id="path-delete"></button><button id="path-toggle"></button><button id="path-validate"></button><button id="path-validation-clear"></button><p id="path-snap-status"></p><div id="path-validation-results"></div><p id="path-status"></p></section>');

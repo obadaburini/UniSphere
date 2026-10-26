@@ -770,4 +770,25 @@
   <data name="Preview directory" xml:space="preserve"><value>Preview directory</value></data>
   <data name="Manage directory" xml:space="preserve"><value>Manage directory</value></data>
   <data name="Manage location" xml:space="preserve"><value>Manage location</value></data>
+  <data name="Enter a section code, a room number from 0 to 499, or both (e.g. أ205)." xml:space="preserve"><value>Enter a section code, a room number from 0 to 499, or both (e.g. أ205).</value></data>
+  <data name="This section code does not belong to the selected building." xml:space="preserve"><value>This section code does not belong to the selected building.</value></data>
+  <data name="Include the section code with the room number for this building (e.g. أ205)." xml:space="preserve"><value>Include the section code with the room number for this building (e.g. أ205).</value></data>
+  <data name="No verified entrance is configured for this section. Please contact Campus administration." xml:space="preserve"><value>No verified entrance is configured for this section. Please contact Campus administration.</value></data>
+  <data name="Section {0}. Navigation uses entrances verified for this section." xml:space="preserve"><value>Section {0}. Navigation uses entrances verified for this section.</value></data>
+  <data name="Room / section code" xml:space="preserve"><value>Room / section code</value></data>
+  <data name="e.g. أ205 or ب" xml:space="preserve"><value>e.g. أ205 or ب</value></data>
+  <data name="Include the section code for buildings with multiple sections. Room numbers also show floor guidance." xml:space="preserve"><value>Include the section code for buildings with multiple sections. Room numbers also show floor guidance.</value></data>
+  <data name="Sections served by this entrance" xml:space="preserve"><value>Sections served by this entrance</value></data>
+  <data name="Select only verified sections. Unassigned entrances are excluded when a specific section is requested in a multi-section building." xml:space="preserve"><value>Select only verified sections. Unassigned entrances are excluded when a specific section is requested in a multi-section building.</value></data>
+  <data name="Sections" xml:space="preserve"><value>Sections</value></data>
+  <data name="Unassigned / general" xml:space="preserve"><value>Unassigned / general</value></data>
+  <data name="Entrance section assignments are unavailable until the database update is applied. Existing entrances can still be viewed and edited." xml:space="preserve"><value>Entrance section assignments are unavailable until the database update is applied. Existing entrances can still be viewed and edited.</value></data>
+  <data name="Section-specific navigation is temporarily unavailable. Please contact Campus administration." xml:space="preserve"><value>Section-specific navigation is temporarily unavailable. Please contact Campus administration.</value></data>
+  <data name="Unavailable until database update" xml:space="preserve"><value>Unavailable until database update</value></data>
+  <data name="This university ID card has already been reported. Your upload was not saved." xml:space="preserve"><value>This university ID card has already been reported. Your upload was not saved.</value></data>
+  <data name="Map symbols" xml:space="preserve"><value>Map symbols</value></data>
+  <data name="Entrance {0}" xml:space="preserve"><value>Entrance {0}</value></data>
+  <data name="Destination entrance" xml:space="preserve"><value>Destination entrance</value></data>
+  <data name="Walking route end" xml:space="preserve"><value>Walking route end</value></data>
+  <data name="Room {0} · {1}" xml:space="preserve"><value>Room {0} · {1}</value></data>
 </root>

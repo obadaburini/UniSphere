@@ -7,6 +7,12 @@ public static class CampusPathConfiguration
 {
     public static void ConfigureCampusPaths(this ModelBuilder builder)
     {
+        builder.Entity<CampusEntranceSection>(e =>
+        {
+            e.ToTable("CampusEntranceSections");
+            e.HasKey(x => new { x.CampusEntranceId, x.Code });
+            e.HasOne(x => x.CampusEntrance).WithMany(x => x.Sections).HasForeignKey(x => x.CampusEntranceId).OnDelete(DeleteBehavior.Cascade);
+        });
         builder.Entity<CampusEntrance>(e =>
         {
             e.HasOne(x => x.Building).WithMany().HasForeignKey(x => x.BuildingId).OnDelete(DeleteBehavior.Cascade);

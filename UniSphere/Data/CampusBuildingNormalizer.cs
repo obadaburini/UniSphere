@@ -14,6 +14,8 @@ public static class CampusBuildingNormalizer
     // Caller owns the serializable seed transaction and application lock.
     public static async Task NormalizeAsync(ApplicationDbContext db, List<Building> buildings)
     {
+        // Defer merges until wing ownership can be preserved in the new relation.
+        if (!await CampusEntranceSchema.SectionsAvailableAsync(db)) return;
         foreach (var reference in CampusDirectory.References.Where(r => r.Key is "farouq" or "khwarizmi"))
         {
             var candidates = buildings.Where(b => CanonicalId(b) == null && CampusDirectory.ReferenceFor(b)?.Key == reference.Key).ToList();
@@ -61,8 +63,13 @@ public static class CampusBuildingNormalizer
                     duplicate.Aliases.Remove(alias);
                     canonical.Aliases.Add(alias);
                 }
-                foreach (var entrance in await db.CampusEntrances.Where(e => e.BuildingId == duplicate.Id).ToListAsync())
+                foreach (var entrance in await db.CampusEntrances.Include(e => e.Sections).Where(e => e.BuildingId == duplicate.Id).ToListAsync())
+                {
+                    // Ownership before merging proves this wing; never infer a wing from a name or location.
+                    if (entrance.Sections.Count == 0)
+                        entrance.Sections.Add(new CampusEntranceSection { Code = CampusDirectory.NormalizeCode(oldCode) });
                     entrance.Building = canonical;
+                }
                 await db.SaveChangesAsync();
             }
             canonical.ReferenceKey = reference.SeedReferenceKey;

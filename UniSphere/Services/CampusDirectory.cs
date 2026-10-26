@@ -34,6 +34,7 @@ public class CampusDirectory(ApplicationDbContext context)
             "zu-health-center" => "/images/campus/user-supplied/health-center.jpg",
             "zu-square" => "/images/campus/user-supplied/campus-square.jpg",
             "zu-admissions-finance" => "/images/campus/admissions-building.png",
+            "zarqa-technical" => "/images/campus/user-supplied/technical-college.webp",
             _ => null
         };
     // Compatibility grouping until startup normalizes legacy wing records.

@@ -25,6 +25,7 @@ public sealed record CampusNetworkValidationDto(int ActiveNodeCount, int ActiveE
 
 public sealed class CampusEntranceForm
 {
+    [MaxLength(30)] public string[] SectionCodes { get; set; } = [];
     public int Id { get; set; }
     [StringLength(150)] public string? Name { get; set; }
     [Range(1, int.MaxValue)] public int CampusNodeId { get; set; }

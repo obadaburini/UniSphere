@@ -28,7 +28,12 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
         var building = await UniSphere.Services.CampusDirectory.WithStructure(context.Buildings.AsNoTracking()).SingleOrDefaultAsync(b => b.Id == id);
         if (building != null && CampusBuildingNormalizer.CanonicalId(building) is int canonicalId)
             return RedirectToAction(nameof(BuildingDetails), new { id = canonicalId });
-        ViewBag.Entrances = await context.CampusEntrances.AsNoTracking().Where(e => e.BuildingId == id).OrderBy(e => e.Id).ToListAsync();
+        if (building == null) return NotFound();
+        var sectionsAvailable = await CampusEntranceSchema.SectionsAvailableAsync(context, HttpContext?.RequestAborted ?? default);
+        ViewBag.EntranceSectionsAvailable = sectionsAvailable;
+        var entrances = context.CampusEntrances.AsNoTracking().Where(e => e.BuildingId == id);
+        if (sectionsAvailable) entrances = entrances.Include(e => e.Sections);
+        ViewBag.Entrances = await entrances.OrderBy(e => e.Id).ToListAsync();
         ViewBag.EntranceNodes = await context.CampusNodes.AsNoTracking().Where(n => n.IsActive).OrderBy(n => n.Id).ToListAsync();
         return building == null ? NotFound() : View(new BuildingDetailsViewModel { Building = building });
     }
@@ -39,18 +44,36 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
         var building = await context.Buildings.FindAsync(buildingId);
         if (building == null) return NotFound();
         buildingId = CampusBuildingNormalizer.CanonicalId(building) ?? buildingId;
+        building = await context.Buildings.Include(b => b.AdditionalCodes).SingleAsync(b => b.Id == buildingId);
+        var sections = (model.SectionCodes ?? []).Select(NavigatorRoomInput.NormalizeSectionCode).Distinct().ToArray();
+        var sectionsAvailable = await CampusEntranceSchema.SectionsAvailableAsync(context, HttpContext?.RequestAborted ?? default);
+        if (!sectionsAvailable && sections.Length > 0)
+        {
+            TempData["EntranceError"] = CampusEntranceSchema.AdminMessage;
+            return RedirectToAction(nameof(BuildingDetails), new { id = buildingId });
+        }
+        if (sections.Any(code => !NavigatorRoomInput.CodesFor(building).Contains(code)))
+        {
+            TempData["EntranceError"] = NavigatorRoomInput.WrongBuildingMessage;
+            return RedirectToAction(nameof(BuildingDetails), new { id = buildingId });
+        }
         if (!ModelState.IsValid ||
             !await context.CampusNodes.AnyAsync(n => n.Id == model.CampusNodeId && n.IsActive))
         {
             TempData["EntranceError"] = "Select an active walking node and use at most 150 characters for the entrance name.";
             return RedirectToAction(nameof(BuildingDetails), new { id = buildingId });
         }
+        var entranceQuery = context.CampusEntrances.AsQueryable();
+        if (sectionsAvailable) entranceQuery = entranceQuery.Include(e => e.Sections);
         var entrance = model.Id == 0 ? new CampusEntrance { BuildingId = buildingId } :
-            await context.CampusEntrances.SingleOrDefaultAsync(e => e.Id == model.Id && e.BuildingId == buildingId);
+            await entranceQuery.SingleOrDefaultAsync(e => e.Id == model.Id && e.BuildingId == buildingId);
         if (entrance == null) return NotFound();
         entrance.Name = string.IsNullOrWhiteSpace(model.Name) ? null : model.Name.Trim();
         entrance.CampusNodeId = model.CampusNodeId;
         entrance.IsActive = model.IsActive;
+        foreach (var section in entrance.Sections.Where(s => !sections.Contains(s.Code)).ToList()) entrance.Sections.Remove(section);
+        foreach (var code in sections.Where(code => !entrance.Sections.Any(s => s.Code == code)))
+            entrance.Sections.Add(new UniSphere.Models.Campus.CampusEntranceSection { Code = code });
         if (model.Id == 0) context.CampusEntrances.Add(entrance);
         await context.SaveChangesAsync();
         return RedirectToAction(nameof(BuildingDetails), new { id = buildingId });

@@ -56,5 +56,24 @@ internal static class CampusMigrationChecks
         db.BuildingAliases.RemoveRange(await db.BuildingAliases.Where(c => c.BuildingId == building.Id).ToListAsync());
         await db.SaveChangesAsync(); db.Buildings.Remove(building); await db.SaveChangesAsync();
         await migrator.MigrateAsync();
+        var sectionMigration = new UniSphere.Data.Migrations.AddCampusEntranceSections();
+        Check(sectionMigration.UpOperations.Count == 1 && sectionMigration.UpOperations.Single() is CreateTableOperation table && table.Name == "CampusEntranceSections",
+            "Section migration creates only the entrance-code mapping table, without guessing assignments");
+        var sectionBuilding = new Building { Name = "Section migration fixture", Code = "SECTION-MIG" };
+        var sectionNode = new CampusNode { Latitude = 32.06, Longitude = 36.15 };
+        db.AddRange(sectionBuilding, sectionNode); await db.SaveChangesAsync();
+        var entrance = new CampusEntrance { Building = sectionBuilding, CampusNode = sectionNode, Name = "Preserved entrance" };
+        db.CampusEntrances.Add(entrance); await db.SaveChangesAsync();
+        var latest = (await db.Database.GetAppliedMigrationsAsync()).Last();
+        var previousSection = (await db.Database.GetAppliedMigrationsAsync()).Reverse().Skip(1).First();
+        await migrator.MigrateAsync(previousSection);
+        await migrator.MigrateAsync(latest);
+        Check(await db.CampusEntrances.AnyAsync(e => e.Id == entrance.Id && e.CampusNodeId == sectionNode.Id && e.Name == "Preserved entrance") &&
+            await db.Buildings.AnyAsync(b => b.Id == sectionBuilding.Id) && await db.CampusNodes.AnyAsync(n => n.Id == sectionNode.Id),
+            "Section migration Down/Up preserves building, graph node and entrance IDs/data");
+        Check((await db.CampusEntrances.AsNoTracking().Include(e => e.Sections).SingleAsync(e => e.Id == entrance.Id)).Sections.Count == 0,
+            "Existing entrances remain explicitly unassigned after migration");
+        db.CampusEntrances.Remove(entrance); await db.SaveChangesAsync();
+        db.RemoveRange(sectionBuilding, sectionNode); await db.SaveChangesAsync();
     }
 }

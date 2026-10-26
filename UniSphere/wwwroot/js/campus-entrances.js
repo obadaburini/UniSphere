@@ -33,6 +33,8 @@
     for (const button of document.querySelectorAll(".entrance-edit")) button.addEventListener("click", () => {
         id.value = button.dataset.id; name.value = button.dataset.name || "";
         node.value = button.dataset.node; active.checked = button.dataset.active === "true";
+        const sections = JSON.parse(button.dataset.sections || "[]");
+        for (const input of form.querySelectorAll(".entrance-section")) input.checked = sections.includes(input.value);
         highlight();
         const marker = markers.get(Number(node.value));
         if (marker) map.setView(marker.getLatLng(), 19);

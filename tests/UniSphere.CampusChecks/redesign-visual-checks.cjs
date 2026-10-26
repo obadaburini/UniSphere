@@ -13,7 +13,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://localhost'),file=routes[url.pathname];
   if(url.pathname==='/Campus/Markers'||url.pathname==='/Campus/Destination'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(url.pathname.endsWith('Markers')?destinations:destinations.find(d=>d.key===url.searchParams.get('key'))));return;}
-  if(url.pathname==='/CampusRouting/Route'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({destinationName:'Test destination',points:[{latitude:32.059,longitude:36.1559},{latitude:32.058942,longitude:36.155241}]}));return;}
+  if(url.pathname==='/CampusRouting/Route'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({destinationName:'Test destination',totalDistanceMeters:100,segmentDistancesMeters:[100],durationSeconds:100/1.4,stepFreeAvailable:true,points:[{latitude:32.059,longitude:36.1559},{latitude:32.058942,longitude:36.155241}]}));return;}
   if(file){let html=fs.readFileSync(path.join(renders,(url.searchParams.get('culture')||'en')+'-'+file),'utf8').replaceAll('http://127.0.0.1:5188/','http://127.0.0.1:'+server.address().port+'/').replaceAll('https://unpkg.com/leaflet@1.9.4/dist/leaflet','/fixture-leaflet').replace(/ integrity="[^"]+"/g,'');
    if(url.searchParams.has('buildingId'))html=html.replace('data-destination=""','data-destination="building-'+Number(url.searchParams.get('buildingId'))+'"');
    res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);return;}
@@ -63,7 +63,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
      check(pageErrors.length===0,'No map JavaScript exceptions: '+pageErrors.join('; '));
      check(await evaluate('!!window.CampusRouting && document.getElementById("campus-walking-route").hidden'),'Route panel stays quiet until navigation starts');
      for(let attempt=0;attempt<100;attempt++) { if(await evaluate('!!document.querySelector("#finder-where-to option[value=building-2]")'))break;await delay(100); }
-     await evaluate('document.getElementById("finder-where-to").value="building-2";document.getElementById("finder-where-to").dispatchEvent(new Event("change"));document.getElementById("navigator-room").value="205";document.getElementById("navigator-room").dispatchEvent(new Event("input"));');
+     await evaluate('document.getElementById("finder-where-to").value="building-2";document.getElementById("finder-where-to").dispatchEvent(new Event("change"));document.getElementById("navigator-room").value="د205";document.getElementById("navigator-room").dispatchEvent(new Event("input"));');
      check(await evaluate('document.documentElement.scrollWidth <= innerWidth && document.getElementById("navigator-room-result").textContent.includes(window.uiText("Second Floor")) && (innerWidth <= 900 ? document.querySelector(".navigator-controls").getBoundingClientRect().bottom <= document.querySelector(".navigator-map-shell").getBoundingClientRect().top : Math.abs(document.querySelector(".navigator-controls").getBoundingClientRect().top - document.querySelector(".navigator-map-shell").getBoundingClientRect().top) < 5) && !document.querySelector("#campus-finder-search")'),'Selected destination, localized floor and responsive map layout at '+width);
      check(await evaluate('!document.getElementById("navigator-details").hidden && document.getElementById("navigator-building-code").textContent !== "—" && document.getElementById("navigator-floor").textContent === window.uiText("Second Floor")'),'Selected building and localized floor tiles');
      await evaluate('CampusLocation.set({latitude:32.059,longitude:36.1559},"manual");');await delay(300);
@@ -104,7 +104,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
    await delay(100);
   }
   check(await evaluate('document.getElementById("finder-where-to").value==="building-2"'),'Directory destination preselected');
-  await evaluate('document.getElementById("navigator-room").value="٣١٥";document.getElementById("navigator-room").dispatchEvent(new Event("input"));');
+  await evaluate('document.getElementById("navigator-room").value="د٣١٥";document.getElementById("navigator-room").dispatchEvent(new Event("input"));');
   check(await evaluate('document.getElementById("navigator-room-result").textContent.includes(window.uiText("Third Floor"))'),'Arabic numerals give third floor');
   await evaluate('document.getElementById("finder-clear-selection").click()');
   check(await evaluate('document.getElementById("finder-where-to").value==="" && document.getElementById("navigator-room-result").hidden && document.getElementById("navigator-details").hidden && document.getElementById("navigator-floor").textContent === "—"'),'Clear selection resets result and detail tiles');

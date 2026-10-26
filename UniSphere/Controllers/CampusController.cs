@@ -19,21 +19,24 @@ public class CampusController(ApplicationDbContext context) : Controller
             if (building != null && CampusBuildingNormalizer.CanonicalId(building) is int canonicalId)
                 return RedirectToAction(nameof(Map), new { buildingId = canonicalId, destination, code, roomNumber, walkingRoute });
         }
-        if (roomNumber != null && roomNumber != "" && !NavigatorRoomNumber.TryParse(roomNumber, out _))
+        // Existing links supply the section separately as ?code=B&roomNumber=205.
+        if (!string.IsNullOrWhiteSpace(code) && (string.IsNullOrWhiteSpace(roomNumber) || NavigatorRoomNumber.TryParse(roomNumber, out _)))
+            roomNumber = code.Trim() + roomNumber?.Trim();
+        if (!NavigatorRoomInput.TryParse(roomNumber, out var input))
         {
-            ModelState.AddModelError("roomNumber", HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResource>>()[NavigatorRoomNumber.InvalidMessage]);
+            ModelState.AddModelError("roomNumber", HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResource>>()[NavigatorRoomInput.InvalidMessage]);
             Response.StatusCode = StatusCodes.Status400BadRequest;
         }
         ViewData["Destination"] = buildingId.HasValue ? "building-" + buildingId : destination;
         ViewData["Code"] = code;
-        ViewData["RoomNumber"] = NavigatorRoomNumber.TryParse(roomNumber, out var number) ? number.ToString(System.Globalization.CultureInfo.InvariantCulture) : roomNumber;
+        ViewData["RoomNumber"] = roomNumber;
         return View();
     }
     [HttpGet]
     public IActionResult RoomGuidance(string? roomNumber, [FromServices] IStringLocalizer<SharedResource> text)
-        => NavigatorRoomNumber.TryParse(roomNumber, out var number)
-            ? Json(new { roomNumber = number, floor = new NavigatorRoomNumber(number).FloorIndex, label = text[new NavigatorRoomNumber(number).FloorLabel].Value })
-            : BadRequest(new { message = text[NavigatorRoomNumber.InvalidMessage].Value });
+        => NavigatorRoomInput.TryParse(roomNumber, out var input) && input.RoomNumber is int number
+            ? Json(new { roomNumber = number, sectionCode = input.SectionCode, floor = new NavigatorRoomNumber(number).FloorIndex, label = text[new NavigatorRoomNumber(number).FloorLabel].Value })
+            : BadRequest(new { message = text[NavigatorRoomInput.InvalidMessage].Value });
     public IActionResult Reference() => View();
     public async Task<IActionResult> Directory([FromServices] CampusDirectory directory, string? search, string? category, int page = 1, CancellationToken cancellationToken = default)
     {

@@ -571,6 +571,23 @@ try
     using (var response = await Post("/LostAndFound/Create", cardValues, "/LostAndFound/Create", png))
         Check(response.StatusCode == HttpStatusCode.Redirect, "Valid card creates report");
     var card = (await Items()).Single(x => x.IsUniversityCard);
+    var duplicateFiles = Files();
+    foreach (var uploader in new[] { "reporter", "other" })
+    {
+        user = uploader;
+        using var duplicate = await Post("/LostAndFound/Create", Fields(true), "/LostAndFound/Create", png, autoReview:false);
+        var duplicateSummary = Regex.Match(System.Net.WebUtility.HtmlDecode(await duplicate.Content.ReadAsStringAsync()), "<div[^>]*data-valmsg-summary=\"true\"[^>]*>[\\s\\S]*?</div>").Value;
+        Check(duplicate.StatusCode == HttpStatusCode.OK && duplicateSummary.Contains(LostAndFoundWorkflow.DuplicateCard)
+            && (await Items()).Count == 2 && Files() == duplicateFiles, "Duplicate card upload rejected before review/storage for uploader " + uploader);
+    }
+    user = "reporter";
+    client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("ar");
+    using (var duplicate = await Post("/LostAndFound/Create", Fields(true), "/LostAndFound/Create", png, autoReview:false))
+    {
+        var duplicateSummary = Regex.Match(System.Net.WebUtility.HtmlDecode(await duplicate.Content.ReadAsStringAsync()), "<div[^>]*data-valmsg-summary=\"true\"[^>]*>[\\s\\S]*?</div>").Value;
+        Check(duplicateSummary.Contains("هذه البطاقة الجامعية مرفوعة مسبقًا"), "Duplicate card error is localized in Arabic");
+    }
+    client.DefaultRequestHeaders.AcceptLanguage.Clear();
     using (var denied = await Send($"/Admin/LostAndFound/CardImage/{card.Id}"))
         Check(denied.StatusCode == HttpStatusCode.Forbidden, "Student denied real existing private card image");
     var reviewed = Fields(true);
@@ -678,6 +695,7 @@ try
     Check((await Items()).Single(x => x.Id == card.Id).ImagePath == card.ImagePath && Files() == baseline + 1, "Failed OCR edit preserves original file and data");
     reader.Result = FixtureReader.Valid;
     using (var response = await Post($"/LostAndFound/Edit/{normalItem.Id}", Fields(true), $"/LostAndFound/Edit/{normalItem.Id}")) Check(response.StatusCode == HttpStatusCode.OK, "Normal-to-card transition requires new image");
+    reader.Result = FixtureReader.Valid with { UniversityNumber = "202212346" };
     using (var response = await Post($"/LostAndFound/Edit/{normalItem.Id}", Fields(true), $"/LostAndFound/Edit/{normalItem.Id}", png)) Check(response.StatusCode == HttpStatusCode.Redirect, "Normal-to-card transition extracts");
     using (var response = await Send($"/LostAndFound/Image/{normalItem.Id}", etag: ordinaryEtag)) Check(response.StatusCode == HttpStatusCode.NotFound, "Normal-to-card rejects cached ordinary image validator");
     using (var response = await Post($"/LostAndFound/Edit/{normalItem.Id}", Fields(), $"/LostAndFound/Edit/{normalItem.Id}")) Check(response.StatusCode == HttpStatusCode.OK, "Card-to-normal cannot expose existing card photo");
@@ -688,10 +706,12 @@ try
         Check(response.StatusCode == HttpStatusCode.OK && response.Headers.ETag?.ToString() != ordinaryEtag,
             "Replacement image returns new body and validator at the same endpoint");
     Check(cleared.CardOwnerName == null && cleared.CardOwnerUniversityNumber == null && cleared.CardOwnerMajor == null && cleared.CardOwnerFaculty == null && await storage.ReadPrivateAsync(converted.ImagePath, default) == null, "Card-to-normal clears all owner fields and removes private photo");
+    reader.Result = FixtureReader.Valid with { UniversityNumber = "202212347" };
     failure.Fail = true;
     using (var response = await Post("/LostAndFound/Create", Fields(true), "/LostAndFound/Create", png)) Check(response.StatusCode == HttpStatusCode.OK, "Database save failure handled");
     failure.Fail = false;
     Check((await Items()).Count == 2 && Files() == baseline + 1, "Database failure removes newly stored file");
+    reader.Result = FixtureReader.Valid;
     failure.Fail = true;
     using (var response = await Post($"/LostAndFound/Edit/{card.Id}", Fields(true), $"/LostAndFound/Edit/{card.Id}", png))
         Check(response.StatusCode == HttpStatusCode.OK, "Database replacement failure handled");
@@ -811,6 +831,7 @@ try
     var historical = await db.LostAndFoundItems.SingleAsync();
     Check(await db.Users.AnyAsync(x => x.Id == "reporter") && await db.Users.AnyAsync(x => x.Id == "other"), "Cleanup never deletes accounts");
     Check(historical.UserId == "reporter" && historical.StudentUniversityNumber == "202301183" && historical.CardOwnerUniversityNumber == "202212345", "Read-only cleanup preserves submissions and ownership");
+    await DuplicateCardChecks.RunAsync(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(connection.ConnectionString).Options, storage, png, historyOffice.Id, Check);
     Console.WriteLine($"All {checks} LostAndFound checks passed.");
 }
 finally

@@ -1,7 +1,15 @@
 window.CampusNavigationUi = {
     initialize(map) {
         const workspace=document.querySelector('.navigator-workspace'),button=document.getElementById('navigator-fullscreen');
-        const select=document.getElementById('finder-where-to'),mobile=matchMedia('(max-width:600px)');
+        const select=document.getElementById('finder-where-to'),mobile=matchMedia('(max-width:600px)'),wide=matchMedia('(min-width:901px)');
+        const routePanel=document.getElementById('campus-walking-route');
+        function placeRoutePanel() {
+            if(!routePanel)return;
+            if(wide.matches)workspace.querySelector('.navigator-controls').insertBefore(routePanel,document.getElementById('finder-selection'));
+            else workspace.querySelector('.navigator-main').insertBefore(routePanel,workspace.querySelector('.navigator-support'));
+            requestAnimationFrame(()=>map.invalidateSize({pan:false}));
+        }
+        wide.addEventListener('change',placeRoutePanel);placeRoutePanel();
         const text=window.uiText || (key=>key);let previousFocus;
         function fullscreen(active) {
             if(active)previousFocus=document.activeElement;

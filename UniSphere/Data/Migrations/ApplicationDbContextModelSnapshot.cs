@@ -495,6 +495,20 @@ namespace UniSphere.Data.Migrations
                     b.ToTable("CampusEntrances");
                 });
 
+            modelBuilder.Entity("UniSphere.Models.Campus.CampusEntranceSection", b =>
+                {
+                    b.Property<int>("CampusEntranceId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("CampusEntranceId", "Code");
+
+                    b.ToTable("CampusEntranceSections", (string)null);
+                });
+
             modelBuilder.Entity("UniSphere.Models.Campus.CampusNode", b =>
                 {
                     b.Property<int>("Id")
@@ -811,6 +825,17 @@ namespace UniSphere.Data.Migrations
                     b.Navigation("CampusNode");
                 });
 
+            modelBuilder.Entity("UniSphere.Models.Campus.CampusEntranceSection", b =>
+                {
+                    b.HasOne("UniSphere.Models.Campus.CampusEntrance", "CampusEntrance")
+                        .WithMany("Sections")
+                        .HasForeignKey("CampusEntranceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CampusEntrance");
+                });
+
             modelBuilder.Entity("UniSphere.Models.EmailOtpChallenge", b =>
                 {
                     b.HasOne("UniSphere.Models.ApplicationUser", "User")
@@ -848,6 +873,11 @@ namespace UniSphere.Data.Migrations
                     b.Navigation("Aliases");
 
                     b.Navigation("Contents");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Campus.CampusEntrance", b =>
+                {
+                    b.Navigation("Sections");
                 });
 
             modelBuilder.Entity("UniSphere.Models.LostAndFound.SecurityOffice", b =>

@@ -1,6 +1,6 @@
 @model BuildingDetailsViewModel
 @using UniSphere.Services
-@{ var b = Model.Building; var name = T[AdminCampusPresentation.DisplayName(b)].Value; var plusCode = AdminCampusPresentation.PlusCode(b); ViewData["Title"] = name; }
+@{ var b = Model.Building; var name = T[AdminCampusPresentation.DisplayName(b)].Value; var plusCode = AdminCampusPresentation.PlusCode(b); ViewData["Title"] = name; var sectionsAvailable = ViewBag.EntranceSectionsAvailable is not false; }
 <div class="admin-campus">
 <a asp-action="Index" class="campus-back">@T["Back to Buildings"]</a>
 <section class="campus-surface campus-details-summary">
@@ -19,11 +19,20 @@
 @if (CampusDirectory.BuildingImage(b) is string imagePath) { <img src="@Url.Content(imagePath)" alt="@name" class="campus-upload-preview mb-3" /> }
 <section class="campus-surface" id="campus-entrances" data-paths-url="@Url.Action("List", "CampusPaths", new { area = "" })"><h2>@T["Building entrances"]</h2>
 <p>@T["Select an existing walking node on the map for the entrance. Draw a path to the entrance first if needed."]</p>
+@if (!sectionsAvailable) { <p class="alert alert-info" role="status">@T[CampusEntranceSchema.AdminMessage]</p> }
 @if (TempData["EntranceError"] is string error) { <p class="alert alert-danger" role="alert">@T[error]</p> }
 <form asp-action="SaveEntrance" asp-route-buildingId="@b.Id" method="post" id="entrance-form">
     <input type="hidden" name="Id" id="entrance-id" value="0" />
     <label for="entrance-name" class="form-label">@T["Entrance name"]</label>
     <input name="Name" id="entrance-name" maxlength="150" class="form-control" />
+    <fieldset class="mt-3" aria-describedby="entrance-sections-help" disabled="@(!sectionsAvailable)">
+        <legend class="h6">@T["Sections served by this entrance"]</legend>
+        <p id="entrance-sections-help" class="form-text">@T["Select only verified sections. Unassigned entrances are excluded when a specific section is requested in a multi-section building."]</p>
+        @foreach (var code in NavigatorRoomInput.CodesFor(b))
+        {
+            <label class="form-check form-check-inline"><input class="form-check-input entrance-section" type="checkbox" name="SectionCodes" value="@code" /><bdi>@code</bdi></label>
+        }
+    </fieldset>
     <label for="entrance-node" class="form-label">@T["Walking node"]</label>
     <select name="CampusNodeId" id="entrance-node" class="form-select" required>
         <option value="">@T["Select a walking node"]</option>
@@ -39,7 +48,8 @@
 {
     <li class="mb-2">
         <span dir="auto">@(string.IsNullOrWhiteSpace(entrance.Name) ? T["Unnamed Entrance"].Value : entrance.Name)</span> — @T[entrance.IsActive ? "Active" : "Inactive"]
-        <button type="button" class="btn btn-sm btn-outline-primary entrance-edit" data-id="@entrance.Id" data-name="@entrance.Name" data-node="@entrance.CampusNodeId" data-active="@entrance.IsActive.ToString().ToLowerInvariant()">@T["Edit"]</button>
+        <span>@T["Sections"]: <bdi>@(!sectionsAvailable ? T["Unavailable until database update"].Value : entrance.Sections.Count == 0 ? T["Unassigned / general"].Value : string.Join(" / ", entrance.Sections.Select(s => s.Code)))</bdi></span>
+        <button type="button" class="btn btn-sm btn-outline-primary entrance-edit" data-id="@entrance.Id" data-name="@entrance.Name" data-node="@entrance.CampusNodeId" data-sections="@System.Text.Json.JsonSerializer.Serialize(entrance.Sections.Select(s => s.Code))" data-active="@entrance.IsActive.ToString().ToLowerInvariant()">@T["Edit"]</button>
         <form asp-action="DeleteEntrance" asp-route-buildingId="@b.Id" asp-route-id="@entrance.Id" method="post" class="d-inline"><button class="btn btn-sm btn-outline-danger">@T["Delete entrance"]</button></form>
     </li>
 }

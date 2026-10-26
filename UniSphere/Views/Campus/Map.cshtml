@@ -1,16 +1,16 @@
-﻿@{ ViewData["Title"] = T["Campus Navigator"]; }
+@{ ViewData["Title"] = T["Campus Navigator"]; }
 <link rel="stylesheet" href="~/css/navigator.css" asp-append-version="true" />
 <div class="campus-page campus-navigation-page">
 <div asp-validation-summary="All" class="text-danger" role="alert"></div>
 <header class="navigator-heading">
     <a asp-action="Directory" class="navigator-back" aria-label="@T["Campus Directory"]"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
     <i class="bi bi-geo-alt-fill navigator-heading-icon" aria-hidden="true"></i>
-    <div><span class="eyebrow">@T["Campus Navigator"]</span><h1>@T["Find Room & Location"]</h1><p>@T["Your next destination, one simple step away."]</p></div>
+    <div><h1>@T["Find Room & Location"]</h1><p>@T["Your next destination, one simple step away."]</p></div>
 </header>
 <div class="navigator-workspace"><aside class="navigator-controls"><h2><i class="bi bi-search" aria-hidden="true"></i> @T["Find Room & Location"]</h2><p class="text-secondary">@T["Select a building and optionally enter a room number."]</p>
 <div class="navigator-fields">
 <div><label for="finder-where-to" class="form-label">@T["Destination"]</label><select id="finder-where-to" class="form-select" dir="auto"><option value="">@T["Select your destination"]</option></select></div>
-<div><label for="navigator-room" class="form-label">@T["Room number"] <span class="text-secondary">@T["(optional)"]</span></label><input id="navigator-room" value="@ViewData["RoomNumber"]" class="form-control" inputmode="numeric" maxlength="3" pattern="[0-9٠-٩۰-۹]{1,3}" placeholder="@T["e.g. 205"]" aria-describedby="navigator-room-note" /><small id="navigator-room-note">@T["Floor guidance from your room number."]</small></div>
+<div><label for="navigator-room" class="form-label">@T["Room / section code"] <span class="text-secondary">@T["(optional)"]</span></label><input id="navigator-room" value="@ViewData["RoomNumber"]" class="form-control" maxlength="64" placeholder="@T["e.g. أ205 or ب"]" aria-describedby="navigator-room-note" /><small id="navigator-room-note">@T["Include the section code for buildings with multiple sections. Room numbers also show floor guidance."]</small></div>
 </div>
 <div class="action-toolbar mt-3"><button type="button" id="finder-locate" class="btn btn-outline-primary" hidden><i class="bi bi-crosshair" aria-hidden="true"></i> @T["Use My Location"]</button><button type="button" id="finder-pick-location" class="btn btn-link" aria-pressed="false">@T["Set Location Manually"]</button></div>
 <p id="finder-status" class="small text-secondary mt-3 mb-0" role="status">@T["Loading campus destinations..."]</p>
@@ -21,7 +21,7 @@
 <div><i class="bi bi-layers" aria-hidden="true"></i><dt>@T["Floor guidance from your room number."]</dt><dd id="navigator-floor">—</dd></div>
 </dl>
 </aside>
-<div class="navigator-main"><div class="navigator-map-shell"><div class="navigator-map-tools"><button type="button" id="navigator-fullscreen" class="btn btn-light" aria-pressed="false"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i><span>@T["Full Screen"]</span></button><button type="button" id="navigator-voice" class="btn btn-light" aria-pressed="false"><i class="bi bi-volume-mute" aria-hidden="true"></i><span>@T["Voice Off"]</span></button></div><p id="navigator-voice-status" class="visually-hidden" role="status"></p><div id="campus-finder-map" data-destination="@ViewData["Destination"]" data-code="@ViewData["Code"]" aria-label="@T["Campus navigation map"]"></div><button type="button" id="finder-recenter" class="btn btn-sm btn-light campus-recenter">@T["Recenter Campus"]</button></div>
+<div class="navigator-main"><div class="navigator-map-shell"><div class="navigator-map-tools"><button type="button" id="navigator-fullscreen" class="btn btn-light" aria-pressed="false"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i><span>@T["Full Screen"]</span></button><button type="button" id="navigator-voice" class="btn btn-light" aria-pressed="false"><i class="bi bi-volume-mute" aria-hidden="true"></i><span>@T["Voice Off"]</span></button></div><p id="navigator-voice-status" class="visually-hidden" role="status"></p><div id="campus-finder-map" data-destination="@ViewData["Destination"]" data-code="@ViewData["Code"]" aria-label="@T["Campus navigation map"]"></div><div class="navigator-map-legend" role="group" aria-label="@T["Map symbols"]"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 21V5l8-3v19M12 8h8v13M2 21h20M8 7v2m0 2v2m8-1v2" /></svg>@T["Building"]</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 21h16M6 21V3h12v18M10 3v18m4-10v2" /></svg>@T["Entrance"]</span><span><span class="legend-location" aria-hidden="true"></span>@T["Your location"]</span></div><button type="button" id="finder-recenter" class="btn btn-sm btn-light campus-recenter">@T["Recenter Campus"]</button></div>
 <partial name="_CampusWalkingRoute" />
 <div class="navigator-support">
 <aside class="navigator-guide"><i class="bi bi-lightbulb" aria-hidden="true"></i><div><h2>@T["Room numbering guide"]</h2><ul><li>@T["0–99 — Ground Floor"]</li><li>@T["100 — First Floor"]</li><li>@T["200 — Second Floor"]</li><li>@T["300 — Third Floor"]</li><li>@T["400–499 — Fourth Floor"]</li></ul><p>@T["Navigation ends at the building. Follow room signs inside; floor guidance is based on room numbering."]</p></div></aside>
@@ -29,4 +29,4 @@
 </div></div></div>
 <partial name="_WalkingPathEditor" />
 </div>
-@section Scripts { <partial name="_MapScripts" /><partial name="_VoiceTranslations" /><script src="~/js/campus-voice.js" asp-append-version="true"></script><script src="~/js/campus-navigation-ui.js" asp-append-version="true"></script><script src="~/js/campus-routing.js" asp-append-version="true"></script><script src="~/js/campus-finder.js" asp-append-version="true"></script> }
+@section Scripts { <partial name="_MapScripts" /><partial name="_VoiceTranslations" /><script src="~/js/campus-room-input.js" asp-append-version="true"></script><script src="~/js/campus-voice.js" asp-append-version="true"></script><script src="~/js/campus-navigation-ui.js" asp-append-version="true"></script><script src="~/js/campus-routing.js" asp-append-version="true"></script><script src="~/js/campus-finder.js" asp-append-version="true"></script> }

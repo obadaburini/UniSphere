@@ -24,6 +24,12 @@ var config = new ConfigurationBuilder().SetBasePath(Path.Combine(root!.FullName,
     .AddUserSecrets<ApplicationDbContext>(true).AddEnvironmentVariables().Build();
 await using var isolated = args.Contains("--isolated-localdb") ? await IsolatedRoutingDatabase.CreateAsync() : null;
 var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(isolated?.ConnectionString ?? config.GetConnectionString("DefaultConnection")).Options;
+if (args.Contains("--serve-section-preview"))
+{
+    if (isolated == null) throw new InvalidOperationException("Section preview requires --isolated-localdb; shared databases are never used.");
+    await SectionRoutingPreview.RunAsync(options, root.FullName);
+    return;
+}
 if (args.Contains("--inspect-campus"))
 {
     await using var inspect = new ApplicationDbContext(options);
@@ -32,6 +38,9 @@ if (args.Contains("--inspect-campus"))
     var grouped = CampusDirectory.PhysicalDestinations(stored);
     Console.WriteLine($"Stored buildings: {stored.Count}; physical destinations: {grouped.Count}; Google Maps configuration present: {!string.IsNullOrWhiteSpace(config["GoogleMaps:ApiKey"])}");
     foreach (var b in grouped) Console.WriteLine($"Destination {b.BuildingId}: {b.Name}; {b.Code}");
+    var entrances = await inspect.CampusEntrances.AsNoTracking().OrderBy(e => e.Id)
+        .Select(e => new { e.Id, e.BuildingId, e.Name, e.CampusNodeId, e.IsActive }).ToListAsync();
+    foreach (var e in entrances) Console.WriteLine($"Entrance {e.Id}: building {e.BuildingId}; {e.Name}; node {e.CampusNodeId}; active {e.IsActive}");
     return;
 }
 // Read-only diagnosis of configured data; exits before fixtures, hosting, or writes.
@@ -90,6 +99,7 @@ await using (var db = new ApplicationDbContext(options))
     await CampusNetworkChecks.RunAsync(db, Check);
     await CampusRoutingChecks.RunAsync(db, Check);
     await EntranceStairsChecks.RunAsync(db, Check);
+    await SectionRoutingChecks.RunAsync(db, Check);
     await transaction.RollbackAsync();
 }
 
@@ -103,12 +113,14 @@ builder.Services.AddSingleton(httpDb);
 builder.Services.AddScoped<CampusPathService>();
 builder.Services.AddScoped<CampusRoutingService>();
 builder.Services.AddScoped<CampusDirectory>();
+builder.Services.AddScoped<ICampusImageStorage, CampusImageStorage>();
 builder.Services.AddAuthentication("Test").AddScheme<AuthenticationSchemeOptions, TestAuthentication>("Test", _ => { });
 builder.Services.AddAuthorization();
 builder.Services.AddUniSphereLocalization();
 builder.Services.AddControllersWithViews().AddApplicationPart(typeof(CampusPathsController).Assembly);
 await using var app = builder.Build();
-app.UseAuthentication(); app.UseAuthorization();
+app.UseRequestLocalization(); app.UseAuthentication(); app.UseAuthorization();
+app.MapControllerRoute("areas", "{area:exists}/{controller=Campus}/{action=Index}/{id?}");
 app.MapControllerRoute("default", "{controller}/{action}/{id?}");
 app.MapGet("/token", (HttpContext context, IAntiforgery antiforgery) => antiforgery.GetAndStoreTokens(context).RequestToken!);
 await app.StartAsync();
@@ -198,6 +210,8 @@ if (isolated != null)
     var directoryHtml = await client.GetStringAsync("/Campus/Directory");
     Check(directoryHtml.Contains("buildingId=" + a.Id) && directoryHtml.Contains("buildingId=" + d.Id) && !directoryHtml.Contains("buildingId=" + b.Id), "Directory links preselect canonical destinations");
     var navigatorHtml = await client.GetStringAsync("/Campus/Map?buildingId=" + d.Id + "&roomNumber=205");
+    var wingLinkHtml = await client.GetStringAsync("/Campus/Map?code=B&roomNumber=205");
+    Check(wingLinkHtml.Contains("value=\"B205\""), "Existing separate code/room links preserve the requested wing in Navigator input");
     Check(navigatorHtml.Contains("data-destination=\"building-" + d.Id + "\"") && navigatorHtml.Contains("value=\"205\"") && !navigatorHtml.Contains("campus-finder-search"), "Navigator HTTP renders preselection and optional room without duplicate search");
     foreach (var url in new[] { "/Campus/FindRoom?code=B&roomNumber=205", "/Campus/Index?buildingId=" + a.Id })
     {
@@ -216,8 +230,14 @@ if (isolated != null)
     foreach (var number in new[] { "-1","500","501","1000","abc","1.5","1e2" })
     {
         foreach(var endpoint in new[]{"/Campus/RoomGuidance?", "/Campus/Map?", "/CampusRouting/Route?destination=building-"+a.Id+"&latitude=32.06&longitude=36.15&"})
+        {
+            // A bare alphabetic token is now section syntax; membership is validated once a building is selected.
+            if (number == "abc" && endpoint == "/Campus/Map?") continue;
             Check((await client.GetAsync(endpoint+"roomNumber="+number)).StatusCode==HttpStatusCode.BadRequest,"HTTP invalid room rejected by "+endpoint+number);
+        }
     }
+    await SectionRoutingChecks.HttpAsync(httpDb, client, a, d, Check);
+    await MissingEntranceSchemaChecks.RunAsync(httpDb, client, Check);
 }
 await app.StopAsync();
 await httpTransaction.RollbackAsync();

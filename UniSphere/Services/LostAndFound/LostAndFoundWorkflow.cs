@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 using UniSphere.Data;
 using UniSphere.Models.LostAndFound;
 using UniSphere.ViewModels.LostAndFound;
@@ -10,6 +11,11 @@ namespace UniSphere.Services.LostAndFound;
 public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundImageStorage storage, IUniversityCardReader reader)
 {
     public const string ReviewRequired = "Review the extracted card owner information and confirm.";
+    public const string DuplicateCard = "This university ID card has already been reported. Your upload was not saved.";
+
+    private Task<bool> CardExistsAsync(string universityNumber, int excludingItemId, CancellationToken token) =>
+        db.LostAndFoundItems.AsNoTracking().AnyAsync(x => x.IsUniversityCard && x.Id != excludingItemId
+            && x.CardOwnerUniversityNumber == universityNumber, token);
     private sealed record Draft(string UserId, int ItemId, ValidatedLostAndFoundImage Image, LostAndFoundForm Form);
     private static readonly MemoryCache Drafts = new(new MemoryCacheOptions { SizeLimit = 50 * 1024 * 1024 });
 
@@ -62,6 +68,7 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
                 try { extracted = await reader.ReadAsync(image.Bytes, image.ContentType, token); }
                 catch (Exception ex) when (ex is not OutOfMemoryException) { return UniversityCardReadResult.Unreadable; }
                 if (!extracted.Success) return extracted.FailureReason ?? UniversityCardReadResult.Unreadable;
+                if (extracted.IsValid && await CardExistsAsync(extracted.UniversityNumber!, item.Id, token)) return DuplicateCard;
                 form.CardOwnerName = extracted.StudentName;
                 form.CardOwnerUniversityNumber = extracted.UniversityNumber;
                 form.CardOwnerMajor = extracted.Major;
@@ -94,6 +101,20 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
         string? newPath = null;
         try
         {
+            // Serialize confirmed writes for the same card across users and application instances.
+            // No schema change is needed; all card writes use this transaction-owned SQL Server lock.
+            await using var transaction = owner != null && db.Database.CurrentTransaction == null
+                ? await db.Database.BeginTransactionAsync(token) : null;
+            if (owner != null)
+            {
+                var resource = "UniSphere.LostAndFound.Card:" + owner.UniversityNumber;
+                await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    DECLARE @result int;
+                    EXEC @result = sp_getapplock @Resource = {resource}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
+                    IF @result < 0 THROW 51003, 'Could not acquire university card report lock.', 1;
+                    """, token);
+                if (await CardExistsAsync(owner.UniversityNumber!, item.Id, token)) return DuplicateCard;
+            }
             if (image != null) newPath = await storage.SaveAsync(image, form.IsUniversityCard!.Value, token);
             item.ImagePath = newPath ?? oldPath;
             item.Description = string.IsNullOrWhiteSpace(form.Description) ? null : form.Description.Trim();
@@ -117,8 +138,9 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
                 db.Entry(item).Property(x => x.RowVersion).OriginalValue = form.RowVersion!;
             }
             await db.SaveChangesAsync(token);
+            if (transaction != null) await transaction.CommitAsync(token);
         }
-        catch (Exception ex) when (ex is DbUpdateException or IOException or UnauthorizedAccessException or OperationCanceledException)
+        catch (Exception ex) when (ex is DbUpdateException or SqlException or IOException or UnauthorizedAccessException or OperationCanceledException)
         {
             if (newPath != null) await storage.DeleteAsync(newPath);
             db.Entry(item).State = EntityState.Detached;

@@ -116,11 +116,11 @@
         <main id="main-content" role="main" class="site-main" tabindex="-1">
             @if (TempData["SuccessMessage"] is string successMessage)
             {
-                <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert"><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>@T[successMessage]<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T["Close"]"></button></div>
+                <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert"><i class="bi bi-check-circle me-2" aria-hidden="true"></i>@T[successMessage]<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T["Close"]"></button></div>
             }
             @if (TempData["ErrorMessage"] is string errorMessage)
             {
-                <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert"><i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>@T[errorMessage]<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T["Close"]"></button></div>
+                <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert"><i class="bi bi-x-circle me-2" aria-hidden="true"></i>@T[errorMessage]<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T["Close"]"></button></div>
             }
             @RenderBody()
         </main>
@@ -141,6 +141,7 @@
     </footer>
     }
     
+    <partial name="_DeleteConfirmation" />
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script id="ui-translations" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.GetAllStrings(true).ToDictionary(item => item.Name, item => item.Value)))</script>

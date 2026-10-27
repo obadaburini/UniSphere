@@ -590,16 +590,30 @@ body > .site-footer.footer {
 .back-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  color: var(--us-muted);
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: .875rem;
   font-weight: 600;
   text-decoration: none;
+  line-height: 1.5;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
 .back-link:hover {
-  color: var(--us-blue);
-  transform: translateX(-2px);
+  color: var(--primary);
+  background: var(--surface-2);
+  border-color: var(--primary);
 }
+.back-link>.bi { flex-shrink:0; }
+.back-link:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
 
 .page-heading {
   margin-bottom: 2rem;

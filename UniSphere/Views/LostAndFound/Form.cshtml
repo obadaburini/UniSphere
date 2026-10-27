@@ -19,7 +19,7 @@
         <label asp-for="Image" class="form-label fw-semibold">@T["Choose image"] @(Model.Id == null ? T["(required)"].Value : T["replacement"].Value)</label>
         <div class="lf-upload">
             <input asp-for="Image" type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif" required="@(Model.Id == null && !Model.ReviewReady)" class="lf-upload-input" aria-describedby="image-help image-filename" data-image-input />
-            <div aria-hidden="true"><i class="bi bi-cloud-arrow-up fs-2 d-block text-primary mb-2"></i><span class="btn btn-outline-primary">@T["Choose image"]</span><span class="d-block text-secondary small mt-2">@T["JPG, PNG, WebP; HEIC/HEIF where supported · up to 5 MB"]</span></div>
+            <div aria-hidden="true"><i class="bi bi-upload fs-2 d-block text-primary mb-2"></i><span class="btn btn-outline-primary">@T["Choose image"]</span><span class="d-block text-secondary small mt-2">@T["JPG, PNG, WebP; HEIC/HEIF where supported · up to 5 MB"]</span></div>
         </div>
         <button type="button" class="btn btn-outline-primary lf-take-photo mt-2" data-camera-open><i class="bi bi-camera" aria-hidden="true"></i> @T["Take Photo"]</button>
         <input type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif" capture="environment" data-camera-fallback hidden />
@@ -38,7 +38,7 @@
     <div class="mb-3"><label asp-for="SecurityOfficeId" class="form-label">@T["Security office"]</label><select asp-for="SecurityOfficeId" asp-items="Model.Offices" class="form-select" required><option value="">@T["Select a security office"]</option></select><span asp-validation-for="SecurityOfficeId" class="text-danger"></span>
     @if (Model.Offices.Count == 0) { <p class="text-danger">@T["No security offices are available. An administrator must add one before you can report an item."]</p> }</div>
     <div class="mb-3"><label asp-for="Description" class="form-label">@T["Description (optional)"]</label><textarea asp-for="Description" maxlength="2000" class="form-control" rows="3"></textarea></div>
-    <div class="d-flex flex-wrap gap-2"><button type="submit" class="btn btn-primary" data-submit-report><span class="spinner-border spinner-border-sm" aria-hidden="true" data-submit-spinner hidden></span><span data-submit-text>@T["Save report"]</span></button> <a asp-action="Index" class="btn btn-outline-secondary">@T["Cancel"]</a></div>
+    <div class="d-flex flex-wrap gap-2"><button type="submit" class="btn btn-primary" data-submit-report><span class="spinner-border spinner-border-sm" aria-hidden="true" data-submit-spinner hidden></span><i class="bi bi-floppy" aria-hidden="true"></i><span data-submit-text>@T["Save report"]</span></button> <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-x-lg" aria-hidden="true"></i> @T["Cancel"]</a></div>
     <p class="small text-secondary mt-3 mb-0" data-processing-status role="status" aria-live="polite"></p>
 </form>
 <partial name="~/Views/LostAndFound/_CameraCapture.cshtml" />

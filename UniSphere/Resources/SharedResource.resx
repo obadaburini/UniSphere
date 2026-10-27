@@ -791,4 +791,27 @@
   <data name="Destination entrance" xml:space="preserve"><value>Destination entrance</value></data>
   <data name="Walking route end" xml:space="preserve"><value>Walking route end</value></data>
   <data name="Room {0} · {1}" xml:space="preserve"><value>Room {0} · {1}</value></data>
+  <data name="Enter your student ID or email" xml:space="preserve"><value>Enter your student ID or email</value></data>
+  <data name="Use your student ID or registered email address." xml:space="preserve"><value>Use your student ID or registered email address.</value></data>
+  <data name="Enter your password" xml:space="preserve"><value>Enter your password</value></data>
+  <data name="Confirm deletion" xml:space="preserve"><value>Confirm deletion</value></data>
+  <data name="Delete this record permanently? This action cannot be undone." xml:space="preserve"><value>Delete this record permanently? This action cannot be undone.</value></data>
+  <data name="No matching buildings" xml:space="preserve"><value>No matching buildings</value></data>
+  <data name="Clear Filters" xml:space="preserve"><value>Clear Filters</value></data>
+  <data name="Additional building codes" xml:space="preserve"><value>Additional building codes</value></data>
+  <data name="Faculties / Building entities" xml:space="preserve"><value>Faculties / Building entities</value></data>
+  <data name="Search aliases" xml:space="preserve"><value>Search aliases</value></data>
+  <data name="New code" xml:space="preserve"><value>New code</value></data>
+  <data name="New name" xml:space="preserve"><value>New name</value></data>
+  <data name="Entity type" xml:space="preserve"><value>Entity type</value></data>
+  <data name="Delete Campus record" xml:space="preserve"><value>Delete Campus record</value></data>
+  <data name="This permanently deletes this record. Uploaded image files are retained. This action cannot be undone." xml:space="preserve"><value>This permanently deletes this record. Uploaded image files are retained. This action cannot be undone.</value></data>
+  <data name="Confirm Delete" xml:space="preserve"><value>Confirm Delete</value></data>
+  <data name="Facility" xml:space="preserve"><value>Facility</value></data>
+  <data name="Lost &amp; Found Setup" xml:space="preserve"><value>Lost &amp; Found Setup</value></data>
+  <data name="Manage the security offices that receive found items." xml:space="preserve"><value>Manage the security offices that receive found items.</value></data>
+  <data name="Use the office name students will recognize." xml:space="preserve"><value>Use the office name students will recognize.</value></data>
+  <data name="No security offices have been added yet." xml:space="preserve"><value>No security offices have been added yet.</value></data>
+  <data name="Add an office using the form to get started." xml:space="preserve"><value>Add an office using the form to get started.</value></data>
+  <data name="Delete security office {0}" xml:space="preserve"><value>Delete security office {0}</value></data>
 </root>

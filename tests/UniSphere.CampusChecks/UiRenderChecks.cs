@@ -156,10 +156,12 @@ internal static class UiRenderChecks
             {
                 var auth = await Render("Anonymous", "Account", page, page == "Login" ? (object)new UniSphere.ViewModels.Account.LoginViewModel() : new UniSphere.ViewModels.Account.RegisterViewModel());
                 var decodedAuth = System.Net.WebUtility.HtmlDecode(auth);
+                Check(!decodedAuth.Contains("202301895") && !decodedAuth.Contains("admin@zu.edu.jo"), culture + " auth UI has no demo credentials");
+                if(page == "Login") Check(decodedAuth.Contains(localizer["Enter your student ID or email"].Value), culture + " generic localized login placeholder");
                 Check(auth.Contains("href=\"/Account/ResendVerification\"") && decodedAuth.Contains(localizer["Activate account"].Value) && decodedAuth.Contains(localizer["Already registered but not verified?"].Value), culture + " existing unverified account has an activation option on " + page);
                 Check(auth.Contains("id=\"theme-toggle\"") && auth.Contains("language-switch") && !auth.Contains("site-header") && !auth.Contains("navbar-expand"), culture + " standalone auth controls without global navbar");
                 Check(auth.Contains("data-password-toggle=\"Password\"") && (page != "Register" || auth.Contains("data-password-toggle=\"ConfirmPassword\"")), culture + " Task 3 accessible password controls on " + page);
-                Check(decodedAuth.Contains(localizer["One Smart Platform"].Value) && decodedAuth.Contains(localizer["Report lost or found items and recover your belongings."].Value), culture + " Task 5 balanced auth messaging on " + page);
+                Check(auth.Contains("auth-brand") && !auth.Contains("account-benefits") && decodedAuth.Contains(localizer["Zarqa University"].Value), culture + " focused branded auth shell on " + page);
                 var blockedHtml = await Render("Anonymous", "Account", page, page == "Login" ? (object)new UniSphere.ViewModels.Account.LoginViewModel() : new UniSphere.ViewModels.Account.RegisterViewModel(), artifact: page + "Unverified", verificationStudentId: "202301895");
                 var blockedText = System.Net.WebUtility.HtmlDecode(blockedHtml);
                 Check(blockedHtml.Contains("class=\"mb-3 verification-recovery\"") && blockedHtml.Contains("/Account/ResendVerification?identifier=202301895") && blockedText.Contains(localizer["Activate account"].Value), culture + " unverified " + page + " has localized prefilled activation action");
@@ -227,6 +229,15 @@ internal static class UiRenderChecks
             Check(edit.Contains("selected=\"selected\" value=\"Library\"") || edit.Contains("value=\"Library\" selected=\"selected\""), culture + " Edit selects Library");
             Check(!edit.Contains("data-val-regex=\"The field Category"), culture + " no obsolete category regex");
             await Render("SuperAdmin", "CampusDirectory", "Index", campusBuilding, "Admin");
+            await Render("SuperAdmin", "Users", "Create", new UniSphere.ViewModels.Admin.AdminUserForm(), "Admin");
+            await Render("SuperAdmin", "Users", "Index", new List<UniSphere.ViewModels.Admin.AdminUserRow> { new("ui-review", "Campus Administrator", "review@example.test", "CampusAdmin", true, false) }, "Admin");
+            var officeSetupHtml = await Render("SuperAdmin", "LostAndFound", "Setup", new UniSphere.ViewModels.LostAndFound.SecurityOfficeForm { Offices = [new() { Id=1, Name="Review office" }] }, "Admin");
+            Check(officeSetupHtml.Contains("office-setup-grid") && officeSetupHtml.Contains("action=\"/Admin/LostAndFound/AddOffice\"") && officeSetupHtml.Contains("action=\"/Admin/LostAndFound/DeleteOffice/1\""), culture + " Setup retains Add/Delete POST routes");
+            Check(officeSetupHtml.Contains("name=\"Name\"") && officeSetupHtml.Contains("data-valmsg-for=\"Name\"") && officeSetupHtml.Contains("__RequestVerificationToken"), culture + " Setup retains field validation and antiforgery");
+            var emptySetup = await Render("SuperAdmin", "LostAndFound", "Setup", new UniSphere.ViewModels.LostAndFound.SecurityOfficeForm(), "Admin", artifact: "SetupEmpty");
+            Check(emptySetup.Contains("office-empty") && !emptySetup.Contains("DeleteOffice/"), culture + " Setup empty state contains no invented settings");
+            await Render("SuperAdmin", "CampusDelete", "Confirm", new UniSphere.Services.CampusDeleteResult("Building",1,campusBuilding.Name,null), "Admin");
+            await Render("Student", "Campus", "Building", new BuildingDetailsViewModel { Building = campusBuilding });
             foreach (var (controller, action, model) in new (string, string, object?)[] {
                 ("Home", "Index", null),
                 ("Campus", "Directory", CampusDirectory.PhysicalDestinations(directoryBuildings)),
@@ -264,6 +275,8 @@ internal static class UiRenderChecks
         var switched = await SetCulture("ar", "/Campus/Map?buildingId=3&roomNumber=205");
         Check(switched.StatusCode == System.Net.HttpStatusCode.Redirect && switched.Headers.Location?.OriginalString == "/Campus/Map?buildingId=3&roomNumber=205", "Language switch retains destination and room query");
         Check((await client.GetStringAsync("/ui-culture-check")).Contains("\"ar\""), "Culture cookie persists across requests");
+        await SetCulture("en", "/Campus/Directory");
+        Check((await client.GetStringAsync("/ui-culture-check")).Contains("\"en\""), "English culture cookie persists across requests");
         Check((await SetCulture("fr", "/")).StatusCode == System.Net.HttpStatusCode.BadRequest, "Unsupported culture rejected");
         Check((await SetCulture("en", "https://example.com")).Headers.Location?.OriginalString == "/", "External redirect rejected");
         Check((await SetCulture("en", "/", false)).StatusCode == System.Net.HttpStatusCode.BadRequest, "Culture POST requires antiforgery token");

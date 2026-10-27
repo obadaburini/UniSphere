@@ -792,4 +792,27 @@
   <data name="Destination entrance" xml:space="preserve"><value>مدخل الوجهة</value></data>
   <data name="Walking route end" xml:space="preserve"><value>نهاية مسار المشي</value></data>
   <data name="Room {0} · {1}" xml:space="preserve"><value>القاعة {0} · {1}</value></data>
+  <data name="Enter your student ID or email" xml:space="preserve"><value>أدخل رقمك الجامعي أو بريدك الإلكتروني</value></data>
+  <data name="Use your student ID or registered email address." xml:space="preserve"><value>استخدم رقمك الجامعي أو بريدك الإلكتروني المسجّل.</value></data>
+  <data name="Enter your password" xml:space="preserve"><value>أدخل كلمة المرور</value></data>
+  <data name="Confirm deletion" xml:space="preserve"><value>تأكيد الحذف</value></data>
+  <data name="Delete this record permanently? This action cannot be undone." xml:space="preserve"><value>هل تريد حذف هذا السجل نهائياً؟ لا يمكن التراجع عن هذا الإجراء.</value></data>
+  <data name="No matching buildings" xml:space="preserve"><value>لا توجد مبانٍ مطابقة</value></data>
+  <data name="Clear Filters" xml:space="preserve"><value>مسح عوامل التصفية</value></data>
+  <data name="Additional building codes" xml:space="preserve"><value>رموز المبنى الإضافية</value></data>
+  <data name="Faculties / Building entities" xml:space="preserve"><value>الكليات ومرافق المبنى</value></data>
+  <data name="Search aliases" xml:space="preserve"><value>أسماء البحث البديلة</value></data>
+  <data name="New code" xml:space="preserve"><value>رمز جديد</value></data>
+  <data name="New name" xml:space="preserve"><value>اسم جديد</value></data>
+  <data name="Entity type" xml:space="preserve"><value>نوع المرفق</value></data>
+  <data name="Delete Campus record" xml:space="preserve"><value>حذف سجل من الحرم الجامعي</value></data>
+  <data name="This permanently deletes this record. Uploaded image files are retained. This action cannot be undone." xml:space="preserve"><value>سيُحذف هذا السجل نهائياً مع الاحتفاظ بملفات الصور المرفوعة. لا يمكن التراجع عن هذا الإجراء.</value></data>
+  <data name="Confirm Delete" xml:space="preserve"><value>تأكيد الحذف</value></data>
+  <data name="Facility" xml:space="preserve"><value>مرفق</value></data>
+  <data name="Lost &amp; Found Setup" xml:space="preserve"><value>إعدادات المفقودات والموجودات</value></data>
+  <data name="Manage the security offices that receive found items." xml:space="preserve"><value>أدر مكاتب الأمن التي تستقبل الأغراض المعثور عليها.</value></data>
+  <data name="Use the office name students will recognize." xml:space="preserve"><value>استخدم اسم المكتب المعروف لدى الطلبة.</value></data>
+  <data name="No security offices have been added yet." xml:space="preserve"><value>لم تتم إضافة مكاتب أمن بعد.</value></data>
+  <data name="Add an office using the form to get started." xml:space="preserve"><value>أضف مكتباً باستخدام النموذج للبدء.</value></data>
+  <data name="Delete security office {0}" xml:space="preserve"><value>حذف مكتب الأمن {0}</value></data>
 </root>

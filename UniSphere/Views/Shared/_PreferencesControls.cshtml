@@ -4,6 +4,6 @@
                         <button type="button" id="theme-toggle" class="theme-toggle" aria-label="@T["Dark mode"]" data-light-label="@T["Light mode"]" data-dark-label="@T["Dark mode"]" aria-pressed="false"><i class="bi bi-sun" aria-hidden="true"></i></button>
                         <form asp-area="" asp-controller="Culture" asp-action="Set" method="post" class="language-switch" dir="ltr" aria-label="@T["Language"]">
                             <input type="hidden" name="returnUrl" value="@(Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString)" />
-                            <button type="submit" name="culture" value="@(isArabic ? "en" : "ar")" aria-label="@(isArabic ? "Switch to English" : "التبديل إلى العربية")" title="@(isArabic ? "Switch to English" : "التبديل إلى العربية")"><i class="bi bi-globe2" aria-hidden="true"></i></button>
+                            <button type="submit" name="culture" value="@(isArabic ? "en" : "ar")" lang="@(isArabic ? "en" : "ar")" aria-label="@(isArabic ? "Switch to English" : "التبديل إلى العربية")" title="@(isArabic ? "Switch to English" : "التبديل إلى العربية")">@(isArabic ? "EN" : "AR")</button>
                         </form>
                     </div>

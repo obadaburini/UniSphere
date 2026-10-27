@@ -10,8 +10,8 @@
 .lf-card-owner dt, .lf-card-facts dt { color: #627d98; font-weight: 500; }
 .lf-card-owner dd, .lf-card-facts dd { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin: 0; }
 .lf-card-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
-.lf-card-actions .btn { width: 100%; min-height: 36px; padding: .4rem .35rem; font-size: .78rem; white-space: nowrap; }
-.lf-card-actions-admin { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, 36px); }
+.lf-card-actions .btn { width:100%; min-height:44px; padding:8px; font-size:.78rem; white-space:normal; gap:6px; }
+.lf-card-actions-admin { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(44px,auto)); }
 .lf-card-actions-admin .lf-card-delete { grid-column: 2; grid-row: 2; }
 .lf-private { min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1.5rem; background: #f5fafc; color: #486078; }
 .lf-private .bi { color: #176b87; }

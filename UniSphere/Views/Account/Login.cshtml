@@ -19,13 +19,14 @@
 
                     <div class="mb-3">
                         <label asp-for="Identifier" class="form-label">@T["Student ID or Email"]</label>
-                        <input asp-for="Identifier" class="form-control" autocomplete="username" placeholder="202301895 / admin@@zu.edu.jo" dir="ltr" />
+                        <input asp-for="Identifier" class="form-control" autocomplete="username" placeholder="@T["Enter your student ID or email"]" aria-describedby="login-identifier-help" dir="ltr" />
+                        <div id="login-identifier-help" class="form-text">@T["Use your student ID or registered email address."]</div>
                         <span asp-validation-for="Identifier" class="text-danger"></span>
                     </div>
 
                     <div class="mb-3">
                         <label asp-for="Password" class="form-label">@T["Password"]</label>
-                        <div class="input-group password-control"><input asp-for="Password" class="form-control" autocomplete="current-password" /><button type="button" class="btn btn-outline-secondary" data-password-toggle="Password" aria-controls="Password" aria-pressed="false" aria-label="@T["Show password"]"><i class="bi bi-eye" aria-hidden="true"></i></button></div>
+                        <div class="input-group password-control"><input asp-for="Password" class="form-control" autocomplete="current-password" placeholder="@T["Enter your password"]" /><button type="button" class="btn btn-outline-secondary" data-password-toggle="Password" aria-controls="Password" aria-pressed="false" aria-label="@T["Show password"]" title="@T["Show password"]"><i class="bi bi-eye" aria-hidden="true"></i></button></div>
                         <span asp-validation-for="Password" class="text-danger"></span>
                     </div>
 

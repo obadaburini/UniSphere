@@ -1,7 +1,7 @@
 @model UniSphere.ViewModels.LostAndFound.LostAndFoundSummary
 @{ ViewData["Title"] = T["Found item #{0}", Model.Id]; }
 <link rel="stylesheet" href="~/css/lost-and-found.css" asp-append-version="true" />
-<a asp-action="Index" class="back-link mb-3 d-inline-block"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Lost & Found"]</a>
+<a asp-action="Index" class="back-link mb-3"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Lost & Found"]</a>
 <div class="card shadow-sm p-4">
 <div class="d-flex flex-wrap gap-2 mb-3"><span class="badge rounded-pill lf-type">@(Model.IsUniversityCard ? T["University ID Card"].Value : T["Found Item"].Value)</span><span class="badge rounded-pill bg-light text-dark border">@T[Model.Status.ToString()]</span></div>
 <h1>@T["Found item #{0}", Model.Id]</h1>
@@ -22,10 +22,10 @@ else { <img src="@Model.ImageUrl" alt="@T["Found item"]" class="lf-detail-image 
     <dt class="col-sm-4">@T["Status"]</dt><dd class="col-sm-8">@T[Model.Status.ToString()]</dd>
     <dt class="col-sm-4">@T["Created (UTC)"]</dt><dd class="col-sm-8">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
 </dl>
-<a asp-action="Index" class="btn btn-outline-secondary">@T["Back to items"]</a>
+<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to items"]</a>
 @if (Model.IsOwner)
 {
-<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">@T["Edit"]</a>
-<form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="mt-4"><p>@T["Delete this report and its image permanently?"]</p><button class="btn btn-outline-danger" type="submit">@T["Delete report"]</button></form>
+<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary"><i class="bi bi-pencil" aria-hidden="true"></i> @T["Edit"]</a>
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="mt-4" data-confirm-deletion><p>@T["Delete this report and its image permanently?"]</p><button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash" aria-hidden="true"></i> @T["Delete report"]</button></form>
 }
 </div>

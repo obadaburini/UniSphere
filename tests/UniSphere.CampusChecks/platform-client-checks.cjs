@@ -9,7 +9,7 @@ for (const [hour, saved, expected] of [[5.9833,null,'dark'],[17.9833,null,'light
 }
 for (const blocked of [false,true]) {
     let saved=null, hour=10, interval, click;
-    const doc={documentElement:{dataset:{theme:'light'},style:{}},getElementById:id=>id==='theme-toggle'?{setAttribute(){},addEventListener:(name,fn)=>click=fn}:null};
+    const doc={documentElement:{dataset:{theme:'light'},style:{}},getElementById:id=>id==='theme-toggle'?{dataset:{lightLabel:'Light mode',darkLabel:'Dark mode'},querySelector(){return {};},getAttribute(){return '';},setAttribute(){},addEventListener:(name,fn)=>click=fn}:null};
     const context={document:doc,Date:class {getHours(){return hour;}},localStorage:{getItem(){if(blocked)throw Error('blocked');return saved;},setItem(k,v){if(blocked)throw Error('blocked');saved=v;}},setInterval:fn=>interval=fn,CustomEvent:class {},window:{dispatchEvent(){},addEventListener(){}}};
     vm.runInNewContext(fs.readFileSync(path.join(root,'UniSphere/wwwroot/js/preferences.js'),'utf8'),context);
     click(); interval(); check(doc.documentElement.dataset.theme==='dark',`Task 8: manual dark survives timer, storage blocked=${blocked}`);

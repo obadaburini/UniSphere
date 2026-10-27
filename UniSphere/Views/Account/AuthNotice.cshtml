@@ -9,10 +9,10 @@
 @if (Model.ShowResend || Model.ShowResetRequest)
 {
     <p class="text-secondary small mb-4">@T["Didn't receive the email?"]
-        @if (Model.ShowResend) { <a asp-action="ResendVerification">@T["Send New Verification Code"]</a> }
-        @if (Model.ShowResetRequest) { <a asp-action="ForgotPassword">@T["Send Reset Code"]</a> }
+        @if (Model.ShowResend) { <a asp-action="ResendVerification"><i class="bi bi-envelope" aria-hidden="true"></i> @T["Send New Verification Code"]</a> }
+        @if (Model.ShowResetRequest) { <a asp-action="ForgotPassword"><i class="bi bi-envelope" aria-hidden="true"></i> @T["Send Reset Code"]</a> }
     </p>
-    <a asp-action="Login">@T["Back to Sign In"]</a>
+    <a class="back-link" asp-action="Login"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to Sign In"]</a>
 }
 else
 {

@@ -1,7 +1,7 @@
 @model BuildingFormViewModel
 @{ ViewData["Title"] = T[Model.Id == 0 ? "Add Building" : "Edit Building"]; }
 <div class="admin-campus">
-<a asp-action="Index" class="campus-back">@T["Back to Buildings"]</a>
+<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to Buildings"]</a>
 <header class="admin-page-header"><div><h1>@ViewData["Title"]</h1><p>@T["Keep your campus directory accurate and easy to explore."]</p></div>
 @if (Model.Id > 0) { <a asp-controller="CampusDirectory" asp-action="Index" asp-route-buildingId="@Model.Id" class="btn btn-outline-primary">@T["Manage Codes / Faculties / Aliases"]</a> }</header>
 <form asp-action="@(Model.Id == 0 ? "CreateBuilding" : "EditBuilding")" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
@@ -25,11 +25,11 @@
     </div>
     <div class="col-xl-6"><section class="campus-surface"><h2>@T["Map location"]</h2><p class="form-text">@T["Click a verified building entrance to fill both coordinates. Leave unpositioned when the location is unknown."]</p>
         <div id="building-location-picker" data-satellite-only="true" aria-label="@T["Building coordinate picker"]"></div>
-        <button id="clear-building-location" type="button" class="btn btn-outline-secondary mt-3">@T["Clear coordinates"]</button><p id="picker-status" role="status" class="form-text"></p>
+        <button id="clear-building-location" type="button" class="btn btn-outline-secondary mt-3"><i class="bi bi-x-lg" aria-hidden="true"></i> @T["Clear coordinates"]</button><p id="picker-status" role="status" class="form-text"></p>
         <div class="row g-3"><div class="col-md-6"><label asp-for="Latitude" class="form-label">@T["Latitude"]</label><input asp-for="Latitude" type="number" class="form-control" step="any" placeholder="-90 to 90" /><span asp-validation-for="Latitude" class="text-danger"></span></div><div class="col-md-6"><label asp-for="Longitude" class="form-label">@T["Longitude"]</label><input asp-for="Longitude" type="number" class="form-control" step="any" placeholder="-180 to 180" /><span asp-validation-for="Longitude" class="text-danger"></span></div></div>
     </section></div>
     </div>
-    <div class="campus-surface action-toolbar"><button class="btn btn-primary" type="submit">@T[Model.Id == 0 ? "Add Building" : "Save Changes"]</button><a asp-action="Index" class="btn btn-outline-secondary">@T["Cancel"]</a></div>
+    <div class="campus-surface action-toolbar"><button class="btn btn-primary" type="submit"><i class="bi @(Model.Id == 0 ? "bi-plus-lg" : "bi-floppy")" aria-hidden="true"></i> @T[Model.Id == 0 ? "Add Building" : "Save Changes"]</button><a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-x-lg" aria-hidden="true"></i> @T["Cancel"]</a></div>
 </form>
 </div>
 @section Scripts { <partial name="~/Areas/Admin/Views/Campus/_AdminMapScripts.cshtml" /><script src="~/js/building-location-picker.js" asp-append-version="true"></script><partial name="_ValidationScriptsPartial" /><script src="~/js/campus-upload.js" asp-append-version="true"></script> }

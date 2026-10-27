@@ -35,7 +35,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
   const call=(method,params={})=>new Promise((resolve,reject)=>{const n=++id;pending.set(n,{resolve,reject});socket.send(JSON.stringify({id:n,method,params}));});
   const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
   await call('Runtime.enable');
-  for(const culture of ['en','ar']) for(const theme of ['light','dark']) for(const width of [390,768,1024,1440]) {
+  for(const culture of ['en','ar']) for(const theme of ['light','dark']) for(const width of [390,768,1024,1280,1440,1920]) {
    await call('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<500});
    for(const route of Object.keys(routes)) {
     pageErrors.length=0; await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+route+'?culture='+culture});
@@ -57,14 +57,14 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
     }
     if(route==='/Campus/Directory') {
      await evaluate('Promise.all([...document.querySelectorAll(".directory-card img")].map(async i=>{i.loading="eager";await i.decode();}))');
-     check(await evaluate('document.querySelectorAll(".directory-card").length===7 && [...document.querySelectorAll(".directory-card img")].every(i=>i.naturalWidth>0) && document.querySelectorAll(".directory-card a").length===7'),'Seven grouped cards, local images and one action each at '+width);
+     check(await evaluate('document.querySelectorAll(".directory-card").length===7 && [...document.querySelectorAll(".directory-card img")].every(i=>i.naturalWidth>0) && document.querySelectorAll(".directory-card .directory-details").length===7 && document.querySelectorAll(".directory-card a[href*=Map]").length===7'),'Seven grouped cards, local images and existing details/navigation actions at '+width);
     }
     if(route==='/Campus/Map') {
      check(pageErrors.length===0,'No map JavaScript exceptions: '+pageErrors.join('; '));
      check(await evaluate('!!window.CampusRouting && document.getElementById("campus-walking-route").hidden'),'Route panel stays quiet until navigation starts');
      for(let attempt=0;attempt<100;attempt++) { if(await evaluate('!!document.querySelector("#finder-where-to option[value=building-2]")'))break;await delay(100); }
      await evaluate('document.getElementById("finder-where-to").value="building-2";document.getElementById("finder-where-to").dispatchEvent(new Event("change"));document.getElementById("navigator-room").value="د205";document.getElementById("navigator-room").dispatchEvent(new Event("input"));');
-     check(await evaluate('document.documentElement.scrollWidth <= innerWidth && document.getElementById("navigator-room-result").textContent.includes(window.uiText("Second Floor")) && (innerWidth <= 900 ? document.querySelector(".navigator-controls").getBoundingClientRect().bottom <= document.querySelector(".navigator-map-shell").getBoundingClientRect().top : Math.abs(document.querySelector(".navigator-controls").getBoundingClientRect().top - document.querySelector(".navigator-map-shell").getBoundingClientRect().top) < 5) && !document.querySelector("#campus-finder-search")'),'Selected destination, localized floor and responsive map layout at '+width);
+     check(await evaluate('document.documentElement.scrollWidth <= innerWidth && document.getElementById("navigator-room-result").textContent.includes(window.uiText("Second Floor")) && (innerWidth <= 767 ? document.querySelector(".navigator-map-shell").getBoundingClientRect().bottom <= document.querySelector(".navigator-controls").getBoundingClientRect().top : innerWidth <= 900 ? document.querySelector(".navigator-controls").getBoundingClientRect().bottom <= document.querySelector(".navigator-map-shell").getBoundingClientRect().top : Math.abs(document.querySelector(".navigator-controls").getBoundingClientRect().top - document.querySelector(".navigator-map-shell").getBoundingClientRect().top) < 5) && !document.querySelector("#campus-finder-search")'),'Selected destination, localized floor and responsive map layout at '+width);
      check(await evaluate('!document.getElementById("navigator-details").hidden && document.getElementById("navigator-building-code").textContent !== "—" && document.getElementById("navigator-floor").textContent === window.uiText("Second Floor")'),'Selected building and localized floor tiles');
      await evaluate('CampusLocation.set({latitude:32.059,longitude:36.1559},"manual");');await delay(300);
      check(await evaluate('!document.getElementById("campus-walking-route").hidden && document.getElementById("campus-walking-route").dataset.navigationState==="navigating" && document.querySelector(".campus-route-line")!==null'),'Embedded route and localized walking metrics');

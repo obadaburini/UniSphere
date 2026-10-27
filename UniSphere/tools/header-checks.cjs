@@ -55,7 +55,7 @@ const server = http.createServer((req, res) => {
             const context = `${culture}/${theme}/${width}`; console.log('Checking ' + context);
             check(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Page overflow ' + context);
             check(await evaluate(`document.documentElement.dir === '${culture === 'ar' ? 'rtl' : 'ltr'}'`), 'Direction ' + context);
-            check(await evaluate(`(()=>{const buttons=document.querySelectorAll('.language-switch button');return buttons.length===1 && !buttons[0].textContent.trim() && !!buttons[0].querySelector('.bi-globe2[aria-hidden="true"]') && !!buttons[0].getAttribute('aria-label') && buttons[0].value==='${culture === 'ar' ? 'en' : 'ar'}' && buttons[0].type==='submit'})()`), 'One globe language button ' + context);
+            check(await evaluate(`(()=>{const buttons=document.querySelectorAll('.language-switch button');return buttons.length===1 && buttons[0].textContent.trim()==='${culture === 'ar' ? 'EN' : 'AR'}' && !!buttons[0].getAttribute('aria-label') && buttons[0].value==='${culture === 'ar' ? 'en' : 'ar'}' && buttons[0].type==='submit'})()`), 'One globe language button ' + context);
             check(await evaluate('(()=>{const l=document.querySelector(".language-switch").getBoundingClientRect(),t=document.querySelector(".theme-toggle").getBoundingClientRect();return l.width===t.width && l.height===t.height})()'), 'Matching square controls ' + context);
             check(await evaluate('!document.querySelector(".admin-nav-link") && !document.querySelector(".account-toggle").textContent.trim()'), 'Student compact identity ' + context);
             await evaluate('document.querySelector(".account-toggle").click()');
@@ -72,7 +72,7 @@ const server = http.createServer((req, res) => {
             await evaluate('document.querySelector(".nav-item.dropdown .dropdown-toggle").click()');
             check(await evaluate('document.querySelector(".nav-item.dropdown .dropdown-menu").classList.contains("show")'), 'Campus dropdown ' + context);
             await evaluate('document.body.click();document.querySelector("#theme-toggle").click()');
-            check(await evaluate(`document.querySelectorAll('#theme-toggle i').length===1 && document.querySelector('#theme-toggle i').classList.contains(document.documentElement.dataset.theme==='dark'?'bi-moon-stars':'bi-sun')`), 'Single theme icon ' + context);
+            check(await evaluate(`document.querySelectorAll('#theme-toggle i').length===1 && document.querySelector('#theme-toggle i').classList.contains(document.documentElement.dataset.theme==='dark'?'bi-moon':'bi-sun')`), 'Single theme icon ' + context);
             const selected = await evaluate('document.documentElement.dataset.theme');
             await call('Page.reload'); await delay(100);
             for(let i=0;i<100;i++){if(await evaluate('document.readyState==="complete" && !!document.querySelector("#theme-toggle")'))break;await delay(50);}

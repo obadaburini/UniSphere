@@ -75,7 +75,7 @@ public sealed class CampusRoutingService(ApplicationDbContext context, IConfigur
             var configuredLimit = configuration.GetValue<double?>("CampusRouting:MaxStartDistanceMeters") ?? 100;
             var limit = double.IsFinite(configuredLimit) && configuredLimit > 0 && configuredLimit <= 500 ? configuredLimit : 100;
             if (nearest.Distance > limit)
-                throw new ArgumentException($"No active walking path is near your location. The nearest is {Math.Round(nearest.Distance):N0} m away; you must be within {limit:N0} m of the campus walking graph.");
+                throw new RouteInputException("No active walking path is near your location. The nearest is {0:N0} m away; you must be within {1:N0} m of the campus walking graph.", Math.Round(nearest.Distance), limit);
             startOffset = nearest.Distance;
             if (nearest.Fraction * nearest.Length <= EndpointToleranceMeters) startNodeId = nearest.Edge.StartNodeId;
             else if ((1 - nearest.Fraction) * nearest.Length <= EndpointToleranceMeters) startNodeId = nearest.Edge.EndNodeId;

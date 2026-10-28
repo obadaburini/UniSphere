@@ -193,9 +193,9 @@ internal static class UiRenderChecks
                 Check(System.Net.WebUtility.HtmlDecode(otp).Contains(localizer[page == "VerifyEmail" ? "Verify Your Email" : "Verify Reset Code"].Value), culture + " OTP title localized: " + page);
             }
             var failureHtml = await Render("Anonymous", "Account", "VerifyEmail", new UniSphere.ViewModels.Account.EmailOtpViewModel { Identifier = "student@example.invalid" }, artifact: "VerifyEmailDeliveryFailed", deliveryFailed: true);
-            Check(System.Net.WebUtility.HtmlDecode(failureHtml).Contains(localizer["We could not send a new code. Check your details and try again after one minute. An existing code may still be valid."].Value) && failureHtml.Contains("alert-warning") && !failureHtml.Contains(">If an eligible account exists, a code was submitted"), culture + " OTP delivery failure warning renders localized recovery guidance");
+            Check(System.Net.WebUtility.HtmlDecode(failureHtml).Contains(localizer["If the details match an eligible account, you will receive instructions to continue."].Value) && !failureHtml.Contains("alert-warning") && !failureHtml.Contains(">If an eligible account exists, a code was submitted"), culture + " OTP page renders localized neutral recovery guidance");
             var resetFailure = await Render("Anonymous", "Account", "VerifyResetCode", new UniSphere.ViewModels.Account.EmailOtpViewModel { Identifier = "student@example.invalid" }, deliveryFailed: true);
-            Check(resetFailure.Contains("alert-warning") && !resetFailure.Contains(">If an eligible account exists, a code was submitted"), culture + " Reset delivery failure does not claim success");
+            Check(!resetFailure.Contains("alert-warning") && !resetFailure.Contains(">If an eligible account exists, a code was submitted"), culture + " Reset delivery failure does not claim success");
             var home = await Render("Anonymous", "Home", "Index");
             Check(!home.Contains("href=\"#services\""), culture + " Task 7 hero scroll buttons removed");
             var reports = await Render("SuperAdmin", "LostAndFound", "Index", new List<UniSphere.Models.LostAndFound.LostAndFoundItem>(), "Admin");

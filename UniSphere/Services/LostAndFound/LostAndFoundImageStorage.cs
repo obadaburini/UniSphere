@@ -1,4 +1,7 @@
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using UniSphere.Data;
+using UniSphere.Models;
 using SixLabors.ImageSharp;
 using Azure;
 using Azure.Identity;
@@ -18,9 +21,10 @@ public interface ILostAndFoundImageStorage
     Task<byte[]?> ReadAsync(string path, CancellationToken token);
     Task<StoredImage?> OpenReadAsync(string path, bool privateOnly, string? ifNoneMatch, CancellationToken token);
     Task DeleteAsync(string path);
+    Task<bool> TryDeleteAsync(string path);
 }
 
-public sealed class LostAndFoundImageStorage(IWebHostEnvironment environment, ILogger<LostAndFoundImageStorage> logger, IBlobStorageService blobs)
+public sealed class LostAndFoundImageStorage(IWebHostEnvironment environment, ILogger<LostAndFoundImageStorage> logger, IBlobStorageService blobs, DbContextOptions<ApplicationDbContext>? databaseOptions = null)
     : ILostAndFoundImageStorage
 {
     public const int MaxBytes = 5 * 1024 * 1024;
@@ -79,14 +83,47 @@ public sealed class LostAndFoundImageStorage(IWebHostEnvironment environment, IL
     public async Task<string> SaveAsync(ValidatedLostAndFoundImage image, bool isPrivate, CancellationToken token)
     {
         var key = (isPrivate ? "blob/private/" : "blob/items/") + Guid.NewGuid().ToString("N") + image.Extension;
+        long? reservationId = null;
+        if (databaseOptions != null)
+        {
+            // Persist compensation before the external write; independent of the report transaction.
+            await using var reservations = new ApplicationDbContext(databaseOptions);
+            var reservation = new ImageCleanupJob { ImagePath = key, UploadCompleted = false, NotBeforeUtc = DateTimeOffset.UtcNow.AddHours(1) };
+            reservations.Add(reservation);
+            await reservations.SaveChangesAsync(token);
+            reservationId = reservation.Id;
+        }
         try { await blobs.UploadAsync(key, image.Bytes, image.ContentType, token); }
         catch (Exception ex) when (ex is RequestFailedException or AuthenticationFailedException or IOException or OperationCanceledException)
         {
             logger.LogError(ex, "Lost and Found image upload failed for blob {BlobName}.", key);
             await DeleteAsync(key);
+            await CompleteUploadAsync(reservationId, failed: true);
             throw new IOException("Lost and Found image upload failed.", ex);
         }
+        if (!await CompleteUploadAsync(reservationId, failed: false))
+            throw new IOException("The image was claimed for cleanup before upload completed. Please retry.");
         return key;
+    }
+
+    private async Task<bool> CompleteUploadAsync(long? id, bool failed)
+    {
+        if (databaseOptions == null || id == null) return true;
+        await using var context = new ApplicationDbContext(databaseOptions);
+        if (failed)
+        {
+            // An HTTP/transport error does not prove the remote write stopped. Keep
+            // the unfinished tombstone for retry/review, including after a restart.
+            await context.ImageCleanupJobs.Where(x => x.Id == id).ExecuteUpdateAsync(u => u
+                .SetProperty(x => x.NotBeforeUtc, DateTimeOffset.UtcNow), CancellationToken.None);
+            return false;
+        }
+        // A claimed in-flight upload retains its tombstone. Completion never makes
+        // that key bindable again, and a later cleanup pass deletes any late bytes.
+        await context.ImageCleanupJobs.Where(x => x.Id == id).ExecuteUpdateAsync(u => u
+            .SetProperty(x => x.UploadCompleted, true)
+            .SetProperty(x => x.NotBeforeUtc, x => x.DeletionClaimed ? DateTimeOffset.UtcNow : DateTimeOffset.UtcNow.AddHours(1)), CancellationToken.None);
+        return await context.ImageCleanupJobs.AsNoTracking().AnyAsync(x => x.Id == id && !x.DeletionClaimed);
     }
 
     public Task<byte[]?> ReadPrivateAsync(string path, CancellationToken token) =>
@@ -119,7 +156,9 @@ public sealed class LostAndFoundImageStorage(IWebHostEnvironment environment, IL
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    public async Task DeleteAsync(string path)
+    public async Task DeleteAsync(string path) => _ = await TryDeleteAsync(path);
+
+    public async Task<bool> TryDeleteAsync(string path)
     {
         try
         {
@@ -129,9 +168,10 @@ public sealed class LostAndFoundImageStorage(IWebHostEnvironment environment, IL
                 var resolved = Resolve(path);
                 if (resolved != null) File.Delete(resolved);
             }
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or RequestFailedException or AuthenticationFailedException or OperationCanceledException)
-        { logger.LogWarning(ex, "Lost and Found image cleanup failed for {ImagePath}.", path); }
+        { logger.LogWarning("Lost and Found image cleanup failed ({FailureType}).", ex.GetType().Name); return false; }
     }
 
     private static bool IsBlobKey(string key) =>

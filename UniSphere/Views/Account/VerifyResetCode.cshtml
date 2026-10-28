@@ -5,14 +5,7 @@
 }
 <span class="eyebrow">UniSphere</span>
 <h1 class="h2 mb-3">@T["Verify Reset Code"]</h1>
-@if (ViewData["ResetDeliveryFailed"] is true)
-{
-    <div class="alert alert-warning" role="alert">@T["We could not send a new code. Check your details and try again after one minute. An existing code may still be valid."]</div>
-}
-else
-{
-    <p class="text-secondary">@T["Check your inbox and spam folder for your code."]</p>
-}
+<p class="text-secondary">@T["If the details match an eligible account, you will receive instructions to continue."]</p>
 <p class="text-secondary">@T["Enter the 6-digit code. It expires in 10 minutes."]</p>
 <form asp-action="VerifyResetCode" method="post">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>

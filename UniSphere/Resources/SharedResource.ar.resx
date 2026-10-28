@@ -815,4 +815,22 @@
   <data name="No security offices have been added yet." xml:space="preserve"><value>لم تتم إضافة مكاتب أمن بعد.</value></data>
   <data name="Add an office using the form to get started." xml:space="preserve"><value>أضف مكتباً باستخدام النموذج للبدء.</value></data>
   <data name="Delete security office {0}" xml:space="preserve"><value>حذف مكتب الأمن {0}</value></data>
+  <data name="If the details match an eligible account, you will receive instructions to continue." xml:space="preserve"><value>إذا كانت البيانات مرتبطة بحساب مؤهل، ستصلك تعليمات المتابعة.</value></data>
+  <data name="Pagination" xml:space="preserve"><value>التنقل بين الصفحات</value></data>
+  <data name="Page {0}" xml:space="preserve"><value>الصفحة {0}</value></data>
+  <data name="The office could not be added. Check whether that name already exists." xml:space="preserve"><value>تعذرت إضافة المكتب. تحقق من أن الاسم غير مستخدم مسبقًا.</value></data>
+  <data name="This security office cannot be deleted because it is currently used by Lost and Found items." xml:space="preserve"><value>لا يمكن حذف مكتب الأمن لأنه مرتبط ببلاغات مفقودات.</value></data>
+  <data name="Choose a valid starting point." xml:space="preserve"><value>اختر نقطة بداية صالحة.</value></data>
+  <data name="This location has not been positioned on the campus map yet." xml:space="preserve"><value>لم يُحدد هذا الموقع على خريطة الجامعة بعد.</value></data>
+  <data name="Set My Location to provide valid current coordinates." xml:space="preserve"><value>اضغط تحديد موقعي لتوفير إحداثيات حالية صالحة.</value></data>
+  <data name="Click Set My Location before calculating a campus walking route." xml:space="preserve"><value>اضغط تحديد موقعي قبل حساب مسار المشي داخل الجامعة.</value></data>
+  <data name="Set My Location to provide valid current coordinates before calculating a route." xml:space="preserve"><value>حدد موقعك لتوفير إحداثيات صالحة قبل حساب المسار.</value></data>
+  <data name="Choose Campus Walking Route from an existing building or faculty." xml:space="preserve"><value>اختر مسار المشي من مبنى أو كلية موجودة.</value></data>
+  <data name="This destination building is no longer available." xml:space="preserve"><value>مبنى الوجهة لم يعد متاحًا.</value></data>
+  <data name="No active campus walking nodes are available yet." xml:space="preserve"><value>لا تتوفر نقاط مشي فعالة داخل الجامعة بعد.</value></data>
+  <data name="No active campus walking paths are available yet." xml:space="preserve"><value>لا تتوفر مسارات مشي فعالة داخل الجامعة بعد.</value></data>
+  <data name="Choose an active starting node." xml:space="preserve"><value>اختر نقطة بداية فعالة.</value></data>
+  <data name="This building does not have valid campus coordinates yet." xml:space="preserve"><value>لا توجد إحداثيات صالحة لهذا المبنى بعد.</value></data>
+  <data name="No walking route is available. The saved paths do not connect your starting node to this destination." xml:space="preserve"><value>لا يتوفر مسار مشي. المسارات المحفوظة لا تصل نقطة البداية بهذه الوجهة.</value></data>
+  <data name="No active walking path is near your location. The nearest is {0:N0} m away; you must be within {1:N0} m of the campus walking graph." xml:space="preserve"><value>لا يوجد مسار مشي فعال قريب من موقعك. أقرب مسار يبعد {0:N0} متر؛ يجب أن تكون ضمن {1:N0} متر من شبكة المشي.</value></data>
 </root>

@@ -30,6 +30,18 @@ void Check(bool value, string label)
 }
 
 var imageChecksOnly = args.Contains("--image-checks-only");
+if (args.Contains("--provider-checks-only"))
+{
+    await ProviderChecks.Run(Check);
+    Console.WriteLine($"All {checks} isolated OCR provider checks passed.");
+    return;
+}
+if (args.Contains("--cleanup-claims-migration"))
+{
+    await CleanupClaimsMigrationChecks.RunAsync(Check);
+    Console.WriteLine($"All {checks} isolated cleanup migration checks passed.");
+    return;
+}
 var reviewOnly = args.Contains("--card-review-only");
 await ImageStreamingChecks.Run(Check);
 var uploaderDetailsOnly = args.Contains("--uploader-details-only");
@@ -55,7 +67,8 @@ builder.Services.AddAuthorization();
 builder.Services.AddIdentityCore<ApplicationUser>().AddRoles<Microsoft.AspNetCore.Identity.IdentityRole>().AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddScoped<ICampusImageStorage, CampusImageStorage>();
 var failure = new SaveFailure();
-builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(connection.ConnectionString).AddInterceptors(failure));
+var metrics = new QueryMetrics();
+builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(connection.ConnectionString).AddInterceptors(failure, metrics));
 var reader = new FixtureReader();
 builder.Services.AddSingleton<IUniversityCardReader>(reader);
 var blobs = new FixtureBlobStorage();
@@ -82,16 +95,16 @@ try
         Console.WriteLine($"All {checks} image checks passed.");
         return;
     }
+    if (reviewOnly || uploaderDetailsOnly) await db.Database.MigrateAsync();
+    else await UploaderMigrationChecks.RunAsync(db, Check);
     await BlobStorageChecks.Run(storage, blobs, root, Check);
     Check(storageLogs.Entries.Any(x => x.Level == LogLevel.Error && x.Exception is Azure.RequestFailedException),
         "Upload failure logs the original Azure exception");
     blobs.FailDelete = true;
     await storage.DeleteAsync("blob/items/" + Guid.NewGuid().ToString("N") + ".jpg");
     blobs.FailDelete = false;
-    Check(storageLogs.Entries.Any(x => x.Level == LogLevel.Warning && x.Exception is Azure.RequestFailedException),
+    Check(storageLogs.Entries.Any(x => x.Level == LogLevel.Warning && x.Message.Contains("RequestFailedException")),
         "Cleanup failure logs its exception without failing the workflow");
-    if (reviewOnly || uploaderDetailsOnly) await db.Database.MigrateAsync();
-    else await UploaderMigrationChecks.RunAsync(db, Check);
     Check(!db.Database.HasPendingModelChanges(), "EF model matches migration snapshot");
     db.Users.AddRange(new ApplicationUser { Id = "reporter", Email = "202301183@zu.edu.jo", FullName = "Uploader name", UserName = "reporter", NormalizedUserName = "REPORTER" },
         new ApplicationUser { Id = "other", Email = "202399999@zu.edu.jo", UserName = "other", NormalizedUserName = "OTHER" });
@@ -223,6 +236,25 @@ try
     using var fixtureBytes = new MemoryStream();
     await fixtureImage.SaveAsync(fixtureBytes, new SixLabors.ImageSharp.Formats.Png.PngEncoder());
     var png = fixtureBytes.ToArray();
+    if (args.Contains("--cleanup-races-only"))
+    {
+        await CleanupRaceChecks.RunAsync(db, storage, blobs, png, Check);
+        Console.WriteLine($"All {checks} cleanup race checks passed.");
+        return;
+    }
+    if (args.Contains("--cleanup-retries-only"))
+    {
+        await CleanupRetryChecks.RunAsync(db, storage, blobs, png, Check);
+        Console.WriteLine($"All {checks} cleanup retry checks passed.");
+        return;
+    }
+    if (args.Contains("--audit-data"))
+    {
+        await AuditDataChecks.RunAsync(db, storage, reader, metrics, png, scope.ServiceProvider, Check);
+        await CleanupRetryChecks.RunAsync(db, storage, blobs, png, Check);
+        Console.WriteLine($"All {checks} audit data/cleanup checks passed.");
+        return;
+    }
     if (!reviewOnly) await PhotoFormatChecks.Run(storage, scope.ServiceProvider.GetRequiredService<ICampusImageStorage>(), Check);
     int Files() => blobs.Count;
     async Task<List<LostAndFoundItem>> Items() { db.ChangeTracker.Clear(); return await db.LostAndFoundItems.AsNoTracking().ToListAsync(); }
@@ -231,6 +263,15 @@ try
         var values = new Dictionary<string, string> { ["FoundLocation"] = "Library", ["SecurityOfficeId"] = "1", ["StudentUniversityNumber"] = number };
         if (card != null) values["IsUniversityCard"] = card.Value.ToString();
         return values;
+    }
+    bool ReviewSubmit(string html, string expected)
+    {
+        // Inspect the owning form, submit semantics, and accessible text; icons/whitespace are incidental.
+        var form = Regex.Matches(html, "<form\\b[^>]*>[\\s\\S]*?</form>", RegexOptions.IgnoreCase)
+            .Cast<Match>().SingleOrDefault(x => x.Value.Contains("name=\"ReviewToken\""));
+        if (form == null || !Regex.IsMatch(form.Value, "action=\"/LostAndFound/Create\"")) return false;
+        return Regex.Matches(form.Value, "<button\\b([^>]*)>([\\s\\S]*?)</button>", RegexOptions.IgnoreCase).Cast<Match>()
+            .Any(x => Regex.IsMatch(x.Groups[1].Value, "type=\"submit\"") && WebUtility.HtmlDecode(Regex.Replace(x.Groups[2].Value, "<[^>]+>", "")).Trim() == expected);
     }
     if (reviewOnly)
     {
@@ -246,13 +287,13 @@ try
         var review = await Html(reviewUrl);
         foreach (var field in new[] { "CardOwnerName", "CardOwnerUniversityNumber", "CardOwnerMajor", "CardOwnerFaculty" })
             Check(review.Contains("name=\"" + field + "\""), "Review exposes editable " + field);
-        Check(!review.Contains("data-image-input") && !review.Contains("data-camera-open") && review.Contains(">Submit</button>"), "Review has submission without upload controls");
+        Check(!review.Contains("data-image-input") && !review.Contains("data-camera-open") && ReviewSubmit(review, "Submit"), "Review has submission without upload controls");
         Check(Input(review, "CardOwnerName") == "Owner name" && Input(review, "FoundLocation") == "Library"
             && review.Contains("202301183") && review.Contains("Uploader name") && review.Contains("202301183@zu.edu.jo"), "Redirect preserves OCR, report data, and account-derived uploader identity");
         Check(Input(await Html(reviewUrl), "ReviewToken") == Input(review, "ReviewToken") && reader.Calls == 1, "Refreshing review does not rerun OCR or consume its draft");
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("ar");
         var arabicReview = await Html(reviewUrl);
-        Check(arabicReview.Contains("dir=\"rtl\"") && !arabicReview.Contains(">Submit</button>"), "Review remains localized in Arabic");
+        Check(arabicReview.Contains("dir=\"rtl\"") && ReviewSubmit(arabicReview, "إرسال"), "Review remains localized in Arabic");
         client.DefaultRequestHeaders.AcceptLanguage.Clear();
         var values = Fields(true, "tampered");
         values["ReviewToken"] = Input(review, "ReviewToken");
@@ -809,10 +850,10 @@ try
     }
     var main = new ApplicationUser { UserName = "main@example.test", Email = "main@example.test", FullName = "Main admin" };
     Check((await users.CreateAsync(main)).Succeeded && (await users.AddToRoleAsync(main, "Admin")).Succeeded, "Legacy main administrator fixture created");
-    await DbInitializer.InitializeAsync(app.Services);
+    await DbInitializer.InitializeAsync(app.Services, seedCampus: false);
     await DbInitializer.InitializeAsync(app.Services);
     db.ChangeTracker.Clear(); main = (await users.FindByIdAsync(main.Id))!;
-    Check(await users.IsInRoleAsync(main, "SuperAdmin") && await db.Users.CountAsync(x => x.Id == main.Id && x.Email == DbInitializer.AdminEmail) == 1, "Idempotent seeder preserves administrator identity and promotes it to the configured primary admin address without a new password");
+    Check(!await users.IsInRoleAsync(main, "SuperAdmin") && main.Email == "main@example.test", "Normal initialization never promotes or renames an existing administrator");
     var historyOffice = new SecurityOffice { Name = "History office" };
     db.SecurityOffices.Add(historyOffice); await db.SaveChangesAsync();
     db.LostAndFoundItems.Add(new LostAndFoundItem { UserId = "reporter", StudentUniversityNumber = "202301183", IsUniversityCard = true,
@@ -874,5 +915,5 @@ sealed class SaveFailure : SaveChangesInterceptor
 {
     public bool Fail { get; set; }
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
-        => Fail ? throw new DbUpdateException("Injected save failure") : base.SavingChangesAsync(eventData, result, cancellationToken);
+        => Fail && eventData.Context!.ChangeTracker.Entries<LostAndFoundItem>().Any(x => x.State is EntityState.Added or EntityState.Modified) ? throw new DbUpdateException("Injected save failure") : base.SavingChangesAsync(eventData, result, cancellationToken);
 }

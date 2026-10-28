@@ -1,3 +1,11 @@
+/* Header geometry lives here; semantic colors are owned by theme.css. */
+.site-header { position:sticky; top:0; z-index:1020; border-bottom-width:1px; border-bottom-style:solid; backdrop-filter:blur(12px); }
+.site-header .navbar { min-height:82px; }
+.navbar .nav-link { font-weight:600; padding:.65rem .75rem; }
+@media(max-width:1199px) { .navbar .nav-link { padding:10px; } }
+@media(max-width:1199.98px) { body .site-header .navbar-collapse { padding-top:1rem; padding-bottom:.5rem; } }
+@media(max-width:991.98px) { .site-header .navbar-collapse { padding-inline:0; } }
+@media(max-width:575.98px) { body .site-header .navbar { min-height:68px; } }
 /* Header controls share the application's semantic light/dark palette. */
 .preferences-controls { gap:18px; margin-inline:16px; }
 .theme-toggle,.language-switch,.navbar .account-toggle { height:44px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); }

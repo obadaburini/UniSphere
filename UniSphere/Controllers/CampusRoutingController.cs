@@ -6,6 +6,8 @@ namespace UniSphere.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class CampusRoutingController(CampusRoutingService routing) : Controller
 {
+    private string Text(string key) => HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[key];
+
     [HttpGet]
     public async Task<IActionResult> Starts(CancellationToken ct) => Json(await routing.GetStartsAsync(ct));
     [HttpGet]
@@ -13,7 +15,7 @@ public sealed class CampusRoutingController(CampusRoutingService routing) : Cont
     {
         if (!NavigatorRoomInput.TryParse(roomNumber, out _))
             return BadRequest(new { message = HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[NavigatorRoomInput.InvalidMessage].Value });
-        if (!ModelState.IsValid) return BadRequest(new { message = "Set My Location to provide valid current coordinates." });
+        if (!ModelState.IsValid) return BadRequest(new { message = Text("Set My Location to provide valid current coordinates.") });
         try
         {
             // Coordinates always take precedence, even if a testing node was also supplied.
@@ -24,8 +26,13 @@ public sealed class CampusRoutingController(CampusRoutingService routing) : Cont
                 var fallback = startNodeId ?? (await routing.GetStartsAsync(ct)).DefaultStartNodeId;
                 if (fallback.HasValue) return Json(await routing.RouteAsync(destination, fallback.Value, ct, roomNumber));
             }
-            return BadRequest(new { message = "Click Set My Location before calculating a campus walking route." });
+            return BadRequest(new { message = Text("Click Set My Location before calculating a campus walking route.") });
         }
-        catch (ArgumentException error) { return BadRequest(new { message = HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[error.Message].Value }); }
+        catch (ArgumentException error)
+        {
+            var text = HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>();
+            return BadRequest(new { message = error is RouteInputException input
+                ? text[input.ResourceKey, input.Arguments].Value : text[error.Message].Value });
+        }
     }
 }

@@ -1,4 +1,6 @@
-﻿namespace UniSphere.Models;
+namespace UniSphere.Models;
+
+public enum OtpDeliveryState { LegacyAccepted, Pending, Accepted, Failed }
 
 public enum EmailOtpPurpose { EmailVerification, PasswordReset }
 
@@ -9,6 +11,7 @@ public sealed class EmailOtpChallenge
     public string UserId { get; set; } = "";
     public ApplicationUser User { get; set; } = null!;
     public EmailOtpPurpose Purpose { get; set; }
+    public OtpDeliveryState DeliveryState { get; set; }
     public string CodeHash { get; set; } = "";
     public DateTimeOffset CreatedAtUtc { get; set; }
     public DateTimeOffset ExpiresAtUtc { get; set; }

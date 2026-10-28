@@ -1,0 +1,105 @@
+/* Shared motion language: short feedback, quiet surfaces, one campus entrance. */
+:root {
+    --motion-quick: 150ms;
+    --motion-fast: 250ms;
+    --motion-emphasis: 500ms;
+    --motion-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --motion-icon: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Both icons keep their own layer so a second click reverses smoothly. */
+.theme-toggle { overflow: hidden; }
+.theme-toggle-icons { display: inline-grid; place-items: center; width: 24px; height: 24px; }
+.theme-toggle .theme-icon {
+    grid-area: 1 / 1;
+    line-height: 1;
+    transition: opacity 400ms var(--motion-icon),
+        transform 550ms var(--motion-icon),
+        filter 400ms var(--motion-icon);
+}
+.theme-toggle .theme-icon-sun { opacity: 1; transform: rotate(0) scale(1); filter: blur(0); }
+.theme-toggle .theme-icon-moon { opacity: 0; transform: rotate(-180deg) scale(.15); filter: blur(6px); }
+[data-theme=dark] .theme-toggle .theme-icon-sun { opacity: 0; transform: rotate(180deg) scale(.15); filter: blur(6px); }
+[data-theme=dark] .theme-toggle .theme-icon-moon { opacity: 1; transform: rotate(0) scale(1); filter: blur(0); }
+
+/* The chosen theme expands from the switch; browsers without snapshots retain the icon swap. */
+html[data-theme-transition] * {
+    /* Snap palette colors inside the new snapshot; the circular reveal supplies continuity. */
+    transition-property:transform,translate,scale,rotate,opacity,filter,clip-path !important;
+}
+html[data-theme-transition]::view-transition { pointer-events:none; }
+html[data-theme-transition]::view-transition-group(root) { animation-duration:700ms; }
+html[data-theme-transition]::view-transition-old(root),
+html[data-theme-transition]::view-transition-new(root) { mix-blend-mode:normal; }
+html[data-theme-transition]::view-transition-old(root) { animation:none; z-index:1; }
+html[data-theme-transition]::view-transition-new(root) {
+    z-index:2;
+    animation:theme-reveal 700ms cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes theme-reveal {
+    from { clip-path:circle(0 at var(--theme-reveal-x) var(--theme-reveal-y)); }
+    to { clip-path:circle(var(--theme-reveal-radius) at var(--theme-reveal-x) var(--theme-reveal-y)); }
+}
+
+/* Animate painted surfaces only; no full-page snapshots or layout changes. */
+body, .site-header, .product-footer, .workspace-bar,
+.home-page :is(.home-hero, .home-service, .home-service-icon, .home-university, .home-info, .home-photo-caption) {
+    transition: background-color var(--motion-fast) ease-out,
+        color var(--motion-fast) ease-out, border-color var(--motion-fast) ease-out;
+}
+.home-page .home-service { transition: background-color var(--motion-fast) ease-out,
+    color var(--motion-fast) ease-out, border-color var(--motion-quick) ease-out,
+    box-shadow var(--motion-fast) var(--motion-out); }
+.home-page :is(.home-hero-photo, .home-university-photo img) { transition: filter var(--motion-fast) ease-out; }
+
+/* Tactile feedback stays on controls; large cards keep a steady reading surface. */
+.btn, .theme-toggle, .navbar .account-toggle, .language-switch button {
+    transition: background-color var(--motion-quick) ease-out, color var(--motion-quick) ease-out,
+        border-color var(--motion-quick) ease-out, box-shadow var(--motion-quick) ease-out,
+        scale var(--motion-quick) var(--motion-out);
+}
+.btn:not(:disabled):not(.disabled):active,
+.theme-toggle:active, .navbar .account-toggle:active, .language-switch button:active { scale: .96; }
+
+.home-page .service-arrow { --arrow-step: 4px; transition: translate var(--motion-fast) var(--motion-out); }
+html[dir=rtl] .home-page .service-arrow { --arrow-step: -4px; }
+.home-page .home-service:focus-visible .service-arrow { translate: var(--arrow-step) 0; }
+@media (hover: hover) and (pointer: fine) {
+    .home-page .home-service:hover .service-arrow { translate: var(--arrow-step) 0; }
+}
+
+/* Independent translate/scale preserve Bootstrap Popper's positioning transform. */
+.site-header .dropdown-menu {
+    transform-origin: top center;
+    transition: opacity var(--motion-quick) var(--motion-out),
+        translate var(--motion-quick) var(--motion-out), scale var(--motion-quick) var(--motion-out),
+        display var(--motion-quick) allow-discrete;
+}
+/* Bootstrap releases Popper's coordinates on hide, so dismissal stays immediate. */
+.site-header .dropdown-menu:not(.show) { opacity: 0; translate: 0 -4px; scale: .99; transition: none; }
+.site-header .dropdown-menu.show { opacity: 1; translate: 0 0; scale: 1; transition-duration: var(--motion-fast); }
+@starting-style {
+    .site-header .dropdown-menu.show { opacity: 0; translate: 0 -8px; scale: .97; }
+}
+.site-header .dropdown-toggle::after { transition: rotate var(--motion-fast) var(--motion-out); }
+.site-header .dropdown-toggle[aria-expanded=true]::after { rotate: 180deg; }
+.modal.fade .modal-dialog { transition: transform var(--motion-quick) var(--motion-out); }
+.modal.fade.show .modal-dialog { transition-duration: var(--motion-fast); }
+
+/* The home entrance is coordinated by home-motion.js, with visible static defaults. */
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-theme-transition]::view-transition-group(root),
+    html[data-theme-transition]::view-transition-old(root),
+    html[data-theme-transition]::view-transition-new(root) { animation:none !important; }
+    .theme-toggle .theme-icon,
+    body, .site-header, .product-footer, .workspace-bar,
+    .home-page *, .btn, .theme-toggle, .navbar .account-toggle, .language-switch button,
+    .site-header .dropdown-menu, .site-header .dropdown-toggle::after, .modal.fade .modal-dialog {
+        animation: none !important;
+        transition: none !important;
+    }
+    .btn:active, .theme-toggle:active, .navbar .account-toggle:active, .language-switch button:active { scale: 1; }
+    .theme-toggle .theme-icon { transform: none; filter: none; }
+    .home-page .home-service .service-arrow { translate: none; }
+}

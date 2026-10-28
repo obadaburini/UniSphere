@@ -41,9 +41,7 @@ public class CampusController(ApplicationDbContext context) : Controller
     public async Task<IActionResult> Directory([FromServices] CampusDirectory directory, string? search, string? category, int page = 1, CancellationToken cancellationToken = default)
     {
         ViewData["Search"] = search; ViewData["Category"] = category; ViewData["Page"] = Math.Clamp(page,1,1000);
-        return View((await directory.PhysicalAsync(cancellationToken))
-            .Where(b => (string.IsNullOrWhiteSpace(category) || b.Category == category) && CampusDirectory.MatchesDestination(b, search))
-            .Skip((Math.Clamp(page, 1, 1000) - 1) * 24).Take(24).ToList());
+        return View(await directory.SearchAsync(search, category, page, 24, cancellationToken));
     }
     [HttpGet]
     public async Task<IActionResult> Suggestions([FromServices] CampusDirectory directory, string? search, CancellationToken cancellationToken)
@@ -72,11 +70,13 @@ public class CampusController(ApplicationDbContext context) : Controller
     public async Task<IActionResult> OutdoorRoute(int buildingId, double latitude, double longitude, [FromServices] IOutdoorRoutingService routing, CancellationToken cancellationToken)
     {
         var start = new GeographicPoint(latitude,longitude);
-        if (!ModelState.IsValid || !Request.HasFormContentType || !Request.Form.ContainsKey("latitude") || !Request.Form.ContainsKey("longitude") || !start.IsValid) return BadRequest(new { message = "Choose a valid starting point." });
+        if (!ModelState.IsValid || !Request.HasFormContentType || !Request.Form.ContainsKey("latitude") || !Request.Form.ContainsKey("longitude") || !start.IsValid) return BadRequest(new { message = Text("Choose a valid starting point.") });
         var b = await new CampusDirectory(context).PhysicalDestinationAsync(buildingId, cancellationToken);
-        if (b?.Latitude == null || b.Longitude == null) return BadRequest(new { message = "This location has not been positioned on the campus map yet." });
+        if (b?.Latitude == null || b.Longitude == null) return BadRequest(new { message = Text("This location has not been positioned on the campus map yet.") });
         return Json(await routing.RouteAsync(start,new(b.Latitude.Value,b.Longitude.Value),cancellationToken));
     }
+
+    private string Text(string key) => HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResource>>()[key];
 
     public Task<IActionResult> Index(string? search, int? buildingId, int page = 1) => Task.FromResult<IActionResult>(buildingId.HasValue ? RedirectToAction(nameof(Map), new { buildingId }) : RedirectToAction(nameof(Directory), new { search, page }));
 

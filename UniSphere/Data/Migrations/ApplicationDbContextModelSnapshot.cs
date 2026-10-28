@@ -564,6 +564,9 @@ namespace UniSphere.Data.Migrations
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<int>("DeliveryState")
+                        .HasColumnType("int");
+
                     b.Property<DateTimeOffset>("ExpiresAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -599,6 +602,38 @@ namespace UniSphere.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("EmailOtpChallenges");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.ImageCleanupJob", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("DeletionClaimed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ImagePath")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateTimeOffset>("NotBeforeUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("UploadCompleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ImageCleanupJobs");
                 });
 
             modelBuilder.Entity("UniSphere.Models.LostAndFound.LostAndFoundItem", b =>

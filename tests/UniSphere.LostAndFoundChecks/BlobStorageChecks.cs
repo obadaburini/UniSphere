@@ -44,11 +44,11 @@ internal static class BlobStorageChecks
 
 internal sealed class StorageLogCapture : ILoggerProvider, ILogger
 {
-    public System.Collections.Concurrent.ConcurrentQueue<(LogLevel Level, Exception? Exception)> Entries { get; } = new();
+    public System.Collections.Concurrent.ConcurrentQueue<(LogLevel Level, Exception? Exception, string Message)> Entries { get; } = new();
     public ILogger CreateLogger(string categoryName) => this;
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
     public bool IsEnabled(LogLevel logLevel) => true;
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        => Entries.Enqueue((logLevel, exception));
+        => Entries.Enqueue((logLevel, exception, formatter(state, exception)));
     public void Dispose() { }
 }

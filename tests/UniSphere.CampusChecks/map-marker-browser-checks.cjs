@@ -1,29 +1,36 @@
-// Real Leaflet marker DOM and production CSS: test expansion without moving saved coordinates.
-module.exports=async({evaluate,call,check,delay,width,culture})=>{
-    const label = `[data-building-key="building-1"] .campus-building-label`;
-    const scale = `new DOMMatrix(getComputedStyle(document.querySelector(${JSON.stringify(label)})).transform).a`;
-    check(await evaluate(`document.querySelectorAll('.campus-building-marker[role=button]').length===2 && document.querySelectorAll('.campus-building-name').length===2`),'Named building markers replace generic dots '+width+' '+culture);
-    await evaluate(`window.markerAnchor=document.querySelector('[data-building-key="building-1"]').style.transform;`);
-    const point=await evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(label)}).getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);
-    const compact=await evaluate(scale);
-    await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:point.x,y:point.y});await delay(230);
-    check(await evaluate(scale)>compact+.1,'Hover expands unselected college name '+width+' '+culture);
-    await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:5,y:90});await delay(150);
-    check(await evaluate(scale)<.9,'Leaving restores compact unselected name '+width+' '+culture);
-    check(await evaluate(`document.querySelector('[data-building-key="building-1"]').style.transform===markerAnchor && document.querySelectorAll('.campus-building-marker[aria-pressed=true]').length===0`),'Hover never changes coordinates or selects a destination');
-    await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
-    await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
-    await evaluate(`document.querySelector('[data-building-key="building-1"]').focus()`);await delay(230);
-    check(await evaluate(scale)>.99,'Keyboard focus also expands name');
-    await call('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
-    await call('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});await delay(120);
-    check(await evaluate(`document.querySelector('[data-building-key="building-1"]').getAttribute('aria-pressed')==='true' && document.getElementById('finder-where-to').value==='building-1'`),'Space selects building and keeps its label expanded');
-    await evaluate(`document.querySelector('[data-building-key="building-2"]').click()`);await delay(230);
-    check(await evaluate(`document.querySelectorAll('.campus-building-marker[aria-pressed=true]').length===1 && document.querySelector('[data-building-key="building-2"]').classList.contains('is-selected') && !document.querySelector('[data-building-key="building-1"]').classList.contains('is-selected')`),'Tap/click promotes new college and clears previous selection');
-    check(await evaluate(`document.getElementById('campus-walking-route').parentElement.classList.contains('${width>900?'navigator-controls':'navigator-main'}')`),'Route information stays outside the map at '+width);
-    await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
-    check(await evaluate(`getComputedStyle(document.querySelector(${JSON.stringify(label)})).transitionDuration==='0s'`),'Marker expansion respects reduced motion');
-    check(await evaluate(`getComputedStyle(document.querySelector('.campus-building-marker.is-selected .campus-building-label')).transitionDuration==='0s'`),'Selected marker also respects reduced motion');
-    await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
-    await evaluate('document.activeElement?.blur()');
+// Production Leaflet markers: selection declutters names without removing destinations.
+module.exports = async ({ evaluate, call, check, delay, width, culture }) => {
+    const first = '[data-building-key="building-1"]';
+    const second = '[data-building-key="building-2"]';
+    const select = key => evaluate(`document.getElementById('finder-where-to').value='${key}';document.getElementById('finder-where-to').dispatchEvent(new Event('change'));document.activeElement?.blur()`);
+    check(await evaluate(`document.querySelectorAll('.campus-building-marker[role=button]').length>=2`), 'Named, keyboard-accessible building markers '+width+' '+culture);
+    await select('building-1');
+    await call('Input.dispatchMouseEvent', { type:'mouseMoved', x:5, y:5 });
+    await delay(200);
+    check(await evaluate(`document.querySelector('#campus-finder-map').classList.contains('has-destination') && getComputedStyle(document.querySelector('${first} .campus-building-name')).visibility==='visible'`), 'Selected destination keeps its full name');
+    const compact = await evaluate(`(()=>{const label=document.querySelector('${second} .campus-building-label'),style=getComputedStyle(label);return {width:style.width,height:style.height,radius:style.borderRadius,name:getComputedStyle(label.querySelector('.campus-building-name')).visibility,code:getComputedStyle(label.querySelector('.campus-building-code')).display,classes:label.parentElement.className}})()`);
+    check(compact.width===compact.height && compact.radius==='50%' && compact.name==='hidden' && compact.code==='none', 'Other colleges become circles with hidden names and codes: '+JSON.stringify(compact));
+    // Focus lets Leaflet bring the other building into view before exercising its hit area.
+    await evaluate(`document.querySelector('${second}').focus();document.querySelector('${second}').scrollIntoView({block:'center'});document.querySelector('${second}').blur()`);
+    await delay(350);
+    await evaluate(`window.markerAnchor=document.querySelector('${second}').style.transform`);
+    const point = await evaluate(`(()=>{const r=document.querySelector('${second} .campus-building-symbol').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);
+    await call('Input.dispatchMouseEvent', { type:'mouseMoved', ...point }); await delay(200);
+    check(await evaluate(`getComputedStyle(document.querySelector('${second} .campus-building-name')).visibility==='visible' && document.querySelector('${first}').getAttribute('aria-pressed')==='true' && document.querySelector('${second}').style.transform===markerAnchor`), 'Hover reveals the other name without selecting or moving its marker');
+    await call('Input.dispatchMouseEvent', { type:'mouseMoved', x:5, y:5 }); await delay(200);
+    check(await evaluate(`getComputedStyle(document.querySelector('${second} .campus-building-name')).visibility==='hidden'`), 'Leaving a circle hides its college name again');
+    await call('Input.dispatchKeyEvent', { type:'keyDown', key:'Tab', code:'Tab', windowsVirtualKeyCode:9 });
+    await call('Input.dispatchKeyEvent', { type:'keyUp', key:'Tab', code:'Tab', windowsVirtualKeyCode:9 });
+    await evaluate(`document.querySelector('${second}').focus()`); await delay(200);
+    check(await evaluate(`getComputedStyle(document.querySelector('${second} .campus-building-name')).visibility==='visible'`), 'Keyboard focus reveals the college name');
+    await call('Input.dispatchKeyEvent', { type:'keyDown', key:' ', code:'Space', windowsVirtualKeyCode:32 });
+    await call('Input.dispatchKeyEvent', { type:'keyUp', key:' ', code:'Space', windowsVirtualKeyCode:32 });
+    check(await evaluate(`document.getElementById('finder-where-to').value==='building-2' && document.querySelectorAll('.campus-building-marker[aria-pressed=true]').length===1`), 'Keyboard selection updates the destination and clears the old selection');
+    await evaluate(`document.querySelector('${first}').click();document.activeElement?.blur()`);
+    check(await evaluate(`document.getElementById('finder-where-to').value==='building-1' && document.querySelector('${first}').classList.contains('is-selected')`), 'Tap or click promotes a circle to the selected named destination');
+    await call('Emulation.setEmulatedMedia', { features:[{name:'prefers-reduced-motion',value:'reduce'}] });
+    check(await evaluate(`getComputedStyle(document.querySelector('${second} .campus-building-name')).transitionDuration==='0s'`), 'College tooltips respect reduced motion');
+    await call('Emulation.setEmulatedMedia', { features:[] });
+    await evaluate(`document.getElementById('finder-clear-selection').click()`);
+    check(await evaluate(`!document.querySelector('#campus-finder-map').classList.contains('has-destination') && !document.querySelector('.campus-building-marker.is-selected') && getComputedStyle(document.querySelector('${second} .campus-building-name')).visibility==='visible'`), 'Clearing the destination restores all college names');
 };

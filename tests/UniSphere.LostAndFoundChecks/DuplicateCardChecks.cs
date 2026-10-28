@@ -86,6 +86,7 @@ internal static class DuplicateCardChecks
             if (Interlocked.Increment(ref saves) == 1) { FirstSave.TrySetResult(); await Release.Task.WaitAsync(token); }
             return await inner.SaveAsync(image, isPrivate, token);
         }
+        public Task<bool> TryDeleteAsync(string path) => inner.TryDeleteAsync(path);
         public Task DeleteAsync(string path) => inner.DeleteAsync(path);
         public Task<byte[]?> ReadPrivateAsync(string path, CancellationToken token) => inner.ReadPrivateAsync(path, token);
         public Task<byte[]?> ReadAsync(string path, CancellationToken token) => inner.ReadAsync(path, token);

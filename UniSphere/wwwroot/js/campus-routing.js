@@ -11,28 +11,32 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             const name = document.getElementById("walking-route-destination");
             const overlay = L.layerGroup().addTo(map);
             const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-            let routeReveal = [];
+            let routeReveal = null;
             function finishRouteReveal() {
-                const animations = routeReveal;
-                routeReveal = [];
-                for (const animation of animations) animation.cancel();
+                const animation = routeReveal;
+                routeReveal = null;
+                // Restore each element's original styles on completion or interruption.
+                animation?.revert();
             }
-            function revealRoute(layers) {
+            function revealRoute(layers, entrance) {
                 finishRouteReveal();
-                if (reducedMotion.matches) return;
+                if (reducedMotion.matches || !window.gsap) return;
                 // Animate only the painted strokes; routing and GPS retain the full geometry.
+                const strokes = [];
                 for (const layer of layers) {
                     const path = layer?.getElement();
-                    if (!path?.animate || !path.getTotalLength) continue;
+                    if (!path?.getTotalLength) continue;
                     const length = path.getTotalLength();
                     if (!Number.isFinite(length) || length <= 0) continue;
-                    const animation = path.animate([
-                        { strokeDasharray: `${length} ${length}`, strokeDashoffset: length },
-                        { strokeDasharray: `${length} ${length}`, strokeDashoffset: 0 }
-                    ], { duration: 800, easing: "linear" });
-                    animation.onfinish = finishRouteReveal;
-                    routeReveal.push(animation);
+                    strokes.push({ path, length });
                 }
+                if (!strokes.length) return;
+                routeReveal = gsap.timeline({ onComplete: finishRouteReveal });
+                for (const { path, length } of strokes) routeReveal.fromTo(path,
+                    { strokeDasharray: `${length} ${length}`, strokeDashoffset: length },
+                    { strokeDashoffset: 0, duration: 1, ease: "power1.inOut" }, 0);
+                // Animate the label, preserving Leaflet's marker positioning transform.
+                if (entrance) routeReveal.from(entrance, { opacity: 0, y: 6, duration: .25, ease: "power3.out" }, .85);
             }
             map.on("movestart zoomstart", finishRouteReveal);
             reducedMotion.addEventListener("change", finishRouteReveal);
@@ -66,7 +70,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             function renderProgress() {
                 const n = navigation;
                 // The first GPS fix often repeats the origin; keep the introduction playing.
-                if (routeReveal.length && n.progress === 0 && !n.completed) return;
+                if (routeReveal && n.progress === 0 && !n.completed) return;
                 finishRouteReveal();
                 let i = 0;
                 while (i < n.lengths.length - 2 && n.lengths[i + 1] <= n.progress) i++;
@@ -267,7 +271,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 const bounds = [...points, [location.latitude, location.longitude]];
                 if (Number.isFinite(destination.latitude) && Number.isFinite(destination.longitude)) bounds.push([destination.latitude, destination.longitude]);
                 map.fitBounds(bounds, { padding: [45, 45], maxZoom: 18, animate: false });
-                revealRoute([outline, navigation.remaining]);
+                revealRoute([outline, navigation.remaining], entranceLabel);
                 calculate.textContent = routeText("Recalculate Route");
                 panel.dataset.navigationState = "navigating";
                 voice?.begin(points,lengths,offEpisode,result.steps || []);

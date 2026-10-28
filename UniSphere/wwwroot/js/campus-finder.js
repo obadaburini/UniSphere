@@ -34,8 +34,8 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
         const code = document.createElement("bdi"); code.className = "campus-building-code"; code.textContent = b.code;
         if (!b.code || b.code.length > 12) code.hidden = true;
         label.append(icon, name, code);
-        const marker = L.marker([b.latitude, b.longitude], { icon:L.divIcon({ className:"campus-building-marker", html:label, iconSize:[44,44], iconAnchor:[22,44] }),
-            keyboard:true, title:b.name, bubblingMouseEvents:false });
+        const marker = L.marker([b.latitude, b.longitude], { icon:L.divIcon({ className:"campus-building-marker", html:label, iconSize:[44,44], iconAnchor:[22,22] }),
+            keyboard:true, bubblingMouseEvents:false });
         marker.on("add", () => {
             const node = marker.getElement(); node.dataset.buildingKey = b.key;
             node.setAttribute("aria-label", b.name + (b.code ? " · " + b.code : "")); node.setAttribute("aria-pressed", "false");
@@ -112,6 +112,7 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
     element.addEventListener("campus:path-editing", e => { locationRequest++; setPicking(false); pick.disabled=!!e.detail; locate.disabled=!!e.detail; });
     function select(b) {
         destination=b; selection.replaceChildren(); selection.hidden=!b;
+        element.classList.toggle("has-destination", !!b);
         const details = document.getElementById("navigator-details");
         if (details) details.hidden = !b;
         const code = document.getElementById("navigator-building-code");

@@ -814,4 +814,22 @@
   <data name="No security offices have been added yet." xml:space="preserve"><value>No security offices have been added yet.</value></data>
   <data name="Add an office using the form to get started." xml:space="preserve"><value>Add an office using the form to get started.</value></data>
   <data name="Delete security office {0}" xml:space="preserve"><value>Delete security office {0}</value></data>
+  <data name="If the details match an eligible account, you will receive instructions to continue." xml:space="preserve"><value>If the details match an eligible account, you will receive instructions to continue.</value></data>
+  <data name="Pagination" xml:space="preserve"><value>Pagination</value></data>
+  <data name="Page {0}" xml:space="preserve"><value>Page {0}</value></data>
+  <data name="The office could not be added. Check whether that name already exists." xml:space="preserve"><value>The office could not be added. Check whether that name already exists.</value></data>
+  <data name="This security office cannot be deleted because it is currently used by Lost and Found items." xml:space="preserve"><value>This security office cannot be deleted because it is currently used by Lost and Found items.</value></data>
+  <data name="Choose a valid starting point." xml:space="preserve"><value>Choose a valid starting point.</value></data>
+  <data name="This location has not been positioned on the campus map yet." xml:space="preserve"><value>This location has not been positioned on the campus map yet.</value></data>
+  <data name="Set My Location to provide valid current coordinates." xml:space="preserve"><value>Set My Location to provide valid current coordinates.</value></data>
+  <data name="Click Set My Location before calculating a campus walking route." xml:space="preserve"><value>Click Set My Location before calculating a campus walking route.</value></data>
+  <data name="Set My Location to provide valid current coordinates before calculating a route." xml:space="preserve"><value>Set My Location to provide valid current coordinates before calculating a route.</value></data>
+  <data name="Choose Campus Walking Route from an existing building or faculty." xml:space="preserve"><value>Choose Campus Walking Route from an existing building or faculty.</value></data>
+  <data name="This destination building is no longer available." xml:space="preserve"><value>This destination building is no longer available.</value></data>
+  <data name="No active campus walking nodes are available yet." xml:space="preserve"><value>No active campus walking nodes are available yet.</value></data>
+  <data name="No active campus walking paths are available yet." xml:space="preserve"><value>No active campus walking paths are available yet.</value></data>
+  <data name="Choose an active starting node." xml:space="preserve"><value>Choose an active starting node.</value></data>
+  <data name="This building does not have valid campus coordinates yet." xml:space="preserve"><value>This building does not have valid campus coordinates yet.</value></data>
+  <data name="No walking route is available. The saved paths do not connect your starting node to this destination." xml:space="preserve"><value>No walking route is available. The saved paths do not connect your starting node to this destination.</value></data>
+  <data name="No active walking path is near your location. The nearest is {0:N0} m away; you must be within {1:N0} m of the campus walking graph." xml:space="preserve"><value>No active walking path is near your location. The nearest is {0:N0} m away; you must be within {1:N0} m of the campus walking graph.</value></data>
 </root>

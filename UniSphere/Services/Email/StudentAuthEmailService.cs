@@ -41,6 +41,7 @@ public sealed class StudentAuthEmailService(ApplicationDbContext db, UserManager
             do { code = (generator ?? new EmailOtpGenerator()).Generate(); }
             while (challenge.CodeHash.Length > 0 && Matches(challenge, user, purpose, code));
             if (code.Length != 6 || code.Any(c => c is < '0' or > '9')) throw new InvalidOperationException("Invalid OTP generator output.");
+            challenge.DeliveryState = OtpDeliveryState.Pending;
             challenge.CreatedAtUtc = now;
             challenge.ExpiresAtUtc = now.AddMinutes(10);
             challenge.UsedAtUtc = null;
@@ -50,6 +51,7 @@ public sealed class StudentAuthEmailService(ApplicationDbContext db, UserManager
             challenge.CodeHash = hasher.HashPassword(challenge, BoundCode(user, purpose, code));
             await db.SaveChangesAsync(token);
             await transaction.CommitAsync(token);
+            var issuedHash = challenge.CodeHash;
             var reset = purpose == EmailOtpPurpose.PasswordReset;
             var subject = reset ? "UniSphere Password Reset Code" : "UniSphere Verification Code";
             var instruction = text[reset ? "Your password reset code is:" : "Your verification code is:"].Value;
@@ -59,7 +61,20 @@ public sealed class StudentAuthEmailService(ApplicationDbContext db, UserManager
             var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
             var direction = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr";
             var html = $"<!doctype html><html lang=\"{language}\" dir=\"{direction}\"><head><meta charset=\"utf-8\"></head><body><p>UniSphere</p><p>{E(instruction)}</p><p dir=\"ltr\">{code}</p><p>{E(expiration)}</p><p>{E(ignore)}</p></body></html>";
-            return await sender.SendAsync(user.Email!, subject, html, $"UniSphere\n\n{instruction}\n\n{code}\n\n{expiration}\n\n{ignore}", token);
+            bool accepted;
+            try { accepted = await sender.SendAsync(user.Email!, subject, html, $"UniSphere\n\n{instruction}\n\n{code}\n\n{expiration}\n\n{ignore}", token); }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                // A canceled or ambiguous send is never treated as provider acceptance.
+                logger.LogWarning("Email code transport did not confirm acceptance ({FailureType}).", ex.GetType().Name);
+                accepted = false;
+            }
+            // Completion is conditional on this exact issuance, never the mutable tracked row.
+            await db.EmailOtpChallenges.Where(x => x.Id == challenge.Id && x.CodeHash == issuedHash
+                && x.DeliveryState == OtpDeliveryState.Pending).ExecuteUpdateAsync(
+                updates => updates.SetProperty(x => x.DeliveryState, accepted ? OtpDeliveryState.Accepted : OtpDeliveryState.Failed), CancellationToken.None);
+            await db.Entry(challenge).ReloadAsync(CancellationToken.None);
+            return accepted;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -123,7 +138,7 @@ public sealed class StudentAuthEmailService(ApplicationDbContext db, UserManager
     private async Task<EmailOtpChallenge?> ValidateAsync(ApplicationUser user, EmailOtpPurpose purpose, string code, CancellationToken token)
     {
         var challenge = await db.EmailOtpChallenges.SingleOrDefaultAsync(x => x.UserId == user.Id && x.Purpose == purpose, token);
-        if (challenge == null || challenge.UsedAtUtc != null || challenge.ExpiresAtUtc <= DateTimeOffset.UtcNow || challenge.FailedAttemptCount >= 5) return null;
+        if (challenge == null || challenge.DeliveryState is OtpDeliveryState.Pending or OtpDeliveryState.Failed || challenge.UsedAtUtc != null || challenge.ExpiresAtUtc <= DateTimeOffset.UtcNow || challenge.FailedAttemptCount >= 5) return null;
         if (code.Length != 6 || code.Any(c => c is < '0' or > '9') || !Matches(challenge, user, purpose, code))
         {
             challenge.FailedAttemptCount++;

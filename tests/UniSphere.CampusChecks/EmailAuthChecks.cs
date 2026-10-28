@@ -22,10 +22,10 @@ internal static class EmailAuthChecks
 {
     public static async Task RunAsync(bool local = false, bool skipMigrations = false)
     {
-        if (!local) throw new InvalidOperationException("Use --email-auth-local: OTP checks are isolated from application databases.");
+        if (!local || skipMigrations) throw new InvalidOperationException("Use --email-auth-local: checks require a fresh disposable database with the complete migration chain.");
         var count = 0;
         void Check(bool ok, string name) { if (!ok) throw new InvalidOperationException(name); Console.WriteLine("PASS: " + name); count++; }
-        const string connection = @"Server=(localdb)\MSSQLLocalDB;Database=UniSphereOtpChecks;Trusted_Connection=True;TrustServerCertificate=True";
+        var connection = @"Server=(localdb)\MSSQLLocalDB;Database=UniSphereOtpChecks_" + Guid.NewGuid().ToString("N") + ";Trusted_Connection=True;TrustServerCertificate=True";
         await using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(connection).Options);
         if (skipMigrations)
         {
@@ -33,7 +33,7 @@ internal static class EmailAuthChecks
                 await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sys.tables WHERE name IN ('AspNetUsers', 'AspNetRoles', 'EmailOtpChallenges')").SingleAsync() != 3)
                 throw new InvalidOperationException("The existing OTP test database is unavailable or lacks required OTP tables.");
         }
-        else await db.Database.MigrateAsync(); // Dedicated retained database; validates the complete migration chain.
+        else await db.Database.MigrateAsync(); // Unique disposable database; validates the complete migration chain.
         var collection = new ServiceCollection().AddLogging().AddUniSphereLocalization();
         collection.AddControllersWithViews(); collection.AddSingleton(db);
         collection.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
@@ -176,6 +176,17 @@ internal static class EmailAuthChecks
                 var staff = new ApplicationUser { UserName = role == "Admin" ? "admin@zu.edu.jo" : role.ToLowerInvariant() + "-" + id + "@example.invalid", Email = role == "Admin" ? "admin@zu.edu.jo" : role.ToLowerInvariant() + "-" + id + "@example.invalid", FullName = "OTP staff fixture" };
                 Check((await users.CreateAsync(staff, password)).Succeeded, role + " fixture created"); fixtureIds.Add(staff.Id); await users.AddToRoleAsync(staff, role);
                 Check(await Controller().Login(new() { Identifier = staff.Email!, Password = password }, "/") is LocalRedirectResult && staff.StudentId == null && await signIn.CanSignInAsync(staff), role + " login is exempt from Student OTP and StudentId");
+                await users.SetLockoutEnabledAsync(staff, false); // Legacy staff row.
+                for (var attempt = 1; attempt <= 5; attempt++)
+                {
+                    await Controller().Login(new() { Identifier = staff.Email!, Password = "Wrong123!" }, "/");
+                    Check(attempt == 5 ? await users.IsLockedOutAsync(staff) : await users.GetAccessFailedCountAsync(staff) == attempt,
+                        role + " failed password counted once at attempt " + attempt);
+                }
+                Check(await Controller().Login(new() { Identifier = staff.Email!, Password = password }, "/") is ViewResult,
+                    role + " correct password is denied during lockout");
+                await users.SetLockoutEndDateAsync(staff, null);
+                await users.ResetAccessFailedCountAsync(staff);
                 await users.AddToRoleAsync(staff, "Student");
                 Check(await signIn.CanSignInAsync(staff) && !await mail.SendConfirmationAsync(staff), role + " mixed-role compatibility preserved");
             }
@@ -230,7 +241,7 @@ internal static class EmailAuthChecks
             Check(await failedRegistration.Register(new() { StudentId = id + "3", Email = failedAddress, FullName = "Delivery fixture", Password = password, ConfirmPassword = password }) is RedirectToActionResult { ActionName: "VerifyEmail" }, "Registration preserves OTP recovery when sending fails");
             fixtureIds.Add((await users.FindByEmailAsync(failedAddress))!.Id);
             failedRegistration.VerifyEmail();
-            Check(failedRegistration.ViewData["VerificationDeliveryFailed"] is true, "Registration email failure is visible on OTP form instead of silently claiming delivery");
+            Check(failedRegistration.ViewData["VerificationDeliveryFailed"] == null, "Registration OTP page does not disclose transport state");
             sender.Succeed = true;
             var twoFactorStudent = new ApplicationUser { UserName = "twofactor-" + id + "@example.invalid", Email = "twofactor-" + id + "@example.invalid", FullName = "Two factor fixture", StudentId = id + "4" };
             await users.CreateAsync(twoFactorStudent, password); fixtureIds.Add(twoFactorStudent.Id); await users.AddToRoleAsync(twoFactorStudent, "Student");
@@ -242,14 +253,15 @@ internal static class EmailAuthChecks
                 Check(method.GetCustomAttributes(typeof(ValidateAntiForgeryTokenAttribute), true).Any(), method.Name + " preserves antiforgery");
             foreach (var action in new[] { "Register", "ResendVerification", "ForgotPassword", "VerifyEmail", "VerifyResetCode", "ResetPassword" })
                 Check(typeof(AccountController).GetMethods().Single(m => m.Name == action && m.GetCustomAttributes(typeof(HttpPostAttribute),true).Any()).GetCustomAttributes(typeof(Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute),true).Any(), action + " preserves rate limiting");
+            await AuditAuthChecks.RunAsync(db, services, Controller, Check);
             await OtpRegressionChecks.RunAsync(db, services, Check);
             await CheckSenderAsync(Check);
-            Console.WriteLine($"All {count} OTP/email/auth checks passed. No real email sent. Dedicated test database retained.");
+            Console.WriteLine($"All {count} OTP/email/auth checks passed. No real email sent. Disposable test database removed on exit.");
         }
         finally
         {
             db.ChangeTracker.Clear();
-            await db.Users.Where(x => fixtureIds.Contains(x.Id)).ExecuteDeleteAsync();
+            await db.Database.EnsureDeletedAsync();
         }
     }
     public static async Task CheckMigrationAsync()

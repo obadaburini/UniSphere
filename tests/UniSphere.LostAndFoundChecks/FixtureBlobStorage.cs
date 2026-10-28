@@ -7,6 +7,7 @@ internal sealed class FixtureBlobStorage : IBlobStorageService
     public int Count => images.Count;
     public bool FailUpload { get; set; }
     public bool FailDelete { get; set; }
+    public Func<string, Task>? BeforeUpload { get; set; }
     public int StreamReads { get; private set; }
     public int BodyDownloads { get; private set; }
     public Task<StoredImage?> OpenReadAsync(string name, string? ifNoneMatch, CancellationToken token)
@@ -19,11 +20,11 @@ internal sealed class FixtureBlobStorage : IBlobStorageService
         BodyDownloads++;
         return Task.FromResult<StoredImage?>(new(new MemoryStream(bytes, writable: false), etag));
     }
-    public Task UploadAsync(string name, byte[] bytes, string contentType, CancellationToken token)
+    public async Task UploadAsync(string name, byte[] bytes, string contentType, CancellationToken token)
     {
+        if (BeforeUpload != null) await BeforeUpload(name);
         images[name] = bytes.ToArray();
         if (FailUpload) throw new Azure.RequestFailedException(503, "Fixture upload failure");
-        return Task.CompletedTask;
     }
     public Task<byte[]?> ReadAsync(string name, CancellationToken token) =>
         Task.FromResult(images.TryGetValue(name, out var bytes) ? bytes.ToArray() : null);

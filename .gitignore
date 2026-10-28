@@ -5,6 +5,7 @@
 
 # dotenv files
 .env
+sixlabors.lic
 
 # User-specific files
 *.rsuser

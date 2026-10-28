@@ -8,11 +8,12 @@ internal static class ProviderChecks
     public static async Task Run(Action<bool, string> check)
     {
         var handler = new ProviderHandler();
+        var logs = new OcrLogger();
         using var http = new HttpClient(handler);
-        var missing = new AzureUniversityCardReader(http, Options.Create(new UniversityCardReaderOptions()));
+        var missing = new AzureUniversityCardReader(http, Options.Create(new UniversityCardReaderOptions()), logs);
         check(!(await missing.ReadAsync([1], "image/png", default)).Success && handler.Calls == 0, "Missing Azure config fails without network call");
         var configured = new AzureUniversityCardReader(http, Options.Create(new UniversityCardReaderOptions
-        { Endpoint = "https://fixture.cognitiveservices.azure.com", ApiKey = "fixture-not-a-secret", ModelId = "unisphere-university-card-v2" }));
+        { Endpoint = "https://fixture.cognitiveservices.azure.com", ApiKey = "fixture-not-a-secret", ModelId = "unisphere-university-card-v2" }), logs);
         var result = await configured.ReadAsync([1], "image/png", default);
         check(result.IsValid && result.Major == "Computing", "Azure exact lowercase major field is mapped");
         check(handler.CorrectRequest, "Azure request uses configured model, API version, key header and image stream");
@@ -34,6 +35,40 @@ internal static class ProviderChecks
         check(!(await configured.ReadAsync([1], "image/png", default)).Success && handler.Calls == before + 1, "Azure key never sent to a foreign operation location");
         handler.ForeignLocation = false; handler.Fail = true;
         check(!(await configured.ReadAsync([1], "image/png", default)).Success, "Azure HTTP error fails gracefully");
+        handler.FailureStatus = HttpStatusCode.Unauthorized;
+        await configured.ReadAsync([1], "image/png", default);
+        handler.Fail = false;
+        handler.Json = "{\"status\":\"failed\"}";
+        await configured.ReadAsync([1], "image/png", default);
+        handler.ThrowNetwork = true;
+        await configured.ReadAsync([1], "image/png", default);
+        handler.ThrowNetwork = false;
+        using (var canceled = new CancellationTokenSource())
+        {
+            canceled.Cancel();
+            try { await configured.ReadAsync([1], "image/png", canceled.Token); throw new Exception("Cancellation was swallowed"); }
+            catch (OperationCanceledException) when (canceled.IsCancellationRequested) { }
+        }
+        var timed = new AzureUniversityCardReader(http, Options.Create(new UniversityCardReaderOptions
+        { Endpoint = "https://fixture.cognitiveservices.azure.com", ApiKey = "fixture-not-a-secret", Timeout = TimeSpan.FromMilliseconds(10) }), logs);
+        await timed.ReadAsync([1], "image/png", default);
+        foreach (var category in new[] { "Configuration", "Analysis", "OperationLocation", "ProviderHttp", "Authentication", "Network", "ProviderOperation", "UserCanceled", "ProviderTimeout" })
+            check(logs.Entries.Any(e => Equals(e["Category"], category)), "OCR diagnostics classify " + category);
+        check(logs.Entries.All(e => e.ContainsKey("Stage") && e.ContainsKey("ElapsedMs") && e.ContainsKey("TraceId")),
+            "OCR diagnostics carry structured phase, duration and safe correlation ID");
+        var serialized = System.Text.Json.JsonSerializer.Serialize(logs.Entries);
+        check(!serialized.Contains("fixture-not-a-secret") && !serialized.Contains("Owner name") && !serialized.Contains("202212345") &&
+            !serialized.Contains("cognitiveservices") && !serialized.Contains("valueString"), "OCR logs exclude credentials, card fields and provider bodies");
+    }
+
+    private sealed class OcrLogger : Microsoft.Extensions.Logging.ILogger<AzureUniversityCardReader>
+    {
+        public List<Dictionary<string, object?>> Entries { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel level) => true;
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel level, Microsoft.Extensions.Logging.EventId id, TState state,
+            Exception? error, Func<TState, Exception?, string> format)
+        { if (state is IEnumerable<KeyValuePair<string, object?>> fields) Entries.Add(fields.ToDictionary(x => x.Key, x => x.Value)); }
     }
 
     private sealed class ProviderHandler : HttpMessageHandler
@@ -42,13 +77,16 @@ internal static class ProviderChecks
         public bool CorrectRequest { get; private set; }
         public bool ForeignLocation { get; set; }
         public bool Fail { get; set; }
+        public bool ThrowNetwork { get; set; }
+        public HttpStatusCode FailureStatus { get; set; } = HttpStatusCode.ServiceUnavailable;
         public string Json { get; set; } = """
             {"status":"succeeded","analyzeResult":{"documents":[{"fields":{"StudentName":{"valueString":"Owner name"},"UniversityNumber":{"valueString":"202212345"},"major":{"valueString":"Computing"},"Faculty":{"valueString":"Technology"}}}]}}
             """;
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             Calls++;
-            if (Fail) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+            if (ThrowNetwork) throw new HttpRequestException("Sensitive synthetic provider diagnostic");
+            if (Fail) return Task.FromResult(new HttpResponseMessage(FailureStatus));
             if (request.Method == HttpMethod.Post)
             {
                 CorrectRequest = request.RequestUri!.AbsolutePath.EndsWith("/unisphere-university-card-v2:analyze")

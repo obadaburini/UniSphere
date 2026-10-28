@@ -65,7 +65,7 @@ internal static class CampusMigrationChecks
         var entrance = new CampusEntrance { Building = sectionBuilding, CampusNode = sectionNode, Name = "Preserved entrance" };
         db.CampusEntrances.Add(entrance); await db.SaveChangesAsync();
         var latest = (await db.Database.GetAppliedMigrationsAsync()).Last();
-        var previousSection = (await db.Database.GetAppliedMigrationsAsync()).Reverse().Skip(1).First();
+        const string previousSection = "20261020041050_RemoveTransportationModule";
         await migrator.MigrateAsync(previousSection);
         await migrator.MigrateAsync(latest);
         Check(await db.CampusEntrances.AnyAsync(e => e.Id == entrance.Id && e.CampusNodeId == sectionNode.Id && e.Name == "Preserved entrance") &&

@@ -32,12 +32,17 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
             : items.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id);
     }
 
-    public async Task<IActionResult> Index(string? search, CancellationToken token, string type = "all", string sort = "newest")
+    public async Task<IActionResult> Index(string? search, CancellationToken token, string type = "all", string sort = "newest", int page = 1)
     {
         ViewData["Search"] = search;
         ViewData["Type"] = type is "cards" or "items" ? type : "all";
         ViewData["Sort"] = sort == "oldest" ? sort : "newest";
-        return View(await FilterAndSort(db.LostAndFoundItems.AsNoTracking().Include(x => x.SecurityOffice), search, type, sort).ToListAsync(token));
+        page = Math.Clamp(page, 1, 100000);
+        ViewData["Page"] = page;
+        var rows = await FilterAndSort(db.LostAndFoundItems.AsNoTracking().Include(x => x.SecurityOffice), search, type, sort)
+            .Skip((page - 1) * 24).Take(25).ToListAsync(token);
+        ViewData["HasNextPage"] = rows.Count > 24;
+        return View(rows.Take(24).ToList());
     }
 
     public async Task<IActionResult> Details(int id, CancellationToken token)
@@ -151,7 +156,7 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
             catch (DbUpdateException)
             {
                 db.Entry(office).State = EntityState.Detached;
-                ModelState.AddModelError("", "The office could not be added. Check whether that name already exists.");
+                ModelState.AddModelError("", Text("The office could not be added. Check whether that name already exists."));
             }
         }
         return await Offices(form, token);
@@ -163,7 +168,7 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         var office = await db.SecurityOffices.FindAsync([id], token);
         if (office == null) return NotFound();
         const string used = "This security office cannot be deleted because it is currently used by Lost and Found items.";
-        if (await db.LostAndFoundItems.AnyAsync(x => x.SecurityOfficeId == id, token)) ModelState.AddModelError("", used);
+        if (await db.LostAndFoundItems.AnyAsync(x => x.SecurityOfficeId == id, token)) ModelState.AddModelError("", Text(used));
         else
         {
             db.SecurityOffices.Remove(office);
@@ -172,6 +177,8 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         }
         return await Offices(new(), token);
     }
+
+    private string Text(string key) => HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[key];
 
     private async Task<IActionResult> Offices(SecurityOfficeForm form, CancellationToken token)
     {

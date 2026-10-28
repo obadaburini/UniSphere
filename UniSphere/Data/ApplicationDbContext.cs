@@ -7,6 +7,7 @@ namespace UniSphere.Data;
 
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
+    public DbSet<ImageCleanupJob> ImageCleanupJobs => Set<ImageCleanupJob>();
     public DbSet<EmailOtpChallenge> EmailOtpChallenges => Set<EmailOtpChallenge>();
     public DbSet<CampusNode> CampusNodes => Set<CampusNode>();
     public DbSet<CampusEntrance> CampusEntrances => Set<CampusEntrance>();
@@ -27,6 +28,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<ImageCleanupJob>().Property(x => x.ImagePath).HasMaxLength(250);
+        builder.Entity<ImageCleanupJob>().Property(x => x.UploadCompleted).HasDefaultValue(false);
         builder.Entity<ApplicationUser>().Property(x => x.StudentId).HasMaxLength(64);
         builder.Entity<ApplicationUser>().HasIndex(x => x.StudentId).IsUnique().HasFilter("[StudentId] IS NOT NULL");
         builder.Entity<EmailOtpChallenge>(entity =>

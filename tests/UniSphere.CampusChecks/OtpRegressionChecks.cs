@@ -87,13 +87,54 @@ internal static class OtpRegressionChecks
             AccountController Failure() => new(users, signIn, mail, failureCooldown) { ControllerContext = Controller().ControllerContext, TempData = Controller().TempData };
             sender.Succeed = false; generator.Next = "067890";
             var failedVerify = Failure(); await failedVerify.ResendVerification(new UniSphere.ViewModels.Account.StudentEmailViewModel { Identifier = user.Email! }); failedVerify.VerifyEmail();
-            check(failedVerify.ViewData["VerificationDeliveryFailed"] is true && !user.EmailConfirmed, "Resend SMTP failure is visible and account remains unverified");
+            check(failedVerify.ViewData["VerificationDeliveryFailed"] == null && !user.EmailConfirmed, "Resend SMTP failure remains private and account remains unverified");
             var failedReset = Failure(); await failedReset.ForgotPassword(new() { Identifier = user.Email! }); failedReset.VerifyResetCode();
-            check(failedReset.ViewData["ResetDeliveryFailed"] is true, "ForgotPassword SMTP failure is visible instead of claiming success");
+            check(failedReset.ViewData["ResetDeliveryFailed"] == null, "ForgotPassword SMTP failure does not expose delivery state");
             sender.Throw = true;
             await Age(EmailOtpPurpose.PasswordReset); generator.Next = "078901";
             check(!await mail.SendResetAsync(user), "Thrown email transport failure propagates as safe unsuccessful delivery");
             sender.Throw = false; sender.Succeed = true;
+
+            var failedDelivery = await Challenge(EmailOtpPurpose.PasswordReset);
+            check(failedDelivery.DeliveryState == OtpDeliveryState.Failed &&
+                await mail.VerifyResetCodeAsync(user.Email!, generator.Next) == null,
+                "Failure after saving records durable failure and cannot authorize password reset");
+            check(!await mail.SendResetAsync(user), "Failed delivery still enforces persisted resend cooldown");
+            await Age(EmailOtpPurpose.PasswordReset);
+            generator.Next = "123456";
+            check(await mail.SendResetAsync(user) && (await Challenge(EmailOtpPurpose.PasswordReset)).DeliveryState == OtpDeliveryState.Accepted,
+                "Explicit retry replaces a failed challenge and records provider acceptance");
+
+            // Suspend an old transport while a different context issues a newer challenge.
+            await Age(EmailOtpPurpose.PasswordReset);
+            generator.Next = "234567";
+            var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            sender.BeforeSend = async () => { entered.TrySetResult(); await release.Task; };
+            sender.Succeed = false;
+            var delayed = mail.SendResetAsync(user);
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            try
+            {
+                await using var newerDb = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(db.Database.GetConnectionString()).Options);
+                var setup = new ServiceCollection().AddLogging().AddUniSphereLocalization();
+                setup.AddSingleton(newerDb).AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+                setup.AddIdentity<ApplicationUser, IdentityRole>().AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
+                using var provider = setup.BuildServiceProvider();
+                var newerUsers = provider.GetRequiredService<UserManager<ApplicationUser>>();
+                var newerUser = (await newerUsers.FindByIdAsync(user.Id))!;
+                var pending = await newerDb.EmailOtpChallenges.SingleAsync(x => x.UserId == user.Id && x.Purpose == EmailOtpPurpose.PasswordReset);
+                check(pending.DeliveryState == OtpDeliveryState.Pending, "Restarted context sees an in-flight issuance as pending");
+                pending.CreatedAtUtc = DateTimeOffset.UtcNow.AddMinutes(-2); await newerDb.SaveChangesAsync();
+                var newerMail = StudentAuthTestSupport.Email(newerUsers, provider, new RecordingEmailSender());
+                check(await newerMail.SendResetAsync(newerUser), "A newer request can replace an abandoned pending issuance after cooldown");
+                var newerHash = pending.CodeHash;
+                release.TrySetResult(); await delayed;
+                await newerDb.Entry(pending).ReloadAsync();
+                check(pending.DeliveryState == OtpDeliveryState.Accepted && pending.CodeHash == newerHash,
+                    "Late failed send cannot invalidate a newer accepted challenge");
+            }
+            finally { release.TrySetResult(); sender.BeforeSend = null; sender.Succeed = true; }
 
             // Different DbContexts represent requests in different processes; SQL locks must serialize them.
             await Age(EmailOtpPurpose.EmailVerification); generator.Next = "089012";

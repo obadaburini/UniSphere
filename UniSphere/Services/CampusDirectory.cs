@@ -12,6 +12,8 @@ public record CampusReference(string Key, string Name, string Code, string[] Cod
 }
 public record CampusDestination(string Key, int? BuildingId, string Name, string Code, string Category, string Services, double? Latitude, double? Longitude, string Url) {
 
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<string> SearchAliases { get; init; } = [];
     public string? ImagePath { get; init; }
     public string? CampusWalkingRouteUrl => BuildingId.HasValue ? "/Campus/Map?buildingId=" + BuildingId.Value : null;
 }
@@ -48,7 +50,7 @@ public class CampusDirectory(ApplicationDbContext context)
             return new CampusDestination("building-" + b.Id, b.Id, reference?.Name ?? b.Name,
                 string.Join(" / ", b.DisplayCodes.Concat(group.Where(x => x != b).SelectMany(x => x.DisplayCodes)).Distinct()), b.Category,
                 string.Join(" · ", group.SelectMany(x => x.Contents).Where(c => c.IsActive).Select(c => c.Name).Distinct()),
-                b.Latitude, b.Longitude, "/Campus/Map?buildingId=" + b.Id) { ImagePath = BuildingImage(b) };
+                b.Latitude, b.Longitude, "/Campus/Map?buildingId=" + b.Id) { ImagePath = BuildingImage(b), SearchAliases = group.SelectMany(x => x.Aliases).Where(a => a.IsActive).Select(a => a.Name).ToList() };
         }).OrderBy(b => b.Name).ToList();
 
     public async Task<IReadOnlyList<CampusDestination>> PhysicalAsync(CancellationToken ct) =>
@@ -58,7 +60,8 @@ public class CampusDirectory(ApplicationDbContext context)
     {
         if (string.IsNullOrWhiteSpace(search)) return true;
         if (search.Length > 150) return false;
-        return Normalize(b.Name + " " + b.Code + " " + b.Services).Contains(Normalize(search))
+        return b.SearchAliases.Any(a => Normalize(a).Contains(Normalize(search)))
+            || Normalize(b.Name + " " + b.Code + " " + b.Services).Contains(Normalize(search))
             || b.Code.Split('/').Any(code => NormalizeCode(code) == NormalizeCode(search))
             || References.Any(r => r.Name == b.Name && Matches(r, search))
             || CampusPlaceSeeds.All.Any(p => p.ArabicName == b.Name && Normalize(p.EnglishName + " " + p.ArabicName).Contains(Normalize(search)));
@@ -66,15 +69,25 @@ public class CampusDirectory(ApplicationDbContext context)
 
     public async Task<CampusDestination?> PhysicalDestinationAsync(int id, CancellationToken ct)
     {
-        var buildings = await WithStructure(context.Buildings.AsNoTracking()).ToListAsync(ct);
-        var building = buildings.FirstOrDefault(b => b.Id == id);
+        var building = await context.Buildings.AsNoTracking().Include(b => b.AdditionalCodes).SingleOrDefaultAsync(b => b.Id == id, ct);
         if (building == null) return null;
         if (CampusBuildingNormalizer.CanonicalId(building) is int canonicalId)
-            building = buildings.FirstOrDefault(b => b.Id == canonicalId);
+            building = await context.Buildings.AsNoTracking().Include(b => b.AdditionalCodes).SingleOrDefaultAsync(b => b.Id == canonicalId, ct);
         if (building == null || !building.IsActive) return null;
         var reference = ReferenceFor(building);
-        return PhysicalDestinations(buildings.Where(b => reference == null ? b.Id == id : ReferenceFor(b)?.Key == reference.Key)).FirstOrDefault();
+        var query = context.Buildings.AsNoTracking().Where(b => b.IsActive);
+        if (reference == null) query = query.Where(b => b.Id == building.Id);
+        else
+        {
+            var normalizedCodes = reference.Codes.Select(NormalizeCode).ToHashSet();
+            var codes = reference.Codes.Concat(new[] { "A", "B", "D", "H", "L", "S", "Q", "ا", "إ", "آ", "ه" }
+                .Where(c => normalizedCodes.Contains(NormalizeCode(c)))).Select(c => c.Replace("ـ", "")).Distinct().ToArray();
+            query = query.Where(b => b.Id == building.Id || b.ReferenceKey == reference.Key || b.ReferenceKey == reference.SeedReferenceKey
+                || codes.Contains(b.Code.Replace("ـ", "").ToUpper()) || b.AdditionalCodes.Any(c => c.IsActive && codes.Contains(c.Value.Replace("ـ", "").ToUpper())));
+        }
+        return PhysicalDestinations(await WithStructure(query).ToListAsync(ct)).FirstOrDefault();
     }
+
     // Supplied directory. Verified coordinates are maintained by ZarqaCampusSeeder.
     public static IReadOnlyList<CampusReference> References { get; } = new CampusReference[]
     {
@@ -109,11 +122,30 @@ public class CampusDirectory(ApplicationDbContext context)
     public async Task<IReadOnlyList<CampusDestination>> SearchAsync(string? search, string? category, int page, int size, CancellationToken cancellationToken)
     {
         if (search?.Length > 150) return [];
-        var query = context.Buildings.AsNoTracking().Where(b => b.IsActive);
-        if (!string.IsNullOrWhiteSpace(search)) query = ApplySearch(query, search);
-        if (!string.IsNullOrWhiteSpace(category)) query = query.Where(b => b.Category == category);
-        var buildings = await WithStructure(query).OrderBy(b => b.Name).ThenBy(b => b.Id).Skip((Math.Clamp(page, 1, 1000) - 1) * size).Take(size).ToListAsync(cancellationToken);
-        var results = buildings.Select(FromBuilding).ToList();
-        return results;
+        size = Math.Clamp(size, 1, 100);
+        // Page physical groups using a small identity/code catalog. Load full presentation
+        // data only for the selected groups; wings are never split between pages.
+        var active = context.Buildings.AsNoTracking().Where(b => b.IsActive);
+        var catalog = await active.Select(b => new Building { Id = b.Id, Name = b.Name, Code = b.Code,
+            ReferenceKey = b.ReferenceKey, Category = b.Category, IsActive = true,
+            AdditionalCodes = b.AdditionalCodes.Where(c => c.IsActive).ToList() }).ToListAsync(cancellationToken);
+        HashSet<int>? matched = null;
+        if (!string.IsNullOrWhiteSpace(search))
+            matched = (await ApplySearch(active, search).Select(b => b.Id).ToListAsync(cancellationToken)).ToHashSet();
+        var selected = catalog.Where(b => NormalizeCode(b.Code) != "IT")
+            .GroupBy(b => ReferenceFor(b)?.Key ?? "building-" + b.Id)
+            .Select(group => {
+                var reference = ReferenceFor(group.First());
+                var primary = group.OrderBy(b => reference != null && NormalizeCode(b.Code) == NormalizeCode(reference.Code) ? 0 : 1).ThenBy(b => b.Id).First();
+                return new { Rows = group, Primary = primary, Name = reference?.Name ?? primary.Name, Reference = reference };
+            })
+            .Where(g => (string.IsNullOrWhiteSpace(category) || g.Primary.Category == category) &&
+                (matched == null || g.Rows.Any(b => matched.Contains(b.Id)) || (g.Reference != null && Matches(g.Reference, search!))
+                    || MatchesDestination(FromBuilding(g.Primary), search)))
+            .OrderBy(g => g.Name).ThenBy(g => g.Primary.Id)
+            .Skip((Math.Clamp(page, 1, 1000) - 1) * size).Take(size)
+            .SelectMany(g => g.Rows.Select(b => b.Id)).ToArray();
+        if (selected.Length == 0) return [];
+        return PhysicalDestinations(await WithStructure(active.Where(b => selected.Contains(b.Id))).ToListAsync(cancellationToken));
     }
 }

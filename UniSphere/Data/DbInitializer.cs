@@ -6,7 +6,7 @@ namespace UniSphere.Data;
 
 public static class DbInitializer
 {
-    public static async Task InitializeAsync(IServiceProvider services, bool seedCampus = true)
+    public static async Task InitializeAsync(IServiceProvider services, bool seedCampus = true, bool seedAdmin = false)
     {
         using var scope = services.CreateScope();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
@@ -29,7 +29,7 @@ public static class DbInitializer
             }
         }
 
-        await SeedAdminAsync(userManager, configuration, logger);
+        if (seedAdmin) await SeedAdminAsync(userManager, configuration, logger);
 
         if (seedCampus) await ZarqaCampusSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
     }
@@ -41,51 +41,28 @@ public static class DbInitializer
         IConfiguration configuration,
         ILogger logger)
     {
-        var configuredEmail = configuration["AdminSeed:Email"]?.Trim();
-        var email = AdminEmail;
-        var password = configuration["AdminSeed:Password"];
-        var fullName = configuration["AdminSeed:FullName"]?.Trim();
-
-        var admin = await userManager.FindByEmailAsync(email);
-        if (admin is null)
+        var email = configuration["AdminSeed:Email"]?.Trim() ?? AdminEmail;
+        var approvedId = configuration["AdminSeed:ApprovedUserId"]?.Trim();
+        ApplicationUser? admin;
+        if (!string.IsNullOrWhiteSpace(approvedId))
         {
-            // Reuse the configured old administrator, or a single unambiguous top-level account.
-            var existing = (await userManager.GetUsersInRoleAsync(RoleNames.Admin))
-                .Concat(await userManager.GetUsersInRoleAsync(RoleNames.SuperAdmin)).DistinctBy(x => x.Id).ToList();
-            var configured = string.IsNullOrWhiteSpace(configuredEmail) ? null : await userManager.FindByEmailAsync(configuredEmail);
-            admin = configured != null && existing.Any(x => x.Id == configured.Id) ? configured
-                : existing.Count == 1 ? existing[0] : null;
-            if (admin != null)
-            {
-                admin.Email = email;
-                admin.UserName = email;
-                admin.EmailConfirmed = true;
-                Ensure(await userManager.UpdateAsync(admin));
-                Ensure(await userManager.UpdateSecurityStampAsync(admin));
-            }
-            else
-            {
-                if (string.IsNullOrWhiteSpace(password) || string.IsNullOrWhiteSpace(fullName))
-                    throw new InvalidOperationException("Configure AdminSeed:Password and AdminSeed:FullName in User Secrets before creating the primary administrator.");
-                admin = new ApplicationUser
-                {
-                    UserName = email,
-                    Email = email,
-                    FullName = fullName,
-                    EmailConfirmed = true
-                };
-
-                Ensure(await userManager.CreateAsync(admin, password));
-
-                logger.LogInformation("System Admin account {AdminEmail} was created.", email);
-            }
+            admin = await userManager.FindByIdAsync(approvedId)
+                ?? throw new InvalidOperationException("Approved administrator ID was not found.");
+            // Approval uses stable identity. Never rewrite existing credentials or profile data.
         }
-
-        if (!admin.EmailConfirmed || admin.UserName != email)
+        else
         {
-            admin.EmailConfirmed = true;
-            admin.UserName = email;
-            Ensure(await userManager.UpdateAsync(admin));
+            admin = await userManager.FindByEmailAsync(email);
+            if (admin != null)
+                throw new InvalidOperationException("Email is already registered. Explicit AdminSeed:ApprovedUserId is required for an existing account.");
+            var password = configuration["AdminSeed:Password"];
+            var fullName = configuration["AdminSeed:FullName"]?.Trim();
+            if (string.IsNullOrWhiteSpace(password) || string.IsNullOrWhiteSpace(fullName))
+                throw new InvalidOperationException("Configure AdminSeed:Password and AdminSeed:FullName securely before creating an administrator.");
+            admin = new ApplicationUser { UserName = email, Email = email, FullName = fullName,
+                EmailConfirmed = true, LockoutEnabled = true };
+            Ensure(await userManager.CreateAsync(admin, password));
+            logger.LogInformation("Administrator bootstrap created an account. Retain its stable ID for subsequent explicit bootstrap runs.");
         }
         foreach (var role in new[] { RoleNames.Admin, RoleNames.SuperAdmin })
             if (!await userManager.IsInRoleAsync(admin, role)) Ensure(await userManager.AddToRoleAsync(admin, role));

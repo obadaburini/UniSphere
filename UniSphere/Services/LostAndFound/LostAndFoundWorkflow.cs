@@ -8,7 +8,10 @@ using UniSphere.ViewModels.LostAndFound;
 
 namespace UniSphere.Services.LostAndFound;
 
-public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundImageStorage storage, IUniversityCardReader reader)
+public sealed record CardReviewDraftCache(IMemoryCache Cache);
+
+public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundImageStorage storage, IUniversityCardReader reader,
+    CardReviewDraftCache? reviewCache = null, ILogger<LostAndFoundWorkflow>? logger = null)
 {
     public const string ReviewRequired = "Review the extracted card owner information and confirm.";
     public const string DuplicateCard = "This university ID card has already been reported. Your upload was not saved.";
@@ -18,10 +21,11 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
             && x.CardOwnerUniversityNumber == universityNumber, token);
     private sealed record Draft(string UserId, int ItemId, ValidatedLostAndFoundImage Image, LostAndFoundForm Form);
     private static readonly MemoryCache Drafts = new(new MemoryCacheOptions { SizeLimit = 50 * 1024 * 1024 });
+    private readonly IMemoryCache drafts = reviewCache?.Cache ?? Drafts;
 
     public LostAndFoundForm? GetReviewForm(string reviewToken, string userId, int itemId)
     {
-        if (!Drafts.TryGetValue(reviewToken, out Draft? draft) || draft == null
+        if (!drafts.TryGetValue(reviewToken, out Draft? draft) || draft == null
             || draft.UserId != userId || draft.ItemId != itemId) return null;
         return CopyReviewForm(draft.Form);
     }
@@ -66,6 +70,7 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
             {
                 UniversityCardReadResult extracted;
                 try { extracted = await reader.ReadAsync(image.Bytes, image.ContentType, token); }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
                 catch (Exception ex) when (ex is not OutOfMemoryException) { return UniversityCardReadResult.Unreadable; }
                 if (!extracted.Success) return extracted.FailureReason ?? UniversityCardReadResult.Unreadable;
                 if (extracted.IsValid && await CardExistsAsync(extracted.UniversityNumber!, item.Id, token)) return DuplicateCard;
@@ -74,7 +79,7 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
                 form.CardOwnerMajor = extracted.Major;
                 form.CardOwnerFaculty = extracted.Faculty;
                 form.ReviewToken = Guid.NewGuid().ToString("N");
-                Drafts.Set(form.ReviewToken, new Draft(item.UserId, item.Id, image, CopyReviewForm(form)),
+                drafts.Set(form.ReviewToken, new Draft(item.UserId, item.Id, image, CopyReviewForm(form)),
                     new MemoryCacheEntryOptions().SetAbsoluteExpiration(TimeSpan.FromMinutes(20)).SetSize(image.Bytes.Length));
                 form.ReviewReady = true;
                 form.ConfirmOwner = false;
@@ -82,7 +87,7 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
             }
             if (!string.IsNullOrEmpty(form.ReviewToken))
             {
-                if (!Drafts.TryGetValue(form.ReviewToken, out Draft? draft) || draft == null
+                if (!drafts.TryGetValue(form.ReviewToken, out Draft? draft) || draft == null
                     || draft.UserId != item.UserId || draft.ItemId != item.Id)
                     return "The card review expired. Upload the image again.";
                 image = draft.Image;
@@ -103,7 +108,7 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
         {
             // Serialize confirmed writes for the same card across users and application instances.
             // No schema change is needed; all card writes use this transaction-owned SQL Server lock.
-            await using var transaction = owner != null && db.Database.CurrentTransaction == null
+            await using var transaction = db.Database.CurrentTransaction == null
                 ? await db.Database.BeginTransactionAsync(token) : null;
             if (owner != null)
             {
@@ -116,6 +121,16 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
                 if (await CardExistsAsync(owner.UniversityNumber!, item.Id, token)) return DuplicateCard;
             }
             if (image != null) newPath = await storage.SaveAsync(image, form.IsUniversityCard!.Value, token);
+            if (newPath != null)
+            {
+                // The worker locks the same reservation before deleting. If it won the race,
+                // abort instead of associating a key that may already have been deleted.
+                var reservation = await db.ImageCleanupJobs.FromSqlInterpolated($"SELECT * FROM [ImageCleanupJobs] WITH (UPDLOCK, HOLDLOCK) WHERE [ImagePath] = {newPath}").SingleOrDefaultAsync(token);
+                if (reservation == null || reservation.DeletionClaimed || !reservation.UploadCompleted)
+                    throw new IOException("Upload reservation is no longer available for association.");
+                db.Remove(reservation);
+                ImageCleanup.Enqueue(db, oldPath);
+            }
             item.ImagePath = newPath ?? oldPath;
             item.Description = string.IsNullOrWhiteSpace(form.Description) ? null : form.Description.Trim();
             item.FoundLocation = form.FoundLocation.Trim();
@@ -142,21 +157,37 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
         }
         catch (Exception ex) when (ex is DbUpdateException or SqlException or IOException or UnauthorizedAccessException or OperationCanceledException)
         {
-            if (newPath != null) await storage.DeleteAsync(newPath);
+            // Pre-upload reservation remains durable after rollback.
+            db.ChangeTracker.Clear();
+            if (newPath != null)
+            {
+                await db.ImageCleanupJobs.Where(x => x.ImagePath == newPath).ExecuteUpdateAsync(
+                    update => update.SetProperty(x => x.NotBeforeUtc, DateTimeOffset.UtcNow), CancellationToken.None);
+                await DrainCleanupAsync();
+            }
             db.Entry(item).State = EntityState.Detached;
             return "The report could not be saved. It may have changed; reload the page and try again.";
         }
-        if (form.ReviewToken != null) Drafts.Remove(form.ReviewToken);
-        if (newPath != null && oldPath.Length > 0) await storage.DeleteAsync(oldPath);
+        if (form.ReviewToken != null) drafts.Remove(form.ReviewToken);
+        await DrainCleanupAsync();
         return null;
+    }
+
+    private async Task DrainCleanupAsync()
+    {
+        // Durable intent is already committed; an unavailable worker/database cannot undo a saved report.
+        try { if (db.Database.CurrentTransaction == null) await new ImageCleanup(db, storage).DrainAsync(CancellationToken.None); }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        { logger?.LogWarning("Deferred image cleanup remains queued ({FailureType}).", ex.GetType().Name); }
     }
 
     public async Task<bool> DeleteAsync(LostAndFoundItem item, CancellationToken token)
     {
         db.LostAndFoundItems.Remove(item);
+        ImageCleanup.Enqueue(db, item.ImagePath);
         try { await db.SaveChangesAsync(token); }
         catch (DbUpdateException) { db.Entry(item).State = EntityState.Detached; return false; }
-        await storage.DeleteAsync(item.ImagePath);
+        await DrainCleanupAsync();
         return true;
     }
 }

@@ -24,7 +24,7 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
             x.IsUniversityCard ? x.CardOwnerName : null, x.IsUniversityCard ? x.CardOwnerMajor : null,
             x.IsUniversityCard ? x.CardOwnerFaculty : null));
 
-    public async Task<IActionResult> Index(CancellationToken token, string? filter = null)
+    public async Task<IActionResult> Index(CancellationToken token, string? filter = null, int page = 1)
     {
         filter = filter?.Trim().ToLowerInvariant();
         if (filter is not ("mine" or "cards" or "other")) filter = "all";
@@ -38,7 +38,12 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
             "other" => items.Where(x => !x.IsUniversityCard),
             _ => items
         };
-        return View(await StudentProjection(items.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id), userId).ToListAsync(token));
+        page = Math.Clamp(page, 1, 100000);
+        ViewData["Page"] = page;
+        var rows = await StudentProjection(items.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
+            .Skip((page - 1) * 24).Take(25), userId).ToListAsync(token);
+        ViewData["HasNextPage"] = rows.Count > 24;
+        return View(rows.Take(24).ToList());
     }
 
     public async Task<IActionResult> Details(int id, CancellationToken token)

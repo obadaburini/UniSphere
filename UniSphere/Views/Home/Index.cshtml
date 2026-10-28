@@ -1,5 +1,9 @@
 @{ ViewData["Title"] = T["Your Campus. Smarter."]; }
 <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
+@section Scripts {
+    <script src="~/lib/gsap/gsap.min.js" asp-append-version="true"></script>
+    <script src="~/js/home-motion.js" asp-append-version="true"></script>
+}
 <div class="home-page">
 <section class="home-hero" aria-labelledby="welcome-heading">
 <img class="home-hero-photo" src="~/images/campus/zarqa-university-gate.jpg" alt="@T["The main entrance to Zarqa University"]" width="1080" height="624" fetchpriority="high" />

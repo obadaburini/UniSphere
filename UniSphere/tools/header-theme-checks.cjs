@@ -15,7 +15,7 @@ function fixture(hour, saved, blocked = false) {
 }
 const check = (a, b) => { assert.equal(a, b); checks++; };
 for (const [hour, expected] of [[0, 'dark'], [5, 'dark'], [6, 'light'], [17, 'light'], [18, 'dark'], [23, 'dark']]) {
-    const f = fixture(hour, null); check(f.root.dataset.theme, expected); check(f.icon.className, expected === 'dark' ? 'bi bi-moon' : 'bi bi-sun');
+    const f = fixture(hour, null); check(f.root.dataset.theme, expected); check(f.attributes['aria-pressed'], String(expected === 'dark'));
 }
 let f = fixture(5, null); f.tick(6); check(f.root.dataset.theme, 'light'); f.tick(18); check(f.root.dataset.theme, 'dark');
 f = fixture(12, null); f.listeners.click(); check(f.storage.value, 'dark'); check(f.attributes['aria-label'], 'Light mode');

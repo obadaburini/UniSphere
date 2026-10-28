@@ -58,8 +58,7 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
         if (!created.Succeeded) { AddErrors(created); return View(model); }
         var role = await users.AddToRoleAsync(user, RoleNames.Student);
         if (!role.Succeeded) { await users.DeleteAsync(user); AddErrors(role); return View(model); }
-        var delivered = await email.SendConfirmationAsync(user, HttpContext.RequestAborted);
-        TempData["VerificationDeliveryFailed"] = !delivered;
+        await email.SendConfirmationAsync(user, HttpContext.RequestAborted);
         TempData["OtpIdentifier"] = user.Email;
         return RedirectToAction(nameof(VerifyEmail));
     }
@@ -67,7 +66,7 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
     [AllowAnonymous, HttpGet]
     public IActionResult Login(string? returnUrl = null) { ViewData["ReturnUrl"] = returnUrl; return View(); }
 
-    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken]
+    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("login")]
     public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
     {
         ViewData["ReturnUrl"] = returnUrl;
@@ -79,9 +78,8 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
             return View(model);
         }
         var student = await StudentAuthentication.RequiresConfirmationAsync(users, user);
-        if (student)
         {
-            // Older student rows may predate Identity's lockout default.
+            // Count failed passwords exactly once for every role, including legacy accounts.
             if (!await users.GetLockoutEnabledAsync(user) && !(await users.SetLockoutEnabledAsync(user, true)).Succeeded)
                 return LoginError(model, "Invalid login attempt.");
             if (await users.IsLockedOutAsync(user)) return LoginError(model, "Your account has been temporarily locked for 1 hour because of repeated failed login attempts. You can use Forgot Password if needed.");
@@ -138,7 +136,6 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
     [AllowAnonymous, HttpGet]
     public IActionResult VerifyEmail()
     {
-        ViewData["VerificationDeliveryFailed"] = TempData["VerificationDeliveryFailed"] is true;
         return View(new EmailOtpViewModel { Identifier = TempData.Peek("OtpIdentifier") as string ?? "" });
     }
     [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("student-email")]
@@ -168,10 +165,8 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
     {
         if (!ModelState.IsValid) return View(model);
         var user = await StudentAsync(model.Identifier);
-        var delivered = false;
         if (cooldown.TryAcquire("EmailVerification:" + (user?.Id ?? users.NormalizeEmail(model.Identifier.Trim()))))
-            if (user != null && !user.EmailConfirmed) delivered = await email.SendConfirmationAsync(user, HttpContext.RequestAborted);
-        TempData["VerificationDeliveryFailed"] = !delivered;
+            if (user != null && !user.EmailConfirmed) await email.SendConfirmationAsync(user, HttpContext.RequestAborted);
         TempData["OtpIdentifier"] = model.Identifier.Trim();
         TempData["OtpRequested"] = true;
         return RedirectToAction(nameof(VerifyEmail));
@@ -184,10 +179,8 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
     {
         if (!ModelState.IsValid) return View(model);
         var user = await StudentAsync(model.Identifier);
-        var delivered = false;
         if (cooldown.TryAcquire("PasswordReset:" + (user?.Id ?? users.NormalizeEmail(model.Identifier.Trim()))))
-            if (user != null) delivered = await email.SendResetAsync(user, HttpContext.RequestAborted);
-        TempData["ResetDeliveryFailed"] = !delivered;
+            if (user != null) await email.SendResetAsync(user, HttpContext.RequestAborted);
         TempData["OtpIdentifier"] = model.Identifier.Trim();
         TempData["OtpRequested"] = true;
         return RedirectToAction(nameof(VerifyResetCode));
@@ -195,7 +188,6 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
     [AllowAnonymous, HttpGet]
     public IActionResult VerifyResetCode()
     {
-        ViewData["ResetDeliveryFailed"] = TempData["ResetDeliveryFailed"] is true;
         return View(new EmailOtpViewModel { Identifier = TempData.Peek("OtpIdentifier") as string ?? "" });
     }
     [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("student-email")]

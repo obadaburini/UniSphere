@@ -27,33 +27,60 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  const chrome=spawn(process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless','--disable-gpu','--no-first-run','--remote-debugging-port=0','--user-data-dir='+directory,'about:blank'],{windowsHide:true,stdio:'ignore'});
  let socket,checks=0;const check=(v,label)=>{if(!v)throw new Error(label);console.log('PASS '+label);checks++;};
  try {
-  const portFile=path.join(directory,'DevToolsActivePort');for(let i=0;i<100&&!fs.existsSync(portFile);i++)await delay(100);
-  const port=fs.readFileSync(portFile,'utf8').split('\n')[0],tabs=await(await fetch('http://127.0.0.1:'+port+'/json')).json();
+  const portFile=path.join(directory,'DevToolsActivePort');let port;
+  for(let i=0;i<100&&!port;i++){
+   try{if(fs.existsSync(portFile))port=fs.readFileSync(portFile,'utf8').split('\n')[0];}catch(error){if(error.code!=='EBUSY')throw error;}
+   if(!port)await delay(100);
+  }
+  if(!port)throw Error('Chrome DevTools did not become ready');
+  const tabs=await(await fetch('http://127.0.0.1:'+port+'/json')).json();
   socket=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);await new Promise((r,j)=>{socket.onopen=r;socket.onerror=j;});
   const pageErrors=[];
   let id=0;const pending=new Map();socket.onmessage=e=>{const d=JSON.parse(e.data),p=pending.get(d.id);if(d.method==="Runtime.exceptionThrown")pageErrors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);if(p){pending.delete(d.id);d.error?p.reject(d.error):p.resolve(d.result);}};
   const call=(method,params={})=>new Promise((resolve,reject)=>{const n=++id;pending.set(n,{resolve,reject});socket.send(JSON.stringify({id:n,method,params}));});
   const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
   await call('Runtime.enable');
-  for(const culture of ['en','ar']) for(const theme of ['light','dark']) for(const width of [390,768,1024,1280,1440,1920]) {
+  await call('Emulation.setFocusEmulationEnabled',{enabled:true});
+  const focused = process.argv.includes('--motion-markers');
+  for(const culture of ['en','ar']) for(const theme of ['light','dark']) for(const width of (focused ? [390,1440] : [390,768,1024,1280,1440,1920])) {
    await call('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:width<500});
    for(const route of Object.keys(routes)) {
+    if(focused && !['/','/Campus/Map','/Account/Login'].includes(route)) continue;
     pageErrors.length=0; await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+route+'?culture='+culture});
     // Wait for the requested document and its scripts, not a fixed rendering time.
     let ready=false;
     for(let attempt=0;attempt<100;attempt++) {
-     ready=await evaluate(`location.pathname===${JSON.stringify(route)} && document.readyState==='complete' && !!document.getElementById('theme-toggle') && typeof window.uiText==='function'`);
+     ready=await evaluate(`location.pathname===${JSON.stringify(route)} && document.readyState==='complete' && !!document.getElementById('theme-toggle') && typeof window.uiText==='function' && !!document.querySelector(${JSON.stringify(route==='/'?'.home-page':route.startsWith('/Account/')?'.auth-brand':route==='/Campus/Map'?'#campus-finder-map':'h1')})`);
      if(ready)break;await delay(100);
     }
     check(ready,'Page ready: '+route);
     await evaluate(`if(document.documentElement.dataset.theme!==${JSON.stringify(theme)})document.getElementById('theme-toggle').click()`);
+    if(focused) await evaluate(`(async()=>{for(let i=0;i<100&&document.documentElement.dataset.theme!==${JSON.stringify(theme)};i++)await new Promise(resolve=>setTimeout(resolve,20));})()`);
     check(await evaluate(`document.documentElement.lang===${JSON.stringify(culture)} && document.documentElement.dir===${JSON.stringify(culture==='ar'?'rtl':'ltr')} && document.documentElement.dataset.theme===${JSON.stringify(theme)}`),'Culture and theme '+culture+' '+theme);
     check(await evaluate(`localStorage.getItem('unisphere-theme')===${JSON.stringify(theme)} || document.documentElement.dataset.theme===${JSON.stringify(theme)}`),'Theme applied');
     check(await evaluate('document.documentElement.scrollWidth <= innerWidth && document.querySelectorAll("h1").length===1'),'No overflow and one heading: '+route+' at '+width);
     check(await evaluate(`!document.querySelector('a[href*=FindRoom]') && !document.querySelector('a[href*="google.com/maps"]')`),'No old Room Finder or external handoff: '+route+' at '+width);
     if(route==='/') {
      check(await evaluate('document.querySelectorAll(".home-service").length===2 && document.querySelector(".home-hero-photo").naturalWidth>0'),'Home services and local campus photograph at '+width);
+     if(focused) {
+      check(await evaluate('!!window.gsap && getComputedStyle(document.querySelector(".home-hero-photo")).animationName==="none"'),'Local GSAP replaces the previous CSS entrance');
+      await evaluate('gsap.globalTimeline.getChildren(false).forEach(animation=>animation.progress(1))');
+      await evaluate('(()=>{'+fs.readFileSync(path.join(root,'UniSphere/wwwroot/js/home-motion.js'),'utf8')+'})()');
+      check(await evaluate('(()=>{const tween=gsap.getTweensOf(document.querySelector(".home-hero-photo")).at(-1);if(!tween)return false;tween.parent.pause(.1);return parseFloat(getComputedStyle(document.querySelector(".home-actions .btn")).opacity)<1})()'),'Home entrance coordinates image and actions in real browser frames');
+      await evaluate('document.querySelector(".home-actions .btn").focus()');
+      const focusState=await evaluate('[...document.querySelectorAll(".home-hero h1,.home-hero h2,.home-hero-copy>p,.home-actions .btn")].map(node=>({tag:node.tagName,opacity:getComputedStyle(node).opacity,style:node.getAttribute("style")}))');
+      check(focusState.every(node=>node.opacity==='1'),'Keyboard focus immediately reveals home content and actions: '+JSON.stringify(focusState));
+      await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+      await delay(100);
+      check(await evaluate('gsap.getTweensOf(document.querySelector(".home-hero-photo")).length===0 && getComputedStyle(document.querySelector(".home-actions .btn")).opacity==="1"'),'Reduced motion keeps home content visible without GSAP animation');
+      await call('Emulation.setEmulatedMedia',{features:[]});
+      await evaluate('gsap.globalTimeline.getChildren(false).forEach(animation=>animation.progress(1));document.activeElement?.blur()');
+     }
      if(width<1200){await evaluate('document.querySelector(".navbar-toggler").click()');await delay(550);check(await evaluate('document.querySelector(".navbar-collapse").classList.contains("show")'),'Responsive navigation opens at '+width);await evaluate('document.querySelector(".navbar-toggler").click()');await delay(350);}
+    }
+    if(route==='/Account/Login') {
+     const loginState=await evaluate('({back:[...document.querySelectorAll(".back-link")].map(node=>node.outerHTML),brand:document.querySelector(".auth-brand")?.getAttribute("href")})');
+     check(loginState.back.length===0 && loginState.brand==='/','Login removes the redundant Back button and retains the brand home link: '+JSON.stringify(loginState));
     }
     if(route==='/Campus/Directory') {
      await evaluate('Promise.all([...document.querySelectorAll(".directory-card img")].map(async i=>{i.loading="eager";await i.decode();}))');
@@ -69,6 +96,11 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
      await evaluate('CampusLocation.set({latitude:32.059,longitude:36.1559},"manual");');await delay(300);
      check(await evaluate('!document.getElementById("campus-walking-route").hidden && document.getElementById("campus-walking-route").dataset.navigationState==="navigating" && document.querySelector(".campus-route-line")!==null'),'Embedded route and localized walking metrics');
 
+     if(focused) {
+      await require('./map-marker-browser-checks.cjs')({evaluate,call,check,delay,width,culture});
+      await evaluate('document.getElementById("finder-where-to").value="building-2";document.getElementById("finder-where-to").dispatchEvent(new Event("change"));');
+      await delay(250);
+     }
      check(await evaluate('!document.getElementById("navigator-start")'),'No Start Navigation button');
      await evaluate('window.invalidateCalls=0;window.originalInvalidate=L.Map.prototype.invalidateSize;L.Map.prototype.invalidateSize=function(...args){invalidateCalls++;return originalInvalidate.apply(this,args)};window.savedRoute=document.querySelector(".campus-route-line");window.savedMarker=document.querySelector(".finder-user-marker");document.getElementById("navigator-fullscreen").click()');await delay(120);
      check(await evaluate('document.querySelector(".navigator-fullscreen").getBoundingClientRect().height===innerHeight && document.querySelector(".campus-route-line")===savedRoute && document.querySelector(".finder-user-marker")===savedMarker && document.getElementById("navigator-fullscreen").getAttribute("aria-pressed")==="true"'),'Fullscreen preserves route and marker at '+width);
@@ -87,7 +119,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
      check(await evaluate('document.getElementById("finder-where-to").value==="building-2" && document.getElementById("finder-where-to").size<=1'),'Dropdown retains selected destination');
 
     }
-    if((width===390||width===1440)&&['/','/Campus/Directory','/Campus/Map'].includes(route)) {
+    if((width===390||width===1440)&&['/','/Campus/Directory','/Campus/Map','/Account/Login'].includes(route)) {
      const metrics=await call('Page.getLayoutMetrics');const shot=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width,height:metrics.cssContentSize.height,scale:1}});
      fs.writeFileSync(path.join(directory,(route==='/'?'Home':route.split('/').at(-1))+'-'+culture+'-'+theme+'-'+width+'.png'),Buffer.from(shot.data,'base64'));
     }
@@ -95,6 +127,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
   }
   // Persistence survives a full reload, and directory preselection keeps the building.
   await evaluate("document.getElementById('theme-toggle').click()");
+  await evaluate('(async()=>{for(let i=0;i<150&&document.documentElement.dataset.themeTransition;i++)await new Promise(resolve=>setTimeout(resolve,20));})()');
   const savedTheme=await evaluate("document.documentElement.dataset.theme");
   await call('Page.reload');await delay(600);
   check(await evaluate('document.documentElement.dataset.theme')===savedTheme,'Theme persists after reload');

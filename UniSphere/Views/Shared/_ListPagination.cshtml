@@ -1,0 +1,9 @@
+@{ var page = ViewData["Page"] as int? ?? 1; }
+@if (page > 1 || ViewData["HasNextPage"] is true)
+{
+<nav aria-label="@T["Pagination"]" class="d-flex gap-3 mt-4">
+    @if (page > 1) { <a asp-action="Index" asp-route-page="@(page - 1)" asp-route-filter="@ViewData["Filter"]" asp-route-search="@ViewData["Search"]" asp-route-type="@ViewData["Type"]" asp-route-sort="@ViewData["Sort"]">@T["Previous"]</a> }
+    <span>@T["Page {0}", page]</span>
+    @if (ViewData["HasNextPage"] is true) { <a asp-action="Index" asp-route-page="@(page + 1)" asp-route-filter="@ViewData["Filter"]" asp-route-search="@ViewData["Search"]" asp-route-type="@ViewData["Type"]" asp-route-sort="@ViewData["Sort"]">@T["Next"]</a> }
+</nav>
+}

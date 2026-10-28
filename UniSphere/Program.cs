@@ -44,6 +44,9 @@ builder.Services.AddSingleton<UniSphere.Services.Email.IEmailOtpGenerator, UniSp
 builder.Services.AddSingleton<StudentEmailCooldown>();
 builder.Services.AddRateLimiter(options =>
 {
+    options.AddPolicy("login", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+        { PermitLimit = 20, Window = TimeSpan.FromMinutes(15), QueueLimit = 0, AutoReplenishment = true }));
     options.AddPolicy("student-email", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
         (context.Connection.RemoteIpAddress?.ToString() ?? "unknown") + ":" + context.Request.RouteValues["action"], _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
         { PermitLimit = 5, Window = TimeSpan.FromMinutes(15), QueueLimit = 0, AutoReplenishment = true }));
@@ -86,6 +89,8 @@ builder.Services.AddHttpClient<UniSphere.Services.LostAndFound.IUniversityCardRe
 builder.Services.AddSingleton<UniSphere.Services.Storage.IBlobStorageService, UniSphere.Services.Storage.BlobStorageService>();
 builder.Services.AddScoped<UniSphere.Services.LostAndFound.ILostAndFoundImageStorage, UniSphere.Services.LostAndFound.LostAndFoundImageStorage>();
 builder.Services.AddScoped<UniSphere.Services.LostAndFound.LostAndFoundWorkflow>();
+builder.Services.AddScoped<UniSphere.Services.LostAndFound.ImageCleanup>();
+builder.Services.AddHostedService<UniSphere.Services.LostAndFound.ImageCleanupWorker>();
 builder.Services.AddScoped<UniSphere.Services.CampusDirectory>();
 builder.Services.AddScoped<UniSphere.Services.CampusPathService>();
 builder.Services.AddScoped<UniSphere.Services.CampusRoutingService>();
@@ -94,7 +99,7 @@ builder.Services.AddScoped<UniSphere.Services.IOutdoorRoutingService, UniSphere.
 builder.Services.AddScoped<UniSphere.Services.ICampusImageStorage, UniSphere.Services.CampusImageStorage>();
 
 var app = builder.Build();
-if (args.Contains("--seed-admin-only")) { await DbInitializer.InitializeAsync(app.Services, seedCampus: false); return; }
+if (args.Contains("--seed-admin-only")) { await DbInitializer.InitializeAsync(app.Services, seedCampus: false, seedAdmin: true); return; }
 var devCleanup = args.FirstOrDefault(x => x.StartsWith("--cleanup-development-users-", StringComparison.Ordinal));
 if (devCleanup != null)
 {

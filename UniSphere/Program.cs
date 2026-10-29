@@ -92,6 +92,8 @@ builder.Services.AddScoped<UniSphere.Services.LostAndFound.LostAndFoundWorkflow>
 builder.Services.AddScoped<UniSphere.Services.LostAndFound.ImageCleanup>();
 builder.Services.AddHostedService<UniSphere.Services.LostAndFound.ImageCleanupWorker>();
 builder.Services.AddScoped<UniSphere.Services.CampusDirectory>();
+builder.Services.AddScoped<UniSphere.Services.MaintenancePhotoStorage>();
+builder.Services.AddHostedService<UniSphere.Services.MaintenancePhotoCleanupWorker>();
 builder.Services.AddScoped<UniSphere.Services.CampusPathService>();
 builder.Services.AddScoped<UniSphere.Services.CampusRoutingService>();
 builder.Services.AddScoped<UniSphere.Services.CampusDeletionService>();

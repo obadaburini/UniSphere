@@ -1,0 +1,23 @@
+/* Maintenance shares the existing tokens, controls and direction-aware Back links. */
+.maintenance-report-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr)); gap:24px; }
+.maintenance-report-card { min-width:0; }
+.maintenance-report-card .card-body { padding:24px; }
+.maintenance-card-action { padding:0 24px 24px; margin-top:auto; }
+.maintenance-facts { display:grid; grid-template-columns:minmax(90px,.4fr) minmax(0,1fr); gap:12px 16px; margin:0; font-size:.875rem; }
+.maintenance-facts dt { color:var(--text-muted); font-weight:500; }
+.maintenance-facts dd { margin:0; overflow-wrap:anywhere; }
+.maintenance-description { white-space:pre-wrap; overflow-wrap:anywhere; }
+.maintenance-status[data-status=Pending] { color:var(--warning); background:var(--warning-soft); }
+.maintenance-status[data-status=InProgress] { color:var(--blue); background:var(--blue-soft); }
+.maintenance-status[data-status=Resolved] { color:var(--success); background:var(--success-soft); }
+.maintenance-details { max-width:900px; }
+.maintenance-admin-details { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr); gap:24px; align-items:start; }
+.maintenance-form .action-toolbar { display:flex; flex-wrap:wrap; gap:12px; }
+.maintenance-gallery { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:16px; }
+.maintenance-gallery img { display:block; width:100%; height:180px; object-fit:cover; border-radius:12px; background:var(--blue-soft); }
+.maintenance-timeline { list-style:none; padding:0; margin-block:16px 0; }
+.maintenance-timeline li { padding-block:0 24px; padding-inline-start:20px; border-inline-start:2px solid var(--blue-soft); overflow-wrap:anywhere; }
+.maintenance-timeline li:last-child { padding-block-end:0; }
+.maintenance-timeline time { display:block; color:var(--text-muted); font-size:.8rem; margin-block-end:8px; }
+@media(max-width:767px) { .maintenance-admin-details { grid-template-columns:minmax(0,1fr); }.maintenance-report-grid { gap:16px; } }
+@media(max-width:575px) { .maintenance-form { padding:20px!important; }.maintenance-facts { grid-template-columns:minmax(0,1fr); gap:4px; }.maintenance-facts dd { margin-bottom:12px; } }

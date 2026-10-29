@@ -59,11 +59,21 @@ if (args.Contains("--admin-campus-audit"))
     return;
 }
 
+if (args.Contains("--campus-marker-icons")) { CampusMarkerIconChecks.Run(args.SkipWhile(x=>x!="--icon-css").Skip(1).FirstOrDefault()); return; }
+if (args.Contains("--campus-marker-audit")) { await CampusMarkerIconChecks.AuditAsync(); return; }
 if (args.Contains("--google-maps-read-only"))
 {
     await GoogleMapsChecks.RunAsync();
     return;
 }
+
+if (args.Contains("--maintenance-apply-schema")) { await MaintenanceEnhancementChecks.InspectSchemaAsync(true); return; }
+
+if (args.Contains("--maintenance-schema-status")) { await MaintenanceEnhancementChecks.InspectSchemaAsync(); return; }
+
+if (args.Contains("--maintenance-browser")) { try { await MaintenanceChecks.RunAsync(true); } catch (Exception exception) { Console.Error.WriteLine(exception); Environment.ExitCode=1; } return; }
+
+if (args.Contains("--maintenance-only")) { try { await MaintenanceChecks.RunAsync(); } catch (Exception exception) { Console.Error.WriteLine(exception); Environment.ExitCode = 1; } return; }
 
 if (args.Contains("--ui-render"))
 {

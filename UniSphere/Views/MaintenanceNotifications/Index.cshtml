@@ -1,0 +1,18 @@
+@using UniSphere.ViewModels.Maintenance
+@using UniSphere.Models.Maintenance
+@model List<MaintenanceNotificationViewModel>
+@{ ViewData["Title"] = T["Notifications"]; var page = (int)ViewData["Page"]!; }
+<link rel="stylesheet" href="~/css/maintenance.css" asp-append-version="true" />
+<header class="page-heading"><h1><i class="bi bi-bell" aria-hidden="true"></i> @T["Notifications"]</h1><p>@T["Maintenance report updates"]</p></header>
+@if(Model.Count == 0) { <section class="empty-state"><i class="bi bi-bell" aria-hidden="true"></i><h2 class="h5">@T["No notifications yet"]</h2></section> }
+else { <div class="d-grid gap-3">@foreach(var notification in Model) {
+    <article class="card p-4"><div class="d-flex flex-wrap justify-content-between gap-3"><div>
+        @if(!notification.IsRead) { <span class="badge bg-primary">@T["Unread"]</span> }
+        <h2 class="h6 mt-2">@if(notification.Kind == MaintenanceNotificationKind.NewReport) { @T["New maintenance report in {0}", T[notification.BuildingName]] }
+        else if(notification.Kind == MaintenanceNotificationKind.StatusChanged) { @T["Your maintenance report #{0} is now {1}.", notification.ReportId, T[MaintenanceLabels.Status(notification.Status!.Value)]] }
+        else { @T["A public update was added to your maintenance report #{0}.", notification.ReportId] }</h2>
+        <time class="text-secondary"><bdi>@notification.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</bdi></time></div>
+        <form asp-action="Read" asp-route-id="@notification.Id" method="post"><button class="btn btn-outline-primary" type="submit">@T["View report and mark as read"]</button></form>
+    </div></article>
+}</div> }
+<nav class="d-flex gap-3 mt-4" aria-label="@T["Pagination"]">@if(page > 1) { <a asp-action="Index" asp-route-page="@(page-1)" class="btn btn-outline-secondary">@T["Previous"]</a> }@if(ViewData["HasNextPage"] is true) { <a asp-action="Index" asp-route-page="@(page+1)" class="btn btn-outline-secondary">@T["Next"]</a> }</nav>

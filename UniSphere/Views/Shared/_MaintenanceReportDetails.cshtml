@@ -1,0 +1,27 @@
+@using UniSphere.ViewModels.Maintenance
+@using UniSphere.Models.Maintenance
+@model MaintenanceDetailsViewModel
+<section class="card p-4 maintenance-details" aria-label="@T["Maintenance report information"]">
+    <div class="mb-4"><span class="badge status-badge maintenance-status" data-status="@Model.Status"><i class="bi @(Model.Status == MaintenanceStatus.Resolved ? "bi-check-circle" : "bi-clock-history")" aria-hidden="true"></i> @T[MaintenanceLabels.Status(Model.Status)]</span></div>
+    <dl class="maintenance-facts"><dt>@T["Issue Type"]</dt><dd>@T[MaintenanceLabels.Category(Model.Category)]</dd><dt>@T["Building"]</dt><dd>@T[Model.BuildingName]</dd><dt>@T["Room / Location"]</dt><dd dir="auto">@(Model.RoomNumber ?? T["Not specified"].Value)</dd><dt>@T["Created (UTC)"]</dt><dd><bdi>@Model.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</bdi></dd>
+        @if(Model.UpdatedAtUtc.HasValue) { <dt>@T["Updated (UTC)"]</dt><dd><bdi>@Model.UpdatedAtUtc.Value.ToString("yyyy-MM-dd HH:mm")</bdi></dd> }
+        @if(Model.ResolvedAtUtc.HasValue) { <dt>@T["Resolved (UTC)"]</dt><dd><bdi>@Model.ResolvedAtUtc.Value.ToString("yyyy-MM-dd HH:mm")</bdi></dd> }
+        @if(Model.ReporterName != null) { <dt>@T["Reported By"]</dt><dd>@Model.ReporterName</dd> }
+        @if(Model.ReporterEmail != null) { <dt>@T["Email"]</dt><dd><bdi>@Model.ReporterEmail</bdi></dd> }
+    </dl>
+    <partial name="_MaintenanceLocation" model="Model" />
+    <h2 class="h5 mt-4">@T["Issue description"]</h2><p class="maintenance-description mb-0" dir="auto">@Model.Description</p>
+</section>
+<section class="card p-4 mt-4" aria-labelledby="maintenance-photos-heading"><h2 id="maintenance-photos-heading" class="h5">@T["Issue photos"]</h2>
+@if(Model.PhotoIds.Count == 0) { <p class="text-secondary mb-0">@T["No photos attached"]</p> }
+else { <div class="maintenance-gallery">@foreach(var photoId in Model.PhotoIds) { <a asp-area="" asp-controller="Maintenance" asp-action="Photo" asp-route-id="@photoId" target="_blank" rel="noopener"><img src="@Url.Action("Photo", "Maintenance", new { area = "", id = photoId })" alt="@T["Attached maintenance issue photo"]" loading="lazy" width="320" height="240" /></a> }</div> }
+</section>
+<section class="card p-4 mt-4" aria-labelledby="maintenance-timeline-heading"><h2 id="maintenance-timeline-heading" class="h5">@T["Report timeline"]</h2>
+<ol class="maintenance-timeline">@foreach(var entry in Model.Timeline) {
+    <li><time><bdi>@entry.AtUtc.ToString("yyyy-MM-dd HH:mm") UTC</bdi></time>
+    @if(entry.Kind == "Submitted") { <h3 class="h6">@T["Report submitted"]</h3> }
+    else if(entry.Kind == "Status") { <h3 class="h6">@T["Status changed"]</h3><p>@T[MaintenanceLabels.Status(entry.PreviousStatus!.Value)] <i class="bi bi-arrow-left-right" aria-hidden="true"></i> @T[MaintenanceLabels.Status(entry.NewStatus!.Value)]</p> }
+    else { <h3 class="h6">@T[entry.IsPublic ? "Public note" : "Internal note"]</h3><p class="maintenance-description" dir="auto">@entry.Content</p> }
+    @if(entry.Author != null) { <span class="text-secondary" dir="auto">@entry.Author</span> }
+    </li>
+}</ol></section>

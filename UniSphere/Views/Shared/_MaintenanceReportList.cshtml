@@ -1,0 +1,22 @@
+@using UniSphere.ViewModels.Maintenance
+@using UniSphere.Models.Maintenance
+@model MaintenanceListViewModel
+@if (Model.Reports.Count == 0)
+{
+    <section class="empty-state"><i class="bi bi-tools" aria-hidden="true"></i><h2 class="h5">@T["No maintenance reports found"]</h2><p>@T[Model.ShowReporter ? "Try changing the filters to find maintenance reports." : "Your submitted maintenance reports will appear here."]</p></section>
+}
+else
+{
+    <div class="maintenance-report-grid">
+    @foreach (var report in Model.Reports)
+    {
+        <article class="card maintenance-report-card" aria-labelledby="maintenance-@report.Id">
+            <div class="card-body"><span class="badge status-badge maintenance-status" data-status="@report.Status">@T[MaintenanceLabels.Status(report.Status)]</span><h2 class="h5 mt-3" id="maintenance-@report.Id">@T[MaintenanceLabels.Category(report.Category)]</h2>
+                <dl class="maintenance-facts"><dt>@T["Building"]</dt><dd>@T[report.BuildingName]</dd><dt>@T["Room / Location"]</dt><dd dir="auto">@(report.RoomNumber ?? T["Not specified"].Value)</dd><dt>@T["Created (UTC)"]</dt><dd><bdi>@report.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</bdi></dd>@if(Model.ShowReporter) { <dt>@T["Reported By"]</dt><dd>@report.ReporterName</dd> }</dl>
+            </div>
+            <div class="px-4 pb-3"><partial name="_MaintenanceLocation" model="report" /></div>
+            <div class="maintenance-card-action"><a asp-action="Details" asp-route-id="@report.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-eye" aria-hidden="true"></i> @T["View Details"]<span class="visually-hidden"> #@report.Id</span></a></div>
+        </article>
+    }
+    </div>
+}

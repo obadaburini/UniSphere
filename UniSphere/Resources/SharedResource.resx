@@ -832,4 +832,84 @@
   <data name="This building does not have valid campus coordinates yet." xml:space="preserve"><value>This building does not have valid campus coordinates yet.</value></data>
   <data name="No walking route is available. The saved paths do not connect your starting node to this destination." xml:space="preserve"><value>No walking route is available. The saved paths do not connect your starting node to this destination.</value></data>
   <data name="No active walking path is near your location. The nearest is {0:N0} m away; you must be within {1:N0} m of the campus walking graph." xml:space="preserve"><value>No active walking path is near your location. The nearest is {0:N0} m away; you must be within {1:N0} m of the campus walking graph.</value></data>
+  <data name="Maintenance" xml:space="preserve"><value>Maintenance</value></data>
+  <data name="Maintenance Reports" xml:space="preserve"><value>Maintenance Reports</value></data>
+  <data name="My maintenance reports" xml:space="preserve"><value>My maintenance reports</value></data>
+  <data name="Report an Issue" xml:space="preserve"><value>Report an Issue</value></data>
+  <data name="Report a facility issue and follow its progress." xml:space="preserve"><value>Report a facility issue and follow its progress.</value></data>
+  <data name="Tell us what needs attention and where to find it." xml:space="preserve"><value>Tell us what needs attention and where to find it.</value></data>
+  <data name="Issue Type" xml:space="preserve"><value>Issue Type</value></data>
+  <data name="Issue description" xml:space="preserve"><value>Issue description</value></data>
+  <data name="Room / Location" xml:space="preserve"><value>Room / Location</value></data>
+  <data name="Air Conditioning" xml:space="preserve"><value>Air Conditioning</value></data>
+  <data name="Electricity / Lighting" xml:space="preserve"><value>Electricity / Lighting</value></data>
+  <data name="Classroom Equipment" xml:space="preserve"><value>Classroom Equipment</value></data>
+  <data name="Plumbing" xml:space="preserve"><value>Plumbing</value></data>
+  <data name="Internet / Network" xml:space="preserve"><value>Internet / Network</value></data>
+  <data name="Pending" xml:space="preserve"><value>Pending</value></data>
+  <data name="Resolved" xml:space="preserve"><value>Resolved</value></data>
+  <data name="Select an issue type" xml:space="preserve"><value>Select an issue type</value></data>
+  <data name="Select a building" xml:space="preserve"><value>Select a building</value></data>
+  <data name="Select a valid building." xml:space="preserve"><value>Select a valid building.</value></data>
+  <data name="Describe the maintenance issue." xml:space="preserve"><value>Describe the maintenance issue.</value></data>
+  <data name="Describe the issue clearly. Do not include passwords or private information." xml:space="preserve"><value>Describe the issue clearly. Do not include passwords or private information.</value></data>
+  <data name="No buildings are currently available for maintenance reports." xml:space="preserve"><value>No buildings are currently available for maintenance reports.</value></data>
+  <data name="Submit maintenance report" xml:space="preserve"><value>Submit maintenance report</value></data>
+  <data name="Your maintenance report was submitted successfully." xml:space="preserve"><value>Your maintenance report was submitted successfully.</value></data>
+  <data name="Your maintenance report could not be saved. Please try again." xml:space="preserve"><value>Your maintenance report could not be saved. Please try again.</value></data>
+  <data name="Maintenance report #{0}" xml:space="preserve"><value>Maintenance report #{0}</value></data>
+  <data name="No maintenance reports found" xml:space="preserve"><value>No maintenance reports found</value></data>
+  <data name="Your submitted maintenance reports will appear here." xml:space="preserve"><value>Your submitted maintenance reports will appear here.</value></data>
+  <data name="Try changing the filters to find maintenance reports." xml:space="preserve"><value>Try changing the filters to find maintenance reports.</value></data>
+  <data name="Not specified" xml:space="preserve"><value>Not specified</value></data>
+  <data name="Maintenance report information" xml:space="preserve"><value>Maintenance report information</value></data>
+  <data name="Updated (UTC)" xml:space="preserve"><value>Updated (UTC)</value></data>
+  <data name="Resolved (UTC)" xml:space="preserve"><value>Resolved (UTC)</value></data>
+  <data name="Review facility issues and keep their status up to date." xml:space="preserve"><value>Review facility issues and keep their status up to date.</value></data>
+  <data name="Choose valid maintenance filters." xml:space="preserve"><value>Choose valid maintenance filters.</value></data>
+  <data name="Update maintenance status" xml:space="preserve"><value>Update maintenance status</value></data>
+  <data name="Maintenance report status updated." xml:space="preserve"><value>Maintenance report status updated.</value></data>
+  <data name="This maintenance report changed. Review the latest status and try again." xml:space="preserve"><value>This maintenance report changed. Review the latest status and try again.</value></data>
+  <data name="The field {0} is invalid." xml:space="preserve"><value>The field {0} is invalid.</value></data>
+  <data name="Section / Wing" xml:space="preserve"><value>Section / Wing</value></data>
+  <data name="Location type" xml:space="preserve"><value>Location type</value></data>
+  <data name="Classroom" xml:space="preserve"><value>Classroom</value></data>
+  <data name="Laboratory" xml:space="preserve"><value>Laboratory</value></data>
+  <data name="Corridor" xml:space="preserve"><value>Corridor</value></data>
+  <data name="Restroom" xml:space="preserve"><value>Restroom</value></data>
+  <data name="Office" xml:space="preserve"><value>Office</value></data>
+  <data name="Choose a section belonging to this building." xml:space="preserve"><value>Choose a section belonging to this building.</value></data>
+  <data name="Enter a valid location." xml:space="preserve"><value>Enter a valid location.</value></data>
+  <data name="Choose a listed section, or enter a wing only when it is not listed." xml:space="preserve"><value>Choose a listed section, or enter a wing only when it is not listed.</value></data>
+  <data name="Optional. Enter the floor as shown in the building." xml:space="preserve"><value>Optional. Enter the floor as shown in the building.</value></data>
+  <data name="Issue photos" xml:space="preserve"><value>Issue photos</value></data>
+  <data name="Attach up to 3 photos, each no larger than 5 MB." xml:space="preserve"><value>Attach up to 3 photos, each no larger than 5 MB.</value></data>
+  <data name="Select photos again if the form is redisplayed." xml:space="preserve"><value>Select photos again if the form is redisplayed.</value></data>
+  <data name="Remove photo" xml:space="preserve"><value>Remove photo</value></data>
+  <data name="No photos attached" xml:space="preserve"><value>No photos attached</value></data>
+  <data name="Attached maintenance issue photo" xml:space="preserve"><value>Attached maintenance issue photo</value></data>
+  <data name="A similar maintenance issue may already be reported at this location." xml:space="preserve"><value>A similar maintenance issue may already be reported at this location.</value></data>
+  <data name="You can check your own reports or continue if this is a different issue." xml:space="preserve"><value>You can check your own reports or continue if this is a different issue.</value></data>
+  <data name="Continue submitting a new report" xml:space="preserve"><value>Continue submitting a new report</value></data>
+  <data name="Report timeline" xml:space="preserve"><value>Report timeline</value></data>
+  <data name="Report submitted" xml:space="preserve"><value>Report submitted</value></data>
+  <data name="Status changed" xml:space="preserve"><value>Status changed</value></data>
+  <data name="Public note" xml:space="preserve"><value>Public note</value></data>
+  <data name="Internal note" xml:space="preserve"><value>Internal note</value></data>
+  <data name="Add maintenance note" xml:space="preserve"><value>Add maintenance note</value></data>
+  <data name="Note" xml:space="preserve"><value>Note</value></data>
+  <data name="Enter a maintenance note." xml:space="preserve"><value>Enter a maintenance note.</value></data>
+  <data name="Share this note with the reporter" xml:space="preserve"><value>Share this note with the reporter</value></data>
+  <data name="Unchecked notes are internal and visible only to authorized administrators." xml:space="preserve"><value>Unchecked notes are internal and visible only to authorized administrators.</value></data>
+  <data name="Maintenance note added." xml:space="preserve"><value>Maintenance note added.</value></data>
+  <data name="The maintenance update could not be saved. Please try again." xml:space="preserve"><value>The maintenance update could not be saved. Please try again.</value></data>
+  <data name="Notifications" xml:space="preserve"><value>Notifications</value></data>
+  <data name="Maintenance report updates" xml:space="preserve"><value>Maintenance report updates</value></data>
+  <data name="No notifications yet" xml:space="preserve"><value>No notifications yet</value></data>
+  <data name="Unread" xml:space="preserve"><value>Unread</value></data>
+  <data name="New maintenance report in {0}" xml:space="preserve"><value>New maintenance report in {0}</value></data>
+  <data name="Your maintenance report #{0} is now {1}." xml:space="preserve"><value>Your maintenance report #{0} is now {1}.</value></data>
+  <data name="A public update was added to your maintenance report #{0}." xml:space="preserve"><value>A public update was added to your maintenance report #{0}.</value></data>
+  <data name="View report and mark as read" xml:space="preserve"><value>View report and mark as read</value></data>
+  <data name="The file content does not match a supported image format." xml:space="preserve"><value>The file content does not match a supported image format.</value></data>
 </root>

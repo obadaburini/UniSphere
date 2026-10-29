@@ -833,4 +833,84 @@
   <data name="This building does not have valid campus coordinates yet." xml:space="preserve"><value>لا توجد إحداثيات صالحة لهذا المبنى بعد.</value></data>
   <data name="No walking route is available. The saved paths do not connect your starting node to this destination." xml:space="preserve"><value>لا يتوفر مسار مشي. المسارات المحفوظة لا تصل نقطة البداية بهذه الوجهة.</value></data>
   <data name="No active walking path is near your location. The nearest is {0:N0} m away; you must be within {1:N0} m of the campus walking graph." xml:space="preserve"><value>لا يوجد مسار مشي فعال قريب من موقعك. أقرب مسار يبعد {0:N0} متر؛ يجب أن تكون ضمن {1:N0} متر من شبكة المشي.</value></data>
+  <data name="Maintenance" xml:space="preserve"><value>الصيانة</value></data>
+  <data name="Maintenance Reports" xml:space="preserve"><value>بلاغات الصيانة</value></data>
+  <data name="My maintenance reports" xml:space="preserve"><value>بلاغاتي للصيانة</value></data>
+  <data name="Report an Issue" xml:space="preserve"><value>الإبلاغ عن عطل</value></data>
+  <data name="Report a facility issue and follow its progress." xml:space="preserve"><value>أبلغ عن عطل في مرافق الجامعة وتابع حالة البلاغ.</value></data>
+  <data name="Tell us what needs attention and where to find it." xml:space="preserve"><value>وضّح المشكلة وموقعها لتسهيل متابعتها.</value></data>
+  <data name="Issue Type" xml:space="preserve"><value>نوع العطل</value></data>
+  <data name="Issue description" xml:space="preserve"><value>وصف المشكلة</value></data>
+  <data name="Room / Location" xml:space="preserve"><value>القاعة / الموقع</value></data>
+  <data name="Air Conditioning" xml:space="preserve"><value>التكييف</value></data>
+  <data name="Electricity / Lighting" xml:space="preserve"><value>الكهرباء / الإنارة</value></data>
+  <data name="Classroom Equipment" xml:space="preserve"><value>تجهيزات القاعات</value></data>
+  <data name="Plumbing" xml:space="preserve"><value>السباكة</value></data>
+  <data name="Internet / Network" xml:space="preserve"><value>الإنترنت / الشبكة</value></data>
+  <data name="Pending" xml:space="preserve"><value>قيد الانتظار</value></data>
+  <data name="Resolved" xml:space="preserve"><value>تم الحل</value></data>
+  <data name="Select an issue type" xml:space="preserve"><value>اختر نوع العطل</value></data>
+  <data name="Select a building" xml:space="preserve"><value>اختر المبنى</value></data>
+  <data name="Select a valid building." xml:space="preserve"><value>اختر مبنى صحيحاً ومتاحاً.</value></data>
+  <data name="Describe the maintenance issue." xml:space="preserve"><value>يرجى وصف مشكلة الصيانة.</value></data>
+  <data name="Describe the issue clearly. Do not include passwords or private information." xml:space="preserve"><value>صف المشكلة بوضوح، ولا تذكر كلمات مرور أو معلومات خاصة.</value></data>
+  <data name="No buildings are currently available for maintenance reports." xml:space="preserve"><value>لا توجد مبانٍ متاحة لبلاغات الصيانة حالياً.</value></data>
+  <data name="Submit maintenance report" xml:space="preserve"><value>إرسال بلاغ الصيانة</value></data>
+  <data name="Your maintenance report was submitted successfully." xml:space="preserve"><value>تم إرسال بلاغ الصيانة بنجاح.</value></data>
+  <data name="Your maintenance report could not be saved. Please try again." xml:space="preserve"><value>تعذّر حفظ بلاغ الصيانة. يرجى المحاولة مرة أخرى.</value></data>
+  <data name="Maintenance report #{0}" xml:space="preserve"><value>بلاغ الصيانة رقم {0}</value></data>
+  <data name="No maintenance reports found" xml:space="preserve"><value>لا توجد بلاغات صيانة</value></data>
+  <data name="Your submitted maintenance reports will appear here." xml:space="preserve"><value>ستظهر بلاغات الصيانة التي ترسلها هنا.</value></data>
+  <data name="Try changing the filters to find maintenance reports." xml:space="preserve"><value>جرّب تغيير عوامل التصفية للعثور على بلاغات الصيانة.</value></data>
+  <data name="Not specified" xml:space="preserve"><value>غير محدد</value></data>
+  <data name="Maintenance report information" xml:space="preserve"><value>معلومات بلاغ الصيانة</value></data>
+  <data name="Updated (UTC)" xml:space="preserve"><value>آخر تحديث (UTC)</value></data>
+  <data name="Resolved (UTC)" xml:space="preserve"><value>تاريخ الحل (UTC)</value></data>
+  <data name="Review facility issues and keep their status up to date." xml:space="preserve"><value>راجع أعطال المرافق وحدّث حالة البلاغات.</value></data>
+  <data name="Choose valid maintenance filters." xml:space="preserve"><value>اختر عوامل تصفية صحيحة لبلاغات الصيانة.</value></data>
+  <data name="Update maintenance status" xml:space="preserve"><value>تحديث حالة بلاغ الصيانة</value></data>
+  <data name="Maintenance report status updated." xml:space="preserve"><value>تم تحديث حالة بلاغ الصيانة.</value></data>
+  <data name="This maintenance report changed. Review the latest status and try again." xml:space="preserve"><value>تم تعديل بلاغ الصيانة. راجع حالته الحالية ثم حاول مرة أخرى.</value></data>
+  <data name="The field {0} is invalid." xml:space="preserve"><value>قيمة الحقل {0} غير صحيحة.</value></data>
+  <data name="Section / Wing" xml:space="preserve"><value>القسم / الجناح</value></data>
+  <data name="Location type" xml:space="preserve"><value>نوع الموقع</value></data>
+  <data name="Classroom" xml:space="preserve"><value>قاعة دراسية</value></data>
+  <data name="Laboratory" xml:space="preserve"><value>مختبر</value></data>
+  <data name="Corridor" xml:space="preserve"><value>ممر</value></data>
+  <data name="Restroom" xml:space="preserve"><value>دورة مياه</value></data>
+  <data name="Office" xml:space="preserve"><value>مكتب</value></data>
+  <data name="Choose a section belonging to this building." xml:space="preserve"><value>اختر قسماً تابعاً لهذا المبنى.</value></data>
+  <data name="Enter a valid location." xml:space="preserve"><value>أدخل موقعاً صحيحاً.</value></data>
+  <data name="Choose a listed section, or enter a wing only when it is not listed." xml:space="preserve"><value>اختر قسماً من القائمة، أو أدخل الجناح يدوياً عند عدم توفر قائمة.</value></data>
+  <data name="Optional. Enter the floor as shown in the building." xml:space="preserve"><value>اختياري. أدخل الطابق كما هو موضح في المبنى.</value></data>
+  <data name="Issue photos" xml:space="preserve"><value>صور العطل</value></data>
+  <data name="Attach up to 3 photos, each no larger than 5 MB." xml:space="preserve"><value>يمكن إرفاق 3 صور كحد أقصى، بحجم لا يتجاوز 5 ميغابايت للصورة.</value></data>
+  <data name="Select photos again if the form is redisplayed." xml:space="preserve"><value>أعد اختيار الصور إذا أُعيد عرض النموذج.</value></data>
+  <data name="Remove photo" xml:space="preserve"><value>إزالة الصورة</value></data>
+  <data name="No photos attached" xml:space="preserve"><value>لا توجد صور مرفقة</value></data>
+  <data name="Attached maintenance issue photo" xml:space="preserve"><value>صورة مرفقة لعطل الصيانة</value></data>
+  <data name="A similar maintenance issue may already be reported at this location." xml:space="preserve"><value>قد يوجد بلاغ صيانة مشابه مفتوح في هذا الموقع.</value></data>
+  <data name="You can check your own reports or continue if this is a different issue." xml:space="preserve"><value>يمكنك مراجعة بلاغاتك أو المتابعة إذا كانت هذه مشكلة مختلفة.</value></data>
+  <data name="Continue submitting a new report" xml:space="preserve"><value>المتابعة لإرسال بلاغ جديد</value></data>
+  <data name="Report timeline" xml:space="preserve"><value>السجل الزمني للبلاغ</value></data>
+  <data name="Report submitted" xml:space="preserve"><value>تم إرسال البلاغ</value></data>
+  <data name="Status changed" xml:space="preserve"><value>تم تغيير الحالة</value></data>
+  <data name="Public note" xml:space="preserve"><value>ملاحظة عامة</value></data>
+  <data name="Internal note" xml:space="preserve"><value>ملاحظة داخلية</value></data>
+  <data name="Add maintenance note" xml:space="preserve"><value>إضافة ملاحظة صيانة</value></data>
+  <data name="Note" xml:space="preserve"><value>الملاحظة</value></data>
+  <data name="Enter a maintenance note." xml:space="preserve"><value>أدخل ملاحظة الصيانة.</value></data>
+  <data name="Share this note with the reporter" xml:space="preserve"><value>إظهار هذه الملاحظة لصاحب البلاغ</value></data>
+  <data name="Unchecked notes are internal and visible only to authorized administrators." xml:space="preserve"><value>الملاحظات غير المحددة داخلية ولا تظهر إلا للمسؤولين المخولين.</value></data>
+  <data name="Maintenance note added." xml:space="preserve"><value>تمت إضافة ملاحظة الصيانة.</value></data>
+  <data name="The maintenance update could not be saved. Please try again." xml:space="preserve"><value>تعذّر حفظ تحديث الصيانة. يرجى المحاولة مرة أخرى.</value></data>
+  <data name="Notifications" xml:space="preserve"><value>الإشعارات</value></data>
+  <data name="Maintenance report updates" xml:space="preserve"><value>تحديثات بلاغات الصيانة</value></data>
+  <data name="No notifications yet" xml:space="preserve"><value>لا توجد إشعارات بعد</value></data>
+  <data name="Unread" xml:space="preserve"><value>غير مقروء</value></data>
+  <data name="New maintenance report in {0}" xml:space="preserve"><value>بلاغ صيانة جديد في {0}</value></data>
+  <data name="Your maintenance report #{0} is now {1}." xml:space="preserve"><value>أصبحت حالة بلاغ الصيانة رقم {0}: {1}.</value></data>
+  <data name="A public update was added to your maintenance report #{0}." xml:space="preserve"><value>أُضيف تحديث عام إلى بلاغ الصيانة رقم {0}.</value></data>
+  <data name="View report and mark as read" xml:space="preserve"><value>عرض البلاغ ووضع علامة مقروء</value></data>
+  <data name="The file content does not match a supported image format." xml:space="preserve"><value>محتوى الملف لا يطابق تنسيق صورة مدعوماً.</value></data>
 </root>

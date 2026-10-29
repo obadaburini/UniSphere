@@ -11,6 +11,7 @@ public record CampusReference(string Key, string Name, string Code, string[] Cod
     public string SeedReferenceKey => Key switch { "farouq" => "zarqa-farouq", "khwarizmi" => "zarqa-khwarizmi", "building-l" => "zarqa-l", "building-s" => "zarqa-sad", "qasasbeh" => "zarqa-kasasbeh", "building-tah" => "zarqa-dentistry", "building-ta" => "zarqa-t", _ => Key };
 }
 public record CampusDestination(string Key, int? BuildingId, string Name, string Code, string Category, string Services, double? Latitude, double? Longitude, string Url) {
+    public string IconClass => CampusMarkerIcons.Resolve(Category);
 
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<string> SearchAliases { get; init; } = [];

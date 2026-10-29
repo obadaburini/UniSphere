@@ -10,7 +10,6 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
     const center = [32.0590, 36.1559];
     const valid = b => b && Number.isFinite(b.latitude) && Number.isFinite(b.longitude) && Math.abs(b.latitude) <= 90 && Math.abs(b.longitude) <= 180;
     const markers = new Map(), buildings = new Map();
-    const buildingIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5l8-3v19M12 8h8v13M2 21h20M8 7v1m0 3v1m0 3v1m8-4v1m0 3v1M7 21v-2h3v2"/></svg>';
     let map, selected, destination, userMarker, picking = false, locationRequest = 0;
     function markerState(marker, active) {
         const node = marker?.getElement();
@@ -29,7 +28,10 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
     }
     function buildingMarker(b) {
         const label = document.createElement("span"); label.className = "campus-building-label";
-        const icon = document.createElement("span"); icon.className = "campus-building-symbol"; icon.innerHTML = buildingIcon;
+        const icon = document.createElement("span"); icon.className = "campus-building-symbol";
+        const glyph = document.createElement("i");
+        glyph.className = "bi " + (/^bi-[a-z0-9-]+$/.test(b.iconClass || "") ? b.iconClass : "bi-building");
+        glyph.setAttribute("aria-hidden", "true"); icon.append(glyph);
         const name = document.createElement("span"); name.className = "campus-building-name"; name.dir = "auto"; name.textContent = b.name;
         const code = document.createElement("bdi"); code.className = "campus-building-code"; code.textContent = b.code;
         if (!b.code || b.code.length > 12) code.hidden = true;

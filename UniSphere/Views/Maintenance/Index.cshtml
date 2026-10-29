@@ -1,0 +1,9 @@
+@model MaintenanceListViewModel
+@{ ViewData["Title"] = T["Maintenance Reports"]; }
+<link rel="stylesheet" href="~/css/maintenance.css" asp-append-version="true" />
+<header class="section-title-row">
+    <div><span class="eyebrow">@T["My maintenance reports"]</span><h1>@T["Maintenance Reports"]</h1><p>@T["Report a facility issue and follow its progress."]</p></div>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> @T["Report an Issue"]</a>
+</header>
+<partial name="_MaintenanceReportList" model="Model" />
+<partial name="_MaintenancePagination" model="Model" />

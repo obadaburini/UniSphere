@@ -27,5 +27,10 @@
             </div>
             <a asp-controller="LostAndFound" asp-action="Index" class="btn btn-outline-primary">@T["Manage reports"] <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </section>
+        <section class="admin-panel admin-dashboard-card" aria-labelledby="maintenance-heading">
+            <span class="admin-icon"><i class="bi bi-tools" aria-hidden="true"></i></span>
+            <div><h2 id="maintenance-heading">@T["Maintenance Reports"]</h2><p>@T["Review facility issues and keep their status up to date."]</p></div>
+            <a asp-controller="Maintenance" asp-action="Index" class="btn btn-outline-primary">@T["Maintenance Reports"] <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </section>
     </div>
 </div>

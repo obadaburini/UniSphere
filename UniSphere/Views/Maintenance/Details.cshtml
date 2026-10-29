@@ -1,0 +1,6 @@
+@model MaintenanceDetailsViewModel
+@{ ViewData["Title"] = T["Maintenance report #{0}", Model.Id]; }
+<link rel="stylesheet" href="~/css/maintenance.css" asp-append-version="true" />
+<partial name="_BackLink" model='@((Url.Action("Index", "Maintenance", new { area = "" }), "My maintenance reports"))' />
+<header class="page-heading mt-3"><span class="eyebrow">@T["Maintenance Reports"]</span><h1>@T["Maintenance report #{0}", Model.Id]</h1></header>
+<partial name="_MaintenanceReportDetails" model="Model" />

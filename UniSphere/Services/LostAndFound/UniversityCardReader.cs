@@ -9,6 +9,8 @@ public record UniversityCardReadResult(bool Success, string? StudentName = null,
     string? Major = null, string? Faculty = null, string? FailureReason = null)
 {
     public const string Unreadable = "The uploaded image does not appear to be a valid university ID card, or its required details could not be read. Please upload a clear image of the full card.";
+    public const string ConfigurationUnavailable = "University card verification is not configured. Please contact the administrator.";
+    public const string ServiceUnavailable = "University card verification is temporarily unavailable. Please try again later or contact the administrator.";
     public bool IsValid => Success && ValidText(StudentName) && ValidText(Major)
         && (string.IsNullOrWhiteSpace(Faculty) || ValidText(Faculty))
         && UniversityNumber != null && Regex.IsMatch(UniversityNumber, @"\A[0-9]{9}\z");
@@ -41,7 +43,12 @@ public sealed class AzureUniversityCardReader(HttpClient http, IOptions<Universi
         {
             logger?.LogWarning("OCR failed. Stage={Stage} Category={Category} ElapsedMs={ElapsedMs} TraceId={TraceId}",
                 stage, category, watch.ElapsedMilliseconds, trace);
-            return new(false, FailureReason: UniversityCardReadResult.Unreadable);
+            return new(false, FailureReason: category switch
+            {
+                "Configuration" => UniversityCardReadResult.ConfigurationUnavailable,
+                "Analysis" => UniversityCardReadResult.Unreadable,
+                _ => UniversityCardReadResult.ServiceUnavailable
+            });
         }
         var settings = options.Value;
         if (!Uri.TryCreate(settings.Endpoint, UriKind.Absolute, out var endpoint) || endpoint.Scheme != "https"
@@ -97,7 +104,7 @@ public sealed class AzureUniversityCardReader(HttpClient http, IOptions<Universi
         catch (OperationCanceledException) { return Fail("ProviderTimeout"); }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException)
         {
-            return Fail(ex is HttpRequestException ? "Network" : "Analysis");
+            return Fail(ex is HttpRequestException ? "Network" : "ProviderResponse");
         }
         return Fail("ProviderTimeout");
     }

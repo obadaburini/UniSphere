@@ -10,6 +10,7 @@ using UniSphere.Services.Email;
 using UniSphere.ViewModels.Account;
 
 namespace UniSphere.Controllers;
+
 public class AccountController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn,
     StudentAuthEmailService email, StudentEmailCooldown cooldown) : Controller
 {

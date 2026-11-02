@@ -787,6 +787,9 @@
   <data name="Section-specific navigation is temporarily unavailable. Please contact Campus administration." xml:space="preserve"><value>التوجيه إلى جناح محدد غير متاح مؤقتًا. يرجى التواصل مع إدارة الحرم.</value></data>
   <data name="Unavailable until database update" xml:space="preserve"><value>غير متاح حتى تحديث قاعدة البيانات</value></data>
   <data name="This university ID card has already been reported. Your upload was not saved." xml:space="preserve"><value>هذه البطاقة الجامعية مرفوعة مسبقًا. لم يتم حفظ عملية الرفع.</value></data>
+  <data name="The uploaded image does not appear to be a valid university ID card, or its required details could not be read. Please upload a clear image of the full card." xml:space="preserve"><value>تعذّرت قراءة البطاقة الجامعية أو بياناتها المطلوبة. يرجى رفع صورة واضحة للبطاقة كاملة.</value></data>
+  <data name="University card verification is not configured. Please contact the administrator." xml:space="preserve"><value>خدمة التحقق من البطاقات الجامعية غير مهيأة. يرجى التواصل مع مسؤول النظام.</value></data>
+  <data name="University card verification is temporarily unavailable. Please try again later or contact the administrator." xml:space="preserve"><value>خدمة التحقق من البطاقات الجامعية غير متاحة مؤقتًا. حاول لاحقًا أو تواصل مع مسؤول النظام.</value></data>
   <data name="Map symbols" xml:space="preserve"><value>رموز الخريطة</value></data>
   <data name="Entrance {0}" xml:space="preserve"><value>مدخل {0}</value></data>
   <data name="Destination entrance" xml:space="preserve"><value>مدخل الوجهة</value></data>

@@ -786,6 +786,9 @@
   <data name="Section-specific navigation is temporarily unavailable. Please contact Campus administration." xml:space="preserve"><value>Section-specific navigation is temporarily unavailable. Please contact Campus administration.</value></data>
   <data name="Unavailable until database update" xml:space="preserve"><value>Unavailable until database update</value></data>
   <data name="This university ID card has already been reported. Your upload was not saved." xml:space="preserve"><value>This university ID card has already been reported. Your upload was not saved.</value></data>
+  <data name="The uploaded image does not appear to be a valid university ID card, or its required details could not be read. Please upload a clear image of the full card." xml:space="preserve"><value>The uploaded image does not appear to be a valid university ID card, or its required details could not be read. Please upload a clear image of the full card.</value></data>
+  <data name="University card verification is not configured. Please contact the administrator." xml:space="preserve"><value>University card verification is not configured. Please contact the administrator.</value></data>
+  <data name="University card verification is temporarily unavailable. Please try again later or contact the administrator." xml:space="preserve"><value>University card verification is temporarily unavailable. Please try again later or contact the administrator.</value></data>
   <data name="Map symbols" xml:space="preserve"><value>Map symbols</value></data>
   <data name="Entrance {0}" xml:space="preserve"><value>Entrance {0}</value></data>
   <data name="Destination entrance" xml:space="preserve"><value>Destination entrance</value></data>

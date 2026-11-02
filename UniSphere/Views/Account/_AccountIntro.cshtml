@@ -1,3 +1,3 @@
 <div class="account-intro">
-    <a asp-area="" asp-controller="Home" asp-action="Index" class="auth-brand"><span class="brand-mark" aria-hidden="true">U</span><span>UniSphere<small>@T["Zarqa University"]</small></span></a>
+    <a asp-area="" asp-controller="Home" asp-action="Index" class="auth-brand"><span class="brand-mark" aria-hidden="true">@if (ViewData["AuthBackground"] is true) { <i class="bi bi-mortarboard"></i> } else { <text>U</text> }</span><span>UniSphere<small>@T["Zarqa University"]</small></span></a>
 </div>

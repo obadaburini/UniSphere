@@ -1,0 +1,13 @@
+/* Lost & Found only. Office maps do not feed the campus directory or navigator. */
+.security-office-map { height:360px; width:100%; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface-2); }
+.security-office-details { margin-block:20px; padding-block:20px; border-block:1px solid var(--border); }
+.security-office-details dt { color:var(--text-muted); font-size:.85rem; font-weight:500; }
+.security-office-details dd { overflow-wrap:anywhere; }
+.office-setup .office-list > li { flex-wrap:wrap; align-items:flex-start; gap:16px; }
+.office-list-details { flex:1 1 180px; min-width:0; }
+.office-list-details p { margin:6px 0 0; color:var(--text-muted); font-size:.85rem; overflow-wrap:anywhere; }
+.office-list-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.office-list-actions form { margin:0; }
+.office-setup .office-setup-grid { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); align-items:start; }
+@media(max-width:991px) { .office-setup .office-setup-grid { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:575px) { .security-office-map { height:300px; }.office-list-actions .btn { min-height:44px; } }

@@ -686,7 +686,7 @@ namespace UniSphere.Data.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<int>("SecurityOfficeId")
+                    b.Property<int?>("SecurityOfficeId")
                         .HasColumnType("int");
 
                     b.Property<int>("Status")
@@ -725,17 +725,37 @@ namespace UniSphere.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Faculty")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("RoomCode")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("SecurityOffices");
+                    b.ToTable("SecurityOffices", t =>
+                        {
+                            t.HasCheckConstraint("CK_SecurityOffices_Location", "([Latitude] IS NULL AND [Longitude] IS NULL AND [IsActive] = 0) OR ([Latitude] IS NOT NULL AND [Longitude] IS NOT NULL AND [Latitude] BETWEEN -90 AND 90 AND [Longitude] BETWEEN -180 AND 180)");
+                        });
                 });
 
             modelBuilder.Entity("UniSphere.Models.Maintenance.MaintenanceNotification", b =>
@@ -1145,8 +1165,7 @@ namespace UniSphere.Data.Migrations
                     b.HasOne("UniSphere.Models.LostAndFound.SecurityOffice", "SecurityOffice")
                         .WithMany("Items")
                         .HasForeignKey("SecurityOfficeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("UniSphere.Models.ApplicationUser", "User")
                         .WithMany()

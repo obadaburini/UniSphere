@@ -12,7 +12,7 @@ public class LostAndFoundForm
     [Required, MaxLength(200), Display(Name = "Found location")]
     public string FoundLocation { get; set; } = "";
     [Range(1, int.MaxValue), Display(Name = "Security office")]
-    public int SecurityOfficeId { get; set; }
+    public int? SecurityOfficeId { get; set; }
     [BindNever] public string StudentUniversityNumber { get; set; } = "";
     [BindNever] public string? UploaderName { get; set; }
     [BindNever] public string? UploaderEmail { get; set; }
@@ -33,10 +33,21 @@ public class LostAndFoundForm
 // Student projections exclude both university numbers, private paths, and reporter identity.
 public record LostAndFoundSummary(int Id, string? ImageUrl, bool IsUniversityCard, string? Description,
     string FoundLocation, string SecurityOffice, bool IsOwner,
-    LostAndFoundStatus Status, DateTime CreatedAt, string? CardOwnerName, string? CardOwnerMajor, string? CardOwnerFaculty);
+    LostAndFoundStatus Status, DateTime CreatedAt, string? CardOwnerName, string? CardOwnerMajor, string? CardOwnerFaculty,
+    int? SecurityOfficeId = null, string? OfficeRoomCode = null, string? OfficeFaculty = null,
+    double? OfficeLatitude = null, double? OfficeLongitude = null);
 
 public class SecurityOfficeForm
 {
+    public int? Id { get; set; }
     [Required, MaxLength(120)] public string Name { get; set; } = "";
+    [Required(ErrorMessage = "Select the exact office location on the map."), Range(-90d, 90d)] public double? Latitude { get; set; }
+    [Required(ErrorMessage = "Select the exact office location on the map."), Range(-180d, 180d)] public double? Longitude { get; set; }
+    [MaxLength(60), Display(Name = "Room code")] public string? RoomCode { get; set; }
+    [MaxLength(150), Display(Name = "Faculty / College")] public string? Faculty { get; set; }
+    public bool IsActive { get; set; } = true;
     [BindNever] public List<SecurityOffice> Offices { get; set; } = [];
 }
+
+public record SecurityOfficeDetails(int ReportId, string? Name, string? RoomCode, string? Faculty,
+    double? Latitude, double? Longitude);

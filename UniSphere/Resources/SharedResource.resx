@@ -912,4 +912,27 @@
   <data name="A public update was added to your maintenance report #{0}." xml:space="preserve"><value>A public update was added to your maintenance report #{0}.</value></data>
   <data name="View report and mark as read" xml:space="preserve"><value>View report and mark as read</value></data>
   <data name="The file content does not match a supported image format." xml:space="preserve"><value>The file content does not match a supported image format.</value></data>
+  <data name="Manage Security Offices" xml:space="preserve"><value>Manage Security Offices</value></data>
+  <data name="Edit security office" xml:space="preserve"><value>Edit security office</value></data>
+  <data name="Room code" xml:space="preserve"><value>Room code</value></data>
+  <data name="Faculty / College" xml:space="preserve"><value>Faculty / College</value></data>
+  <data name="Exact office location" xml:space="preserve"><value>Exact office location</value></data>
+  <data name="Click the map to select the office. Click again to move the marker, or pan with the keyboard and use the map center." xml:space="preserve"><value>Click the map to select the office. Click again to move the marker, or pan with the keyboard and use the map center.</value></data>
+  <data name="Select the exact office location on the map." xml:space="preserve"><value>Select the exact office location on the map.</value></data>
+  <data name="Use map center" xml:space="preserve"><value>Use map center</value></data>
+  <data name="Office location selected. Save to store these coordinates." xml:space="preserve"><value>Office location selected. Save to store these coordinates.</value></data>
+  <data name="The office map could not load. Please reload the page and try again." xml:space="preserve"><value>The office map could not load. Please reload the page and try again.</value></data>
+  <data name="Set the office location before activating it." xml:space="preserve"><value>Set the office location before activating it.</value></data>
+  <data name="The office could not be saved. Check whether that name already exists." xml:space="preserve"><value>The office could not be saved. Check whether that name already exists.</value></data>
+  <data name="The office could not be saved. Reload and try again." xml:space="preserve"><value>The office could not be saved. Reload and try again.</value></data>
+  <data name="Office name is required." xml:space="preserve"><value>Office name is required.</value></data>
+  <data name="Enter valid office details." xml:space="preserve"><value>Enter valid office details.</value></data>
+  <data name="Select a valid active security office." xml:space="preserve"><value>Select a valid active security office.</value></data>
+  <data name="No active security offices are available. An administrator must configure an office before you can submit a found item." xml:space="preserve"><value>No active security offices are available. An administrator must configure an office before you can submit a found item.</value></data>
+  <data name="No security office was recorded for this report." xml:space="preserve"><value>No security office was recorded for this report.</value></data>
+  <data name="Selected handover office. This does not confirm that the item has been delivered." xml:space="preserve"><value>Selected handover office. This does not confirm that the item has been delivered.</value></data>
+  <data name="View Office Location" xml:space="preserve"><value>View Office Location</value></data>
+  <data name="The office location has not been configured yet." xml:space="preserve"><value>The office location has not been configured yet.</value></data>
+  <data name="Back to report" xml:space="preserve"><value>Back to report</value></data>
+  <data name="This map shows only the office selected for this report." xml:space="preserve"><value>This map shows only the office selected for this report.</value></data>
 </root>

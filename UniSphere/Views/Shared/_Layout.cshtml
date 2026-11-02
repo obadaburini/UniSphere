@@ -21,6 +21,10 @@
         <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
     }
     <link rel="stylesheet" href="~/css/motion.css" asp-append-version="true" />
+    @if (ViewData["AuthBackground"] is true)
+    {
+        <link rel="stylesheet" href="~/css/auth-background.css" asp-append-version="true" />
+    }
 </head>
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
@@ -29,7 +33,7 @@
     var accountDisplayName = string.IsNullOrWhiteSpace(accountUser?.FullName) ? User.Identity?.Name : accountUser.FullName;
     var standaloneAuth = ViewData["StandaloneAuth"] is true;
 }
-<body class="d-flex flex-column min-vh-100 @(currentArea == "Admin" ? "admin-workspace" : null) @(standaloneAuth ? "auth-workspace" : null)">
+<body class="d-flex flex-column min-vh-100 @(currentArea == "Admin" ? "admin-workspace" : null) @(standaloneAuth ? "auth-workspace" : null) @(ViewData["AuthBackground"] is true ? "auth-photo-workspace" : null)">
     <a href="#main-content" class="skip-link">@T["Skip to content"]</a>
     @if (standaloneAuth)
     {

@@ -48,7 +48,9 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
         var validation = new List<ValidationResult>();
         if (!Validator.TryValidateObject(form, new ValidationContext(form), validation, true))
             return validation[0].ErrorMessage;
-        if (!await db.SecurityOffices.AnyAsync(x => x.Id == form.SecurityOfficeId, token)) return "Select a valid security office.";
+        var changingOffice = creating || item.SecurityOfficeId != form.SecurityOfficeId;
+        if (changingOffice && !await db.SecurityOffices.AnyAsync(x => x.Id == form.SecurityOfficeId && x.IsActive, token))
+            return "Select a valid active security office.";
         if ((creating || item.IsUniversityCard != form.IsUniversityCard) && form.Image == null && string.IsNullOrEmpty(form.ReviewToken))
             return "Upload a new image when creating a report or changing whether it is a university card.";
         if (!creating && (form.RowVersion == null || !form.RowVersion.SequenceEqual(item.RowVersion)))
@@ -110,6 +112,14 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
             // No schema change is needed; all card writes use this transaction-owned SQL Server lock.
             await using var transaction = db.Database.CurrentTransaction == null
                 ? await db.Database.BeginTransactionAsync(token) : null;
+            if (changingOffice)
+            {
+                // Hold the office's read lock until the report commits, so a concurrent deactivation
+                // cannot make a newly selected assignment inactive between validation and saving.
+                var office = await db.SecurityOffices.FromSqlInterpolated($"SELECT * FROM [SecurityOffices] WITH (HOLDLOCK) WHERE [Id] = {form.SecurityOfficeId}")
+                    .AsNoTracking().SingleOrDefaultAsync(token);
+                if (office?.IsActive != true) return "Select a valid active security office.";
+            }
             if (owner != null)
             {
                 var resource = "UniSphere.LostAndFound.Card:" + owner.UniversityNumber;

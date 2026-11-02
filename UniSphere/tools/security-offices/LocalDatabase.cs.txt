@@ -1,0 +1,84 @@
+// Explicit inspection/repair. Remote access requires the separately authorized, pinned app target.
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Configuration;
+using UniSphere.Data;
+
+const string target = "20261102112116_ManageSecurityOffices";
+var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Development";
+if (environment != "Development") throw new InvalidOperationException("Only the Development configuration is allowed.");
+var root = Path.Combine(Directory.GetCurrentDirectory(), "UniSphere");
+var configuration = new ConfigurationBuilder().SetBasePath(root).AddJsonFile("appsettings.json")
+    .AddJsonFile("appsettings.Development.json", true).AddUserSecrets(typeof(ApplicationDbContext).Assembly, true).AddEnvironmentVariables().Build();
+var configured = args.Contains("--project-local")
+    ? new ConfigurationBuilder().SetBasePath(root).AddJsonFile("appsettings.json").Build().GetConnectionString("DefaultConnection")
+    : configuration.GetConnectionString("DefaultConnection");
+if (configured == null) throw new InvalidOperationException("Missing DefaultConnection.");
+if (args.Contains("--project-local")) Console.WriteLine("Explicit project-local Development target selected from appsettings.json; secrets/remote overrides are not used.");
+var connection = new SqlConnectionStringBuilder(configured) { ConnectTimeout = 10 };
+Console.WriteLine("Configured Development server: " + connection.DataSource + "; database: " + connection.InitialCatalog);
+var host = connection.DataSource.Split('\\')[0].Split(',')[0];
+var configuredApp = args.Contains("--configured-app") && !args.Contains("--project-local")
+    && connection.DataSource.Equals("tcp:unisphere-sql-server.database.windows.net,1433", StringComparison.OrdinalIgnoreCase)
+    && connection.InitialCatalog == "UniSphereDb";
+if (!configuredApp && !(host.Equals("(localdb)", StringComparison.OrdinalIgnoreCase) || host is "." or "localhost" || host.Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase)))
+    throw new InvalidOperationException("Configured server is not explicitly local. Nothing changed.");
+if (string.IsNullOrWhiteSpace(connection.InitialCatalog) || connection.InitialCatalog is "master" or "model" or "msdb" or "tempdb")
+    throw new InvalidOperationException("A named application database is required.");
+await using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(connection.ConnectionString).Options);
+await db.Database.OpenConnectionAsync();
+var sql = (SqlConnection)db.Database.GetDbConnection();
+async Task<string> Scalar(string query) { await using var command = sql.CreateCommand(); command.CommandText = query; command.CommandTimeout = 30; return Convert.ToString(await command.ExecuteScalarAsync()) ?? ""; }
+var machine = await Scalar("SELECT CONVERT(nvarchar(128), SERVERPROPERTY('MachineName'))");
+if (!configuredApp && !machine.Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("SQL server machine does not match this computer.");
+if (configuredApp && await Scalar("SELECT CONVERT(nvarchar(10), SERVERPROPERTY('EngineEdition'))") != "5") throw new InvalidOperationException("Configured Azure SQL identity mismatch.");
+if (await Scalar("SELECT DB_NAME()") != connection.InitialCatalog) throw new InvalidOperationException("Database identity mismatch.");
+Console.WriteLine("Environment: Development; context: ApplicationDbContext");
+Console.WriteLine("Verified " + (configuredApp ? "explicit configured application" : "local") + " server: " + connection.DataSource + "; database: " + connection.InitialCatalog);
+var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+var pending = (await db.Database.GetPendingMigrationsAsync()).ToArray();
+Console.WriteLine("Latest applied migration: " + applied.LastOrDefault());
+Console.WriteLine("Pending migrations: " + string.Join(", ", pending));
+if (pending.Any(x => x != target)) throw new InvalidOperationException("Unrelated pending migrations require separate review. Nothing changed.");
+if (await Scalar("SELECT CASE WHEN OBJECT_ID(N'SecurityOffices',N'U') IS NOT NULL AND OBJECT_ID(N'LostAndFoundItems',N'U') IS NOT NULL THEN 1 ELSE 0 END") != "1")
+    throw new InvalidOperationException("Existing Lost & Found tables are missing. Nothing changed.");
+var migrator = db.GetService<IMigrator>();
+var script = migrator.GenerateScript(applied.LastOrDefault(), target);
+// Only this previously inspected migration is eligible; no destructive table/row commands.
+if (System.Text.RegularExpressions.Regex.IsMatch(script, @"\b(DROP\s+TABLE|DROP\s+COLUMN|DELETE\s+FROM|TRUNCATE\s+TABLE)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+    throw new InvalidOperationException("Generated SQL contains destructive table/row operations. Nothing changed.");
+File.WriteAllText(Path.Combine(Path.GetTempPath(), "unisphere-security-office-reviewed.sql"), script);
+Console.WriteLine("SQL reviewed: office columns/check constraint and nullable report FK only; no table/row deletion.");
+string Digest(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
+async Task<string[]> Baseline() => [
+    await Scalar("SELECT COUNT_BIG(*) FROM [LostAndFoundItems]"),
+    await Scalar("SELECT COUNT_BIG(*) FROM [SecurityOffices]"),
+    Digest(await Scalar("SELECT * FROM [LostAndFoundItems] ORDER BY [Id] FOR JSON PATH, INCLUDE_NULL_VALUES")),
+    Digest(await Scalar("SELECT [Id], [Name] FROM [SecurityOffices] ORDER BY [Id] FOR JSON PATH, INCLUDE_NULL_VALUES"))
+];
+var before = await Baseline();
+Console.WriteLine("Existing rows: reports=" + before[0] + "; offices=" + before[1]);
+if (args.Contains("--apply") && pending.Contains(target)) {
+    await migrator.MigrateAsync(target);
+    Console.WriteLine("Applied: " + target);
+} else Console.WriteLine(pending.Length == 0 ? "Migration already applied; no changes." : "Inspection only; no changes.");
+var after = await Baseline();
+if (!before.SequenceEqual(after)) throw new InvalidOperationException("Existing record integrity check failed.");
+Console.WriteLine("Existing report content and office IDs/names unchanged: verified.");
+if (!(await db.Database.GetPendingMigrationsAsync()).Contains(target)) {
+    var columns = await Scalar("SELECT COUNT(*) FROM sys.columns WHERE object_id=OBJECT_ID(N'SecurityOffices') AND name IN (N'Latitude',N'Longitude',N'RoomCode',N'Faculty',N'IsActive')");
+    if (columns != "5") throw new InvalidOperationException("New office columns not verified.");
+    if (await Scalar("SELECT COUNT(*) FROM sys.columns WHERE object_id=OBJECT_ID(N'LostAndFoundItems') AND name=N'SecurityOfficeId' AND is_nullable=1") != "1") throw new InvalidOperationException("Report office FK nullability not verified.");
+    if (await Scalar("SELECT COUNT(*) FROM sys.foreign_keys WHERE parent_object_id=OBJECT_ID(N'LostAndFoundItems') AND referenced_object_id=OBJECT_ID(N'SecurityOffices') AND delete_referential_action=0") != "1") throw new InvalidOperationException("Restrictive office FK not verified.");
+    if (await Scalar("SELECT COUNT(*) FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID(N'SecurityOffices') AND name=N'CK_SecurityOffices_Location' AND is_disabled=0 AND is_not_trusted=0") != "1") throw new InvalidOperationException("Office coordinate constraint not verified.");
+    if (db.Database.HasPendingModelChanges()) throw new InvalidOperationException("EF snapshot does not match current model.");
+    Console.WriteLine("Verified: 5 office columns, nullable report relationship, restrictive FK, coordinate check, migration history, EF snapshot.");
+    var rows = await UniSphere.Controllers.LostAndFoundController.StudentProjection(db.LostAndFoundItems.AsNoTracking()
+        .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Take(25)).ToListAsync();
+    var offices = await db.SecurityOffices.AsNoTracking().OrderBy(x => x.Name).ToListAsync();
+    Console.WriteLine("Verified on configured database: formerly failing student list projection and full admin office query both execute successfully.");
+}

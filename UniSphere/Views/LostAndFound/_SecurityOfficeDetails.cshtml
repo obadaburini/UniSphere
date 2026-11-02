@@ -1,0 +1,21 @@
+@model UniSphere.ViewModels.LostAndFound.SecurityOfficeDetails
+<section class="security-office-details" aria-labelledby="office-details-heading">
+    <h2 id="office-details-heading" class="h5"><i class="bi bi-building" aria-hidden="true"></i> @T["Security office"]</h2>
+    @if (string.IsNullOrWhiteSpace(Model.Name))
+    {
+        <p class="text-secondary mb-0">@T["No security office was recorded for this report."]</p>
+    }
+    else
+    {
+        <dl class="mb-3"><dt>@T["Office name"]</dt><dd dir="auto">@Model.Name</dd>
+            @if (!string.IsNullOrWhiteSpace(Model.Faculty)) { <dt>@T["Faculty / College"]</dt><dd dir="auto">@Model.Faculty</dd> }
+            @if (!string.IsNullOrWhiteSpace(Model.RoomCode)) { <dt>@T["Room code"]</dt><dd dir="auto">@Model.RoomCode</dd> }
+        </dl>
+        <p class="form-text">@T["Selected handover office. This does not confirm that the item has been delivered."]</p>
+        @if (UniSphere.Services.LostAndFound.SecurityOfficePresentation.HasLocation(Model.Latitude, Model.Longitude))
+        {
+            <a asp-action="OfficeLocation" asp-route-id="@Model.ReportId" class="btn btn-outline-primary"><i class="bi bi-geo-alt" aria-hidden="true"></i> @T["View Office Location"]</a>
+        }
+        else { <p class="text-secondary small mb-0">@T["The office location has not been configured yet."]</p> }
+    }
+</section>

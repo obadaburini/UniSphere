@@ -1,7 +1,7 @@
 @model List<UniSphere.Models.LostAndFound.LostAndFoundItem>
 @{ ViewData["Title"] = T["Lost and Found management"].Value; }
 <link rel="stylesheet" href="~/css/lost-and-found.css" asp-append-version="true" />
-<div class="section-title-row admin-page-header"><div><span class="eyebrow">@T["Lost & Found"] · @T["Admin"]</span><h1>@T["Manage reports"]</h1><p>@T["Review found items, identify card owners, and record deliveries."]</p></div><a asp-action="Setup" class="btn btn-outline-primary"><i class="bi bi-building" aria-hidden="true"></i> @T["Security offices"]</a></div>
+<div class="section-title-row admin-page-header"><div><span class="eyebrow">@T["Lost & Found"] · @T["Admin"]</span><h1>@T["Manage reports"]</h1><p>@T["Review found items, identify card owners, and record deliveries."]</p></div><a asp-action="Setup" class="btn btn-outline-primary"><i class="bi bi-building" aria-hidden="true"></i> @T["Manage Security Offices"]</a></div>
 <form method="get" asp-action="Index" class="card shadow-sm p-3 mb-4"><div class="row g-3 align-items-end">
 <div class="col-12 col-lg-6"><label for="search" class="form-label">@T["Search by item ID, reporting student number, or card-owner number"]</label><input id="search" name="search" value="@ViewData["Search"]" class="form-control" placeholder="@T["Enter an ID or university number"]" /></div>
 <div class="col-6 col-lg-2"><label for="report-type" class="form-label">@T["Item type"]</label><select id="report-type" name="type" class="form-select">@foreach (var option in new[] { ("all", "All"), ("cards", "University ID Cards"), ("items", "Other Found Items") }) { <option value="@option.Item1" selected="@((ViewData["Type"] as string ?? "all") == option.Item1)">@T[option.Item2]</option> }</select></div>
@@ -25,7 +25,7 @@
             }
             else { <div class="lf-card-owner" aria-hidden="true"></div> }
 
-            <dl class="lf-card-facts"><dt>@T["Found location"]</dt><dd>@item.FoundLocation</dd><dt>@T["Security office"]</dt><dd class="mb-0">@item.SecurityOffice.Name</dd></dl>
+            <dl class="lf-card-facts"><dt>@T["Found location"]</dt><dd>@item.FoundLocation</dd><dt>@T["Security office"]</dt><dd class="mb-0">@(item.SecurityOffice?.Name ?? T["Not specified"].Value)</dd></dl>
             <div class="lf-card-actions lf-card-actions-admin mt-auto pt-2 border-top">
                 <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-eye" aria-hidden="true"></i> @T["Details"]</a>
                 <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil" aria-hidden="true"></i> @T["Edit"]</a>

@@ -10,8 +10,8 @@ public class LostAndFoundItem
     [Required, MaxLength(160)] public string ImagePath { get; set; } = "";
     [MaxLength(2000)] public string? Description { get; set; }
     [Required, MaxLength(200)] public string FoundLocation { get; set; } = "";
-    public int SecurityOfficeId { get; set; }
-    public SecurityOffice SecurityOffice { get; set; } = null!;
+    public int? SecurityOfficeId { get; set; }
+    public SecurityOffice? SecurityOffice { get; set; }
     [Required] public string UserId { get; set; } = "";
     public ApplicationUser User { get; set; } = null!;
     [Required, MaxLength(254)] public string StudentUniversityNumber { get; set; } = "";
@@ -30,5 +30,11 @@ public class SecurityOffice
 {
     public int Id { get; set; }
     [Required, MaxLength(120)] public string Name { get; set; } = "";
+    // Existing offices retain their identity; an administrator must locate them before activation.
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    [MaxLength(60)] public string? RoomCode { get; set; }
+    [MaxLength(150)] public string? Faculty { get; set; }
+    public bool IsActive { get; set; }
     public ICollection<LostAndFoundItem> Items { get; set; } = new List<LostAndFoundItem>();
 }

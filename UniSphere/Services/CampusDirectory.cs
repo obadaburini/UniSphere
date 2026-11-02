@@ -31,6 +31,7 @@ public class CampusDirectory(ApplicationDbContext context)
             "qasasbeh" => "/images/campus/qasasbeh-building.png",
             "building-tah" => "/images/campus/dentistry-building.png",
             "zu-library" => "/images/campus/library-building.png",
+            "zu-bookshop" => "/images/campus/user-supplied/bookshop.png",
             "zu-quds-hall" => "/images/campus/user-supplied/al-quds-hall.jpeg",
             "zu-islamic-bank" => "/images/campus/user-supplied/islamic-bank.jpeg",
             "zu-sports-hall" => "/images/campus/user-supplied/sports-hall.jpg",

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 using UniSphere.Constants;
 using UniSphere.Data;
 using UniSphere.Models.LostAndFound;
@@ -118,7 +119,8 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         form.UploaderEmail = uploader?.Email;
         form.StudentUniversityNumber = UniSphere.Services.StudentEmail.StudentNumber(uploader) ?? "";
         form.ReviewReady = form.ReviewReady || !string.IsNullOrEmpty(form.ReviewToken);
-        form.Offices = await db.SecurityOffices.OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync(token);
+        var existingOffice = await db.LostAndFoundItems.Where(x => x.Id == form.Id).Select(x => x.SecurityOfficeId).SingleOrDefaultAsync(token);
+        form.Offices = await SecurityOfficePresentation.OptionsAsync(db, existingOffice, token);
         return View(form.ReviewReady ? "~/Views/LostAndFound/Review.cshtml" : "~/Views/LostAndFound/Form.cshtml", form);
     }
 
@@ -145,15 +147,73 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
 
     public async Task<IActionResult> Setup(CancellationToken token) => await Offices(new(), token);
 
+    [HttpGet]
+    public async Task<IActionResult> EditOffice(int id, CancellationToken token)
+    {
+        var office = await db.SecurityOffices.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, token);
+        if (office == null) return NotFound();
+        return await Offices(new SecurityOfficeForm { Id = office.Id, Name = office.Name, Latitude = office.Latitude,
+            Longitude = office.Longitude, RoomCode = office.RoomCode, Faculty = office.Faculty, IsActive = office.IsActive }, token);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> EditOffice(int id, SecurityOfficeForm form, CancellationToken token)
+    {
+        var office = await db.SecurityOffices.FindAsync([id], token);
+        if (office == null) return NotFound();
+        form.Id = id;
+        ValidateOffice(form);
+        if (ModelState.IsValid)
+        {
+            ApplyOffice(form, office);
+            try { await db.SaveChangesAsync(token); return RedirectToAction(nameof(Setup)); }
+            catch (DbUpdateException exception) when (IsDuplicateOfficeName(exception))
+            {
+                db.Entry(office).State = EntityState.Detached;
+                ModelState.AddModelError("", Text("The office could not be saved. Check whether that name already exists."));
+            }
+        }
+        return await Offices(form, token);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> SetOfficeActive(int id, bool isActive, CancellationToken token)
+    {
+        var office = await db.SecurityOffices.FindAsync([id], token);
+        if (office == null) return NotFound();
+        if (isActive && !SecurityOfficePresentation.HasLocation(office.Latitude, office.Longitude))
+        {
+            TempData["ErrorMessage"] = "Set the office location before activating it.";
+            return RedirectToAction(nameof(EditOffice), new { id });
+        }
+        office.IsActive = isActive;
+        try { await db.SaveChangesAsync(token); }
+        catch (DbUpdateConcurrencyException) { return Conflict(Text("The office could not be saved. Reload and try again.")); }
+        return RedirectToAction(nameof(Setup));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> OfficeLocation(int id, CancellationToken token)
+    {
+        var office = await db.LostAndFoundItems.AsNoTracking().Where(x => x.Id == id && x.SecurityOffice != null)
+            .Select(x => new SecurityOfficeDetails(x.Id, x.SecurityOffice!.Name, x.SecurityOffice.RoomCode,
+                x.SecurityOffice.Faculty, x.SecurityOffice.Latitude, x.SecurityOffice.Longitude)).SingleOrDefaultAsync(token);
+        return office == null || !SecurityOfficePresentation.HasLocation(office.Latitude, office.Longitude)
+            ? NotFound() : View("~/Views/LostAndFound/OfficeLocation.cshtml", office);
+    }
+
     [HttpPost]
     public async Task<IActionResult> AddOffice(SecurityOfficeForm form, CancellationToken token)
     {
+        form.Id = null;
+        ValidateOffice(form);
         if (ModelState.IsValid)
         {
-            var office = new SecurityOffice { Name = form.Name.Trim() };
+            var office = new SecurityOffice();
+            ApplyOffice(form, office);
             db.SecurityOffices.Add(office);
             try { await db.SaveChangesAsync(token); return RedirectToAction(nameof(Setup)); }
-            catch (DbUpdateException)
+            catch (DbUpdateException exception) when (IsDuplicateOfficeName(exception))
             {
                 db.Entry(office).State = EntityState.Detached;
                 ModelState.AddModelError("", Text("The office could not be added. Check whether that name already exists."));
@@ -173,12 +233,37 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         {
             db.SecurityOffices.Remove(office);
             try { await db.SaveChangesAsync(token); return RedirectToAction(nameof(Setup)); }
-            catch (DbUpdateException) { db.Entry(office).State = EntityState.Unchanged; ModelState.AddModelError("", used); }
+            catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 547 })
+            { db.Entry(office).State = EntityState.Unchanged; ModelState.AddModelError("", Text(used)); }
         }
         return await Offices(new(), token);
     }
 
     private string Text(string key) => HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[key];
+
+    // Only expected constraint conflicts become form validation; connection/schema failures must
+    // reach the normal exception handler instead of being misreported as duplicate office names.
+    private static bool IsDuplicateOfficeName(DbUpdateException exception) =>
+        exception.InnerException is SqlException { Number: 2601 or 2627 };
+
+    private void ValidateOffice(SecurityOfficeForm form)
+    {
+        if (!SecurityOfficePresentation.HasLocation(form.Latitude, form.Longitude))
+            ModelState.AddModelError(nameof(form.Latitude), Text("Select the exact office location on the map."));
+        if (string.IsNullOrWhiteSpace(form.Name)) ModelState.AddModelError(nameof(form.Name), Text("Office name is required."));
+        if (new[] { form.Name, form.RoomCode, form.Faculty }.Any(x => x?.Any(char.IsControl) == true))
+            ModelState.AddModelError("", Text("Enter valid office details."));
+    }
+
+    private static void ApplyOffice(SecurityOfficeForm form, SecurityOffice office)
+    {
+        office.Name = form.Name.Trim();
+        office.Latitude = form.Latitude;
+        office.Longitude = form.Longitude;
+        office.RoomCode = string.IsNullOrWhiteSpace(form.RoomCode) ? null : form.RoomCode.Trim();
+        office.Faculty = string.IsNullOrWhiteSpace(form.Faculty) ? null : form.Faculty.Trim();
+        office.IsActive = form.IsActive;
+    }
 
     private async Task<IActionResult> Offices(SecurityOfficeForm form, CancellationToken token)
     {

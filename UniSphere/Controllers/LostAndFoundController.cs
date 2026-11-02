@@ -20,9 +20,11 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
 
     public static IQueryable<LostAndFoundSummary> StudentProjection(IQueryable<LostAndFoundItem> query, string? userId = null) => query.Select(x =>
         new LostAndFoundSummary(x.Id, x.IsUniversityCard ? null : "/LostAndFound/Image/" + x.Id, x.IsUniversityCard, x.Description,
-            x.FoundLocation, x.SecurityOffice.Name, userId != null && x.UserId == userId, x.Status, x.CreatedAt,
+            x.FoundLocation, x.SecurityOffice == null ? "" : x.SecurityOffice.Name, userId != null && x.UserId == userId, x.Status, x.CreatedAt,
             x.IsUniversityCard ? x.CardOwnerName : null, x.IsUniversityCard ? x.CardOwnerMajor : null,
-            x.IsUniversityCard ? x.CardOwnerFaculty : null));
+            x.IsUniversityCard ? x.CardOwnerFaculty : null, x.SecurityOfficeId,
+            x.SecurityOffice == null ? null : x.SecurityOffice.RoomCode, x.SecurityOffice == null ? null : x.SecurityOffice.Faculty,
+            x.SecurityOffice == null ? null : x.SecurityOffice.Latitude, x.SecurityOffice == null ? null : x.SecurityOffice.Longitude));
 
     public async Task<IActionResult> Index(CancellationToken token, string? filter = null, int page = 1)
     {
@@ -55,6 +57,17 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
     }
 
     public async Task<IActionResult> Create(CancellationToken token) => await Form(new(), token);
+
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> OfficeLocation(int id, CancellationToken token)
+    {
+        var office = await db.LostAndFoundItems.AsNoTracking()
+            .Where(x => x.Id == id && x.Status == LostAndFoundStatus.Available && x.SecurityOffice != null)
+            .Select(x => new SecurityOfficeDetails(x.Id, x.SecurityOffice!.Name, x.SecurityOffice.RoomCode,
+                x.SecurityOffice.Faculty, x.SecurityOffice.Latitude, x.SecurityOffice.Longitude)).SingleOrDefaultAsync(token);
+        return office == null || !SecurityOfficePresentation.HasLocation(office.Latitude, office.Longitude)
+            ? NotFound() : View("OfficeLocation", office);
+    }
 
     [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Image(int id, CancellationToken token)
@@ -144,7 +157,8 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         form.UploaderEmail = uploader?.Email;
         form.StudentUniversityNumber = UniSphere.Services.StudentEmail.StudentNumber(uploader) ?? "";
         form.ReviewReady = form.ReviewReady || !string.IsNullOrEmpty(form.ReviewToken);
-        form.Offices = await db.SecurityOffices.OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync(token);
+        var existingOffice = form.Id.HasValue ? await OwnItems().Where(x => x.Id == form.Id).Select(x => x.SecurityOfficeId).SingleOrDefaultAsync(token) : null;
+        form.Offices = await SecurityOfficePresentation.OptionsAsync(db, existingOffice, token);
         return View(form.ReviewReady ? "Review" : "Form", form);
     }
 

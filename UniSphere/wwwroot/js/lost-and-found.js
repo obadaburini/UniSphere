@@ -11,6 +11,7 @@ document.querySelectorAll('[data-report-form]').forEach(form => {
     const spinner = form.querySelector('[data-submit-spinner]');
     const label = form.querySelector('[data-submit-text]');
     const status = form.querySelector('[data-processing-status]');
+    const officeUnavailable = button.dataset.officeUnavailable === 'true';
     let processing = false;
     const isCard = () => form.querySelector('input[name="IsUniversityCard"]:checked')?.value === 'true';
     const showSelection = () => {
@@ -22,6 +23,7 @@ document.querySelectorAll('[data-report-form]').forEach(form => {
     showSelection();
 
     form.addEventListener('submit', event => {
+        if (officeUnavailable) { event.preventDefault(); return; }
         if (processing) { event.preventDefault(); return; }
         // Do not lock the form when native or existing jQuery validation rejects it.
         if (event.defaultPrevented || !form.checkValidity()
@@ -35,7 +37,7 @@ document.querySelectorAll('[data-report-form]').forEach(form => {
     });
     window.addEventListener('pageshow', () => {
         processing = false;
-        button.disabled = false;
+        button.disabled = officeUnavailable;
         spinner.hidden = true;
         label.textContent = reportText("Save report");
         status.textContent = '';

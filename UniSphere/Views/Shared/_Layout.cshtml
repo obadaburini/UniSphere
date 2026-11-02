@@ -82,7 +82,7 @@
                             }
 
                             <li class="nav-item dropdown account-menu">
-                                <button id="account-toggle" class="nav-link account-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-controls="account-card" aria-label="@T["Open account menu"]">
+                                <button id="account-toggle" class="nav-link account-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-haspopup="true" aria-controls="account-card" aria-label="@T["Open account menu"]">
                                     <i class="bi bi-person" aria-hidden="true"></i>
                                 </button>
                                 <ul id="account-card" class="dropdown-menu dropdown-menu-end account-card" aria-labelledby="account-toggle">
@@ -160,7 +160,7 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script id="ui-translations" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.GetAllStrings(true).ToDictionary(item => item.Name, item => item.Value)))</script>
     <script src="~/js/preferences.js" asp-append-version="true"></script>
-    <script src="~/js/header.js" asp-append-version="true"></script>
+    
     <script src="~/js/maintenance-notifications.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)

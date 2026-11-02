@@ -2,7 +2,7 @@
 @{ ViewData["Title"] = T["Found item #{0}", Model.Id]; }
 <link rel="stylesheet" href="~/css/lost-and-found.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/security-offices.css" asp-append-version="true" />
-<a asp-action="Index" class="back-link mb-3"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Lost & Found"]</a>
+<a asp-action="Index" class="back-link mb-3"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to items"]</a>
 <div class="card shadow-sm p-4">
 <div class="d-flex flex-wrap gap-2 mb-3"><span class="badge rounded-pill lf-type">@(Model.IsUniversityCard ? T["University ID Card"].Value : T["Found Item"].Value)</span><span class="badge rounded-pill bg-light text-dark border">@T[Model.Status.ToString()]</span></div>
 <h1>@T["Found item #{0}", Model.Id]</h1>
@@ -24,7 +24,6 @@ else { <img src="@Model.ImageUrl" alt="@T["Found item"]" class="lf-detail-image 
     <dt class="col-sm-4">@T["Created (UTC)"]</dt><dd class="col-sm-8">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
 </dl>
 <partial name="~/Views/LostAndFound/_SecurityOfficeDetails.cshtml" model="@(new UniSphere.ViewModels.LostAndFound.SecurityOfficeDetails(Model.Id, Model.SecurityOffice, Model.OfficeRoomCode, Model.OfficeFaculty, Model.OfficeLatitude, Model.OfficeLongitude))" />
-<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to items"]</a>
 @if (Model.IsOwner)
 {
 <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary"><i class="bi bi-pencil" aria-hidden="true"></i> @T["Edit"]</a>

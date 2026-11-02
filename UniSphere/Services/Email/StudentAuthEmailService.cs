@@ -21,7 +21,7 @@ public sealed class StudentAuthEmailService(ApplicationDbContext db, UserManager
 
     private async Task<bool> IssueAsync(ApplicationUser user, EmailOtpPurpose purpose, CancellationToken token)
     {
-        if (!Eligible(user, purpose) || !await StudentAuthentication.RequiresConfirmationAsync(users, user)) return false;
+        if (!Eligible(user, purpose) || !await users.HasPasswordAsync(user) || !await StudentAuthentication.RequiresConfirmationAsync(users, user)) return false;
         try
         {
             // The unique key and serializable range locks serialize resends across instances.
@@ -153,7 +153,7 @@ public sealed class StudentAuthEmailService(ApplicationDbContext db, UserManager
         var normalized = users.NormalizeEmail(email.Trim());
         var user = await db.Users.FromSqlInterpolated($"SELECT * FROM [AspNetUsers] WITH (UPDLOCK, HOLDLOCK) WHERE [NormalizedEmail] = {normalized}").SingleOrDefaultAsync();
         if (user != null) await db.Entry(user).ReloadAsync();
-        return user != null && await StudentAuthentication.RequiresConfirmationAsync(users, user) ? user : null;
+        return user != null && await users.HasPasswordAsync(user) && await StudentAuthentication.RequiresConfirmationAsync(users, user) ? user : null;
     }
     private static bool Eligible(ApplicationUser user, EmailOtpPurpose purpose) =>
         !string.IsNullOrWhiteSpace(user.Email) && new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(user.Email) &&

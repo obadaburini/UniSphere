@@ -936,4 +936,9 @@
   <data name="The office location has not been configured yet." xml:space="preserve"><value>لم يُحدد موقع المكتب بعد.</value></data>
   <data name="Back to report" xml:space="preserve"><value>العودة إلى البلاغ</value></data>
   <data name="This map shows only the office selected for this report." xml:space="preserve"><value>تعرض هذه الخريطة المكتب المختار لهذا البلاغ فقط.</value></data>
+  <data name="Sign in with Microsoft (Preview)" xml:space="preserve"><value>الدخول باستخدام Microsoft (تجريبي)</value></data>
+  <data name="For university member accounts ending in @zu.edu.jo only." xml:space="preserve"><value>لحسابات أعضاء الجامعة التي تنتهي بـ @zu.edu.jo فقط.</value></data>
+  <data name="Microsoft sign-in is not configured yet. Please use your existing account." xml:space="preserve"><value>الدخول باستخدام Microsoft غير مهيأ بعد. استخدم حسابك الحالي.</value></data>
+  <data name="Microsoft sign-in could not be completed. Use a university member account ending in @zu.edu.jo. Existing accounts with the same email are not linked automatically." xml:space="preserve"><value>تعذّر الدخول باستخدام Microsoft. استخدم حساب عضو في الجامعة ينتهي بـ @zu.edu.jo. لا يتم ربط الحسابات الحالية ذات البريد نفسه تلقائيًا.</value></data>
+  <data name="University Microsoft access requires approval or assignment by your university administrator. Please contact them and try again after they approve the app." xml:space="preserve"><value>يتطلب الدخول بحساب Microsoft الجامعي موافقة مسؤول الجامعة أو إضافتك للتطبيق. تواصل مع المسؤول ثم حاول مجددًا بعد منح الصلاحية.</value></data>
 </root>

@@ -35,6 +35,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     .AddTokenProvider<StudentResetTokenProvider>("StudentPasswordReset");
 
 builder.Services.Configure<IdentityOptions>(options => options.Tokens.PasswordResetTokenProvider = "StudentPasswordReset");
+builder.Services.AddUniversityMicrosoft(builder.Configuration);
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(24));
 builder.Services.Configure<UniSphere.Services.Email.EmailOptions>(builder.Configuration.GetSection("Email"));
 builder.Services.Configure<UniSphere.Services.Email.SmtpOptions>(builder.Configuration.GetSection("Smtp"));

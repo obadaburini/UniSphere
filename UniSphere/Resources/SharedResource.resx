@@ -935,4 +935,9 @@
   <data name="The office location has not been configured yet." xml:space="preserve"><value>The office location has not been configured yet.</value></data>
   <data name="Back to report" xml:space="preserve"><value>Back to report</value></data>
   <data name="This map shows only the office selected for this report." xml:space="preserve"><value>This map shows only the office selected for this report.</value></data>
+  <data name="Sign in with Microsoft (Preview)" xml:space="preserve"><value>Sign in with Microsoft (Preview)</value></data>
+  <data name="For university member accounts ending in @zu.edu.jo only." xml:space="preserve"><value>For university member accounts ending in @zu.edu.jo only.</value></data>
+  <data name="Microsoft sign-in is not configured yet. Please use your existing account." xml:space="preserve"><value>Microsoft sign-in is not configured yet. Please use your existing account.</value></data>
+  <data name="Microsoft sign-in could not be completed. Use a university member account ending in @zu.edu.jo. Existing accounts with the same email are not linked automatically." xml:space="preserve"><value>Microsoft sign-in could not be completed. Use a university member account ending in @zu.edu.jo. Existing accounts with the same email are not linked automatically.</value></data>
+  <data name="University Microsoft access requires approval or assignment by your university administrator. Please contact them and try again after they approve the app." xml:space="preserve"><value>University Microsoft access requires approval or assignment by your university administrator. Please contact them and try again after they approve the app.</value></data>
 </root>

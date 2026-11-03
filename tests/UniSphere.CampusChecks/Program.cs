@@ -75,9 +75,9 @@ if (args.Contains("--maintenance-browser")) { try { await MaintenanceChecks.RunA
 
 if (args.Contains("--maintenance-only")) { try { await MaintenanceChecks.RunAsync(); } catch (Exception exception) { Console.Error.WriteLine(exception); Environment.ExitCode = 1; } return; }
 
-if (args.Contains("--ui-render"))
+if (args.Contains("--ui-render") || args.Contains("--ui-home"))
 {
-    await UiRenderChecks.RunAsync();
+    await UiRenderChecks.RunAsync(args.Contains("--ui-home"));
     return;
 }
 

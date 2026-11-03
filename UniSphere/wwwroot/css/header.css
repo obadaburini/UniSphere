@@ -1,6 +1,29 @@
 /* Header geometry lives here; semantic colors are owned by theme.css. */
-.site-header { position:sticky; top:0; z-index:1020; border-bottom-width:1px; border-bottom-style:solid; backdrop-filter:blur(12px); }
-.site-header .navbar { min-height:82px; }
+@font-face { font-family:"UniSphere Arabic"; src:url("../fonts/noto-sans-arabic-regular.ttf") format("truetype"); font-weight:400 500; font-style:normal; font-display:swap; }
+@font-face { font-family:"UniSphere Arabic"; src:url("../fonts/noto-sans-arabic-bold.ttf") format("truetype"); font-weight:600 800; font-style:normal; font-display:swap; }
+html[lang=ar] :is(.site-header,.home-services,.home-campus-banner,.home-footer) { font-family:"UniSphere Arabic",Tahoma,sans-serif; }
+.site-header { position:sticky; top:14px; z-index:1020; width:calc(100% - 48px); max-width:1384px; margin:14px auto 0; border:1px solid color-mix(in srgb,var(--primary) 24%,var(--border)); border-radius:24px; backdrop-filter:blur(18px); background:color-mix(in srgb,var(--surface) 82%,transparent); box-shadow:0 5px 22px #03101c14,inset 0 1px 0 #ffffff0a; }
+.site-header .navbar { min-height:64px; padding-block:6px; }
+.site-header .navbar > .container { padding-inline:22px; }
+.site-header .brand-mark { width:40px; height:40px; border-radius:12px; background:#0755cf; color:#fff; }
+.site-header .brand-wordmark { line-height:1.2; }
+.site-header .brand-wordmark small { margin-top:4px; }
+.site-header .primary-nav { position:relative; isolation:isolate; align-items:center; margin-inline:24px auto!important; gap:8px; }
+.primary-nav::before { content:""; position:absolute; z-index:-1; left:0; top:var(--nav-y,0); width:var(--nav-width,0); height:var(--nav-height,0); transform:translateX(var(--nav-x,0)); border-radius:24px; background:var(--button-primary); opacity:var(--nav-visible,0); pointer-events:none; transition:transform 280ms cubic-bezier(.22,1,.36,1),width 280ms cubic-bezier(.22,1,.36,1),opacity 180ms ease-out; }
+.primary-nav.nav-measuring::before { transition:none; }
+.site-header .navbar .primary-nav > .nav-item > .nav-link { position:relative; padding:9px 14px; border-radius:24px; white-space:nowrap; font-size:.95rem; background:transparent; color:var(--text); }
+.site-header .navbar .primary-nav.nav-enhanced > .nav-item > .nav-link:is(.active,:hover,:focus) { background:transparent; }
+.site-header .navbar .primary-nav > .nav-item > .nav-link.nav-highlighted { color:#fff; }
+.site-header .navbar .primary-nav:not(.nav-enhanced) > .nav-item > .nav-link.active { color:#fff; background:var(--button-primary); }
+.site-header .primary-nav .dropdown-toggle > i,.site-header .primary-nav .nav-link > .bi-tools { display:none; }
+.site-header .preferences-controls { margin-inline:0 12px; gap:10px; }
+.site-header .auth-nav { gap:10px!important; flex-shrink:0; }
+.site-header .auth-nav > .nav-item > a[data-maintenance-notifications] { display:flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); }
+.site-header .auth-nav > .nav-item > a[data-maintenance-notifications] .badge { position:absolute; top:0; inset-inline-end:0; }
+[data-theme=dark] .site-header { background:rgb(8 26 43 / .82); border-color:#45617a; }
+.site-header { transition:transform 220ms cubic-bezier(.22,1,.36,1); }
+.site-header.header-hidden { transform:translateY(calc(-100% - 30px)); }
+.site-header:has(:focus-visible) { transform:translateY(0); }
 .navbar .nav-link { font-weight:600; padding:.65rem .75rem; }
 @media(max-width:1199px) { .navbar .nav-link { padding:10px; } }
 @media(max-width:1199.98px) { body .site-header .navbar-collapse { padding-top:1rem; padding-bottom:.5rem; } }
@@ -37,6 +60,10 @@
 [data-theme=dark] .account-card .account-logout { color:#ff9baf; }
 html[dir=rtl] .account-card.dropdown-menu-end { right:auto; left:0; }
 @media(max-width:1199.98px) {
+    .site-header .primary-nav { align-items:stretch; margin:0!important; gap:4px; }
+    .site-header .navbar .primary-nav > .nav-item > .nav-link { white-space:normal; }
+    .site-header .navbar-collapse { max-height:calc(100dvh - 120px); overflow-y:auto; overscroll-behavior:contain; }
+    .site-header .primary-nav .dropdown-menu { margin-block:4px 10px; }
     .site-header .auth-nav { flex-direction:row; align-items:center!important; gap:8px; flex-wrap:wrap; border-color:var(--border); }
     .site-header .auth-nav { position:relative; }
     .site-header .account-menu { position:static; }
@@ -46,11 +73,16 @@ html[dir=rtl] .account-card.dropdown-menu-end { right:auto; left:0; }
     html[dir=rtl] .navbar-nav.ms-lg-4 { margin-right:0!important; }
 }
 @media(max-width:575px) {
+    .site-header { width:calc(100% - 24px); top:10px; margin-top:10px; border-radius:20px; }
+    .site-header .navbar > .container { padding-inline:14px; }
+    .site-header .brand-wordmark { font-size:1.25rem; }
     .theme-toggle,.language-switch,.navbar .account-toggle { height:44px; }
     .theme-toggle,.navbar .account-toggle { width:44px; min-width:44px; }
     .language-switch { width:44px; min-width:44px; }
     .language-switch button { min-height:0; height:100%; }
 }
 @media(prefers-reduced-motion:reduce) {
+    .site-header { transition:none; }
+    .primary-nav::before { transition:none; }
     .theme-toggle,.language-switch button,.navbar .account-toggle { transition:none; }
 }

@@ -49,8 +49,9 @@ body, .site-header, .product-footer, .workspace-bar,
 }
 .home-page .home-service { transition: background-color var(--motion-fast) ease-out,
     color var(--motion-fast) ease-out, border-color var(--motion-quick) ease-out,
-    box-shadow var(--motion-fast) var(--motion-out); }
+    transform 220ms var(--motion-out); }
 .home-page :is(.home-hero-photo, .home-university-photo img) { transition: filter var(--motion-fast) ease-out; }
+.site-header { transition:transform 320ms var(--motion-out); }
 
 /* Tactile feedback stays on controls; large cards keep a steady reading surface. */
 .btn, .theme-toggle, .navbar .account-toggle, .language-switch button {

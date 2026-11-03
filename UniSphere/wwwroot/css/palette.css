@@ -1,0 +1,78 @@
+/* One palette for every MVC view, including admin, authentication and overlays. */
+html { background:var(--bg); scroll-padding-top:110px; }
+html[lang=ar] body,html[lang=ar] :is(button,input,select,textarea) { font-family:"UniSphere Arabic",Tahoma,sans-serif; }
+body { accent-color:var(--button-primary); }
+.service-maintenance { --primary:var(--purple); --button-primary:var(--button-purple); }
+.service-lost { --primary:var(--teal); --button-primary:var(--button-teal); }
+.site-main .badge.bg-primary { background-color:var(--button-primary)!important; }
+::selection { background:var(--button-primary); color:#fff; }
+:root .site-header,:root .product-footer {
+    --text:var(--chrome-text); --text-muted:var(--chrome-muted); --surface:var(--chrome);
+    --surface-2:#19344D; --border:#35516A; --primary:#A6C7FA; --primary-hover:#C9DEFF;
+    --blue:#A6C7FA; --blue-soft:#193A5B; --button-primary:#175CD3;
+    background:var(--chrome); color:var(--chrome-text);
+}
+:root .site-header,:root .product-footer {
+    --text:inherit; --text-muted:inherit; --surface:inherit; --surface-2:inherit; --border:inherit;
+    --primary:inherit; --primary-hover:inherit; --blue:inherit; --blue-soft:inherit;
+    background:color-mix(in srgb,var(--surface) 78%,transparent);
+    color:var(--text); backdrop-filter:blur(10px); box-shadow:var(--shadow);
+}
+:root .site-header { border-radius:40px; }
+[data-theme=dark] :is(.site-header,.product-footer) { background:rgb(12 29 48 / .76); }
+:root .product-footer .footer-logo:hover { color:var(--primary); }
+.theme-toggle .theme-icon { filter:none; transition:opacity 180ms ease-out,transform 280ms cubic-bezier(.22,1,.36,1); }
+.theme-toggle .theme-icon-sun,[data-theme=dark] .theme-toggle .theme-icon-moon { transform:scale(1); }
+.theme-toggle .theme-icon-moon,[data-theme=dark] .theme-toggle .theme-icon-sun { transform:scale(.85); filter:none; }
+:root .site-header .navbar-toggler { border-color:var(--border); }
+:root .site-header .navbar-toggler-icon { filter:none; }
+[data-theme=dark] .site-header .navbar-toggler-icon { filter:invert(1); }
+:root .site-header .navbar .auth-nav .nav-link { color:var(--text); }
+:root .site-header .navbar .auth-nav .admin-nav-link { color:var(--text); background:var(--surface-2); }
+:root .site-header .language-switch button { color:var(--text); background:transparent; border:0; }
+:root .site-header .dropdown-menu { background:var(--surface); color:var(--text); }
+:root .site-header .dropdown-item { color:var(--text); }
+:root .site-header .dropdown-item:is(:hover,:focus) { background:var(--surface-2); }
+:root .product-footer { width:calc(100% - 48px); max-width:1440px; margin:0 auto 14px; border:1px solid var(--border); border-radius:28px; background:var(--surface); backdrop-filter:none; }
+:root[data-theme=dark] .product-footer { background:#0C1D30; }
+:root .product-footer .footer-bottom { color:var(--text-muted); border-color:var(--border); }
+:root .product-footer .footer-community { color:var(--text-muted); }
+.btn.btn-primary,.site-main .btn.btn-primary { --bs-btn-bg:var(--button-primary); --bs-btn-border-color:var(--button-primary); background:var(--button-primary); border-color:var(--button-primary); color:#fff; }
+.btn.btn-primary:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--button-primary) 85%,#000); border-color:var(--button-primary); }
+.site-main .btn-outline-primary { color:var(--primary); background:transparent; border-color:var(--primary); }
+.site-main .btn-outline-primary:is(:hover,:focus-visible) { color:#fff; background:var(--button-primary); border-color:var(--button-primary); }
+.site-main .table { --bs-table-bg:var(--surface); --bs-table-color:var(--text); --bs-table-border-color:var(--border); --bs-table-striped-bg:var(--surface-2); --bs-table-striped-color:var(--text); --bs-table-hover-bg:var(--surface-2); --bs-table-hover-color:var(--text); }
+.site-main :is(.card-header,.card-footer,.modal-header,.modal-footer) { color:var(--text); background:var(--surface); border-color:var(--border); }
+.site-main :is(.pagination .page-link,.form-check-input,.accordion-item,.accordion-button) { color:var(--text); background-color:var(--surface); border-color:var(--border); }
+.site-main :is(.page-item.active .page-link,.form-check-input:checked) { background-color:var(--button-primary); border-color:var(--button-primary); color:#fff; }
+.site-main :is(.page-item.disabled .page-link,.form-control:disabled) { color:var(--text-muted); background:var(--surface-2); }
+.site-main .page-back { background:var(--surface); color:var(--primary); border-color:var(--border); }
+.site-main .page-back:hover { background:var(--surface-2); color:var(--primary-hover); transform:none; }
+.site-main :is(.page-heading,.page-header,.section-title-row,.admin-page-header) { border-color:var(--border); }
+.form-control::file-selector-button { color:var(--text); background:var(--surface-2); border-color:var(--border); }
+.form-control:hover:not(:disabled)::file-selector-button { background:var(--surface-2); }
+[data-theme=dark] .form-select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23A9BDD2' stroke-width='2'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E"); }
+.site-main :is(.lf-media,.lf-private,.lf-owner,.lf-upload) { background:var(--surface-2); color:var(--text); }
+.site-main :is(.lf-card-owner dt,.lf-card-facts dt,.lf-owner dt,.directory-card ul) { color:var(--text-muted); }
+.site-main .lf-type { background:var(--teal-soft); color:var(--teal); }
+.site-main .lf-private .bi { color:var(--teal); }
+.site-main .directory-card { --accent-soft:var(--surface-2); }
+.site-main .directory-card:nth-child(4n+3) { --accent:var(--purple); --accent-soft:var(--surface-2); }
+.site-main :is(.navigator-map-shell,.campus-selection-body) { border-color:var(--border); }
+.site-main .campus-tabs a[aria-current=page] { background:var(--button-primary); color:#fff; }
+.auth-photo-workspace { background-color:var(--bg); background-image:linear-gradient(color-mix(in srgb,var(--bg) 88%,transparent),color-mix(in srgb,var(--bg) 94%,transparent)),url('../images/campus/zarqa-university-gate.jpg'); }
+.auth-photo-workspace .account-layout {
+    --surface:inherit; --surface-2:inherit; --text:inherit; --text-muted:inherit; --border:inherit;
+    --primary:inherit; --primary-hover:inherit; --danger:inherit; --danger-soft:inherit;
+    background:var(--surface); color:var(--text); border-color:var(--border); box-shadow:var(--shadow);
+}
+.auth-photo-workspace .form-control { background:var(--surface); color:var(--text); border-color:var(--border); }
+.auth-photo-workspace .form-control:focus { background:var(--surface); border-color:var(--primary); box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 20%,transparent); }
+.auth-photo-workspace .form-control::placeholder { color:var(--text-muted); }
+.auth-photo-workspace .password-control .btn { background:var(--surface-2)!important; color:var(--text)!important; }
+.auth-photo-workspace .form-check-input { background-color:var(--surface); border-color:var(--border); }
+.auth-photo-workspace .form-check-input:checked { background-color:var(--button-primary); border-color:var(--button-primary); }
+.auth-photo-workspace .auth-brand .brand-mark { color:var(--primary); }
+.auth-photo-workspace :is(.auth-brand,.account-layout a,.account-layout button):focus-visible { outline-color:var(--primary); }
+@media(max-width:575px) { :root .site-header { border-radius:24px; }:root .product-footer { width:calc(100% - 24px); border-radius:22px; } }
+@media(prefers-reduced-motion:no-preference) { html { scroll-behavior:smooth; } }

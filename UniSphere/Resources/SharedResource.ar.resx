@@ -949,4 +949,21 @@
   <data name="The route ends at the verified building entrance. Follow the office room signs inside; indoor navigation is not mapped." xml:space="preserve"><value>ينتهي المسار عند مدخل المبنى الموثوق. اتبع لافتات الغرف للوصول إلى المكتب؛ الملاحة الداخلية غير متوفرة.</value></data>
   <data name="The final outdoor access to this office has been verified. Follow the walking route to the office marker." xml:space="preserve"><value>تم التحقق من الوصول الخارجي الأخير إلى هذا المكتب. اتبع مسار المشي إلى علامة المكتب.</value></data>
   <data name="Follow the walking route to the office marker." xml:space="preserve"><value>اتبع مسار المشي إلى علامة المكتب.</value></data>
+  <data name="Your university services" xml:space="preserve"><value>خدماتك الجامعية</value></data>
+  <data name="Choose the service you need and get started." xml:space="preserve"><value>اختر الخدمة التي تحتاجها وابدأ مباشرة.</value></data>
+  <data name="Find campus buildings, faculties and facilities, and start navigating easily." xml:space="preserve"><value>تعرّف على مباني الحرم الجامعي، وحدد مواقع الكليات والمرافق، وابدأ التنقل بسهولة.</value></data>
+  <data name="Start navigating" xml:space="preserve"><value>ابدأ التنقل</value></data>
+  <data name="Browse items found on campus, or add a report to reunite someone with their belongings." xml:space="preserve"><value>تصفّح المفقودات التي تم العثور عليها في الجامعة، أو أضف بلاغًا عن مفقوداتك.</value></data>
+  <data name="Browse lost items" xml:space="preserve"><value>تصفّح المفقودات</value></data>
+  <data name="Add a report" xml:space="preserve"><value>أضف بلاغًا</value></data>
+  <data name="Adding reports is available to student accounts." xml:space="preserve"><value>إضافة البلاغات متاحة لحسابات الطلبة.</value></data>
+  <data name="Report a fault or a problem in campus facilities, and follow the status of your reports." xml:space="preserve"><value>أبلغ عن أي عطل أو مشكلة في مرافق الجامعة، وتابع حالة بلاغاتك بسهولة.</value></data>
+  <data name="Report a fault" xml:space="preserve"><value>أبلغ عن عطل</value></data>
+  <data name="Made for your university life" xml:space="preserve"><value>صُمّم لحياتك الجامعية</value></data>
+  <data name="Essential services to help you navigate, connect, and manage your needs on campus." xml:space="preserve"><value>خدمات أساسية تسهّل تنقلك، تواصلك، وإدارة احتياجاتك داخل الجامعة.</value></data>
+  <data name="Privacy" xml:space="preserve"><value>الخصوصية</value></data>
+  <data name="More links" xml:space="preserve"><value>روابط أخرى</value></data>
+  <data name="Open the directory or start navigating from the top bar." xml:space="preserve"><value>افتح دليل الجامعة أو ابدأ التنقل من الشريط العلوي.</value></data>
+  <data name="Your campus, closer to you." xml:space="preserve"><value>حرمك الجامعي، أقرب إليك.</value></data>
+  <data name="University services in one place." xml:space="preserve"><value>خدمات جامعتك في مكان واحد.</value></data>
 </root>

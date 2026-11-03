@@ -2,15 +2,17 @@
 :root {
     --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-6:24px; --space-8:32px; --space-12:48px;
     --radius-sm:8px; --radius-md:12px; --radius-lg:16px;
-    --danger:#b52b45; --danger-soft:#fff0f3; --success:#087d70; --success-soft:#e3f8f2;
-    --warning:#8a5600; --warning-soft:#fff5dc;
+    --danger:#b52b45; --danger-soft:#ECD8DE; --success:#08665B; --success-soft:#D2E2DD;
+    --warning:#8a5600; --warning-soft:#E5DDC9;
     color-scheme: light;
-    --bg:#f8fbff; --surface:#fff; --surface-2:#edf5ff; --text:#10264a;
-    --text-muted:#516783; --primary:#076bea; --primary-hover:#0754be;
-    --border:#dce7f4; --shadow:0 8px 30px #163c7010; --hero-rgb:237,246,255;
+    --bg:#CBD4DE; --surface:#DCE3EA; --surface-2:#D1DAE3; --text:#142D47;
+    --text-muted:#46586B; --primary:#1551B6; --primary-hover:#104394;
+    --border:#A7B7C6; --shadow:0 6px 20px #10263d0d; --hero-rgb:203,212,222;
+    --chrome:#10263D; --chrome-text:#EDF4FC; --chrome-muted:#B9CCDF;
+    --button-primary:#1551B6; --button-teal:#086D77; --button-purple:#6650A5;
     --surface-elevated:var(--surface); --radius:1rem; --spacing:.5rem;
-    --blue-soft:#e6f1ff; --teal-soft:#e3f8f2; --orange-soft:#fff0df; --purple-soft:#f0eaff;
-    --blue:#0968db; --teal:#087d70; --orange:#ae5409; --purple:#7345ce;
+    --blue-soft:#CEDCF0; --teal-soft:#CEE1E1; --orange-soft:#E1D8C9; --purple-soft:#DBD5E8;
+    --blue:#1551B6; --teal:#08616D; --orange:#61449F; --purple:#61449F;
     --us-navy:var(--text); --us-text:var(--text); --us-muted:var(--text-muted);
     --us-blue:var(--primary); --us-blue-dark:var(--primary-hover); --us-surface:var(--surface);
     --us-background:var(--bg); --us-border:var(--border); --us-shadow:var(--shadow); --us-teal-soft:var(--teal-soft);
@@ -19,11 +21,13 @@
     --danger:#ff9baf; --danger-soft:#35202c; --success:#65d6bf; --success-soft:#11352f;
     --warning:#ffce77; --warning-soft:#332b1a;
     color-scheme:dark;
-    --bg:#07121f; --surface:#0e1d2e; --surface-2:#14283e; --text:#edf4ff;
-    --text-muted:#b0c2da; --primary:#57a3ff; --primary-hover:#87bdff;
-    --border:#263b54; --shadow:0 10px 35px #0003; --hero-rgb:7,18,31;
+    --bg:#071321; --surface:#11263B; --surface-2:#0C1D30; --text:#EDF4FC;
+    --text-muted:#A9BDD2; --primary:#559BFF; --primary-hover:#8DBBFF;
+    --border:#294057; --shadow:0 6px 20px #00000018; --hero-rgb:7,19,33;
+    --chrome:#0C1D30; --chrome-text:#EDF4FC; --chrome-muted:#A9BDD2;
+    --button-primary:#175CD3; --button-teal:#087783; --button-purple:#7252B8;
     --blue-soft:#142e4b; --teal-soft:#11352f; --orange-soft:#352a21; --purple-soft:#28233f;
-    --blue:#72b2ff; --teal:#65d6bf; --orange:#ffc582; --purple:#be9cff;
+    --blue:#559BFF; --teal:#35C9D5; --orange:#AF91F3; --purple:#AF91F3;
 }
 body { background:var(--bg); color:var(--text); }
 .card,.admin-panel { border-radius:var(--radius); }

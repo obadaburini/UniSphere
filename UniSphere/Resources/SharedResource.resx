@@ -948,4 +948,21 @@
   <data name="The route ends at the verified building entrance. Follow the office room signs inside; indoor navigation is not mapped." xml:space="preserve"><value>The route ends at the verified building entrance. Follow the office room signs inside; indoor navigation is not mapped.</value></data>
   <data name="The final outdoor access to this office has been verified. Follow the walking route to the office marker." xml:space="preserve"><value>The final outdoor access to this office has been verified. Follow the walking route to the office marker.</value></data>
   <data name="Follow the walking route to the office marker." xml:space="preserve"><value>Follow the walking route to the office marker.</value></data>
+  <data name="Your university services" xml:space="preserve"><value>Your university services</value></data>
+  <data name="Choose the service you need and get started." xml:space="preserve"><value>Choose the service you need and get started.</value></data>
+  <data name="Find campus buildings, faculties and facilities, and start navigating easily." xml:space="preserve"><value>Find campus buildings, faculties and facilities, and start navigating easily.</value></data>
+  <data name="Start navigating" xml:space="preserve"><value>Start navigating</value></data>
+  <data name="Browse items found on campus, or add a report to reunite someone with their belongings." xml:space="preserve"><value>Browse items found on campus, or add a report to reunite someone with their belongings.</value></data>
+  <data name="Browse lost items" xml:space="preserve"><value>Browse lost items</value></data>
+  <data name="Add a report" xml:space="preserve"><value>Add a report</value></data>
+  <data name="Adding reports is available to student accounts." xml:space="preserve"><value>Adding reports is available to student accounts.</value></data>
+  <data name="Report a fault or a problem in campus facilities, and follow the status of your reports." xml:space="preserve"><value>Report a fault or a problem in campus facilities, and follow the status of your reports.</value></data>
+  <data name="Report a fault" xml:space="preserve"><value>Report a fault</value></data>
+  <data name="Made for your university life" xml:space="preserve"><value>Made for your university life</value></data>
+  <data name="Essential services to help you navigate, connect, and manage your needs on campus." xml:space="preserve"><value>Essential services to help you navigate, connect, and manage your needs on campus.</value></data>
+  <data name="Privacy" xml:space="preserve"><value>Privacy</value></data>
+  <data name="More links" xml:space="preserve"><value>More links</value></data>
+  <data name="Open the directory or start navigating from the top bar." xml:space="preserve"><value>Open the directory or start navigating from the top bar.</value></data>
+  <data name="Your campus, closer to you." xml:space="preserve"><value>Your campus, closer to you.</value></data>
+  <data name="University services in one place." xml:space="preserve"><value>University services in one place.</value></data>
 </root>

@@ -8,6 +8,8 @@ public sealed record CampusRouteDto(string DestinationKey, string DestinationNam
     public string? RequestedSectionCode { get; init; }
     public int? RoomNumber { get; init; }
     public int? DestinationEntranceId { get; init; }
+    public string? OfficeAccessMessage { get; init; }
+    public bool HasVerifiedOfficeConnector { get; init; }
     public IReadOnlyList<double> SegmentDistancesMeters { get; init; } = [];
     public IReadOnlyList<CampusRouteStepDto> Steps { get; init; } = [];
     public double DurationSeconds => TotalDistanceMeters / 1.4;

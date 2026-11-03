@@ -26,7 +26,7 @@ else { <img src="@Model.ImageUrl" alt="@T["Found item"]" class="lf-detail-image 
 <partial name="~/Views/LostAndFound/_SecurityOfficeDetails.cshtml" model="@(new UniSphere.ViewModels.LostAndFound.SecurityOfficeDetails(Model.Id, Model.SecurityOffice, Model.OfficeRoomCode, Model.OfficeFaculty, Model.OfficeLatitude, Model.OfficeLongitude))" />
 @if (Model.IsOwner)
 {
-<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary btn-sm lf-detail-edit"><i class="bi bi-pencil" aria-hidden="true"></i> @T["Edit"]</a>
+<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm lf-detail-edit"><i class="bi bi-pencil" aria-hidden="true"></i> @T["Edit"]</a>
 <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="mt-4" data-confirm-deletion><p>@T["Delete this report and its image permanently?"]</p><button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash" aria-hidden="true"></i> @T["Delete report"]</button></form>
 }
 </div>

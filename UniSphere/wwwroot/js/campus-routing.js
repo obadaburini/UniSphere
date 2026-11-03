@@ -152,7 +152,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             }
             function controls() {
                 panel.hidden = !navigation && !busy && !retry;
-                calculate.disabled = busy || editing || !destination?.buildingId || !window.CampusLocation?.get();
+                calculate.disabled = busy || editing || !(destination?.buildingId || destination?.isSecurityOffice) || !window.CampusLocation?.get();
                 calculate.hidden = !retry || editing;
                 clearButton.hidden = !navigation && !busy;
             }
@@ -173,12 +173,14 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 if (editing) return;
                 const roomField = document.getElementById("navigator-room");
                 if(roomField?.validity.valid===false){clear(roomField.validationMessage || routeText(window.CampusRoomInput?.invalidMessage || "Enter a valid room or section code."));return;}
-                if (!destination?.buildingId || !location) {
+                if (!(destination?.buildingId || destination?.isSecurityOffice) || !location) {
                     clear(destination ? routeText("Use My Location or set your starting location manually.") : routeText("Choose a destination.")); return;
                 }
+                if (destination.isSecurityOffice && !destination.hasWalkingAccess) { clear(routeText(destination.accessMessage)); return; }
                 const roomKey = encodeURIComponent(roomField?.value.trim() || "");
-                const key = [destination.buildingId, roomKey, location.latitude, location.longitude, location.source === "manual"].join(":");
-                if(!force && !retry && lastKey?.split(':')[0]===String(destination.buildingId) && lastKey?.split(':')[1]===roomKey && lastLocation?.source===location.source && map.distance([lastLocation.latitude,lastLocation.longitude],[location.latitude,location.longitude])<5)return;
+                const destinationKey = destination.key || "building-" + destination.buildingId;
+                const key = [destinationKey, roomKey, location.latitude, location.longitude, location.source === "manual"].join(":");
+                if(!force && !retry && lastKey?.split(':')[0]===String(destinationKey) && lastKey?.split(':')[1]===roomKey && lastLocation?.source===location.source && map.distance([lastLocation.latitude,lastLocation.longitude],[location.latitude,location.longitude])<5)return;
                 if (key === lastKey && busy) return;
                 if (!rerouting) offEpisode = false;
                 clear(routeText(rerouting ? "You are off route. Recalculating route." : "Calculating route..."),rerouting); lastKey = key; lastLocation=location; busy = true; controls();
@@ -191,16 +193,16 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 return data;
             }
             async function route() {
-                if (editing || !destination?.buildingId) return;
+                if (editing || !(destination?.buildingId || destination?.isSecurityOffice)) return;
                 const location = window.CampusLocation?.get();
                 if (!location) { clear(routeText("Use My Location or set your starting location manually.")); return; }
                 const current = generation; request = new AbortController();
                 const url = new URL(panel.dataset.routeUrl, window.location.href);
-                url.searchParams.set("destination", "building-" + destination.buildingId);
+                url.searchParams.set("destination", destination.key || "building-" + destination.buildingId);
                 url.searchParams.set("latitude", location.latitude);
                 url.searchParams.set("longitude", location.longitude);
                 const room=document.getElementById("navigator-room")?.value;
-                if(room)url.searchParams.set("roomNumber",room);
+                if(room && !destination.isSecurityOffice)url.searchParams.set("roomNumber",room);
                 try {
                     const result = await json(url, request.signal);
                     if (current !== generation) return;
@@ -288,9 +290,11 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 else clear(event.detail.message || routeText("Set your starting location."));
             });
             element.addEventListener("campus:destination", event => {
-                if (destination?.buildingId && destination.buildingId === event.detail?.buildingId) { if (retry) schedule(); return; }
+                if (destination?.key && destination.key === event.detail?.key) { if (retry) schedule(); return; }
                 destination = event.detail;
                 name.textContent = destination?.name || routeText("Choose a destination");
+                const note = panel.querySelector(".campus-route-note");
+                if (note) note.textContent = routeText(destination?.isSecurityOffice ? destination.accessMessage : "Walking estimates end at the campus path near your building.");
                 schedule();
             });
             element.addEventListener("campus:room-valid", () => schedule());
@@ -303,7 +307,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 clear(routeText("Walking paths changed.")); if (!editing) schedule();
             });
             calculate.addEventListener("click", () => schedule(true));
-            clearButton.addEventListener("click", () => { clear(routeText("Route cleared. Select a destination or update your location to start again.")); });
+            clearButton.addEventListener("click", () => { if (destination?.isSecurityOffice) element.dispatchEvent(new CustomEvent("campus:clear-office")); clear(routeText("Route cleared. Select a destination or update your location to start again.")); });
             const suspend = () => { finishRouteReveal(); voice?.stop(); stopTracking(); if (busy) clear(routeText("Navigation paused. Update your location to resume.")); };
             window.addEventListener("pagehide", suspend);
             window.addEventListener("pageshow", event => { if (event.persisted && navigation && !navigation.completed) { voice?.begin(navigation.points,navigation.lengths,true,navigation.steps); if(window.CampusLocation?.get()?.source !== "manual") startTracking(); } });

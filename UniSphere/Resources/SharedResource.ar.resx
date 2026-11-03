@@ -939,4 +939,9 @@
   <data name="The office location has not been configured yet." xml:space="preserve"><value>لم يُحدد موقع المكتب بعد.</value></data>
   <data name="Back to report" xml:space="preserve"><value>العودة إلى البلاغ</value></data>
   <data name="This map shows only the office selected for this report." xml:space="preserve"><value>تعرض هذه الخريطة المكتب المختار لهذا البلاغ فقط.</value></data>
+  <data name="Navigate to Security Office" xml:space="preserve"><value>الملاحة إلى مكتب الأمن</value></data>
+  <data name="No verified walking access is configured for this office. Its exact location is shown; no route has been drawn." xml:space="preserve"><value>لم يُحدد وصول مشاة موثوق لهذا المكتب. يظهر موقعه الدقيق فقط، ولم يُرسم أي مسار.</value></data>
+  <data name="The route ends at the verified building entrance. Follow the office room signs inside; indoor navigation is not mapped." xml:space="preserve"><value>ينتهي المسار عند مدخل المبنى الموثوق. اتبع لافتات الغرف للوصول إلى المكتب؛ الملاحة الداخلية غير متوفرة.</value></data>
+  <data name="The final outdoor access to this office has been verified. Follow the walking route to the office marker." xml:space="preserve"><value>تم التحقق من الوصول الخارجي الأخير إلى هذا المكتب. اتبع مسار المشي إلى علامة المكتب.</value></data>
+  <data name="Follow the walking route to the office marker." xml:space="preserve"><value>اتبع مسار المشي إلى علامة المكتب.</value></data>
 </root>

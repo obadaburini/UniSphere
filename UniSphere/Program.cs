@@ -63,6 +63,7 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options => options.Val
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
+    AuthenticationSessionPolicy.Configure(options);
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
     options.Events.OnValidatePrincipal = StudentAuthentication.ValidateCookieAsync;
@@ -96,6 +97,7 @@ builder.Services.AddScoped<UniSphere.Services.MaintenancePhotoStorage>();
 builder.Services.AddHostedService<UniSphere.Services.MaintenancePhotoCleanupWorker>();
 builder.Services.AddScoped<UniSphere.Services.CampusPathService>();
 builder.Services.AddScoped<UniSphere.Services.CampusRoutingService>();
+builder.Services.AddScoped<UniSphere.Services.SecurityOfficeNavigation>();
 builder.Services.AddScoped<UniSphere.Services.CampusDeletionService>();
 builder.Services.AddScoped<UniSphere.Services.IOutdoorRoutingService, UniSphere.Services.EstimatedOutdoorRoutingService>();
 builder.Services.AddScoped<UniSphere.Services.ICampusImageStorage, UniSphere.Services.CampusImageStorage>();

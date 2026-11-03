@@ -18,6 +18,13 @@ public sealed class CampusRoutingController(CampusRoutingService routing) : Cont
         if (!ModelState.IsValid) return BadRequest(new { message = Text("Set My Location to provide valid current coordinates.") });
         try
         {
+            if (SecurityOfficeNavigation.TryReportId(destination, out var reportId))
+            {
+                var office = await HttpContext.RequestServices.GetRequiredService<SecurityOfficeNavigation>().ResolveAsync(reportId, User, ct);
+                if (office == null) return NotFound();
+                if (office.WalkingTarget == null) return BadRequest(new { message = Text(SecurityOfficeNavigation.NoAccessMessage) });
+                return Json(await routing.RouteToOfficeAsync(office.WalkingTarget, latitude, longitude, ct));
+            }
             // Coordinates always take precedence, even if a testing node was also supplied.
             if (latitude.HasValue || longitude.HasValue)
                 return Json(await routing.RouteFromLocationAsync(destination, latitude, longitude, ct, roomNumber));

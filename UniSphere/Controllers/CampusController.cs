@@ -56,6 +56,13 @@ public class CampusController(ApplicationDbContext context) : Controller
     public async Task<IActionResult> Destination(string key, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(key)) return NotFound();
+        if (SecurityOfficeNavigation.TryReportId(key, out var reportId))
+        {
+            var office = await HttpContext.RequestServices.GetRequiredService<SecurityOfficeNavigation>().ResolveAsync(reportId, User, cancellationToken);
+            return office == null ? NotFound() : Json(new { office.Key, office.Name, office.Code, office.Latitude, office.Longitude,
+                office.RoomCode, office.Faculty, office.IsSecurityOffice, office.IconClass, office.AccessMessage,
+                HasWalkingAccess = office.WalkingTarget != null });
+        }
         if (key.StartsWith("reference-")) {
             var r = CampusDirectory.References.FirstOrDefault(r => "reference-" + r.Key == key);
             return r == null ? NotFound() : Json(new CampusDestination(key,null,r.Name,r.Code,r.Category,r.Services,null,null,"/Campus/Reference"));

@@ -938,4 +938,9 @@
   <data name="The office location has not been configured yet." xml:space="preserve"><value>The office location has not been configured yet.</value></data>
   <data name="Back to report" xml:space="preserve"><value>Back to report</value></data>
   <data name="This map shows only the office selected for this report." xml:space="preserve"><value>This map shows only the office selected for this report.</value></data>
+  <data name="Navigate to Security Office" xml:space="preserve"><value>Navigate to Security Office</value></data>
+  <data name="No verified walking access is configured for this office. Its exact location is shown; no route has been drawn." xml:space="preserve"><value>No verified walking access is configured for this office. Its exact location is shown; no route has been drawn.</value></data>
+  <data name="The route ends at the verified building entrance. Follow the office room signs inside; indoor navigation is not mapped." xml:space="preserve"><value>The route ends at the verified building entrance. Follow the office room signs inside; indoor navigation is not mapped.</value></data>
+  <data name="The final outdoor access to this office has been verified. Follow the walking route to the office marker." xml:space="preserve"><value>The final outdoor access to this office has been verified. Follow the walking route to the office marker.</value></data>
+  <data name="Follow the walking route to the office marker." xml:space="preserve"><value>Follow the walking route to the office marker.</value></data>
 </root>

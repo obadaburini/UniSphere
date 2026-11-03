@@ -1,0 +1,36 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using UniSphere.Data;
+using UniSphere.Services;
+var root=Path.Combine(Directory.GetCurrentDirectory(),"UniSphere");
+var config=new ConfigurationBuilder().SetBasePath(root).AddJsonFile("appsettings.json").AddJsonFile("appsettings.Development.json",true).AddUserSecrets(typeof(ApplicationDbContext).Assembly,true).AddEnvironmentVariables().Build();
+await using var db=new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(config.GetConnectionString("DefaultConnection")).Options);
+var offices=await db.SecurityOffices.AsNoTracking().OrderBy(x=>x.Id).ToListAsync();
+var officeSnapshot=System.Text.Json.JsonSerializer.Serialize(offices.Select(x=>new{x.Id,x.Name,x.Latitude,x.Longitude,x.RoomCode,x.Faculty,x.IsActive}));
+var nodes=await db.CampusNodes.AsNoTracking().Where(x=>x.IsActive).ToListAsync();
+var edges=await db.CampusEdges.AsNoTracking().Where(x=>x.IsActive&&x.StartNode.IsActive&&x.EndNode.IsActive).ToListAsync();
+var entrances=await db.CampusEntrances.AsNoTracking().Where(x=>x.IsActive&&x.Building.IsActive&&x.CampusNode.IsActive).Select(x=>new{x.Id,x.BuildingId,x.Building.Name,x.Building.Code,x.CampusNodeId,x.CampusNode.Latitude,x.CampusNode.Longitude}).ToListAsync();
+Console.WriteLine($"Read-only graph inspection: offices={offices.Count}, nodes={nodes.Count}, edges={edges.Count}, entrances={entrances.Count}");
+foreach(var office in offices){
+ Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new {office.Id,office.Name,office.Latitude,office.Longitude,office.RoomCode,office.Faculty,office.IsActive}));
+ if(office.Latitude is not double lat||office.Longitude is not double lng)continue;
+ foreach(var n in nodes.OrderBy(x=>CampusPathService.DistanceMeters(lat,lng,x.Latitude,x.Longitude)).Take(3))Console.WriteLine($"Node {n.Id}: {CampusPathService.DistanceMeters(lat,lng,n.Latitude,n.Longitude):F3}m");
+ foreach(var e in entrances.OrderBy(x=>CampusPathService.DistanceMeters(lat,lng,x.Latitude,x.Longitude)).Take(3))Console.WriteLine($"Entrance {e.Id}, building {e.BuildingId}/{e.Code}, node {e.CampusNodeId}: {CampusPathService.DistanceMeters(lat,lng,e.Latitude,e.Longitude):F3}m");
+ foreach(var edge in edges.Select(e=>{var a=nodes.Single(n=>n.Id==e.StartNodeId);var b=nodes.Single(n=>n.Id==e.EndNodeId);double scale=Math.Cos(lat*Math.PI/180),ax=(a.Longitude-lng)*scale,ay=a.Latitude-lat,bx=(b.Longitude-lng)*scale,by=b.Latitude-lat;var denominator=(bx-ax)*(bx-ax)+(by-ay)*(by-ay);var f=denominator==0?0:Math.Clamp(-(ax*(bx-ax)+ay*(by-ay))/denominator,0,1);return new{e.Id,e.StartNodeId,e.EndNodeId,Distance=CampusPathService.DistanceMeters(lat,lng,a.Latitude+(b.Latitude-a.Latitude)*f,a.Longitude+(b.Longitude-a.Longitude)*f),Fraction=f};}).OrderBy(e=>e.Distance).Take(3))Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(edge));
+}
+if(args.Contains("--verify")){
+ var routing=new CampusRoutingService(db,config);var resolver=new SecurityOfficeNavigation(db,config);
+ foreach(var office in offices){
+  var target=await resolver.ResolveWalkingAccessAsync(office,"office-inspection-"+office.Id,default)??throw new Exception("No reviewed access for existing office "+office.Id);
+  var start=nodes.Single(x=>x.Id==(office.Id==2?204:142));
+  var route=await routing.RouteToOfficeAsync(target,start.Latitude,start.Longitude);
+  if(route.TotalDistanceMeters<=0||Math.Abs(route.TotalDistanceMeters-route.SegmentDistancesMeters.Sum())>.01||route.Steps.Count==0)throw new Exception("Route/distance/guidance invalid for office "+office.Id);
+  var end=route.Points.Last();
+  if(target.VerifiedOutdoorLatitude.HasValue){if(end.Latitude!=office.Latitude||end.Longitude!=office.Longitude)throw new Exception("Wrong exact outdoor office endpoint");}
+  else if(!target.NodeIds.Contains(end.Id)||route.DestinationEntranceId!=target.EntranceId)throw new Exception("Wrong indoor access entrance");
+  Console.WriteLine($"VERIFIED existing office {office.Id}: routed distance={route.TotalDistanceMeters:F2}m; steps={route.Steps.Count}; graph endpoint={route.DestinationNodeId}; entrance={route.DestinationEntranceId}; exact office marker=({office.Latitude:R},{office.Longitude:R}); verified connector={route.HasVerifiedOfficeConnector}");
+ }
+ var after=await db.SecurityOffices.AsNoTracking().OrderBy(x=>x.Id).Select(x=>new{x.Id,x.Name,x.Latitude,x.Longitude,x.RoomCode,x.Faculty,x.IsActive}).ToListAsync();
+ if(officeSnapshot!=System.Text.Json.JsonSerializer.Serialize(after))throw new Exception("Office data changed during read-only verification");
+ Console.WriteLine("BOTH existing offices verified independently; office records/coordinates/details unchanged; no migrations or writes.");
+}

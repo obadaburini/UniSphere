@@ -14,7 +14,7 @@
         <p class="form-text">@T["Selected handover office. This does not confirm that the item has been delivered."]</p>
         @if (UniSphere.Services.LostAndFound.SecurityOfficePresentation.HasLocation(Model.Latitude, Model.Longitude))
         {
-            <a asp-action="OfficeLocation" asp-route-id="@Model.ReportId" class="btn btn-outline-primary"><i class="bi bi-geo-alt" aria-hidden="true"></i> @T["View Office Location"]</a>
+            <a asp-area="" asp-controller="Campus" asp-action="Map" asp-route-destination="@(UniSphere.Services.SecurityOfficeNavigation.Prefix + Model.ReportId)" class="btn btn-outline-primary"><i class="bi bi-signpost" aria-hidden="true"></i> @T["Navigate to Security Office"]</a>
         }
         else { <p class="text-secondary small mb-0">@T["The office location has not been configured yet."]</p> }
     }

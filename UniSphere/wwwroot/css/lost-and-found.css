@@ -28,6 +28,7 @@
 .lf-upload-input.input-validation-error { opacity: .01; }
 .lf-form [hidden] { display: none !important; }
 .lf-detail-image { display:block; width:auto; height:auto; max-width:100%; max-height:320px; object-fit:contain; margin-inline:auto; border-radius:12px; }
+.card > .lf-detail-edit { align-self:flex-start; flex:0 0 auto; width:auto; min-height:36px; padding:.4rem .75rem; font-size:.875rem; line-height:1.4; }
 .lf-detail-media { display:grid; place-items:center; width:100%; max-width:560px; min-height:100px; padding:16px; margin:12px auto 24px; background:var(--surface-2); border:1px solid var(--border); border-radius:16px; }
 .lf-admin-details { max-width:960px; }
 .lf-admin-details dd,.lf-contact { overflow-wrap:anywhere; }

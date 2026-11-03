@@ -10,6 +10,7 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
     const center = [32.0590, 36.1559];
     const valid = b => b && Number.isFinite(b.latitude) && Number.isFinite(b.longitude) && Math.abs(b.latitude) <= 90 && Math.abs(b.longitude) <= 180;
     const markers = new Map(), buildings = new Map();
+    let officeMarker, officeOption;
     let map, selected, destination, userMarker, picking = false, locationRequest = 0;
     function markerState(marker, active) {
         const node = marker?.getElement();
@@ -71,6 +72,7 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
     } else { status.textContent = finderText("The map could not load. You can still select a destination and check floor guidance."); }
     pick.disabled = !map;
     function roomGuidance() {
+        if (destination?.isSecurityOffice) { room.setCustomValidity(""); room.removeAttribute("aria-invalid"); roomResult.hidden = true; return true; }
         const floorValue = document.getElementById("navigator-floor");
         if (floorValue) floorValue.textContent = "—";
         const input = window.CampusRoomInput.parse(room.value);
@@ -113,10 +115,20 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
     clearLocation.addEventListener("click", () => { locationRequest++; setPicking(false); if(userMarker) map.removeLayer(userMarker); userMarker=null; clearLocation.hidden=true; locate.disabled=false; window.CampusLocation?.clear(); status.textContent=finderText("Your starting location has been cleared."); });
     element.addEventListener("campus:path-editing", e => { locationRequest++; setPicking(false); pick.disabled=!!e.detail; locate.disabled=!!e.detail; });
     function select(b) {
+        if (officeMarker) { map?.removeLayer(officeMarker); officeMarker = null; }
+        if (officeOption) { officeOption.remove(); officeOption = null; }
+        if (b?.isSecurityOffice) {
+            officeOption = document.createElement("option"); officeOption.value = b.key; officeOption.textContent = b.name; whereTo.append(officeOption);
+            if (map && valid(b)) officeMarker = buildingMarker(b);
+        } else if (destination?.isSecurityOffice) {
+            const url = new URL(window.location.href); url.searchParams.delete("destination"); window.history.replaceState(null,"",url);
+        }
+        room.disabled = !!b?.isSecurityOffice; room.parentElement.hidden = !!b?.isSecurityOffice;
+        const guide = document.querySelector(".navigator-guide"); if (guide) guide.hidden = !!b?.isSecurityOffice;
         destination=b; selection.replaceChildren(); selection.hidden=!b;
         element.classList.toggle("has-destination", !!b);
         const details = document.getElementById("navigator-details");
-        if (details) details.hidden = !b;
+        if (details) details.hidden = !b || !!b.isSecurityOffice;
         const code = document.getElementById("navigator-building-code");
         if (code) code.textContent = b?.code || "—";
         if(selected) markerState(selected, false);
@@ -126,12 +138,21 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
         const body=document.createElement("div"); body.className="campus-selection-body";
         const label=document.createElement("small"); label.textContent=finderText("Selected destination");
         const heading=document.createElement("h2"); heading.dir="auto"; heading.textContent=`${b.name} · ${b.code}`;
-        body.append(label,heading); selection.append(body);
+        if (b.isSecurityOffice) {
+            heading.textContent = b.name;
+            const info = document.createElement("p"); info.dir = "auto"; info.textContent = [b.faculty, b.roomCode].filter(Boolean).join(" / ");
+            const note = document.createElement("p"); note.className = "small text-secondary"; note.textContent = finderText(b.accessMessage);
+            body.append(label,heading,info,note);
+        } else body.append(label,heading);
+        selection.append(body);
         if(!valid(b)) { status.textContent=finderText("This destination has no verified map position yet."); return; }
-        if(map) { selected=markers.get(b.key); markerState(selected, true); map.stop(); map.setView([b.latitude,b.longitude],18,{animate:false}); positionLabels(); }
-        status.textContent=map ? window.CampusLocation?.get() ? finderText("Calculating route...") : finderText("Destination selected. Navigation takes you to the building.") : finderText("Destination selected. The map is unavailable; refresh to try again.");
+        if(map) { selected=b.isSecurityOffice ? officeMarker : markers.get(b.key); markerState(selected, true); map.stop(); map.setView([b.latitude,b.longitude],18,{animate:false}); positionLabels(); }
+        if (b.isSecurityOffice && !b.hasWalkingAccess) { status.textContent = finderText(b.accessMessage); return; }
+        status.textContent=map ? window.CampusLocation?.get() ? finderText("Calculating route...") : finderText(b.isSecurityOffice ? b.accessMessage : "Destination selected. Navigation takes you to the building.") : finderText("Destination selected. The map is unavailable; refresh to try again.");
     }
     clearSelection.addEventListener("click",()=>{room.value="";select(null);});
+    element.addEventListener("campus:clear-office", () => { if (destination?.isSecurityOffice) select(null); });
+    window.addEventListener("pagehide", () => { if (destination?.isSecurityOffice) select(null); });
     whereTo.addEventListener("change",()=>select(buildings.get(whereTo.value) || null));
     document.getElementById("finder-recenter").addEventListener("click",()=>map?.setView(center,17));
     if(map) {

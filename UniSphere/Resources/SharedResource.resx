@@ -786,6 +786,9 @@
   <data name="Section-specific navigation is temporarily unavailable. Please contact Campus administration." xml:space="preserve"><value>Section-specific navigation is temporarily unavailable. Please contact Campus administration.</value></data>
   <data name="Unavailable until database update" xml:space="preserve"><value>Unavailable until database update</value></data>
   <data name="This university ID card has already been reported. Your upload was not saved." xml:space="preserve"><value>This university ID card has already been reported. Your upload was not saved.</value></data>
+  <data name="The uploaded image does not appear to be a valid university ID card, or its required details could not be read. Please upload a clear image of the full card." xml:space="preserve"><value>The uploaded image does not appear to be a valid university ID card, or its required details could not be read. Please upload a clear image of the full card.</value></data>
+  <data name="University card verification is not configured. Please contact the administrator." xml:space="preserve"><value>University card verification is not configured. Please contact the administrator.</value></data>
+  <data name="University card verification is temporarily unavailable. Please try again later or contact the administrator." xml:space="preserve"><value>University card verification is temporarily unavailable. Please try again later or contact the administrator.</value></data>
   <data name="Map symbols" xml:space="preserve"><value>Map symbols</value></data>
   <data name="Entrance {0}" xml:space="preserve"><value>Entrance {0}</value></data>
   <data name="Destination entrance" xml:space="preserve"><value>Destination entrance</value></data>
@@ -940,4 +943,9 @@
   <data name="Microsoft sign-in is not configured yet. Please use your existing account." xml:space="preserve"><value>Microsoft sign-in is not configured yet. Please use your existing account.</value></data>
   <data name="Microsoft sign-in could not be completed. Use a university member account ending in @zu.edu.jo. Existing accounts with the same email are not linked automatically." xml:space="preserve"><value>Microsoft sign-in could not be completed. Use a university member account ending in @zu.edu.jo. Existing accounts with the same email are not linked automatically.</value></data>
   <data name="University Microsoft access requires approval or assignment by your university administrator. Please contact them and try again after they approve the app." xml:space="preserve"><value>University Microsoft access requires approval or assignment by your university administrator. Please contact them and try again after they approve the app.</value></data>
+  <data name="Navigate to Security Office" xml:space="preserve"><value>Navigate to Security Office</value></data>
+  <data name="No verified walking access is configured for this office. Its exact location is shown; no route has been drawn." xml:space="preserve"><value>No verified walking access is configured for this office. Its exact location is shown; no route has been drawn.</value></data>
+  <data name="The route ends at the verified building entrance. Follow the office room signs inside; indoor navigation is not mapped." xml:space="preserve"><value>The route ends at the verified building entrance. Follow the office room signs inside; indoor navigation is not mapped.</value></data>
+  <data name="The final outdoor access to this office has been verified. Follow the walking route to the office marker." xml:space="preserve"><value>The final outdoor access to this office has been verified. Follow the walking route to the office marker.</value></data>
+  <data name="Follow the walking route to the office marker." xml:space="preserve"><value>Follow the walking route to the office marker.</value></data>
 </root>

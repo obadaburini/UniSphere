@@ -1,0 +1,7 @@
+{
+  "Navigate to Security Office": "الملاحة إلى مكتب الأمن",
+  "No verified walking access is configured for this office. Its exact location is shown; no route has been drawn.": "لم يُحدد وصول مشاة موثوق لهذا المكتب. يظهر موقعه الدقيق فقط، ولم يُرسم أي مسار.",
+  "The route ends at the verified building entrance. Follow the office room signs inside; indoor navigation is not mapped.": "ينتهي المسار عند مدخل المبنى الموثوق. اتبع لافتات الغرف للوصول إلى المكتب؛ الملاحة الداخلية غير متوفرة.",
+  "The final outdoor access to this office has been verified. Follow the walking route to the office marker.": "تم التحقق من الوصول الخارجي الأخير إلى هذا المكتب. اتبع مسار المشي إلى علامة المكتب.",
+  "Follow the walking route to the office marker.": "اتبع مسار المشي إلى علامة المكتب."
+}

@@ -1,8 +1,8 @@
 /* Full-page campus backdrop; normal document scrolling, no separate image panel. */
 .auth-photo-workspace {
     background-color:#14314b;
-    background-image:linear-gradient(rgba(16,44,72,.5),rgba(16,44,72,.54)),url("../images/auth/campus-clean-background.png");
-    background-size:cover;
+    background-image:linear-gradient(rgba(16,44,72,.5),rgba(16,44,72,.54)),url("../images/campus/zarqa-university-gate.jpg");
+    background-size:cover,cover;
     background-position:center;
     background-repeat:no-repeat;
 }

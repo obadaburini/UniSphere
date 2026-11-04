@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using UniSphere.Constants;
@@ -13,6 +14,7 @@ namespace UniSphere.Areas.Admin.Controllers;
 [Area("Admin")]
 [Authorize(Roles = RoleNames.CampusAccess)]
 [AutoValidateAntiforgeryToken]
+[EnableRateLimiting(RequestProtection.Read)]
 [RequestSizeLimit(6 * 1024 * 1024)]
 [RequestFormLimits(MultipartBodyLengthLimit = 6 * 1024 * 1024)]
 public class CampusController(ApplicationDbContext context, ICampusImageStorage images) : Controller
@@ -92,6 +94,7 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
     public IActionResult CreateBuilding() => View("BuildingForm", new BuildingFormViewModel());
 
     [HttpPost]
+    [EnableRateLimiting(RequestProtection.Upload)]
     public async Task<IActionResult> CreateBuilding(BuildingFormViewModel model)
     {
         model.ImagePath = null;
@@ -114,6 +117,7 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
     }
 
     [HttpPost]
+    [EnableRateLimiting(RequestProtection.Upload)]
     public async Task<IActionResult> EditBuilding(int id, BuildingFormViewModel model)
     {
         if (id != model.Id) return BadRequest();

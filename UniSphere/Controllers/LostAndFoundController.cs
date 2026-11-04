@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using UniSphere.Constants;
@@ -13,6 +14,7 @@ namespace UniSphere.Controllers;
 
 [Authorize(Roles = RoleNames.Student + "," + RoleNames.SuperAdmin)]
 [AutoValidateAntiforgeryToken]
+[EnableRateLimiting(UniSphere.Services.RequestProtection.Read)]
 public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflow workflow, ILostAndFoundImageStorage storage) : Controller
 {
     private IQueryable<LostAndFoundItem> OwnItems() => db.LostAndFoundItems
@@ -93,7 +95,7 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         return await Form(form, token);
     }
 
-    [HttpPost, RequestSizeLimit(6 * 1024 * 1024)]
+    [HttpPost, RequestSizeLimit(6 * 1024 * 1024), EnableRateLimiting(UniSphere.Services.RequestProtection.Upload)]
     public async Task<IActionResult> Create(LostAndFoundForm form, CancellationToken token)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -120,7 +122,7 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         return await Form(form, token);
     }
 
-    [HttpPost, RequestSizeLimit(6 * 1024 * 1024)]
+    [HttpPost, RequestSizeLimit(6 * 1024 * 1024), EnableRateLimiting(UniSphere.Services.RequestProtection.Upload)]
     public async Task<IActionResult> Edit(int id, LostAndFoundForm form, CancellationToken token)
     {
         var item = await OwnItems().SingleOrDefaultAsync(x => x.Id == id, token);

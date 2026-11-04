@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.SqlClient;
@@ -13,6 +14,7 @@ namespace UniSphere.Areas.Admin.Controllers;
 
 [Area("Admin"), Authorize(Roles = RoleNames.LostFoundAccess), AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+[EnableRateLimiting(UniSphere.Services.RequestProtection.Read)]
 public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflow workflow, ILostAndFoundImageStorage storage) : Controller
 {
     public static IQueryable<LostAndFoundItem> Search(IQueryable<LostAndFoundItem> items, string? search)
@@ -91,7 +93,7 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         return await Form(form, token);
     }
 
-    [HttpPost, RequestSizeLimit(6 * 1024 * 1024)]
+    [HttpPost, RequestSizeLimit(6 * 1024 * 1024), EnableRateLimiting(UniSphere.Services.RequestProtection.Upload)]
     public async Task<IActionResult> Edit(int id, LostAndFoundForm form, CancellationToken token)
     {
         var item = await db.LostAndFoundItems.FindAsync([id], token);

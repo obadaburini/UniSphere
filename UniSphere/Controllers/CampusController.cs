@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using UniSphere.Data;
 using UniSphere.Models.Campus;
@@ -8,6 +9,7 @@ using Microsoft.Extensions.Localization;
 
 namespace UniSphere.Controllers;
 
+[EnableRateLimiting(RequestProtection.Read)]
 public class CampusController(ApplicationDbContext context) : Controller
 {
     public IActionResult FindRoom(string? code, string? roomNumber) => RedirectToAction(nameof(Map), new { code, roomNumber });
@@ -73,7 +75,7 @@ public class CampusController(ApplicationDbContext context) : Controller
         }
         return NotFound();
     }
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken, EnableRateLimiting(RequestProtection.Route)]
     public async Task<IActionResult> OutdoorRoute(int buildingId, double latitude, double longitude, [FromServices] IOutdoorRoutingService routing, CancellationToken cancellationToken)
     {
         var start = new GeographicPoint(latitude,longitude);

@@ -1,5 +1,7 @@
 # Campus photographs
 
+Update 2026-11-04 (security cleanup): removed the unreferenced `journalism-law-building.png` in favor of the active `user-supplied/law-media-building.png`. Removed the unused `../auth/campus-background.png` and `../auth/campus-clean-background.png`; the current authentication background uses `zarqa-university-gate.jpg` through `auth-background.css`. Earlier provenance entries below describe historical assets retained in Git history.
+
 Update 2026-11-04: `user-supplied/student-affairs-building.png` is the unchanged photograph attached by the user for the new Deanship of Student Affairs Building (`zu-student-affairs`). The Arabic building sign identifies the destination. The shared image resolver uses this photograph for student and administrator views, with administrator uploads retaining priority. Directory thumbnails focus at center 48% to show the sign and entrance.
 
 Update 2026-11-04: `user-supplied/zarki-theater.png` and `user-supplied/presidency-building.png` were copied unchanged from the two images attached in chat, in that order. They are assigned to the existing Zarki Theater (`zu-zarki-theater`) and University Presidency (`zu-presidency`) destinations through `CampusDirectory.BuildingImage`, shared by student and administrator views. Administrator uploads retain precedence. Directory thumbnails focus on the buildings at 60% and 65% vertically, respectively; the source images retain their full portrait dimensions. No database change is required.

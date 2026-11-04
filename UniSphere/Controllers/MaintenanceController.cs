@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
@@ -15,6 +16,7 @@ namespace UniSphere.Controllers;
 
 [Authorize, AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+[EnableRateLimiting(RequestProtection.Read)]
 public class MaintenanceController(ApplicationDbContext db, CampusDirectory directory, IStringLocalizer<SharedResource> text,
     ILogger<MaintenanceController> logger, MaintenancePhotoStorage photos, IBlobStorageService blobs) : Controller
 {
@@ -45,7 +47,7 @@ public class MaintenanceController(ApplicationDbContext db, CampusDirectory dire
         return View(model);
     }
 
-    [HttpPost]
+    [HttpPost, EnableRateLimiting(RequestProtection.Upload)]
     [RequestSizeLimit(17 * 1024 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = 17 * 1024 * 1024)]
     public async Task<IActionResult> Create(MaintenanceCreateViewModel model, CancellationToken cancellationToken)

@@ -967,4 +967,5 @@
   <data name="University services in one place." xml:space="preserve"><value>University services in one place.</value></data>
   <data name="مبنى عمادة شؤون الطلبة" xml:space="preserve"><value>Deanship of Student Affairs Building</value></data>
   <data name="مبنى الأمن والسلامة" xml:space="preserve"><value>Security and Safety Building</value></data>
+  <data name="Too many requests. Please wait {0} seconds and try again." xml:space="preserve"><value>Too many requests. Please wait {0} seconds and try again.</value></data>
 </root>

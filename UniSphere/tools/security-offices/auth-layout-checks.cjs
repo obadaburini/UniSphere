@@ -10,15 +10,17 @@ for(const culture of ['en','ar']) for(const page of ['Login','Register']) {
     check(depth===0,'Authentication div wrappers balance: '+page+'/'+culture);
     check(!main.includes('auth-visual'),'No split-screen decorative panel');
     check(html.includes('auth-photo-workspace'),'Full-page backdrop stays scoped to authentication');
-    check((main.match(/<form\b/g)||[]).length===1 && main.includes('name="__RequestVerificationToken"'),'One secure auth form');
+    const forms=[...main.matchAll(/<form\b[\s\S]*?<\/form>/g)].map(match=>match[0]);
+    check(forms.length>0 && forms.every(form=>/method="post"/i.test(form) && form.includes('name="__RequestVerificationToken"')),'Every authentication/preferences form uses POST and antiforgery');
+    check(forms.filter(form=>form.includes('name="Password"')).length===1,'Exactly one credential form');
     for(const input of page==='Login'?['Identifier','Password']:['FullName','StudentId','Email','Password','ConfirmPassword']) check(main.includes(`name="${input}"`),'Preserve auth field: '+input);
     check(main.includes('data-password-toggle="Password"') && !html.includes('site-header'),'Standalone authentication and visibility control retained');
     check(html.includes(`dir="${culture==='ar'?'rtl':'ltr'}"`) && html.includes('auth-background.css'),'Direction and scoped CSS retained');
     check(!html.includes('????'),'No broken translations');
 }
 const recovery=fs.readFileSync(path.join(renders,'en-Anonymous-Account-ForgotPassword.html'),'utf8');
-check(!recovery.includes('auth-visual') && !recovery.includes('auth-background.css'),'Recovery pages retain their existing compact design');
+check(!recovery.includes('auth-visual') && recovery.includes('auth-photo-workspace') && recovery.includes('auth-background.css'),'Recovery keeps the current shared authentication layout');
 const css=fs.readFileSync(path.join(root,'wwwroot/css/auth-background.css'),'utf8');
 check(!/position\s*:\s*fixed|100vw|background-attachment|animation\s*:|min-height\s*:/.test(css),'No fixed/parallax/viewport overflow or forced height on decorative image');
-check(fs.existsSync(path.join(root,'wwwroot/images/auth/campus-background.png')),'Background asset exists');
+check(css.includes('../images/campus/zarqa-university-gate.jpg') && fs.existsSync(path.join(root,'wwwroot/images/campus/zarqa-university-gate.jpg')),'Current authentication backdrop exists');
 console.log(`${count} compiled auth markup, form, localization and background containment checks passed. Visual viewport measurements require a browser.`);

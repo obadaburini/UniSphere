@@ -6,11 +6,14 @@ using UniSphere.Constants;
 using UniSphere.Data;
 using UniSphere.Models.Maintenance;
 using UniSphere.ViewModels.Maintenance;
+using Microsoft.AspNetCore.RateLimiting;
+using UniSphere.Services;
 
 namespace UniSphere.Controllers;
 
 [Authorize, AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+[EnableRateLimiting(RequestProtection.Read)]
 public class MaintenanceNotificationsController(ApplicationDbContext db) : Controller
 {
     private IQueryable<MaintenanceNotification> Own()

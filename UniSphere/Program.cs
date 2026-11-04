@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using UniSphere.Data;
 using UniSphere.Models;
@@ -43,22 +42,7 @@ builder.Services.AddScoped<UniSphere.Services.Email.IEmailSender, UniSphere.Serv
 builder.Services.AddScoped<UniSphere.Services.Email.StudentAuthEmailService>();
 builder.Services.AddSingleton<UniSphere.Services.Email.IEmailOtpGenerator, UniSphere.Services.Email.EmailOtpGenerator>();
 builder.Services.AddSingleton<StudentEmailCooldown>();
-builder.Services.AddRateLimiter(options =>
-{
-    options.AddPolicy("login", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
-        { PermitLimit = 20, Window = TimeSpan.FromMinutes(15), QueueLimit = 0, AutoReplenishment = true }));
-    options.AddPolicy("student-email", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
-        (context.Connection.RemoteIpAddress?.ToString() ?? "unknown") + ":" + context.Request.RouteValues["action"], _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
-        { PermitLimit = 5, Window = TimeSpan.FromMinutes(15), QueueLimit = 0, AutoReplenishment = true }));
-    options.OnRejected = async (context, cancellationToken) =>
-    {
-        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-        context.HttpContext.Response.Headers.RetryAfter = "900";
-        var text = context.HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>();
-        await context.HttpContext.Response.WriteAsync(text["Too many requests. Please try again later."], cancellationToken);
-    };
-});
+builder.Services.AddRequestProtection(builder.Configuration);
 
 builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
 
@@ -143,10 +127,10 @@ app.UseStaticFiles();
 
 app.UseRouting();
 app.UseRequestLocalization();
-app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllerRoute(
     name: "areas",

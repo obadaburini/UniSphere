@@ -1,5 +1,7 @@
 # External Google Maps navigation
 
+Historical implementation note: the unused external-link helper `GoogleMapsLinks.cs`, its `campus-google-maps.js` renderer and the obsolete standalone browser fixture were removed on 2026-11-04. Optional Google tile layers remain available behind configuration; campus navigation currently uses internal routes. See [the security hardening notes](SECURITY_HARDENING_2026-11-04.md) for current behavior. The implementation and commands below describe the earlier feature.
+
 The existing MVC CampusController, EF Core ApplicationDbContext, CampusDirectory and RoomFinderService remain in use. Directory search reads building names, primary/additional codes, aliases and faculty/content records. Room Finder resolves the stored building first and retains its existing registered-room lookup or explicitly labelled floor-number interpretation. Leaflet/OpenStreetMap remains the embedded map; existing map controls, floor navigation and Admin coordinate editing remain in place.
 
 ## Changes

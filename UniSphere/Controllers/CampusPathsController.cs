@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using UniSphere.Constants;
 using UniSphere.Services;
 using UniSphere.ViewModels.Campus;
@@ -9,7 +10,7 @@ namespace UniSphere.Controllers;
 [Authorize(Roles = RoleNames.CampusAccess), AutoValidateAntiforgeryToken]
 public sealed class CampusPathsController(CampusPathService paths) : Controller
 {
-    [HttpGet, AllowAnonymous]
+    [HttpGet, AllowAnonymous, EnableRateLimiting(RequestProtection.Read)]
     public async Task<IActionResult> List(CancellationToken ct) => Json(await paths.GetActiveAsync(ct));
 
     [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]

@@ -142,7 +142,7 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
     [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("student-email")]
     public async Task<IActionResult> VerifyEmail(EmailOtpViewModel model)
     {
-        if (!ModelState.IsValid) return View(model);
+        if (!ModelState.IsValid) return OtpFailure(model);
         var user = await StudentAsync(model.Identifier);
         if (user != null && await email.VerifyEmailAsync(user.Email!, model.Code, HttpContext.RequestAborted))
         {
@@ -151,12 +151,12 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
             if (await signIn.CanSignInAsync(user) && !await users.IsLockedOutAsync(user) && !await users.GetTwoFactorEnabledAsync(user))
             {
                 await signIn.SignInAsync(user, isPersistent: false);
-                return RedirectToAction("Index", "Home");
+                return OtpSuccess("Index", "Home");
             }
-            return RedirectToAction(nameof(Login));
+            return OtpSuccess(nameof(Login), "Account");
         }
         ModelState.AddModelError(nameof(model.Code), Text("Invalid or expired code. Request a new code."));
-        return View(model);
+        return OtpFailure(model);
     }
 
     [AllowAnonymous, HttpGet]
@@ -194,17 +194,17 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
     [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("student-email")]
     public async Task<IActionResult> VerifyResetCode(EmailOtpViewModel model)
     {
-        if (!ModelState.IsValid) return View(model);
+        if (!ModelState.IsValid) return OtpFailure(model);
         var user = await StudentAsync(model.Identifier);
         var grant = user == null ? null : await email.VerifyResetCodeAsync(user.Email!, model.Code, HttpContext.RequestAborted);
         if (grant != null)
         {
             TempData["ResetIdentifier"] = model.Identifier.Trim();
             TempData["ResetGrant"] = grant;
-            return RedirectToAction(nameof(ResetPassword));
+            return OtpSuccess(nameof(ResetPassword), "Account");
         }
         ModelState.AddModelError(nameof(model.Code), Text("Invalid or expired code. Request a new code."));
-        return View(model);
+        return OtpFailure(model);
     }
     [AllowAnonymous, HttpGet]
     public IActionResult ResetPassword()
@@ -227,6 +227,16 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
     }
     [AllowAnonymous, HttpGet]
     public IActionResult PasswordResetComplete() => View("AuthNotice", new AuthNoticeViewModel("Password reset complete", "Your password has been reset successfully."));
+    // Enhanced OTP forms wait for this explicit confirmation before animating.
+    // Ordinary browser POSTs retain their original view/redirect behavior.
+    private bool IsEnhancedOtp => Request.Headers["X-UniSphere-Otp"] == "1";
+    private IActionResult OtpSuccess(string action, string controller) => IsEnhancedOtp
+        ? Json(new { verified = true, redirectUrl = Url.Action(action, controller) })
+        : RedirectToAction(action, controller);
+    private IActionResult OtpFailure(EmailOtpViewModel model) => IsEnhancedOtp
+        ? Json(new { verified = false, errors = ModelState.ToDictionary(entry => entry.Key,
+            entry => entry.Value!.Errors.Select(error => error.ErrorMessage).ToArray()) })
+        : View(model);
     private string Text(string key) => HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[key];
     private void AddErrors(IdentityResult result) { foreach (var error in result.Errors) ModelState.AddModelError(string.Empty, error.Description); }
 }

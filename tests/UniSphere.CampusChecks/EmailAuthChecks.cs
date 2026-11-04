@@ -255,6 +255,31 @@ internal static class EmailAuthChecks
                 Check(typeof(AccountController).GetMethods().Single(m => m.Name == action && m.GetCustomAttributes(typeof(HttpPostAttribute),true).Any()).GetCustomAttributes(typeof(Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute),true).Any(), action + " preserves rate limiting");
             await AuditAuthChecks.RunAsync(db, services, Controller, Check);
             await OtpRegressionChecks.RunAsync(db, services, Check);
+            // Real disposable-database OTP verification with the enhanced response contract.
+            var animatedAddress = "animated-" + address;
+            var animatedUser = new ApplicationUser { UserName = animatedAddress, Email = animatedAddress, StudentId = "8" + id, FullName = "Animated OTP fixture", LockoutEnabled = true };
+            Check((await users.CreateAsync(animatedUser, password)).Succeeded && (await users.AddToRoleAsync(animatedUser, "Student")).Succeeded, "Enhanced OTP fixture created");
+            await mail.SendConfirmationAsync(animatedUser);
+            var animatedCode = Code();
+            http.Request.Headers["X-UniSphere-Otp"] = "1";
+            try
+            {
+                var animated = Controller(); animated.Url = new OtpFixtureUrlHelper(animated.ControllerContext);
+                var accepted = await animated.VerifyEmail(new() { Identifier = animatedUser.StudentId!, Code = animatedCode });
+                var acceptedJson = System.Text.Json.JsonSerializer.Serialize((accepted as JsonResult)?.Value);
+                Check(accepted is JsonResult && acceptedJson.Contains("\"verified\":true") && acceptedJson.Contains("/Home/Index") && animatedUser.EmailConfirmed, "Enhanced success is returned only after real email OTP verification");
+                var replay = await Controller().VerifyEmail(new() { Identifier = animatedUser.StudentId!, Code = animatedCode });
+                Check(replay is JsonResult && System.Text.Json.JsonSerializer.Serialize(((JsonResult)replay).Value).Contains("\"verified\":false"), "Consumed OTP returns enhanced failure, never success");
+                await mail.SendResetAsync(animatedUser);
+                var resetController = Controller(); resetController.Url = new OtpFixtureUrlHelper(resetController.ControllerContext);
+                var resetAccepted = await resetController.VerifyResetCode(new() { Identifier = animatedUser.StudentId!, Code = Code() });
+                var resetJson = System.Text.Json.JsonSerializer.Serialize((resetAccepted as JsonResult)?.Value);
+                Check(resetAccepted is JsonResult && resetJson.Contains("\"verified\":true") && resetJson.Contains("/Account/ResetPassword"), "Enhanced reset success follows real reset OTP verification");
+                Check(resetController.TempData.Peek("ResetGrant") is string && !resetJson.Contains("ResetGrant") && resetController.TempData.Peek("ResetIdentifier") as string == animatedUser.StudentId, "Reset grant stays in TempData until navigation and is absent from JSON");
+                var invalid = Controller(); invalid.ModelState.AddModelError("Code", "Enter the 6-digit code.");
+                Check(await invalid.VerifyResetCode(new()) is JsonResult invalidJson && System.Text.Json.JsonSerializer.Serialize(invalidJson.Value).Contains("\"verified\":false"), "Enhanced model validation returns original errors without success");
+            }
+            finally { http.Request.Headers.Remove("X-UniSphere-Otp"); }
             await CheckSenderAsync(Check);
             Console.WriteLine($"All {count} OTP/email/auth checks passed. No real email sent. Disposable test database removed on exit.");
         }
@@ -378,4 +403,14 @@ internal static class EmailAuthChecks
         public bool IsEnabled(LogLevel level) => true;
         public void Log<TState>(LogLevel level, EventId id, TState state, Exception? error, Func<TState, Exception?, string> formatter) => Messages.Add(formatter(state, error));
     }
+}
+
+internal sealed class OtpFixtureUrlHelper(Microsoft.AspNetCore.Mvc.ActionContext context) : Microsoft.AspNetCore.Mvc.IUrlHelper
+{
+    public Microsoft.AspNetCore.Mvc.ActionContext ActionContext => context;
+    public string? Action(Microsoft.AspNetCore.Mvc.Routing.UrlActionContext value) => "/" + value.Controller + "/" + value.Action;
+    public string? Content(string? path) => path;
+    public bool IsLocalUrl(string? url) => url?.StartsWith('/') == true && !url.StartsWith("//");
+    public string? Link(string? name, object? values) => null;
+    public string? RouteUrl(Microsoft.AspNetCore.Mvc.Routing.UrlRouteContext value) => null;
 }

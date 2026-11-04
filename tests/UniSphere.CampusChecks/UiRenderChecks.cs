@@ -52,12 +52,13 @@ internal static class UiRenderChecks
             Console.WriteLine("PASS: " + label);
             checks++;
         }
-        async Task<string> Render(string role, string controller, string action, object? model = null, string area = "", string? artifact = null, string? verificationStudentId = null, bool deliveryFailed = false)
+        async Task<string> Render(string role, string controller, string action, object? model = null, string area = "", string? artifact = null, string? verificationStudentId = null, bool deliveryFailed = false, string? returnUrl = null, string? invalidField = null)
         {
             using var scope = app.Services.CreateScope();
             var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
             http.Request.Scheme = "http";
             http.Request.Host = new HostString("127.0.0.1", 5188);
+            if (returnUrl != null) http.Request.QueryString = QueryString.Create("returnUrl", returnUrl);
             http.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
             {
                 new Claim(ClaimTypes.NameIdentifier, "ui-review-only"),
@@ -77,6 +78,8 @@ internal static class UiRenderChecks
             if (!view.Success) throw new InvalidOperationException(string.Join(",", view.SearchedLocations));
             await using var writer = new StringWriter();
             var data = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary()) { Model = model };
+            if (returnUrl != null) data["ReturnUrl"] = returnUrl;
+            if (invalidField != null) data.ModelState.AddModelError(invalidField, "Required field.");
             if (verificationStudentId != null) {
                 data["VerificationIdentifier"] = verificationStudentId;
                 data.ModelState.AddModelError(string.Empty, scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource>>()[action == "Login" ? "Your account has not been verified yet." : "An account already exists for this Student ID, but it has not been verified yet."].Value);
@@ -229,12 +232,17 @@ internal static class UiRenderChecks
                 Check(auth.Contains("id=\"theme-toggle\"") && auth.Contains("language-switch") && !auth.Contains("site-header") && !auth.Contains("navbar-expand"), culture + " standalone auth controls without global navbar");
                 Check(auth.Contains("data-password-toggle=\"Password\"") && (page != "Register" || auth.Contains("data-password-toggle=\"ConfirmPassword\"")), culture + " Task 3 accessible password controls on " + page);
                 Check(auth.Contains("auth-brand") && !auth.Contains("account-benefits") && decodedAuth.Contains(localizer["Zarqa University"].Value), culture + " focused branded auth shell on " + page);
+                Check(auth.Contains("data-auth-mode=\"" + page.ToLowerInvariant() + "\"") && auth.Contains("auth-switch-curtain") && auth.Contains("data-auth-switch"), culture + " direct auth URL renders correct switch mode and native links: " + page);
+                var returnHtml = await Render("Anonymous", "Account", page, page == "Login" ? (object)new UniSphere.ViewModels.Account.LoginViewModel() : new UniSphere.ViewModels.Account.RegisterViewModel(), artifact: page + "Return", returnUrl: "/Campus/Map?buildingId=2&roomNumber=205");
+                Check(returnHtml.Contains("returnUrl=%2FCampus%2FMap%3FbuildingId%3D2%26roomNumber%3D205") && returnHtml.Contains("__RequestVerificationToken"), culture + " auth form/switch links retain ReturnUrl and antiforgery: " + page);
+                var invalidHtml = await Render("Anonymous", "Account", page, page == "Login" ? (object)new UniSphere.ViewModels.Account.LoginViewModel() : new UniSphere.ViewModels.Account.RegisterViewModel(), artifact: page + "Invalid", invalidField: page == "Login" ? "Identifier" : "StudentId");
+                Check(invalidHtml.Contains("field-validation-error") && invalidHtml.Contains("Required field.") && invalidHtml.Contains("data-auth-mode=\"" + page.ToLowerInvariant() + "\""), culture + " invalid POST view keeps correct form and field errors: " + page);
                 var blockedHtml = await Render("Anonymous", "Account", page, page == "Login" ? (object)new UniSphere.ViewModels.Account.LoginViewModel() : new UniSphere.ViewModels.Account.RegisterViewModel(), artifact: page + "Unverified", verificationStudentId: "202301895");
                 var blockedText = System.Net.WebUtility.HtmlDecode(blockedHtml);
                 Check(blockedHtml.Contains("class=\"mb-3 verification-recovery\"") && blockedHtml.Contains("/Account/ResendVerification?identifier=202301895") && blockedText.Contains(localizer["Activate account"].Value), culture + " unverified " + page + " has localized prefilled activation action");
                 Check(blockedText.Contains(localizer[page == "Login" ? "Your account has not been verified yet." : "An account already exists for this Student ID, but it has not been verified yet."].Value) && (culture != "ar" || System.Text.RegularExpressions.Regex.IsMatch(blockedText, @"[\u0600-\u06ff]")), culture + " unverified " + page + " localized explanation renders");
                 if (page == "Login") Check(auth.Contains("name=\"Identifier\"") && decodedAuth.Contains(localizer["Student ID or Email"].Value) && !auth.Contains("student-email-suffix"), culture + " login accepts StudentId or email");
-                if (page == "Login") Check(decodedAuth.IndexOf(localizer["Don't have an account?"].Value, StringComparison.Ordinal) > decodedAuth.IndexOf("bi-box-arrow-in-right", StringComparison.Ordinal), culture + " Task 2 registration CTA follows Sign In");
+                if (page == "Login") Check(System.Text.RegularExpressions.Regex.Matches(auth, "data-auth-switch").Count == 1 && auth.Contains("auth-welcome-ambient") && auth.Contains("auth-welcome-icon"), culture + " login keeps one registration CTA in the animated welcome panel");
                 else Check(auth.Contains("name=\"StudentId\"") && auth.Contains("name=\"Email\"") && !auth.Contains("student-email-suffix"), culture + " separate StudentId and email without suffix");
             }
             foreach (var (page, model) in new (string, object)[] {

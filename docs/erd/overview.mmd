@@ -1,0 +1,152 @@
+---
+title: UniSphere ERD overview - EF Core model - 2026-11-04
+config:
+  theme: neutral
+  er:
+    entityPadding: 12
+    nodeSpacing: 35
+    rankSpacing: 60
+---
+erDiagram
+    direction LR
+    AspNetRoleClaims {
+        int Id PK
+        nvarchar(450) RoleId FK
+    }
+    AspNetRoles {
+        nvarchar(450) Id PK
+        nvarchar(256) Name "NULL"
+    }
+    AspNetUserClaims {
+        int Id PK
+        nvarchar(450) UserId FK
+    }
+    AspNetUserLogins {
+        nvarchar(450) LoginProvider PK
+        nvarchar(450) ProviderKey PK
+        nvarchar(450) UserId FK
+    }
+    AspNetUserRoles {
+        nvarchar(450) UserId PK, FK
+        nvarchar(450) RoleId PK, FK
+    }
+    AspNetUsers {
+        nvarchar(450) Id PK
+        nvarchar(256) Email "NULL"
+        nvarchar(64) StudentId UK "NULL"
+    }
+    AspNetUserTokens {
+        nvarchar(450) UserId PK, FK
+        nvarchar(450) LoginProvider PK
+        nvarchar(450) Name PK
+    }
+    BuildingAliases {
+        int Id PK
+        int BuildingId FK
+        nvarchar(150) Name
+    }
+    BuildingCodes {
+        int Id PK
+        int BuildingId FK
+    }
+    BuildingContents {
+        int Id PK
+        int BuildingId FK
+        nvarchar(150) Name
+    }
+    Buildings {
+        int Id PK
+        nvarchar(40) Category
+        nvarchar(150) Name
+    }
+    CampusEdges {
+        int Id PK
+        int EndNodeId FK
+        int StartNodeId FK
+    }
+    CampusEntrances {
+        int Id PK
+        int BuildingId FK
+        int CampusNodeId FK
+        nvarchar(150) Name "NULL"
+    }
+    CampusEntranceSections {
+        int CampusEntranceId PK, FK
+        nvarchar(30) Code PK
+    }
+    CampusNodes {
+        int Id PK
+    }
+    CampusSeedExclusions {
+        nvarchar(160) Key PK
+    }
+    EmailOtpChallenges {
+        bigint Id PK
+        nvarchar(450) UserId FK
+    }
+    ImageCleanupJobs {
+        bigint Id PK
+    }
+    LostAndFoundItems {
+        int Id PK
+        int SecurityOfficeId FK "NULL"
+        int Status
+        nvarchar(450) UserId FK
+    }
+    MaintenanceNotifications {
+        bigint Id PK
+        nvarchar(450) RecipientUserId FK
+        int ReportId FK
+        int Status "NULL"
+    }
+    MaintenanceReportNotes {
+        int Id PK
+        nvarchar(450) AuthorUserId FK
+        int ReportId FK
+    }
+    MaintenanceReportPhotos {
+        int Id PK
+        int ReportId FK "NULL"
+    }
+    MaintenanceReports {
+        int Id PK
+        int BuildingId FK
+        int Category
+        nvarchar(450) ReporterUserId FK
+        int Status
+    }
+    MaintenanceStatusHistory {
+        int Id PK
+        nvarchar(450) ChangedByUserId FK
+        int ReportId FK
+    }
+    SecurityOffices {
+        int Id PK
+        nvarchar(120) Name UK
+    }
+    AspNetRoles ||..o{ AspNetRoleClaims : "RoleId"
+    AspNetUsers ||..o{ AspNetUserClaims : "UserId"
+    AspNetUsers ||..o{ AspNetUserLogins : "UserId"
+    AspNetRoles ||--o{ AspNetUserRoles : "RoleId"
+    AspNetUsers ||--o{ AspNetUserRoles : "UserId"
+    AspNetUsers ||--o{ AspNetUserTokens : "UserId"
+    Buildings ||..o{ BuildingAliases : "BuildingId"
+    Buildings ||..o{ BuildingCodes : "BuildingId"
+    Buildings ||..o{ BuildingContents : "BuildingId"
+    CampusNodes ||..o{ CampusEdges : "EndNodeId"
+    CampusNodes ||..o{ CampusEdges : "StartNodeId"
+    Buildings ||..o{ CampusEntrances : "BuildingId"
+    CampusNodes ||..o{ CampusEntrances : "CampusNodeId"
+    CampusEntrances ||--o{ CampusEntranceSections : "CampusEntranceId"
+    AspNetUsers ||..o{ EmailOtpChallenges : "UserId"
+    SecurityOffices |o..o{ LostAndFoundItems : "SecurityOfficeId"
+    AspNetUsers ||..o{ LostAndFoundItems : "UserId"
+    AspNetUsers ||..o{ MaintenanceNotifications : "RecipientUserId"
+    MaintenanceReports ||..o{ MaintenanceNotifications : "ReportId"
+    AspNetUsers ||..o{ MaintenanceReportNotes : "AuthorUserId"
+    MaintenanceReports ||..o{ MaintenanceReportNotes : "ReportId"
+    MaintenanceReports |o..o{ MaintenanceReportPhotos : "ReportId"
+    Buildings ||..o{ MaintenanceReports : "BuildingId"
+    AspNetUsers ||..o{ MaintenanceReports : "ReporterUserId"
+    AspNetUsers ||..o{ MaintenanceStatusHistory : "ChangedByUserId"
+    MaintenanceReports ||..o{ MaintenanceStatusHistory : "ReportId"

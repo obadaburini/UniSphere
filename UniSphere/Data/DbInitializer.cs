@@ -14,7 +14,7 @@ public static class DbInitializer
         var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("AdminSeed");
 
-        string[] roleNames = [RoleNames.Student, RoleNames.Admin, RoleNames.SuperAdmin, RoleNames.CampusAdmin, RoleNames.LostFoundAdmin];
+        string[] roleNames = [RoleNames.Student, RoleNames.Admin, RoleNames.SuperAdmin, RoleNames.CampusAdmin, RoleNames.LostFoundAdmin, RoleNames.MaintenanceAdmin];
 
         foreach (var roleName in roleNames)
         {

@@ -21,11 +21,23 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
     }
     function positionLabels() {
         if (!map) return;
+        const nodes=[];
         for (const marker of markers.values()) {
             const point = map.latLngToContainerPoint(marker.getLatLng()), node = marker.getElement();
             node?.classList.toggle("label-to-right", point.x < 115);
             node?.classList.toggle("label-to-left", point.x > map.getSize().x - 115);
+            node?.classList.remove("is-label-crowded");
+            if(node)nodes.push(node);
         }
+        if(element.classList.contains('has-destination'))return;
+        // Only presentation changes: all marker coordinates, names and destinations remain intact.
+        const occupied=[],crowded=[];
+        for(const node of nodes) {
+            const bounds=node.querySelector('.campus-building-label').getBoundingClientRect();
+            const overlaps=occupied.some(other=>bounds.left<other.right+6 && bounds.right>other.left-6 && bounds.top<other.bottom+6 && bounds.bottom>other.top-6);
+            if(overlaps)crowded.push(node);else occupied.push(bounds);
+        }
+        for(const node of crowded)node.classList.add('is-label-crowded');
     }
     function buildingMarker(b) {
         const label = document.createElement("span"); label.className = "campus-building-label";
@@ -134,7 +146,7 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
         if(selected) markerState(selected, false);
         selected=null; whereTo.value=b?.key || ""; clearSelection.hidden=!b;
         const validRoom = roomGuidance(); element.dispatchEvent(new CustomEvent("campus:room-valid",{detail:validRoom})); element.dispatchEvent(new CustomEvent("campus:destination",{detail:b}));
-        if(!b) return;
+        if(!b) { positionLabels(); return; }
         const body=document.createElement("div"); body.className="campus-selection-body";
         const label=document.createElement("small"); label.textContent=finderText("Selected destination");
         const heading=document.createElement("h2"); heading.dir="auto"; heading.textContent=`${b.name} · ${b.code}`;

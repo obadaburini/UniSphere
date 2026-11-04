@@ -102,7 +102,7 @@ internal static class UiRenderChecks
         if (homeOnly)
         {
             foreach (var culture in new[] { "ar", "en" })
-            foreach (var role in new[] { "Student", "SuperAdmin", "CampusAdmin", "LostFoundAdmin" })
+            foreach (var role in new[] { "Student", "SuperAdmin", "CampusAdmin", "LostFoundAdmin", "MaintenanceAdmin" })
             {
                 System.Globalization.CultureInfo.CurrentCulture = new(culture);
                 System.Globalization.CultureInfo.CurrentUICulture = new(culture);
@@ -111,8 +111,12 @@ internal static class UiRenderChecks
                 Check(home.Contains("href=\"/LostAndFound/Create\"") == (role is "Student" or "SuperAdmin"), culture + "/" + role + " student report creation permissions");
                 Check(home.Contains(role is "SuperAdmin" or "LostFoundAdmin" ? "href=\"/Admin/LostAndFound\"" : "href=\"/LostAndFound\""), culture + "/" + role + " authorized lost and found destination");
                 Check(home.Contains("primary-nav") && !home.Contains("nav-link dropdown-toggle"), culture + "/" + role + " independent campus header links");
-                Check(home.Contains("href=\"/Campus/Directory\"") && home.Contains("href=\"/Campus/Map\"") && home.Contains("href=\"#services\""), culture + "/" + role + " campus actions and service anchor use real destinations");
+                Check(home.Contains("href=\"/Campus/Directory\"") && home.Contains("href=\"/Campus/Map\"") && !home.Contains("href=\"#services\""), culture + "/" + role + " campus destinations remain without redundant services button");
                 Check(home.Contains("home-footer") && home.Contains("href=\"/Home/Privacy\""), culture + "/" + role + " compact footer retains privacy");
+                Check(!home.Contains("home-footer-more") && home.Contains("home-footer-link-grid"), culture + "/" + role + " quick links are visible without a disclosure menu");
+                Check(System.Net.WebUtility.HtmlDecode(home).Contains(ProjectTeam.Supervisor), culture + "/" + role + " supervisor credit renders exactly");
+                foreach (var member in ProjectTeam.Members)
+                    Check(System.Net.WebUtility.HtmlDecode(home).Contains(member.Name) && home.Contains(member.StudentId), culture + "/" + role + " public credit preserves team member and university number");
             }
             await app.StopAsync();
             Console.WriteLine($"All {checks} focused home Razor checks passed.");
@@ -126,6 +130,24 @@ internal static class UiRenderChecks
             Check(!home.Contains("href=\"/Trips/MyTrips\""), role + " My Trips absent after module removal");
             Check(!home.Contains("href=\"/Buses\"") && !home.Contains("href=\"/Trips\""), role + " Obsolete module links absent");
         }
+        foreach (var culture in new[] { "ar", "en" })
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new(culture);
+            System.Globalization.CultureInfo.CurrentUICulture = new(culture);
+            var createAdmin = await Render("SuperAdmin", "Users", "Create", new UniSphere.ViewModels.Admin.AdminUserForm(), "Admin");
+            Check(createAdmin.Contains("value=\"MaintenanceAdmin\""), culture + " create administrator offers maintenance-only role");
+            Check(System.Net.WebUtility.HtmlDecode(createAdmin).Contains(culture == "ar" ? "مسؤول الصيانة" : "Maintenance Administrator"), culture + " maintenance administrator responsibility is localized");
+            var adminList = await Render("SuperAdmin", "Users", "Index", new List<UniSphere.ViewModels.Admin.AdminUserRow>
+            {
+                new("maintenance-review", "Maintenance review", "maintenance@example.test", "MaintenanceAdmin", true, false)
+            }, "Admin", artifact: "MaintenanceOnly");
+            Check(adminList.Contains("value=\"MaintenanceAdmin\" selected=\"selected\""), culture + " edit administrator preserves maintenance-only selection");
+            var maintenanceHome = await Render("MaintenanceAdmin", "Home", "Index");
+            Check(maintenanceHome.Contains("admin-nav-link") && maintenanceHome.Contains("href=\"/Admin/Maintenance\""), culture + " maintenance-only admin entry opens maintenance");
+            Check(!maintenanceHome.Contains("href=\"/Admin/Campus\"") && !maintenanceHome.Contains("href=\"/Admin/LostAndFound\""), culture + " maintenance-only navigation hides unrelated admin destinations");
+        }
+        System.Globalization.CultureInfo.CurrentCulture = new("en");
+        System.Globalization.CultureInfo.CurrentUICulture = new("en");
         await Render("SuperAdmin", "Campus", "BuildingForm", new BuildingFormViewModel(), "Admin");
         await Render("Student", "Campus", "Map");
         await Render("Student", "Campus", "Directory", Array.Empty<UniSphere.Services.CampusDestination>());

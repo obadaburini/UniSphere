@@ -142,8 +142,26 @@ if (args.Contains("--database") || isolatedDatabase != null)
         var directory = new CampusDirectory(db);
         Check((await directory.SearchAsync("Engineering " + suffix, null, 1, 10, default)).Any(d => d.BuildingId == building.Id), "Autocomplete queries stored buildings");
         Check((await directory.SearchAsync(new string('x',151),null,1,10,default)).Count == 0, "Autocomplete rejects overlong input");
+        // Exceed both the old directory page (24) and the suggestion ceiling (100).
+        var listingPrefix = "DirectoryAll-" + suffix;
+        var listingFixtures = Enumerable.Range(0, 106).Select(i => new Building
+        {
+            Name = listingPrefix + " " + i.ToString("D3"), Code = "DA-" + suffix + "-" + i,
+            Category = "Directory fixture", IsActive = i < 105
+        }).ToArray();
+        db.Buildings.AddRange(listingFixtures); await db.SaveChangesAsync();
+        Check((await directory.SearchAllAsync(listingPrefix, null, default)).Count == 105, "Directory includes every active match beyond old 24/100 limits");
+        Check((await directory.SearchAsync(listingPrefix, null, 1, 10, default)).Count == 10, "Autocomplete keeps its separate ten-result allowance");
+        Check((await directory.SearchAllAsync(listingPrefix, "No such category", default)).Count == 0, "Unpaged directory preserves category filtering");
+        Check((await directory.SearchAllAsync(new string('x',151), null, default)).Count == 0, "Unpaged directory preserves search length validation");
+        var listingController = new StudentCampusController(db);
+        var listingResult = (ViewResult)await listingController.Directory(directory, listingPrefix, null);
+        Check(((IReadOnlyList<CampusDestination>)listingResult.Model!).Count == 105, "Directory MVC action passes all matching buildings to its view");
+        db.Buildings.RemoveRange(listingFixtures); await db.SaveChangesAsync();
         var controller = new StudentCampusController(db);
         Check(await controller.Index(null, building.Id) is RedirectToActionResult, "Legacy search redirects to Navigator");
+        var directoryRedirect = (RedirectToActionResult)await controller.Index(listingPrefix, null);
+        Check(!directoryRedirect.RouteValues!.ContainsKey("page"), "Legacy directory redirect no longer emits a page parameter");
         var admin = new AdminCampusController(db, uploads);
         Check(await admin.CreateBuilding(new BuildingFormViewModel { Name = "Duplicate", Code = building.Code.ToLowerInvariant() }) is ViewResult && !admin.ModelState.IsValid, "Duplicate building code shows validation");
 

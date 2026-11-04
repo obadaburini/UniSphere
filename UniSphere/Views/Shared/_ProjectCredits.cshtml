@@ -1,0 +1,19 @@
+<div class="home-project-credits">
+    <section class="home-footer-column home-project-team" aria-labelledby="project-team-heading">
+        <h2 id="project-team-heading">@T["Project team"]</h2>
+        @if (ProjectTeam.Members.Count > 0)
+        {
+            <ul class="home-team-list">
+                @foreach (var member in ProjectTeam.Members)
+                {
+                    <li><span class="home-team-name">@member.Name</span><span class="home-team-id"><span>@T["Student ID"]</span><bdi dir="ltr">@member.StudentId</bdi></span></li>
+                }
+            </ul>
+        }
+    </section>
+    <section class="home-footer-column home-project-supervisor" aria-labelledby="project-supervisor-heading">
+        <h2 id="project-supervisor-heading">@T["Supervised by"]</h2>
+        <p><bdi dir="ltr">@ProjectTeam.Supervisor</bdi></p>
+        <span>@T["Graduation Project"] · @T["Zarqa University"]</span>
+    </section>
+</div>

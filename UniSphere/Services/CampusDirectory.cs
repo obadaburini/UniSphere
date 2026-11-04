@@ -124,12 +124,17 @@ public class CampusDirectory(ApplicationDbContext context)
             || b.Aliases.Any(a => a.IsActive && a.Name.Replace("ـ", "").ToUpper().Contains(term)));
     }
     public static CampusDestination FromBuilding(Building b) => new("building-" + b.Id, b.Id, b.Name, string.Join(" / ", b.DisplayCodes), b.Category, string.Join(" · ", b.Contents.Where(c => c.IsActive).Select(c => c.Name)), b.Latitude, b.Longitude, "/Campus/Building/" + b.Id) { ImagePath = BuildingImage(b) };
-    public async Task<IReadOnlyList<CampusDestination>> SearchAsync(string? search, string? category, int page, int size, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<CampusDestination>> SearchAsync(string? search, string? category, int page, int size, CancellationToken cancellationToken)
+        => SearchCoreAsync(search, category, page, Math.Clamp(size, 1, 100), cancellationToken);
+
+    public Task<IReadOnlyList<CampusDestination>> SearchAllAsync(string? search, string? category, CancellationToken cancellationToken)
+        => SearchCoreAsync(search, category, 1, null, cancellationToken);
+
+    private async Task<IReadOnlyList<CampusDestination>> SearchCoreAsync(string? search, string? category, int page, int? size, CancellationToken cancellationToken)
     {
         if (search?.Length > 150) return [];
-        size = Math.Clamp(size, 1, 100);
-        // Page physical groups using a small identity/code catalog. Load full presentation
-        // data only for the selected groups; wings are never split between pages.
+        // Select physical groups using a small identity/code catalog, then load their
+        // presentation data. Directory requests include every match; suggestions remain bounded.
         var active = context.Buildings.AsNoTracking().Where(b => b.IsActive);
         var catalog = await active.Select(b => new Building { Id = b.Id, Name = b.Name, Code = b.Code,
             ReferenceKey = b.ReferenceKey, Category = b.Category, IsActive = true,
@@ -137,7 +142,7 @@ public class CampusDirectory(ApplicationDbContext context)
         HashSet<int>? matched = null;
         if (!string.IsNullOrWhiteSpace(search))
             matched = (await ApplySearch(active, search).Select(b => b.Id).ToListAsync(cancellationToken)).ToHashSet();
-        var selected = catalog.Where(b => NormalizeCode(b.Code) != "IT")
+        var groups = catalog.Where(b => NormalizeCode(b.Code) != "IT")
             .GroupBy(b => ReferenceFor(b)?.Key ?? "building-" + b.Id)
             .Select(group => {
                 var reference = ReferenceFor(group.First());
@@ -147,9 +152,9 @@ public class CampusDirectory(ApplicationDbContext context)
             .Where(g => (string.IsNullOrWhiteSpace(category) || g.Primary.Category == category) &&
                 (matched == null || g.Rows.Any(b => matched.Contains(b.Id)) || (g.Reference != null && Matches(g.Reference, search!))
                     || MatchesDestination(FromBuilding(g.Primary), search)))
-            .OrderBy(g => g.Name).ThenBy(g => g.Primary.Id)
-            .Skip((Math.Clamp(page, 1, 1000) - 1) * size).Take(size)
-            .SelectMany(g => g.Rows.Select(b => b.Id)).ToArray();
+            .OrderBy(g => g.Name).ThenBy(g => g.Primary.Id).AsEnumerable();
+        if (size.HasValue) groups = groups.Skip((Math.Clamp(page, 1, 1000) - 1) * size.Value).Take(size.Value);
+        var selected = groups.SelectMany(g => g.Rows.Select(b => b.Id)).ToArray();
         if (selected.Length == 0) return [];
         return PhysicalDestinations(await WithStructure(active.Where(b => selected.Contains(b.Id))).ToListAsync(cancellationToken));
     }

@@ -187,7 +187,7 @@ public class MaintenanceController(ApplicationDbContext db, CampusDirectory dire
     public async Task<IActionResult> Photo(int id, CancellationToken ct)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var admin = RoleNames.CanCampus(User);
+        var admin = RoleNames.CanMaintenance(User);
         var photo = await db.MaintenanceReportPhotos.AsNoTracking().Where(x => x.Id == id && x.ReportId != null && x.UploadCompleted && !x.CleanupClaimed &&
             (admin || x.Report!.ReporterUserId == userId)).Select(x => new { x.StorageKey }).SingleOrDefaultAsync(ct);
         if (photo == null) return NotFound();

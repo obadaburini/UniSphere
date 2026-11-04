@@ -11,7 +11,7 @@ using System.Security.Claims;
 
 namespace UniSphere.Areas.Admin.Controllers;
 
-[Area("Admin"), Authorize(Roles = RoleNames.CampusAccess), AutoValidateAntiforgeryToken]
+[Area("Admin"), Authorize(Roles = RoleNames.MaintenanceAccess), AutoValidateAntiforgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class MaintenanceController(ApplicationDbContext db, IStringLocalizer<SharedResource> text) : Controller
 {

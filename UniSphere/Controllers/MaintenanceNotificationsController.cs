@@ -19,7 +19,7 @@ public class MaintenanceNotificationsController(ApplicationDbContext db) : Contr
     private IQueryable<MaintenanceNotification> Own()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var admin = RoleNames.CanCampus(User);
+        var admin = RoleNames.CanMaintenance(User);
         return db.MaintenanceNotifications.Where(x => x.RecipientUserId == userId &&
             (x.Kind == MaintenanceNotificationKind.NewReport ? admin : x.Report.ReporterUserId == userId));
     }

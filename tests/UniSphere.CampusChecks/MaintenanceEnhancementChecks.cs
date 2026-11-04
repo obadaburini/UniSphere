@@ -112,7 +112,7 @@ internal static class MaintenanceEnhancementChecks
     {
         foreach (var pair in new[] { ("campus-manager","CampusAdmin"), ("super-manager","SuperAdmin"), ("lost-manager","LostFoundAdmin"), ("legacy-manager","Admin") })
         {
-            var role = new IdentityRole(pair.Item2); db.Roles.Add(role); await db.SaveChangesAsync();
+            var role = new IdentityRole(pair.Item2) { NormalizedName = pair.Item2.ToUpperInvariant() }; db.Roles.Add(role); await db.SaveChangesAsync();
             db.UserRoles.Add(new IdentityUserRole<string> { UserId=pair.Item1, RoleId=role.Id });
         }
         // A user with both qualifying roles must still receive only one new-report event.

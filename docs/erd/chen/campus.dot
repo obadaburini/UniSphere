@@ -1,0 +1,38 @@
+graph Chen {
+graph [layout=dot, rankdir=LR, nodesep="0.6", ranksep="0.75", splines=polyline, pack=true, bgcolor="white", pad="0.5", outputorder=edgesfirst, fontname="Arial", fontsize=24, labelloc=t, label="UniSphere | Chen ERD | campus\nAll attributes of the displayed tables\nEF Core model | 2026-11-04 | Not verified against a live database"];
+node [fontname="Arial", fontsize=12, style=filled, penwidth=1.1];
+edge [fontname="Arial", fontsize=11, color="#9aa2ad", penwidth=1.1, len=1.5];
+"BuildingAliases" [shape=box, label="BuildingAliases", width=9.2, height=3.0555555555555554, fixedsize=true, fillcolor=white, color=white];
+"BuildingCodes" [shape=box, label="BuildingCodes", width=9.2, height=3.0555555555555554, fixedsize=true, fillcolor=white, color=white];
+"BuildingContents" [shape=box, label="BuildingContents", width=9.2, height=3.0555555555555554, fixedsize=true, fillcolor=white, color=white];
+"Buildings" [shape=box, label="Buildings", width=9.2, height=4.722222222222222, fixedsize=true, fillcolor=white, color=white];
+"CampusEdges" [shape=box, label="CampusEdges", width=9.2, height=4.722222222222222, fixedsize=true, fillcolor=white, color=white];
+"CampusEntrances" [shape=box, label="CampusEntrances", width=9.2, height=3.0555555555555554, fixedsize=true, fillcolor=white, color=white];
+"CampusEntranceSections" [shape=box, label="CampusEntranceSections", width=9.2, height=3.0555555555555554, fixedsize=true, fillcolor=white, color=white];
+"CampusNodes" [shape=box, label="CampusNodes", width=9.2, height=3.0555555555555554, fixedsize=true, fillcolor=white, color=white];
+"CampusSeedExclusions" [shape=box, label="CampusSeedExclusions", width=9.2, height=3.0555555555555554, fixedsize=true, fillcolor=white, color=white];
+"relation_0" [shape=diamond, label="Building\nId", fillcolor="#242629", color="#242629", fontcolor=white, fontsize=11, margin="0.08,0.06", tooltip="BuildingAliases.BuildingId -> Buildings.Id | Restrict"];
+"Buildings":e -- "relation_0":w [taillabel="1", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_0":e -- "BuildingAliases":w [headlabel="0..N", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_1" [shape=diamond, label="Building\nId", fillcolor="#242629", color="#242629", fontcolor=white, fontsize=11, margin="0.08,0.06", tooltip="BuildingCodes.BuildingId -> Buildings.Id | Restrict"];
+"Buildings":e -- "relation_1":w [taillabel="1", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_1":e -- "BuildingCodes":w [headlabel="0..N", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_2" [shape=diamond, label="Building\nId", fillcolor="#242629", color="#242629", fontcolor=white, fontsize=11, margin="0.08,0.06", tooltip="BuildingContents.BuildingId -> Buildings.Id | Restrict"];
+"Buildings":e -- "relation_2":w [taillabel="1", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_2":e -- "BuildingContents":w [headlabel="0..N", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_3" [shape=diamond, label="End\nNode\nId", fillcolor="#242629", color="#242629", fontcolor=white, fontsize=11, margin="0.08,0.06", tooltip="CampusEdges.EndNodeId -> CampusNodes.Id | Restrict"];
+"CampusNodes":e -- "relation_3":w [taillabel="1", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_3":e -- "CampusEdges":w [headlabel="0..N", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_4" [shape=diamond, label="Start\nNode\nId", fillcolor="#242629", color="#242629", fontcolor=white, fontsize=11, margin="0.08,0.06", tooltip="CampusEdges.StartNodeId -> CampusNodes.Id | Restrict"];
+"CampusNodes":e -- "relation_4":w [taillabel="1", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_4":e -- "CampusEdges":w [headlabel="0..N", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_5" [shape=diamond, label="Building\nId", fillcolor="#242629", color="#242629", fontcolor=white, fontsize=11, margin="0.08,0.06", tooltip="CampusEntrances.BuildingId -> Buildings.Id | Cascade"];
+"Buildings":e -- "relation_5":w [taillabel="1", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_5":e -- "CampusEntrances":w [headlabel="0..N", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_6" [shape=diamond, label="Campus\nNode\nId", fillcolor="#242629", color="#242629", fontcolor=white, fontsize=11, margin="0.08,0.06", tooltip="CampusEntrances.CampusNodeId -> CampusNodes.Id | Restrict"];
+"CampusNodes":e -- "relation_6":w [taillabel="1", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_6":e -- "CampusEntrances":w [headlabel="0..N", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_7" [shape=diamond, label="Campus\nEntrance\nId", fillcolor="#242629", color="#242629", fontcolor=white, fontsize=11, margin="0.08,0.06", tooltip="CampusEntranceSections.CampusEntranceId -> CampusEntrances.Id | Cascade"];
+"CampusEntrances":e -- "relation_7":w [taillabel="1", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_7":e -- "CampusEntranceSections":w [headlabel="0..N", labeldistance=2.2, color="#697280", penwidth=1.5];
+}

@@ -221,6 +221,7 @@ internal static class MaintenanceChecks
             using (var missingVersion=await Post(admin,"/Admin/Maintenance/UpdateStatus/"+reportId,new(){{"Status","2"}},detailsUrl))
                 Check(missingVersion.StatusCode==HttpStatusCode.OK && (await Report(reportId)).Status==MaintenanceStatus.Pending,"Missing concurrency version cannot change status");
             await MaintenanceEnhancementChecks.RunAsync(db, app.Services, user, other, admin, super, lost, anonymous, blobs, Check);
+            await MaintenanceAdminChecks.RunAsync(db, app.Services, super, Check);
             Console.WriteLine($"All {checks} maintenance checks passed; disposable database will be deleted.");
             if (browserFixture) { Console.WriteLine("BROWSER FIXTURE READY: " + address + "/__fixture/Student"); await Task.WhenAny(browserDone.Task, Task.Delay(TimeSpan.FromMinutes(10))); }
         }

@@ -1,0 +1,260 @@
+---
+title: UniSphere complete ERD - EF Core model - 2026-11-04
+config:
+  theme: neutral
+  er:
+    entityPadding: 12
+    nodeSpacing: 35
+    rankSpacing: 60
+---
+erDiagram
+    direction LR
+    AspNetRoleClaims {
+        int Id PK
+        nvarchar(max) ClaimType "NULL"
+        nvarchar(max) ClaimValue "NULL"
+        nvarchar(450) RoleId FK
+    }
+    AspNetRoles {
+        nvarchar(450) Id PK
+        nvarchar(max) ConcurrencyStamp "NULL"
+        nvarchar(256) Name "NULL"
+        nvarchar(256) NormalizedName UK "NULL"
+    }
+    AspNetUserClaims {
+        int Id PK
+        nvarchar(max) ClaimType "NULL"
+        nvarchar(max) ClaimValue "NULL"
+        nvarchar(450) UserId FK
+    }
+    AspNetUserLogins {
+        nvarchar(450) LoginProvider PK
+        nvarchar(450) ProviderKey PK
+        nvarchar(max) ProviderDisplayName "NULL"
+        nvarchar(450) UserId FK
+    }
+    AspNetUserRoles {
+        nvarchar(450) UserId PK, FK
+        nvarchar(450) RoleId PK, FK
+    }
+    AspNetUsers {
+        nvarchar(450) Id PK
+        int AccessFailedCount
+        nvarchar(max) ConcurrencyStamp "NULL"
+        nvarchar(256) Email "NULL"
+        bit EmailConfirmed
+        nvarchar(max) FullName
+        bit LockoutEnabled
+        datetimeoffset LockoutEnd "NULL"
+        nvarchar(256) NormalizedEmail "NULL"
+        nvarchar(256) NormalizedUserName UK "NULL"
+        nvarchar(max) PasswordHash "NULL"
+        nvarchar(max) PhoneNumber "NULL"
+        bit PhoneNumberConfirmed
+        nvarchar(max) SecurityStamp "NULL"
+        nvarchar(64) StudentId UK "NULL"
+        bit TwoFactorEnabled
+        nvarchar(256) UserName "NULL"
+    }
+    AspNetUserTokens {
+        nvarchar(450) UserId PK, FK
+        nvarchar(450) LoginProvider PK
+        nvarchar(450) Name PK
+        nvarchar(max) Value "NULL"
+    }
+    BuildingAliases {
+        int Id PK
+        int BuildingId FK
+        bit IsActive
+        nvarchar(150) Name
+        nvarchar(80) SeedKey "NULL"
+    }
+    BuildingCodes {
+        int Id PK
+        int BuildingId FK
+        bit IsActive
+        nvarchar(80) SeedKey "NULL"
+        nvarchar(30) Value UK
+    }
+    BuildingContents {
+        int Id PK
+        int BuildingId FK
+        bit IsActive
+        nvarchar(150) Name
+        nvarchar(80) SeedKey "NULL"
+        int Type
+    }
+    Buildings {
+        int Id PK
+        nvarchar(40) Category
+        nvarchar(30) Code UK
+        datetime2 CreatedAt
+        nvarchar(2000) Description
+        nvarchar(500) ImagePath "NULL"
+        bit IsActive
+        float Latitude "NULL"
+        float Longitude "NULL"
+        nvarchar(150) Name
+        bit OfficialNameConfirmed
+        nvarchar(60) ReferenceKey UK "NULL"
+    }
+    CampusEdges {
+        int Id PK
+        datetime2 CreatedAt
+        float DistanceMeters
+        int EndNodeId FK
+        bit IsActive
+        bit IsStairs
+        int StartNodeId FK
+    }
+    CampusEntrances {
+        int Id PK
+        int BuildingId FK
+        int CampusNodeId FK
+        bit IsActive
+        nvarchar(150) Name "NULL"
+    }
+    CampusEntranceSections {
+        int CampusEntranceId PK, FK
+        nvarchar(30) Code PK
+    }
+    CampusNodes {
+        int Id PK
+        datetime2 CreatedAt
+        bit IsActive
+        float Latitude
+        float Longitude
+    }
+    CampusSeedExclusions {
+        nvarchar(160) Key PK
+    }
+    EmailOtpChallenges {
+        bigint Id PK
+        nvarchar(512) CodeHash
+        datetimeoffset CreatedAtUtc
+        int DeliveryState
+        datetimeoffset ExpiresAtUtc
+        int FailedAttemptCount
+        int Purpose
+        datetimeoffset ResetGrantExpiresAtUtc "NULL"
+        nvarchar(64) ResetGrantHash "NULL"
+        datetimeoffset UsedAtUtc "NULL"
+        nvarchar(450) UserId FK
+        rowversion Version
+    }
+    ImageCleanupJobs {
+        bigint Id PK
+        int Attempts
+        bit DeletionClaimed
+        nvarchar(250) ImagePath
+        datetimeoffset NotBeforeUtc
+        bit UploadCompleted
+    }
+    LostAndFoundItems {
+        int Id PK
+        nvarchar(200) CardOwnerFaculty "NULL"
+        nvarchar(200) CardOwnerMajor "NULL"
+        nvarchar(200) CardOwnerName "NULL"
+        nvarchar(9) CardOwnerUniversityNumber "NULL"
+        datetime2 CreatedAt
+        nvarchar(2000) Description "NULL"
+        nvarchar(200) FoundLocation
+        nvarchar(160) ImagePath
+        bit IsUniversityCard
+        rowversion RowVersion
+        int SecurityOfficeId FK "NULL"
+        int Status
+        nvarchar(254) StudentUniversityNumber
+        datetime2 UpdatedAt "NULL"
+        nvarchar(450) UserId FK
+    }
+    MaintenanceNotifications {
+        bigint Id PK
+        datetime2 CreatedAtUtc
+        uniqueidentifier EventId
+        int Kind
+        datetime2 ReadAtUtc "NULL"
+        nvarchar(450) RecipientUserId FK
+        int ReportId FK
+        int Status "NULL"
+    }
+    MaintenanceReportNotes {
+        int Id PK
+        nvarchar(450) AuthorUserId FK
+        nvarchar(2000) Content
+        datetime2 CreatedAtUtc
+        bit IsPublic
+        int ReportId FK
+        uniqueidentifier RequestId
+    }
+    MaintenanceReportPhotos {
+        int Id PK
+        bit CleanupClaimed
+        datetime2 CreatedAtUtc
+        int ReportId FK "NULL"
+        rowversion RowVersion
+        bigint SizeBytes
+        nvarchar(100) StorageKey UK
+        bit UploadCompleted
+    }
+    MaintenanceReports {
+        int Id PK
+        int BuildingId FK
+        int Category
+        datetime2 CreatedAtUtc
+        nvarchar(2000) Description
+        nvarchar(60) Floor "NULL"
+        nvarchar(250) LocationKey "NULL"
+        int LocationType "NULL"
+        nvarchar(450) ReporterUserId FK
+        datetime2 ResolvedAtUtc "NULL"
+        nvarchar(100) RoomNumber "NULL"
+        rowversion RowVersion
+        nvarchar(30) Section "NULL"
+        int Status
+        uniqueidentifier SubmissionId "NULL"
+        datetime2 UpdatedAtUtc "NULL"
+    }
+    MaintenanceStatusHistory {
+        int Id PK
+        datetime2 ChangedAtUtc
+        nvarchar(450) ChangedByUserId FK
+        int NewStatus
+        int PreviousStatus
+        int ReportId FK
+    }
+    SecurityOffices {
+        int Id PK
+        nvarchar(150) Faculty "NULL"
+        bit IsActive
+        float Latitude "NULL"
+        float Longitude "NULL"
+        nvarchar(120) Name UK
+        nvarchar(60) RoomCode "NULL"
+    }
+    AspNetRoles ||..o{ AspNetRoleClaims : "RoleId"
+    AspNetUsers ||..o{ AspNetUserClaims : "UserId"
+    AspNetUsers ||..o{ AspNetUserLogins : "UserId"
+    AspNetRoles ||--o{ AspNetUserRoles : "RoleId"
+    AspNetUsers ||--o{ AspNetUserRoles : "UserId"
+    AspNetUsers ||--o{ AspNetUserTokens : "UserId"
+    Buildings ||..o{ BuildingAliases : "BuildingId"
+    Buildings ||..o{ BuildingCodes : "BuildingId"
+    Buildings ||..o{ BuildingContents : "BuildingId"
+    CampusNodes ||..o{ CampusEdges : "EndNodeId"
+    CampusNodes ||..o{ CampusEdges : "StartNodeId"
+    Buildings ||..o{ CampusEntrances : "BuildingId"
+    CampusNodes ||..o{ CampusEntrances : "CampusNodeId"
+    CampusEntrances ||--o{ CampusEntranceSections : "CampusEntranceId"
+    AspNetUsers ||..o{ EmailOtpChallenges : "UserId"
+    SecurityOffices |o..o{ LostAndFoundItems : "SecurityOfficeId"
+    AspNetUsers ||..o{ LostAndFoundItems : "UserId"
+    AspNetUsers ||..o{ MaintenanceNotifications : "RecipientUserId"
+    MaintenanceReports ||..o{ MaintenanceNotifications : "ReportId"
+    AspNetUsers ||..o{ MaintenanceReportNotes : "AuthorUserId"
+    MaintenanceReports ||..o{ MaintenanceReportNotes : "ReportId"
+    MaintenanceReports |o..o{ MaintenanceReportPhotos : "ReportId"
+    Buildings ||..o{ MaintenanceReports : "BuildingId"
+    AspNetUsers ||..o{ MaintenanceReports : "ReporterUserId"
+    AspNetUsers ||..o{ MaintenanceStatusHistory : "ChangedByUserId"
+    MaintenanceReports ||..o{ MaintenanceStatusHistory : "ReportId"

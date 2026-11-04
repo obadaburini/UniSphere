@@ -969,4 +969,14 @@
   <data name="مبنى عمادة شؤون الطلبة" xml:space="preserve"><value>مبنى عمادة شؤون الطلبة</value></data>
   <data name="مبنى الأمن والسلامة" xml:space="preserve"><value>مبنى الأمن والسلامة</value></data>
   <data name="Too many requests. Please wait {0} seconds and try again." xml:space="preserve"><value>طلبات كثيرة خلال وقت قصير. يرجى الانتظار {0} ثانية ثم المحاولة مجددًا.</value></data>
+  <data name="Maintenance Administrator" xml:space="preserve"><value>مسؤول الصيانة</value></data>
+  <data name="Project team" xml:space="preserve"><value>فريق المشروع</value></data>
+  <data name="Supervised by" xml:space="preserve"><value>بإشراف</value></data>
+  <data name="Quick links" xml:space="preserve"><value>روابط سريعة</value></data>
+  <data name="Back to top" xml:space="preserve"><value>العودة للأعلى</value></data>
+  <data name="Plan your route" xml:space="preserve"><value>خطّط مسارك</value></data>
+  <data name="Starting point" xml:space="preserve"><value>نقطة البداية</value></data>
+  <data name="Choose a starting point" xml:space="preserve"><value>اختر نقطة البداية</value></data>
+  <data name="Show route" xml:space="preserve"><value>اعرض المسار</value></data>
+  <data name="Navigation ends at the building entrance." xml:space="preserve"><value>ينتهي التوجيه عند مدخل المبنى.</value></data>
 </root>

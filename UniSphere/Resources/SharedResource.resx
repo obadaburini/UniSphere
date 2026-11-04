@@ -968,4 +968,14 @@
   <data name="مبنى عمادة شؤون الطلبة" xml:space="preserve"><value>Deanship of Student Affairs Building</value></data>
   <data name="مبنى الأمن والسلامة" xml:space="preserve"><value>Security and Safety Building</value></data>
   <data name="Too many requests. Please wait {0} seconds and try again." xml:space="preserve"><value>Too many requests. Please wait {0} seconds and try again.</value></data>
+  <data name="Maintenance Administrator" xml:space="preserve"><value>Maintenance Administrator</value></data>
+  <data name="Project team" xml:space="preserve"><value>Project team</value></data>
+  <data name="Supervised by" xml:space="preserve"><value>Supervised by</value></data>
+  <data name="Quick links" xml:space="preserve"><value>Quick links</value></data>
+  <data name="Back to top" xml:space="preserve"><value>Back to top</value></data>
+  <data name="Plan your route" xml:space="preserve"><value>Plan your route</value></data>
+  <data name="Starting point" xml:space="preserve"><value>Starting point</value></data>
+  <data name="Choose a starting point" xml:space="preserve"><value>Choose a starting point</value></data>
+  <data name="Show route" xml:space="preserve"><value>Show route</value></data>
+  <data name="Navigation ends at the building entrance." xml:space="preserve"><value>Navigation ends at the building entrance.</value></data>
 </root>

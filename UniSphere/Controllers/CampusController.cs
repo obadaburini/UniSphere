@@ -40,10 +40,10 @@ public class CampusController(ApplicationDbContext context) : Controller
             ? Json(new { roomNumber = number, sectionCode = input.SectionCode, floor = new NavigatorRoomNumber(number).FloorIndex, label = text[new NavigatorRoomNumber(number).FloorLabel].Value })
             : BadRequest(new { message = text[NavigatorRoomInput.InvalidMessage].Value });
     public IActionResult Reference() => View();
-    public async Task<IActionResult> Directory([FromServices] CampusDirectory directory, string? search, string? category, int page = 1, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> Directory([FromServices] CampusDirectory directory, string? search, string? category, CancellationToken cancellationToken = default)
     {
-        ViewData["Search"] = search; ViewData["Category"] = category; ViewData["Page"] = Math.Clamp(page,1,1000);
-        return View(await directory.SearchAsync(search, category, page, 24, cancellationToken));
+        ViewData["Search"] = search; ViewData["Category"] = category;
+        return View(await directory.SearchAllAsync(search, category, cancellationToken));
     }
     [HttpGet]
     public async Task<IActionResult> Suggestions([FromServices] CampusDirectory directory, string? search, CancellationToken cancellationToken)
@@ -87,7 +87,7 @@ public class CampusController(ApplicationDbContext context) : Controller
 
     private string Text(string key) => HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResource>>()[key];
 
-    public Task<IActionResult> Index(string? search, int? buildingId, int page = 1) => Task.FromResult<IActionResult>(buildingId.HasValue ? RedirectToAction(nameof(Map), new { buildingId }) : RedirectToAction(nameof(Directory), new { search, page }));
+    public Task<IActionResult> Index(string? search, int? buildingId) => Task.FromResult<IActionResult>(buildingId.HasValue ? RedirectToAction(nameof(Map), new { buildingId }) : RedirectToAction(nameof(Directory), new { search }));
 
     public async Task<IActionResult> Building(int id)
     {

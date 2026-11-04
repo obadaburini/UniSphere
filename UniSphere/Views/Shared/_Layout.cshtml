@@ -35,7 +35,7 @@
     var accountDisplayName = string.IsNullOrWhiteSpace(accountUser?.FullName) ? User.Identity?.Name : accountUser.FullName;
     var standaloneAuth = ViewData["StandaloneAuth"] is true;
 }
-<body class="d-flex flex-column min-vh-100 @(currentArea == "Admin" ? "admin-workspace" : null) @(standaloneAuth ? "auth-workspace" : null) @(ViewData["AuthBackground"] is true ? "auth-photo-workspace" : null) @(ViewData["CampusHome"] is true ? "campus-home" : null) @(currentController is "Maintenance" or "MaintenanceNotifications" ? "service-maintenance" : currentController == "LostAndFound" ? "service-lost" : null)">
+<body id="page-top" class="d-flex flex-column min-vh-100 @(currentArea == "Admin" ? "admin-workspace" : null) @(standaloneAuth ? "auth-workspace" : null) @(ViewData["AuthBackground"] is true ? "auth-photo-workspace" : null) @(ViewData["CampusHome"] is true ? "campus-home" : null) @(currentController is "Maintenance" or "MaintenanceNotifications" ? "service-maintenance" : currentController == "LostAndFound" ? "service-lost" : null)">
     <a href="#main-content" class="skip-link">@T["Skip to content"]</a>
     @if (standaloneAuth)
     {
@@ -68,7 +68,7 @@
 <li class="nav-item"><a class="nav-link @(currentController == "LostAndFound" ? "active" : null)" asp-area="@(UniSphere.Constants.RoleNames.CanLostFound(User) ? "Admin" : "")" asp-controller="LostAndFound" asp-action="Index">@T["Lost & Found"]</a></li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <li class="nav-item"><a class="nav-link @(currentController == "Maintenance" ? "active" : null)" asp-area="@(UniSphere.Constants.RoleNames.CanCampus(User) ? "Admin" : "")" asp-controller="Maintenance" asp-action="Index"><i class="bi bi-tools" aria-hidden="true"></i> @T["Maintenance"]</a></li>
+                            <li class="nav-item"><a class="nav-link @(currentController == "Maintenance" ? "active" : null)" asp-area="@(UniSphere.Constants.RoleNames.CanMaintenance(User) ? "Admin" : "")" asp-controller="Maintenance" asp-action="Index"><i class="bi bi-tools" aria-hidden="true"></i> @T["Maintenance"]</a></li>
                         }
                     </ul>
                     <partial name="_PreferencesControls" />
@@ -82,7 +82,7 @@
                             @if (UniSphere.Constants.RoleNames.IsAdmin(User))
                             {
                                 <li class="nav-item">
-                                    <a class="nav-link admin-nav-link @(currentArea == "Admin" ? "active" : null)" asp-area="Admin" asp-controller="@(User.IsInRole("SuperAdmin") ? "Dashboard" : User.IsInRole("CampusAdmin") ? "Campus" : "LostAndFound")" asp-action="Index"><i class="bi bi-speedometer2" aria-hidden="true"></i> @T["Admin"]</a>
+                                    <a class="nav-link admin-nav-link @(currentArea == "Admin" ? "active" : null)" asp-area="Admin" asp-controller="@(User.IsInRole("SuperAdmin") ? "Dashboard" : User.IsInRole("CampusAdmin") ? "Campus" : User.IsInRole("MaintenanceAdmin") ? "Maintenance" : "LostAndFound")" asp-action="Index"><i class="bi bi-speedometer2" aria-hidden="true"></i> @T["Admin"]</a>
                                 </li>
                             }
 
@@ -126,7 +126,7 @@
                     }
                     @if (UniSphere.Constants.RoleNames.CanLostFound(User)) { <a asp-area="Admin" asp-controller="LostAndFound" asp-action="Index" class="@(currentController == "LostAndFound" ? "current" : null)" aria-current="@(currentController == "LostAndFound" ? "page" : null)">@T["Lost & Found"]</a> }
                     @if (UniSphere.Constants.RoleNames.CanCampus(User)) { <a asp-area="Admin" asp-controller="Campus" asp-action="Index" class="@(currentController is "Campus" or "CampusMap" ? "current" : null)" aria-current="@(currentController is "Campus" or "CampusMap" ? "page" : null)">@T["Campus Management"]</a> }
-                    @if (UniSphere.Constants.RoleNames.CanCampus(User)) { <a asp-area="Admin" asp-controller="Maintenance" asp-action="Index" class="@(currentController == "Maintenance" ? "current" : null)" aria-current="@(currentController == "Maintenance" ? "page" : null)">@T["Maintenance Reports"]</a> }
+                    @if (UniSphere.Constants.RoleNames.CanMaintenance(User)) { <a asp-area="Admin" asp-controller="Maintenance" asp-action="Index" class="@(currentController == "Maintenance" ? "current" : null)" aria-current="@(currentController == "Maintenance" ? "page" : null)">@T["Maintenance Reports"]</a> }
                 }
             </nav>
         </div></div>
@@ -150,21 +150,32 @@
         <div class="container">
             @if (ViewData["CampusHome"] is true)
             {
-                <div class="home-footer-row">
-                    <a class="footer-logo" asp-area="" asp-controller="Home" asp-action="Index">UniSphere <span>@T["Zarqa University"]</span></a>
-                    <nav class="home-footer-links" aria-label="@T["Explore UniSphere"]">
-                        <a href="#services">@T["Services"]</a>
-                        <a asp-area="" asp-controller="Home" asp-action="Privacy">@T["Privacy"]</a>
-                        <details class="home-footer-more"><summary>@T["More links"]</summary><div>
-                            <a asp-area="" asp-controller="Home" asp-action="Index">@T["Home"]</a>
+                <div class="home-footer-main">
+                    <section class="home-footer-column home-footer-brand">
+                        <a class="footer-logo" asp-area="" asp-controller="Home" asp-action="Index">UniSphere</a>
+                        <p>@T["Your campus, closer to you."]</p>
+                        <span>@T["Zarqa University"]</span>
+                    </section>
+                    <nav class="home-footer-column home-footer-links" aria-label="@T["University services"]">
+                        <h2>@T["Services"]</h2>
+                        <div class="home-footer-link-grid">
                             <a asp-area="" asp-controller="Campus" asp-action="Directory">@T["Campus Directory"]</a>
                             <a asp-area="" asp-controller="Campus" asp-action="Map">@T["Campus Navigator"]</a>
                             <a asp-area="@(UniSphere.Constants.RoleNames.CanLostFound(User) ? "Admin" : "")" asp-controller="LostAndFound" asp-action="Index">@T["Lost & Found"]</a>
-                            <a asp-area="" asp-controller="Maintenance" asp-action="Index">@T["My Reports"]</a>
-                            <span>@T["Graduation Project"] · @T["Built for our community"]</span>
-                        </div></details>
+                            <a asp-area="@(UniSphere.Constants.RoleNames.CanMaintenance(User) ? "Admin" : "")" asp-controller="Maintenance" asp-action="Index">@T["Maintenance"]</a>
+                        </div>
                     </nav>
+                    <partial name="_ProjectCredits" />
+                </div>
+                <div class="home-footer-bottom">
                     <small class="footer-copyright">&copy; @DateTime.UtcNow.Year @T["Zarqa University"]. @T["All rights reserved."]</small>
+                    <div class="home-footer-actions">
+                        <a asp-area="" asp-controller="Home" asp-action="Privacy">@T["Privacy"]</a>
+                        <a class="home-footer-top" href="#page-top">
+                            <span>@T["Back to top"]</span>
+                            <i class="bi bi-arrow-up" aria-hidden="true"></i>
+                        </a>
+                    </div>
                 </div>
             }
             else
@@ -191,6 +202,10 @@
     
     <script src="~/js/maintenance-notifications.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (ViewData["CampusHome"] is true)
+    {
+        <script src="~/js/home-footer-motion.js" asp-append-version="true"></script>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

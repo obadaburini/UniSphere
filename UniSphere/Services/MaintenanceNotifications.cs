@@ -12,7 +12,7 @@ public static class MaintenanceNotifications
     {
         var recipients = await (from membership in db.UserRoles
                                 join role in db.Roles on membership.RoleId equals role.Id
-                                where role.Name == RoleNames.SuperAdmin || role.Name == RoleNames.CampusAdmin
+                                where role.Name == RoleNames.SuperAdmin || role.Name == RoleNames.CampusAdmin || role.Name == RoleNames.MaintenanceAdmin
                                 select membership.UserId).Distinct().ToListAsync(ct);
         var eventId = Guid.NewGuid();
         foreach (var recipient in recipients) Add(db, report, recipient, MaintenanceNotificationKind.NewReport, eventId);

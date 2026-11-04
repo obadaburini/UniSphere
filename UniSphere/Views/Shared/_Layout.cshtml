@@ -56,6 +56,12 @@
                 </button>
                 <div id="navbarSupportedContent" class="navbar-collapse collapse">
                     <ul class="navbar-nav me-auto ms-lg-4 primary-nav">
+                        @if (currentArea == "Admin")
+                        {
+                            <partial name="_AdminNavigation" />
+                        }
+                        else
+                        {
                         <li class="nav-item">
                             <a class="nav-link @(currentController == "Home" && string.IsNullOrEmpty(currentArea) ? "active" : null)" asp-area="" asp-controller="Home" asp-action="Index">@T["Home"]</a>
                         </li>
@@ -70,6 +76,7 @@
                         {
                             <li class="nav-item"><a class="nav-link @(currentController == "Maintenance" ? "active" : null)" asp-area="@(UniSphere.Constants.RoleNames.CanMaintenance(User) ? "Admin" : "")" asp-controller="Maintenance" asp-action="Index"><i class="bi bi-tools" aria-hidden="true"></i> @T["Maintenance"]</a></li>
                         }
+                        }
                     </ul>
                     <partial name="_PreferencesControls" />
                     <ul class="navbar-nav align-items-lg-center gap-lg-1 auth-nav">
@@ -79,7 +86,7 @@
                         }
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            @if (UniSphere.Constants.RoleNames.IsAdmin(User))
+                            @if (UniSphere.Constants.RoleNames.IsAdmin(User) && currentArea != "Admin")
                             {
                                 <li class="nav-item">
                                     <a class="nav-link admin-nav-link @(currentArea == "Admin" ? "active" : null)" asp-area="Admin" asp-controller="@(User.IsInRole("SuperAdmin") ? "Dashboard" : User.IsInRole("CampusAdmin") ? "Campus" : User.IsInRole("MaintenanceAdmin") ? "Maintenance" : "LostAndFound")" asp-action="Index"><i class="bi bi-speedometer2" aria-hidden="true"></i> @T["Admin"]</a>
@@ -111,25 +118,6 @@
             </div>
         </nav>
     </header>
-    }
-    @if (currentArea == "Admin")
-    {
-        <div class="workspace-bar"><div class="container workspace-bar-inner">
-            <span class="workspace-label"><i class="bi bi-grid-1x2" aria-hidden="true"></i> @T["Administration"]</span>
-            <nav class="workspace-links" aria-label="Admin navigation">
-                @if (currentArea == "Admin")
-                {
-                    @if (User.IsInRole("SuperAdmin"))
-                    {
-                        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="@(currentController == "Dashboard" ? "current" : null)" aria-current="@(currentController == "Dashboard" ? "page" : null)">@T["Overview"]</a>
-                        <a asp-area="Admin" asp-controller="Users" asp-action="Create" class="@(currentController == "Users" && ViewContext.RouteData.Values["action"]?.ToString() == "Create" ? "current" : null)" aria-current="@(currentController == "Users" && ViewContext.RouteData.Values["action"]?.ToString() == "Create" ? "page" : null)">@T["Create Admin"]</a>
-                    }
-                    @if (UniSphere.Constants.RoleNames.CanLostFound(User)) { <a asp-area="Admin" asp-controller="LostAndFound" asp-action="Index" class="@(currentController == "LostAndFound" ? "current" : null)" aria-current="@(currentController == "LostAndFound" ? "page" : null)">@T["Lost & Found"]</a> }
-                    @if (UniSphere.Constants.RoleNames.CanCampus(User)) { <a asp-area="Admin" asp-controller="Campus" asp-action="Index" class="@(currentController is "Campus" or "CampusMap" ? "current" : null)" aria-current="@(currentController is "Campus" or "CampusMap" ? "page" : null)">@T["Campus Management"]</a> }
-                    @if (UniSphere.Constants.RoleNames.CanMaintenance(User)) { <a asp-area="Admin" asp-controller="Maintenance" asp-action="Index" class="@(currentController == "Maintenance" ? "current" : null)" aria-current="@(currentController == "Maintenance" ? "page" : null)">@T["Maintenance Reports"]</a> }
-                }
-            </nav>
-        </div></div>
     }
     <div class="container flex-grow-1">
         <main id="main-content" role="main" class="site-main" tabindex="-1">

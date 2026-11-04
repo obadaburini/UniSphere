@@ -1,0 +1,632 @@
+﻿
+/* UniSphere - Shared authentication layout */
+/* Phase 1: Visual improvements only. No authentication logic changes. */
+
+body.auth-photo-workspace:has(.auth-reference-card) {
+    background: var(--bg);
+    background-image: none;
+}
+
+    body.auth-photo-workspace:has(.auth-reference-card) > .container.flex-grow-1 {
+        width: 100%;
+        max-width: none;
+        padding: 24px 0 40px;
+    }
+
+    body.auth-photo-workspace:has(.auth-reference-card) .site-main {
+        width: 100%;
+        padding: 0;
+    }
+
+    body.auth-photo-workspace:has(.auth-reference-card) .auth-utilities {
+        width: min(1080px, calc(100% - 48px));
+        max-width: none;
+        margin-inline: auto;
+        padding: 10px 0 18px;
+    }
+
+/* Main card: photo LEFT, form RIGHT in both languages */
+
+.auth-reference-card {
+    display: grid;
+    grid-template-columns: 44% minmax(0, 56%);
+    direction: ltr;
+    width: min(1080px, calc(100% - 48px));
+    min-height: 560px;
+    margin: 0 auto;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 14px 42px rgba(0, 0, 0, .10);
+}
+
+/* Do not reverse the photo and form in Arabic */
+
+html[dir="rtl"] .auth-reference-card {
+    direction: ltr;
+}
+
+[data-theme="dark"] .auth-reference-card {
+    --surface: #0b2033;
+    --surface-2: #102c43;
+    --border: #35516a;
+}
+
+/* University photo */
+
+.auth-image-panel {
+    position: relative;
+    min-width: 0;
+    min-height: 100%;
+    margin: 0;
+    overflow: hidden;
+    border-radius: 20px 145px 145px 20px;
+    background: #071c2d;
+    color: #fff;
+}
+
+    .auth-image-panel > img {
+        display: block;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 53% center;
+    }
+
+    .auth-image-panel::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient( 180deg, transparent 48%, rgba(6, 27, 45, .20) 65%, rgba(6, 27, 45, .94) 100% );
+    }
+
+.auth-image-caption {
+    position: absolute;
+    z-index: 1;
+    inset-inline: 28px;
+    bottom: 32px;
+    direction: rtl;
+    text-align: center;
+}
+
+    .auth-image-caption h2 {
+        color: #fff;
+        font-size: 1.35rem;
+        font-weight: 700;
+        line-height: 1.5;
+        margin: 0 0 8px;
+    }
+
+    .auth-image-caption p {
+        color: #e0ebf8;
+        font-size: .875rem;
+        line-height: 1.6;
+        margin: 0;
+    }
+
+/* Form area */
+
+.auth-entry-form {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 38px 44px;
+    direction: ltr;
+}
+
+html[dir="rtl"] .auth-entry-form {
+    direction: rtl;
+}
+
+.auth-reference-card .auth-entry-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    margin: 0 0 18px;
+    color: var(--text);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-decoration: none;
+    direction: ltr;
+}
+
+.auth-entry-brand .bi {
+    font-size: 1.25rem;
+}
+
+.auth-entry-fields {
+    width: 100%;
+    max-width: 390px;
+}
+
+.auth-reference-card h1 {
+    font-size: 1.5rem;
+    line-height: 1.4;
+    font-weight: 700;
+    text-align: center;
+    margin: 0 0 8px !important;
+}
+
+    .auth-reference-card h1 + p {
+        text-align: center;
+        font-size: .875rem;
+        line-height: 1.6;
+        margin-bottom: 22px !important;
+    }
+
+/* Inputs */
+
+.auth-reference-card .form-label {
+    display: block;
+    font-size: .875rem;
+    font-weight: 600;
+    line-height: 1.5;
+    margin-bottom: 7px;
+}
+
+.auth-reference-card .mb-3,
+.auth-reference-card .mb-4 {
+    margin-bottom: 16px !important;
+}
+
+.auth-reference-card .form-control {
+    width: 100%;
+    min-height: 44px;
+    height: 44px;
+    padding: 10px 13px;
+    font-size: .875rem;
+    border-radius: 9px;
+    background: color-mix( in srgb, var(--surface-2) 65%, var(--surface) );
+    border-color: var(--border);
+}
+
+    .auth-reference-card .form-control:focus {
+        background: var(--surface-2);
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+    }
+
+/* Password visibility button */
+
+.auth-reference-card .password-control {
+    flex-wrap: nowrap;
+}
+
+    .auth-reference-card .password-control .form-control {
+        min-width: 0;
+    }
+
+    .auth-reference-card .password-control .btn {
+        min-height: 44px;
+        flex: 0 0 44px;
+        padding: 8px;
+        border-radius: 9px;
+    }
+
+/* Buttons */
+
+.auth-reference-card .btn {
+    font-size: .875rem;
+    border-radius: 9px;
+}
+
+.auth-reference-card .btn-primary {
+    min-height: 44px;
+    padding: 10px 14px;
+    font-weight: 600;
+}
+
+    .auth-reference-card .btn-primary > .bi {
+        display: none;
+    }
+
+/* Help text and validation */
+
+.auth-reference-card .form-text {
+    font-size: .75rem;
+    line-height: 1.5;
+    margin-top: 6px;
+}
+
+.auth-reference-card .form-check {
+    font-size: .875rem;
+    min-height: 24px;
+}
+
+.auth-reference-card .field-validation-error {
+    display: block;
+    font-size: .75rem;
+    margin-top: 5px;
+}
+
+.auth-reference-card .alert {
+    font-size: .8125rem;
+    padding: 11px 13px;
+    overflow-wrap: anywhere;
+}
+
+.auth-reference-card .auth-entry-fields a {
+    text-underline-offset: 3px;
+}
+
+.auth-reference-card .auth-entry-fields > p {
+    font-size: .8125rem;
+    line-height: 1.6;
+    margin-top: 12px !important;
+}
+
+.auth-reference-card .auth-home-link {
+    display: flex;
+    justify-content: center;
+    width: fit-content;
+    min-height: 0;
+    margin-inline: auto;
+    margin-block-end: 16px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: .75rem;
+}
+
+/* Login links */
+
+.login-links {
+    display: grid;
+    gap: 9px;
+    margin-block-start: 17px;
+    text-align: center;
+}
+
+    .login-links > p,
+    .login-links .auth-provider {
+        margin: 0 !important;
+        font-size: .8125rem;
+        line-height: 1.6;
+    }
+
+    .login-links a {
+        text-decoration: none;
+    }
+
+        .login-links a:hover,
+        .login-links a:focus-visible {
+            text-decoration: underline;
+        }
+
+    .login-links > p:last-child a {
+        font-weight: 600;
+    }
+
+/* Microsoft sign-in */
+
+.auth-provider {
+    font-size: .8125rem;
+    color: var(--text-muted);
+}
+
+    .auth-provider summary {
+        cursor: pointer;
+        text-align: center;
+        padding-block: 5px;
+    }
+
+    .auth-provider .btn {
+        font-size: .8125rem;
+    }
+
+/* Verification and account recovery */
+
+.auth-reference-card .otp-code {
+    text-align: center;
+    font-size: 1.2rem;
+    letter-spacing: .3em;
+    font-variant-numeric: tabular-nums;
+}
+
+.auth-state-code {
+    text-align: center;
+    color: var(--primary);
+    font-size: .875rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.auth-state-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-block: 20px;
+}
+
+.auth-state-help {
+    color: var(--text-muted);
+    text-align: center;
+    font-size: .8125rem;
+}
+
+/* Tablet */
+
+@media (max-width: 1000px) {
+    .auth-reference-card {
+        grid-template-columns: 40% minmax(0, 60%);
+    }
+
+    .auth-entry-form {
+        padding: 30px 28px;
+    }
+
+    .auth-image-panel {
+        border-radius: 18px 100px 100px 18px;
+    }
+
+    .auth-image-caption {
+        inset-inline: 18px;
+    }
+
+        .auth-image-caption h2 {
+            font-size: 1.1rem;
+        }
+}
+
+/* Mobile */
+
+@media (max-width: 700px) {
+    body.auth-photo-workspace:has(.auth-reference-card) > .container.flex-grow-1 {
+        padding: 12px 0 24px;
+    }
+
+    body.auth-photo-workspace:has(.auth-reference-card)
+    .auth-utilities {
+        width: calc(100% - 28px);
+        padding: 8px 0 12px;
+    }
+
+    .auth-reference-card {
+        grid-template-columns: minmax(0, 1fr);
+        width: calc(100% - 28px);
+        min-height: 0;
+        border-radius: 18px;
+    }
+
+    .auth-image-panel {
+        height: 165px;
+        min-height: 0;
+        margin: 10px 10px 0;
+        border-radius: 13px;
+    }
+
+        .auth-image-panel > img {
+            object-position: center 47%;
+        }
+
+        .auth-image-panel::after {
+            background: linear-gradient( 180deg, transparent 30%, rgba(6, 27, 45, .88) 100% );
+        }
+
+    .auth-image-caption {
+        inset-inline: 12px;
+        bottom: 12px;
+    }
+
+        .auth-image-caption h2 {
+            font-size: 1rem;
+            margin-bottom: 3px;
+        }
+
+        .auth-image-caption p {
+            font-size: .75rem;
+        }
+
+    .auth-entry-form {
+        padding: 26px 20px 30px;
+    }
+
+    .auth-entry-fields {
+        max-width: 100%;
+    }
+
+    .auth-reference-card h1 {
+        font-size: 1.35rem;
+    }
+
+    .auth-reference-card .form-control,
+    .auth-reference-card .password-control .btn,
+    .auth-reference-card .btn-primary {
+        min-height: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-reference-card *,
+    .auth-reference-card *::before,
+    .auth-reference-card *::after {
+        scroll-behavior: auto;
+    }
+}
+
+/* ==========================================
+   UniSphere - FULL SCREEN LOGIN
+   Login page only
+   ========================================== */
+
+@media (min-width: 701px) {
+
+    body.auth-photo-workspace:has(.login-polish) {
+        margin: 0;
+        min-height: 100vh;
+        background: #071523;
+    }
+
+        body.auth-photo-workspace:has(.login-polish) > .container.flex-grow-1 {
+            position: relative;
+            width: 100%;
+            max-width: none;
+            min-height: 100dvh;
+            margin: 0;
+            padding: 0;
+        }
+
+        body.auth-photo-workspace:has(.login-polish)
+        .site-main {
+            width: 100%;
+            max-width: none;
+            margin: 0;
+            padding: 0;
+        }
+
+    /* Fill the entire browser viewport */
+
+    .auth-reference-card:has(.login-polish) {
+        display: grid;
+        grid-template-columns: 45% 55%;
+        direction: ltr;
+        width: 100%;
+        max-width: none;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        overflow: hidden;
+    }
+
+    html[dir="rtl"]
+    .auth-reference-card:has(.login-polish) {
+        direction: ltr;
+    }
+
+    /* University photo fills the left side */
+
+    .auth-reference-card:has(.login-polish)
+    .auth-image-panel {
+        position: relative;
+        width: 100%;
+        min-height: 100%;
+        margin: 0;
+        border-radius: 0 150px 150px 0;
+        overflow: hidden;
+    }
+
+        .auth-reference-card:has(.login-polish)
+        .auth-image-panel > img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center center;
+        }
+
+    .auth-reference-card:has(.login-polish)
+    .auth-image-caption {
+        bottom: 55px;
+        inset-inline: 30px;
+    }
+
+    /* Form fills the right side */
+
+    .auth-reference-card:has(.login-polish)
+    .auth-entry-form {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        min-width: 0;
+        min-height: 100dvh;
+        padding: 75px 40px 45px;
+    }
+
+    .auth-reference-card:has(.login-polish)
+    .auth-entry-fields {
+        width: 100%;
+        max-width: 430px;
+    }
+
+    .auth-reference-card:has(.login-polish)
+    .auth-entry-brand {
+        margin-bottom: 18px;
+        font-size: 1.65rem;
+    }
+
+    .auth-reference-card:has(.login-polish)
+    h1 {
+        font-size: 1.6rem;
+        margin-bottom: 6px !important;
+    }
+
+        .auth-reference-card:has(.login-polish)
+        h1 + p {
+            margin-bottom: 22px !important;
+        }
+
+    .auth-reference-card:has(.login-polish)
+    .login-links {
+        gap: 8px;
+        margin-top: 16px;
+    }
+
+    /* Language and theme controls */
+
+    body.auth-photo-workspace:has(.login-polish)
+    .auth-utilities {
+        position: absolute;
+        top: 18px;
+        left: 28px;
+        right: auto;
+        z-index: 20;
+        width: auto;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+    }
+}
+
+/* Mobile: photo above the form */
+
+@media (max-width: 700px) {
+
+    body.auth-photo-workspace:has(.login-polish) > .container.flex-grow-1 {
+        width: 100%;
+        max-width: none;
+        padding: 0;
+    }
+
+    .auth-reference-card:has(.login-polish) {
+        width: 100%;
+        max-width: none;
+        min-height: 100dvh;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        grid-template-columns: 1fr;
+    }
+
+        .auth-reference-card:has(.login-polish)
+        .auth-image-panel {
+            height: 190px;
+            margin: 0;
+            border-radius: 0 0 28px 28px;
+        }
+
+        .auth-reference-card:has(.login-polish)
+        .auth-entry-form {
+            min-height: 0;
+            padding: 30px 24px 45px;
+        }
+
+        .auth-reference-card:has(.login-polish)
+        .auth-entry-fields {
+            max-width: 430px;
+        }
+}

@@ -1,0 +1,25 @@
+@using UniSphere.Constants
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var campus = controller is "Campus" or "CampusDirectory" or "CampusDelete";
+}
+@if (User.IsInRole(RoleNames.SuperAdmin))
+{
+    <li class="nav-item"><a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="nav-link @(controller == "Dashboard" ? "active" : null)" aria-current="@(controller == "Dashboard" ? "page" : null)"><i class="bi bi-grid-1x2" aria-hidden="true"></i> @T["Overview"]</a></li>
+}
+@if (RoleNames.CanCampus(User))
+{
+    <li class="nav-item"><a asp-area="Admin" asp-controller="Campus" asp-action="Index" class="nav-link @(campus ? "active" : null)" aria-current="@(campus ? "page" : null)"><i class="bi bi-buildings" aria-hidden="true"></i> @T["Campus Management"]</a></li>
+}
+@if (RoleNames.CanLostFound(User))
+{
+    <li class="nav-item"><a asp-area="Admin" asp-controller="LostAndFound" asp-action="Index" class="nav-link @(controller == "LostAndFound" ? "active" : null)" aria-current="@(controller == "LostAndFound" ? "page" : null)"><i class="bi bi-box-seam" aria-hidden="true"></i> @T["Lost & Found"]</a></li>
+}
+@if (RoleNames.CanMaintenance(User))
+{
+    <li class="nav-item"><a asp-area="Admin" asp-controller="Maintenance" asp-action="Index" class="nav-link @(controller == "Maintenance" ? "active" : null)" aria-current="@(controller == "Maintenance" ? "page" : null)"><i class="bi bi-tools" aria-hidden="true"></i> @T["Maintenance Reports"]</a></li>
+}
+@if (User.IsInRole(RoleNames.SuperAdmin))
+{
+    <li class="nav-item"><a asp-area="Admin" asp-controller="Users" asp-action="Index" class="nav-link @(controller == "Users" ? "active" : null)" aria-current="@(controller == "Users" ? "page" : null)"><i class="bi bi-people" aria-hidden="true"></i> @T["Admin Management"]</a></li>
+}

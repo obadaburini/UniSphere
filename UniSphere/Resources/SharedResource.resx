@@ -978,4 +978,10 @@
   <data name="Choose a starting point" xml:space="preserve"><value>Choose a starting point</value></data>
   <data name="Show route" xml:space="preserve"><value>Show route</value></data>
   <data name="Navigation ends at the building entrance." xml:space="preserve"><value>Navigation ends at the building entrance.</value></data>
+  <data name="Your guide to an easier university life." xml:space="preserve"><value>Your guide to an easier university life.</value></data>
+  <data name="Explore university services in one place." xml:space="preserve"><value>Explore university services in one place.</value></data>
+  <data name="Sign in to your university account." xml:space="preserve"><value>Sign in to your university account.</value></data>
+  <data name="Join UniSphere." xml:space="preserve"><value>Join UniSphere.</value></data>
+  <data name="Don't have an account?" xml:space="preserve"><value>Don't have an account?</value></data>
+  <data name="Already have an account?" xml:space="preserve"><value>Already have an account?</value></data>
 </root>

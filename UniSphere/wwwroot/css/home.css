@@ -35,7 +35,7 @@ html[dir=rtl] :is(.home-hero,.home-campus-banner)::before { transform:scaleX(-1)
 :root .product-footer.home-footer { --home-footer-border:color-mix(in srgb,var(--chrome-text) 18%,transparent); --home-footer-link-hover:#8DBBFF; width:100%; max-width:none; margin:0; padding:0 0 16px; border:0; border-radius:0; background:transparent; box-shadow:none; backdrop-filter:none; color:var(--chrome-text); }
 .home-footer > .container { width:calc(100% - 56px); max-width:1384px; padding:24px 28px 0; border:1px solid var(--home-footer-border); border-radius:24px; background:var(--chrome); color:var(--chrome-text); }
 .home-footer :is(h2,a,.footer-logo) { color:var(--chrome-text); }
-.home-footer-main { display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr) minmax(0,2fr); align-items:start; gap:28px; padding-block:4px 22px; }
+.home-footer-main { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,.8fr) minmax(0,3.3fr); align-items:start; gap:28px; padding-block:4px 22px; }
 .home-footer-column { min-width:0; }
 .home-footer-brand .footer-logo { display:inline-flex; font-size:1.5rem; line-height:1.5; }
 .home-footer-brand p { margin:8px 0; max-width:32ch; color:var(--chrome-muted); line-height:1.7; }
@@ -47,10 +47,10 @@ html[dir=rtl] :is(.home-hero,.home-campus-banner)::before { transform:scaleX(-1)
 html[dir=rtl] .home-footer-link-grid a::after { transform-origin:100% 50%; }
 .home-footer-link-grid a:hover,.home-footer-link-grid a:focus-visible { color:var(--home-footer-link-hover); }
 .home-footer-link-grid a:hover::after,.home-footer-link-grid a:focus-visible::after { transform:scaleX(1); }
-.home-project-credits { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px; min-width:0; }
-.home-team-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 20px; list-style:none; padding:0; margin:0; }
+.home-project-credits { display:grid; grid-template-columns:minmax(0,2.25fr) minmax(160px,1fr); gap:28px; min-width:0; }
+.home-team-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 24px; list-style:none; padding:0; margin:0; }
 .home-team-list li { display:grid; align-content:start; gap:4px; min-width:0; }
-.home-team-name { font-size:.925rem; font-weight:600; line-height:1.8; overflow-wrap:anywhere; }
+.home-team-name { font-size:.875rem; font-weight:600; line-height:1.65; overflow-wrap:break-word; }
 .home-team-id { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px; color:var(--chrome-muted); font-size:.8rem; line-height:1.7; }
 .home-team-id bdi { font-variant-numeric:tabular-nums; letter-spacing:.035em; }
 .home-project-supervisor p { margin:0 0 6px; font-weight:600; font-size:1.05rem; line-height:1.8; }

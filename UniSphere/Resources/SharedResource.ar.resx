@@ -979,4 +979,10 @@
   <data name="Choose a starting point" xml:space="preserve"><value>اختر نقطة البداية</value></data>
   <data name="Show route" xml:space="preserve"><value>اعرض المسار</value></data>
   <data name="Navigation ends at the building entrance." xml:space="preserve"><value>ينتهي التوجيه عند مدخل المبنى.</value></data>
+  <data name="Your guide to an easier university life." xml:space="preserve"><value>دليلك لحياة جامعية أسهل</value></data>
+  <data name="Explore university services in one place." xml:space="preserve"><value>استكشف خدمات الجامعة في مكان واحد.</value></data>
+  <data name="Sign in to your university account." xml:space="preserve"><value>الدخول إلى حسابك الجامعي</value></data>
+  <data name="Join UniSphere." xml:space="preserve"><value>انضم إلى UniSphere</value></data>
+  <data name="Don't have an account?" xml:space="preserve"><value>ليس لديك حساب؟</value></data>
+  <data name="Already have an account?" xml:space="preserve"><value>لديك حساب بالفعل؟</value></data>
 </root>

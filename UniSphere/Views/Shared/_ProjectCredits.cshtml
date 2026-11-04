@@ -6,7 +6,7 @@
             <ul class="home-team-list">
                 @foreach (var member in ProjectTeam.Members)
                 {
-                    <li><span class="home-team-name">@member.Name</span><span class="home-team-id"><span>@T["Student ID"]</span><bdi dir="ltr">@member.StudentId</bdi></span></li>
+                    <li><span class="home-team-name">@member.Name</span><span class="home-team-id"><span class="visually-hidden">@T["Student ID"]</span><bdi dir="ltr">@member.StudentId</bdi></span></li>
                 }
             </ul>
         }

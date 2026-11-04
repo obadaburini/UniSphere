@@ -96,7 +96,7 @@ internal static class UiRenderChecks
             renderedFiles.Add(fileName);
             await File.WriteAllTextAsync(System.IO.Path.Combine(output,
                 System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName + "-" + fileName), html);
-            Check(controller == "Account" && (action is "Login" or "Register" or "ForgotPassword" or "ResendVerification" or "ResetPassword" or "AuthNotice" or "VerifyEmail" or "VerifyResetCode") ? html.Contains("auth-workspace") && !html.Contains("site-header") : html.Contains("product-footer"), "Shared layout renders: " + role + "/" + controller + "/" + action);
+            Check(controller == "Account" && (action is "Login" or "Register" or "ForgotPassword" or "ResendVerification" or "ResetPassword" or "AuthNotice" or "VerifyEmail" or "VerifyResetCode" or "AccessDenied") ? html.Contains("auth-workspace") && !html.Contains("site-header") : html.Contains("product-footer"), "Shared layout renders: " + role + "/" + controller + "/" + action);
             return html;
         }
         if (homeOnly)
@@ -121,6 +121,24 @@ internal static class UiRenderChecks
             await app.StopAsync();
             Console.WriteLine($"All {checks} focused home Razor checks passed.");
             return;
+        }
+        // Unified admin navigation role fixtures.
+        foreach (var culture in new[] { "ar", "en" })
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new(culture);
+            System.Globalization.CultureInfo.CurrentUICulture = new(culture);
+            foreach (var role in new[] { "CampusAdmin", "LostFoundAdmin", "MaintenanceAdmin" })
+            {
+                var controller = role == "CampusAdmin" ? "Campus" : role == "LostFoundAdmin" ? "LostAndFound" : "Maintenance";
+                object model = role == "CampusAdmin" ? new UniSphere.ViewModels.Campus.CampusManagementViewModel() : role == "LostFoundAdmin" ? new List<UniSphere.Models.LostAndFound.LostAndFoundItem>() : new UniSphere.ViewModels.Maintenance.MaintenanceListViewModel();
+                var html = await Render(role, controller, "Index", model, "Admin", artifact: "NavigationRole");
+                var nav = System.Text.RegularExpressions.Regex.Match(html, "<ul[^>]*class=\"[^\"]*primary-nav[^\"]*\"[^>]*>.*?</ul>", System.Text.RegularExpressions.RegexOptions.Singleline).Value;
+                Check(!html.Contains("workspace-bar"), culture + "/" + role + " one admin navigation bar");
+                Check(nav.Contains("/Admin/Campus") == (role == "CampusAdmin"), culture + "/" + role + " campus permission");
+                Check(nav.Contains("/Admin/LostAndFound") == (role == "LostFoundAdmin"), culture + "/" + role + " lost and found permission");
+                Check(nav.Contains("/Admin/Maintenance") == (role is "CampusAdmin" or "MaintenanceAdmin"), culture + "/" + role + " maintenance permission");
+                Check(!nav.Contains("/Admin/Users"), culture + "/" + role + " superadmin account section hidden");
+            }
         }
         foreach (var role in new[] { "Student", "SuperAdmin" })
         {
@@ -216,7 +234,7 @@ internal static class UiRenderChecks
                 Check(blockedHtml.Contains("class=\"mb-3 verification-recovery\"") && blockedHtml.Contains("/Account/ResendVerification?identifier=202301895") && blockedText.Contains(localizer["Activate account"].Value), culture + " unverified " + page + " has localized prefilled activation action");
                 Check(blockedText.Contains(localizer[page == "Login" ? "Your account has not been verified yet." : "An account already exists for this Student ID, but it has not been verified yet."].Value) && (culture != "ar" || System.Text.RegularExpressions.Regex.IsMatch(blockedText, @"[\u0600-\u06ff]")), culture + " unverified " + page + " localized explanation renders");
                 if (page == "Login") Check(auth.Contains("name=\"Identifier\"") && decodedAuth.Contains(localizer["Student ID or Email"].Value) && !auth.Contains("student-email-suffix"), culture + " login accepts StudentId or email");
-                if (page == "Login") Check(decodedAuth.IndexOf(localizer["New student?"].Value, StringComparison.Ordinal) > decodedAuth.IndexOf("bi-box-arrow-in-right", StringComparison.Ordinal), culture + " Task 2 registration CTA follows Sign In");
+                if (page == "Login") Check(decodedAuth.IndexOf(localizer["Don't have an account?"].Value, StringComparison.Ordinal) > decodedAuth.IndexOf("bi-box-arrow-in-right", StringComparison.Ordinal), culture + " Task 2 registration CTA follows Sign In");
                 else Check(auth.Contains("name=\"StudentId\"") && auth.Contains("name=\"Email\"") && !auth.Contains("student-email-suffix"), culture + " separate StudentId and email without suffix");
             }
             foreach (var (page, model) in new (string, object)[] {
@@ -241,6 +259,8 @@ internal static class UiRenderChecks
                 Check(otp.Contains("name=\"Identifier\"") && otp.Contains("__RequestVerificationToken") && !otp.Contains("student-email-suffix") && !otp.Contains("trycloudflare.com"), culture + " OTP forms protected and independent of public links: " + page);
                 Check(System.Net.WebUtility.HtmlDecode(otp).Contains(localizer[page == "VerifyEmail" ? "Verify Your Email" : "Verify Reset Code"].Value), culture + " OTP title localized: " + page);
             }
+            await Render("Anonymous", "Account", "AuthNotice", new UniSphere.ViewModels.Account.AuthNoticeViewModel("Password reset complete", "Your password has been reset successfully."), artifact: "ResetSuccess");
+            await Render("Anonymous", "Account", "AccessDenied");
             var failureHtml = await Render("Anonymous", "Account", "VerifyEmail", new UniSphere.ViewModels.Account.EmailOtpViewModel { Identifier = "student@example.invalid" }, artifact: "VerifyEmailDeliveryFailed", deliveryFailed: true);
             Check(System.Net.WebUtility.HtmlDecode(failureHtml).Contains(localizer["If the details match an eligible account, you will receive instructions to continue."].Value) && !failureHtml.Contains("alert-warning") && !failureHtml.Contains(">If an eligible account exists, a code was submitted"), culture + " OTP page renders localized neutral recovery guidance");
             var resetFailure = await Render("Anonymous", "Account", "VerifyResetCode", new UniSphere.ViewModels.Account.EmailOtpViewModel { Identifier = "student@example.invalid" }, deliveryFailed: true);

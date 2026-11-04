@@ -1,59 +1,12 @@
-@{
+﻿@{
+    Layout = "_AuthLayout";
     ViewData["Title"] = T["Access Denied"];
 }
-
-<div class="access-denied-page">
-
-    <div class="access-background-shape shape-one"></div>
-    <div class="access-background-shape shape-two"></div>
-
-    <div class="access-denied-container">
-
-        <!-- Icon -->
-        <div class="access-icon">
-            <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
-        </div>
-
-        <!-- Status -->
-        <div class="access-status">
-            403
-        </div>
-
-        <!-- Main Title -->
-        <h1>@T["Access Restricted"]</h1>
-
-        <p class="access-description">
-            @T["You don't have permission to access this page. Please contact an administrator if you believe this is a mistake."]
-        </p>
-
-        <!-- Divider -->
-        <div class="access-divider"></div>
-
-        <!-- Actions -->
-        <div class="access-actions">
-
-            <a asp-controller="Home"
-               asp-action="Index"
-               class="btn btn-primary access-home-btn">
-                <i class="bi bi-house-door-fill" aria-hidden="true"></i>
-                @T["Return Home"]
-            </a>
-
-            <button type="button"
-                    class="back-link"
-                    onclick="history.back()">
-                <i class="bi bi-arrow-left" aria-hidden="true"></i>
-                @T["Go Back"]
-            </button>
-
-        </div>
-
-        <!-- Small message -->
-        <div class="access-footer">
-            <i class="bi bi-info-circle" aria-hidden="true"></i>
-            @T["If you need access, please contact your system administrator."]
-        </div>
-
-    </div>
-
+<div class="auth-state-code"><i class="bi bi-shield-lock" aria-hidden="true"></i> 403</div>
+<h1>@T["Access Restricted"]</h1>
+<p class="text-secondary">@T["You don't have permission to access this page. Please contact an administrator if you believe this is a mistake."]</p>
+<div class="auth-state-actions">
+    <a asp-controller="Home" asp-action="Index" class="btn btn-primary"><i class="bi bi-house-door" aria-hidden="true"></i> @T["Return Home"]</a>
+    <button type="button" class="back-link" onclick="history.back()"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Go Back"]</button>
 </div>
+<p class="auth-state-help">@T["If you need access, please contact your system administrator."]</p>

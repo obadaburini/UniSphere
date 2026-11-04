@@ -966,4 +966,6 @@
   <data name="Open the directory or start navigating from the top bar." xml:space="preserve"><value>افتح دليل الجامعة أو ابدأ التنقل من الشريط العلوي.</value></data>
   <data name="Your campus, closer to you." xml:space="preserve"><value>حرمك الجامعي، أقرب إليك.</value></data>
   <data name="University services in one place." xml:space="preserve"><value>خدمات جامعتك في مكان واحد.</value></data>
+  <data name="مبنى عمادة شؤون الطلبة" xml:space="preserve"><value>مبنى عمادة شؤون الطلبة</value></data>
+  <data name="مبنى الأمن والسلامة" xml:space="preserve"><value>مبنى الأمن والسلامة</value></data>
 </root>

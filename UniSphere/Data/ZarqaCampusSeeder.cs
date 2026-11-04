@@ -113,7 +113,7 @@ public static class ZarqaCampusSeeder
                 {
                     Name = place.ArabicName, Code = place.Key, ReferenceKey = place.Key,
                     Category = place.Category, OfficialNameConfirmed = false,
-                    Description = "Plus Code: " + place.PlusCode,
+                    Description = place.PlusCode != null ? "Plus Code: " + place.PlusCode : "User-supplied coordinates.",
                     Latitude = place.Latitude, Longitude = place.Longitude
                 };
                 db.Buildings.Add(building); buildings.Add(building);

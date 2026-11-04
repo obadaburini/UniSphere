@@ -965,4 +965,6 @@
   <data name="Open the directory or start navigating from the top bar." xml:space="preserve"><value>Open the directory or start navigating from the top bar.</value></data>
   <data name="Your campus, closer to you." xml:space="preserve"><value>Your campus, closer to you.</value></data>
   <data name="University services in one place." xml:space="preserve"><value>University services in one place.</value></data>
+  <data name="مبنى عمادة شؤون الطلبة" xml:space="preserve"><value>Deanship of Student Affairs Building</value></data>
+  <data name="مبنى الأمن والسلامة" xml:space="preserve"><value>Security and Safety Building</value></data>
 </root>

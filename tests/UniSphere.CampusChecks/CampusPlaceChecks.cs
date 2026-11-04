@@ -10,12 +10,20 @@ internal static class CampusPlaceChecks
     public static async Task RunAsync(ApplicationDbContext db, Action<bool,string> check)
     {
         var places = CampusPlaceSeeds.All;
-        check(places.Count == 15 && places.Select(p => p.Key).Distinct().Count() == 15, "Fifteen distinct added destinations; outlier excluded");
+        check(places.Count == 17 && places.Select(p => p.Key).Distinct().Count() == 17, "Seventeen distinct added destinations; outlier excluded");
+        var studentAffairs = places.Single(p => p.Key == "zu-student-affairs");
+        check(studentAffairs.Latitude == 32.059693 && studentAffairs.Longitude == 36.154895 && studentAffairs.PlusCode == null,
+            "Student Affairs retains exact user-supplied coordinates without an invented Plus Code");
+        var securitySafety = places.Single(p => p.Key == "zu-security-safety");
+        check(securitySafety.Latitude == 32.059919 && securitySafety.Longitude == 36.153790 && securitySafety.PlusCode == null,
+            "Security and Safety retains exact user-supplied coordinates without an invented Plus Code");
+        check(CampusDirectory.BuildingImage(new UniSphere.Models.Campus.Building { ReferenceKey = securitySafety.Key, Code = securitySafety.Key }) == null,
+            "Security and Safety uses the general campus photograph until a building photo is supplied");
         foreach(var place in places)
         {
-            check(double.IsFinite(place.Latitude) && double.IsFinite(place.Longitude) && CampusPathService.DistanceMeters(32.059026,36.155899,place.Latitude,place.Longitude)<500, "Plus Code center is in campus area: " + place.Key);
+            check(double.IsFinite(place.Latitude) && double.IsFinite(place.Longitude) && CampusPathService.DistanceMeters(32.059026,36.155899,place.Latitude,place.Longitude)<500, "Destination is in campus area: " + place.Key);
             var building = await db.Buildings.SingleAsync(b => b.ReferenceKey == place.Key);
-            check(building.Latitude == place.Latitude && building.Longitude == place.Longitude && building.Description.Contains(place.PlusCode), "Seed retains decoded center and source: " + place.Key);
+            check(building.Latitude == place.Latitude && building.Longitude == place.Longitude && building.Description.Contains(place.PlusCode ?? "User-supplied coordinates."), "Seed retains coordinates and source: " + place.Key);
             check((await new CampusDirectory(db).PhysicalAsync(default)).Any(p=>p.BuildingId==building.Id), "Place participates in existing directory: " + place.Key);
             check((await new CampusDirectory(db).SearchAsync(place.EnglishName,null,1,24,default)).Any(p=>p.BuildingId==building.Id), "English name searchable: " + place.Key);
         }

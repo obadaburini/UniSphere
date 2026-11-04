@@ -38,7 +38,7 @@ internal static class AdminCampusChecks
                 check(b.Category == place.Category, "Legacy service category matches reference: " + place.Key);
             }
             foreach (var term in new[] { place.ArabicName, place.EnglishName, place.Key, place.Category, place.PlusCode })
-                check(AdminCampusPresentation.SearchText(b).Contains(term, StringComparison.OrdinalIgnoreCase), "Admin search includes " + term);
+                if (term != null) check(AdminCampusPresentation.SearchText(b).Contains(term, StringComparison.OrdinalIgnoreCase), "Admin search includes " + term);
         }
         foreach (var reference in CampusDirectory.References) check(CampusCategories.IsSupported(reference.Category), "Supported reference category: " + reference.Key);
         var custom = new Building { Name = "Custom name", Code = "custom-stable", Category = "Services", Latitude = 32, Longitude = 36 };

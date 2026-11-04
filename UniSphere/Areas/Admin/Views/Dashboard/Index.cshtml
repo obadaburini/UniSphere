@@ -10,6 +10,7 @@
     var activePercentage = Model.TotalBuildings > 0
         ? Math.Clamp((double)Model.ActiveBuildings / Model.TotalBuildings * 100d, 0d, 100d)
         : 0d;
+
 }
 
 <div class="admin-dashboard us-dashboard">
@@ -117,25 +118,57 @@
     <!-- Dashboard overview -->
     <div class="us-dashboard-bottom-grid">
 
-        <!-- Campus statistics -->
-        <section class="us-dashboard-info-panel"
-                 aria-labelledby="campus-status-heading">
+        <!-- Administrator accounts -->
+        <section class="us-dashboard-info-panel us-dashboard-admin-panel"
+                 aria-labelledby="admin-accounts-heading">
 
             <div class="us-dashboard-panel-title">
                 <span class="us-dashboard-panel-icon">
-                    <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
+                    <i class="bi bi-people" aria-hidden="true"></i>
                 </span>
-                <h2 id="campus-status-heading">
-                    @(isArabic ? "حالة مرافق الحرم" : "Campus facilities overview")
-                </h2>
+                <h2 id="admin-accounts-heading">@T["Admin Management"]</h2>
             </div>
+
+            <p class="us-dashboard-admin-description">
+                @T["Create administrator accounts and assign each account to the appropriate service."]
+            </p>
+
+            <div class="us-dashboard-admin-roles" aria-label="@T["Available administrator responsibilities"]">
+                <span><i class="bi bi-buildings" aria-hidden="true"></i>@T["Campus Administrator"]</span>
+                <span><i class="bi bi-box-seam" aria-hidden="true"></i>@T["Lost & Found Administrator"]</span>
+                <span><i class="bi bi-tools" aria-hidden="true"></i>@T["Maintenance Administrator"]</span>
+            </div>
+
+            <div class="us-dashboard-admin-actions">
+                <a asp-controller="Users" asp-action="Create" class="btn btn-primary">
+                    <i class="bi bi-person-plus" aria-hidden="true"></i>
+                    @T["Create Admin"]
+                </a>
+                <a asp-controller="Users" asp-action="Index" class="btn btn-outline-primary">
+                    @T["View administrators"]
+                </a>
+            </div>
+        </section>
+
+        <!-- Campus data readiness -->
+        <section class="us-dashboard-info-panel"
+                 aria-labelledby="campus-readiness-heading">
+
+            <div class="us-dashboard-panel-title">
+                <span class="us-dashboard-panel-icon">
+                    <i class="bi bi-activity" aria-hidden="true"></i>
+                </span>
+
+                <h2 id="campus-readiness-heading">@T["Campus data readiness"]</h2>
+            </div>
+
+            <p class="us-dashboard-admin-description">@T["Track how much of the campus directory is currently active and available to students."]</p>
 
             <div class="us-dashboard-metrics">
                 <div>
                     <span>@T["Active buildings"]</span>
                     <strong>@Model.ActiveBuildings</strong>
                 </div>
-
                 <div>
                     <span>@T["Total buildings"]</span>
                     <strong>@Model.TotalBuildings</strong>
@@ -143,62 +176,18 @@
             </div>
 
             <div class="us-dashboard-progress-label">
-                <span>@(isArabic ? "نسبة المباني النشطة" : "Active buildings ratio")</span>
+                <span>@T["Directory activation rate"]</span>
                 <strong>@activePercentage.ToString("0", CultureInfo.InvariantCulture)%</strong>
             </div>
 
             <div class="us-dashboard-progress"
                  role="progressbar"
-                 aria-label="@(isArabic ? "نسبة المباني النشطة" : "Active buildings ratio")"
+                 aria-label="@T["Directory activation rate"]"
                  aria-valuemin="0"
                  aria-valuemax="100"
                  aria-valuenow="@activePercentage.ToString("0", CultureInfo.InvariantCulture)">
                 <span style="width:@(activePercentage.ToString("0", CultureInfo.InvariantCulture))%"></span>
             </div>
-        </section>
-
-        <!-- Quick links -->
-        <section class="us-dashboard-info-panel"
-                 aria-labelledby="quick-links-heading">
-
-            <div class="us-dashboard-panel-title">
-                <span class="us-dashboard-panel-icon">
-                    <i class="bi bi-lightning-charge" aria-hidden="true"></i>
-                </span>
-
-                <h2 id="quick-links-heading">
-                    @(isArabic ? "اختصارات الإدارة" : "Administration shortcuts")
-                </h2>
-            </div>
-
-            <nav class="us-dashboard-quick-links"
-                 aria-label="@(isArabic ? "اختصارات الإدارة" : "Administration shortcuts")">
-
-                <a asp-controller="Campus" asp-action="Index">
-                    <span>
-                        <i class="bi bi-map" aria-hidden="true"></i>
-                        @T["Campus Management"]
-                    </span>
-                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
-                </a>
-
-                <a asp-controller="LostAndFound" asp-action="Index">
-                    <span>
-                        <i class="bi bi-person-vcard" aria-hidden="true"></i>
-                        @T["Manage reports"]
-                    </span>
-                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
-                </a>
-
-                <a asp-controller="Maintenance" asp-action="Index">
-                    <span>
-                        <i class="bi bi-tools" aria-hidden="true"></i>
-                        @T["Maintenance Reports"]
-                    </span>
-                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
-                </a>
-
-            </nav>
         </section>
 
     </div>

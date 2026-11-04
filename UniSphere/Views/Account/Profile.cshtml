@@ -1,0 +1,54 @@
+@model UniSphere.ViewModels.Account.ProfileViewModel
+@{ ViewData["Title"] = T["My Profile"]; }
+<link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
+
+<section class="profile-page" aria-labelledby="profile-heading">
+    <header class="profile-heading">
+        <span class="eyebrow">@T["Account"]</span>
+        <h1 id="profile-heading">@T["My Profile"]</h1>
+        <p>@T["View your account information and keep your display name up to date."]</p>
+    </header>
+
+    <div class="profile-shell">
+        <aside class="profile-identity" aria-label="@T["Account identity"]">
+            <span class="profile-avatar"><i class="bi bi-person" aria-hidden="true"></i></span>
+            <strong>@Model.FullName</strong>
+            <span>@T[Model.RoleLabel]</span>
+        </aside>
+
+        <form asp-action="Profile" method="post" class="profile-form">
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+            <div class="profile-field profile-field-editable">
+                <label asp-for="FullName">@T["Full name"]</label>
+                <div class="profile-input-wrap">
+                    <input asp-for="FullName" class="form-control" autocomplete="name" />
+                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                </div>
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+
+            <div class="profile-field">
+                <span class="profile-label">@T["Student ID"]</span>
+                <strong dir="ltr">@(string.IsNullOrWhiteSpace(Model.StudentId) ? T["Not applicable"] : Model.StudentId)</strong>
+            </div>
+
+            <div class="profile-field">
+                <span class="profile-label">@T["Email"]</span>
+                <strong dir="ltr">@Model.Email</strong>
+            </div>
+
+            <div class="profile-field">
+                <span class="profile-label">@T["Role"]</span>
+                <strong>@T[Model.RoleLabel]</strong>
+            </div>
+
+            <button type="submit" class="btn btn-primary profile-save">
+                <i class="bi bi-check2" aria-hidden="true"></i>
+                @T["Save Changes"]
+            </button>
+        </form>
+    </div>
+</section>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

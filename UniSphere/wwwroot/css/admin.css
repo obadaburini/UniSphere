@@ -1244,6 +1244,65 @@ html[dir="ltr"] .admin-workspace .us-dashboard-hero::after {
         background: var(--admin-primary);
     }
 
+/* Administrator account callout */
+
+.admin-workspace .us-dashboard-admin-panel {
+    display: flex;
+    flex-direction: column;
+}
+
+.admin-workspace .us-dashboard-admin-description {
+    max-width: 58ch;
+    margin: -2px 0 17px;
+    color: var(--admin-muted);
+    font-size: .86rem;
+    line-height: 1.75;
+}
+
+.admin-workspace .us-dashboard-admin-roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+    .admin-workspace .us-dashboard-admin-roles span {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 34px;
+        padding: 7px 10px;
+        border: 1px solid var(--admin-border);
+        border-radius: 999px;
+        background: var(--admin-background);
+        color: var(--admin-text);
+        font-size: .76rem;
+        font-weight: 600;
+    }
+
+    .admin-workspace .us-dashboard-admin-roles .bi {
+        color: var(--admin-primary);
+    }
+
+.admin-workspace .us-dashboard-admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: auto;
+}
+
+    .admin-workspace .us-dashboard-admin-actions .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 42px;
+        margin: 0;
+        border-radius: 10px;
+        font-size: .82rem;
+        font-weight: 700;
+    }
+
 /* Quick administration links */
 
 .admin-workspace .us-dashboard-quick-links {

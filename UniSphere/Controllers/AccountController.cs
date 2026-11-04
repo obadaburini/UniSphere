@@ -131,6 +131,57 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
 
     [Authorize, HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout() { await signIn.SignOutAsync(); return RedirectToAction("Index", "Home"); }
+
+    [Authorize, HttpGet]
+    public async Task<IActionResult> Profile()
+    {
+        var user = await users.GetUserAsync(User);
+        if (user == null) return Challenge();
+        return View(await ProfileModelAsync(user));
+    }
+
+    [Authorize, HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Profile(ProfileViewModel model)
+    {
+        var user = await users.GetUserAsync(User);
+        if (user == null) return Challenge();
+        if (ModelState.IsValid)
+        {
+            user.FullName = model.FullName.Trim();
+            var result = await users.UpdateAsync(user);
+            if (result.Succeeded)
+            {
+                TempData["SuccessMessage"] = "Your profile was updated successfully.";
+                return RedirectToAction(nameof(Profile));
+            }
+            AddErrors(result);
+        }
+        var current = await ProfileModelAsync(user);
+        current.FullName = model.FullName;
+        return View(current);
+    }
+
+    private async Task<ProfileViewModel> ProfileModelAsync(ApplicationUser user)
+    {
+        var roles = await users.GetRolesAsync(user);
+        var role = roles.FirstOrDefault();
+        var label = role switch
+        {
+            RoleNames.SuperAdmin => "Super Administrator",
+            RoleNames.CampusAdmin => "Campus Administrator",
+            RoleNames.LostFoundAdmin => "Lost & Found Administrator",
+            RoleNames.MaintenanceAdmin => "Maintenance Administrator",
+            _ => "Student"
+        };
+        return new ProfileViewModel
+        {
+            FullName = user.FullName,
+            StudentId = user.StudentId,
+            Email = user.Email ?? user.UserName ?? "",
+            RoleLabel = label
+        };
+    }
+
     [AllowAnonymous, HttpGet]
     public IActionResult AccessDenied() => View();
 

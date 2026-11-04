@@ -99,7 +99,9 @@ internal static class UiRenderChecks
             renderedFiles.Add(fileName);
             await File.WriteAllTextAsync(System.IO.Path.Combine(output,
                 System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName + "-" + fileName), html);
-            Check(controller == "Account" && (action is "Login" or "Register" or "ForgotPassword" or "ResendVerification" or "ResetPassword" or "AuthNotice" or "VerifyEmail" or "VerifyResetCode" or "AccessDenied") ? html.Contains("auth-workspace") && !html.Contains("site-header") : html.Contains("product-footer"), "Shared layout renders: " + role + "/" + controller + "/" + action);
+            var standalone = controller == "Account" && action is "Login" or "Register" or "ForgotPassword" or "ResendVerification" or "ResetPassword" or "AuthNotice" or "VerifyEmail" or "VerifyResetCode" or "AccessDenied";
+            Check(standalone ? html.Contains("auth-workspace") && !html.Contains("site-header") : html.Contains("site-header"), "Shared layout renders: " + role + "/" + controller + "/" + action);
+            Check((controller == "Home" && action == "Index") == html.Contains("product-footer"), "Footer is limited to Home: " + role + "/" + controller + "/" + action);
             return html;
         }
         if (homeOnly)
@@ -125,7 +127,7 @@ internal static class UiRenderChecks
             Console.WriteLine($"All {checks} focused home Razor checks passed.");
             return;
         }
-        // Unified admin navigation role fixtures.
+        // Admin pages retain the public site header and expose one role-aware administration entry.
         foreach (var culture in new[] { "ar", "en" })
         {
             System.Globalization.CultureInfo.CurrentCulture = new(culture);
@@ -136,17 +138,18 @@ internal static class UiRenderChecks
                 object model = role == "CampusAdmin" ? new UniSphere.ViewModels.Campus.CampusManagementViewModel() : role == "LostFoundAdmin" ? new List<UniSphere.Models.LostAndFound.LostAndFoundItem>() : new UniSphere.ViewModels.Maintenance.MaintenanceListViewModel();
                 var html = await Render(role, controller, "Index", model, "Admin", artifact: "NavigationRole");
                 var nav = System.Text.RegularExpressions.Regex.Match(html, "<ul[^>]*class=\"[^\"]*primary-nav[^\"]*\"[^>]*>.*?</ul>", System.Text.RegularExpressions.RegexOptions.Singleline).Value;
-                Check(!html.Contains("workspace-bar"), culture + "/" + role + " one admin navigation bar");
-                Check(nav.Contains("/Admin/Campus") == (role == "CampusAdmin"), culture + "/" + role + " campus permission");
-                Check(nav.Contains("/Admin/LostAndFound") == (role == "LostFoundAdmin"), culture + "/" + role + " lost and found permission");
-                Check(nav.Contains("/Admin/Maintenance") == (role is "CampusAdmin" or "MaintenanceAdmin"), culture + "/" + role + " maintenance permission");
+                Check(!html.Contains("workspace-bar") && html.Contains("header-section-divider"), culture + "/" + role + " one consistent site header");
+                Check(nav.Contains("/Campus/Directory") && nav.Contains("/Campus/Map"), culture + "/" + role + " public campus services remain in header");
+                Check(html.Contains("/Admin/" + controller), culture + "/" + role + " role-aware administration entry");
+                Check(nav.Contains("/Admin/LostAndFound") == (role == "LostFoundAdmin"), culture + "/" + role + " authorized lost and found service destination");
+                Check(nav.Contains("/Admin/Maintenance") == (role is "CampusAdmin" or "MaintenanceAdmin"), culture + "/" + role + " authorized maintenance service destination");
                 Check(!nav.Contains("/Admin/Users"), culture + "/" + role + " superadmin account section hidden");
             }
         }
         foreach (var role in new[] { "Student", "SuperAdmin" })
         {
             var home = await Render(role, "Home", "Index");
-            Check(home.Contains("account-menu") && home.Contains("action=\"/Account/Logout\"") && home.Contains("__RequestVerificationToken"), role + " account dropdown preserves POST logout and antiforgery");
+            Check(home.Contains("account-menu") && home.Contains("href=\"/Account/Profile\"") && home.Contains("action=\"/Account/Logout\"") && home.Contains("__RequestVerificationToken"), role + " account dropdown exposes profile and preserves POST logout");
             Check(home.Contains("admin-nav-link") == (role == "SuperAdmin"), role + " Admin navigation visibility");
             Check(!home.Contains("href=\"/Trips/MyTrips\""), role + " My Trips absent after module removal");
             Check(!home.Contains("href=\"/Buses\"") && !home.Contains("href=\"/Trips\""), role + " Obsolete module links absent");
@@ -173,6 +176,11 @@ internal static class UiRenderChecks
         await Render("Student", "Campus", "Map");
         await Render("Student", "Campus", "Directory", Array.Empty<UniSphere.Services.CampusDestination>());
         await Render("Student", "Campus", "Reference");
+        var profile = await Render("Student", "Account", "Profile", new UniSphere.ViewModels.Account.ProfileViewModel
+        {
+            FullName = "Profile Student", StudentId = "202300001", Email = "student@example.test", RoleLabel = "Student"
+        });
+        Check(profile.Contains("action=\"/Account/Profile\"") && profile.Contains("name=\"FullName\"") && profile.Contains("202300001") && profile.Contains("student@example.test"), "Profile renders editable name and read-only account identity");
         var campusBuilding=new UniSphere.Models.Campus.Building {Id=1,Name="Directory review",Code="A"};
         await Render("SuperAdmin","CampusDirectory","Index",campusBuilding,"Admin");
         await Render("SuperAdmin","CampusDelete","Confirm",new UniSphere.Services.CampusDeleteResult("Building",1,campusBuilding.Name,"Contains dependent faculties."),"Admin");

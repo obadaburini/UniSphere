@@ -570,6 +570,25 @@
 <data name="كلية طب الاسنان" xml:space="preserve"><value>كلية طب الأسنان</value></data>
   <data name="Admin Management" xml:space="preserve"><value>إدارة المسؤولين</value></data>
   <data name="Create Admin" xml:space="preserve"><value>إنشاء مسؤول</value></data>
+  <data name="Create administrator accounts and assign each account to the appropriate service." xml:space="preserve"><value>أنشئ حسابات المسؤولين وحدد صلاحية كل حساب حسب الخدمة المناسبة.</value></data>
+  <data name="Available administrator responsibilities" xml:space="preserve"><value>صلاحيات المسؤولين المتاحة</value></data>
+  <data name="View administrators" xml:space="preserve"><value>عرض المسؤولين</value></data>
+  <data name="Campus data readiness" xml:space="preserve"><value>جاهزية بيانات الحرم الجامعي</value></data>
+  <data name="Track how much of the campus directory is currently active and available to students." xml:space="preserve"><value>تابع نسبة المباني المفعّلة والمتاحة للطلبة في دليل الحرم الجامعي.</value></data>
+  <data name="Directory activation rate" xml:space="preserve"><value>نسبة تفعيل الدليل</value></data>
+  <data name="My Profile" xml:space="preserve"><value>ملفي الشخصي</value></data>
+  <data name="Account" xml:space="preserve"><value>الحساب</value></data>
+  <data name="Account identity" xml:space="preserve"><value>هوية الحساب</value></data>
+  <data name="View your account information and keep your display name up to date." xml:space="preserve"><value>راجع معلومات حسابك وحدّث الاسم الظاهر عند الحاجة.</value></data>
+  <data name="Role" xml:space="preserve"><value>الدور</value></data>
+  <data name="Student" xml:space="preserve"><value>طالب</value></data>
+  <data name="Not applicable" xml:space="preserve"><value>غير منطبق</value></data>
+  <data name="Your profile was updated successfully." xml:space="preserve"><value>تم تحديث ملفك الشخصي بنجاح.</value></data>
+  <data name="Search maintenance reports" xml:space="preserve"><value>ابحث في بلاغات الصيانة</value></data>
+  <data name="All statuses" xml:space="preserve"><value>جميع الحالات</value></data>
+  <data name="Report number" xml:space="preserve"><value>رقم البلاغ</value></data>
+  <data name="Location" xml:space="preserve"><value>الموقع</value></data>
+  <data name="Actions" xml:space="preserve"><value>الإجراءات</value></data>
   <data name="Campus Administrator" xml:space="preserve"><value>مسؤول الحرم الجامعي</value></data>
   <data name="Lost &amp; Found Administrator" xml:space="preserve"><value>مسؤول المفقودات</value></data>
   <data name="Super Administrator" xml:space="preserve"><value>المسؤول الرئيسي</value></data>

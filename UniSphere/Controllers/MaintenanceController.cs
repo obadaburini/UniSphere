@@ -20,15 +20,25 @@ namespace UniSphere.Controllers;
 public class MaintenanceController(ApplicationDbContext db, CampusDirectory directory, IStringLocalizer<SharedResource> text,
     ILogger<MaintenanceController> logger, MaintenancePhotoStorage photos, IBlobStorageService blobs) : Controller
 {
-    public async Task<IActionResult> Index(int page = 1, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> Index(MaintenanceStatus? status, string? search, int page = 1, CancellationToken cancellationToken = default)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userId)) return Forbid();
+        if (!ModelState.IsValid || status.HasValue && !Enum.IsDefined(status.Value) || search?.Length > 150)
+            return BadRequest(text["Choose valid maintenance filters."].Value);
         page = Math.Clamp(page, 1, 100000);
-        var rows = await MaintenanceReportQueries.Project(db.MaintenanceReports.AsNoTracking()
-            .Where(x => x.ReporterUserId == userId).OrderByDescending(x => x.CreatedAtUtc).ThenByDescending(x => x.Id)
+        search = search?.Trim();
+        var query = db.MaintenanceReports.AsNoTracking().Where(x => x.ReporterUserId == userId);
+        if (status.HasValue) query = query.Where(x => x.Status == status);
+        if (!string.IsNullOrWhiteSpace(search)) query = query.Where(x => x.Description.Contains(search) || x.Building.Name.Contains(search)
+            || x.RoomNumber != null && x.RoomNumber.Contains(search));
+        var rows = await MaintenanceReportQueries.Project(query.OrderByDescending(x => x.CreatedAtUtc).ThenByDescending(x => x.Id)
             .Skip((page - 1) * 24).Take(25)).ToListAsync(cancellationToken);
-        return View(new MaintenanceListViewModel { Reports = rows.Take(24).ToList(), Page = page, HasNextPage = rows.Count > 24 });
+        return View(new MaintenanceListViewModel
+        {
+            Reports = rows.Take(24).ToList(), Page = page, HasNextPage = rows.Count > 24,
+            StatusFilter = status, Search = search
+        });
     }
 
     [HttpGet]

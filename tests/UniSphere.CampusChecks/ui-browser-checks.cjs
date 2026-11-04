@@ -52,7 +52,7 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
             for (const route of distinctRoutes) {
                 await call("Page.navigate", {url:base + route}); await delay(650);
                 check(await evaluate("document.documentElement.scrollWidth <= innerWidth && innerWidth <= "+width+" && document.querySelectorAll('h1').length === 1"), "Layout " + route + " at " + width);
-                check(await evaluate("document.querySelector('.product-footer') !== null"), "Shared footer " + route);
+                check(await evaluate("!!document.querySelector('.product-footer') === " + (route === '/')), "Footer scope " + route);
                 if (route === '/Campus/Map') {
                     check(await evaluate("document.querySelector('.navigator-controls').getBoundingClientRect().bottom <= document.querySelector('.navigator-map-shell').getBoundingClientRect().top"), 'Navigator controls remain above the map at ' + width);
                 }

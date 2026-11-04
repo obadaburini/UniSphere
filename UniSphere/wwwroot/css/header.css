@@ -17,6 +17,7 @@ html[lang=ar] :is(.site-header,.home-services,.home-campus-banner,.home-footer) 
 .site-header .navbar .primary-nav:not(.nav-enhanced) > .nav-item > .nav-link.active { color:#fff; background:var(--button-primary); }
 .site-header .primary-nav .dropdown-toggle > i,.site-header .primary-nav .nav-link > .bi-tools { display:none; }
 .site-header .preferences-controls { margin-inline:0 12px; gap:10px; }
+.site-header .header-section-divider { width:1px; height:28px; margin-inline:2px 12px; flex:0 0 1px; background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--text-muted) 58%,var(--border)),transparent); }
 .site-header .auth-nav { gap:10px!important; flex-shrink:0; }
 .site-header .auth-nav > .nav-item > a[data-maintenance-notifications] { display:flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); }
 .site-header .auth-nav > .nav-item > a[data-maintenance-notifications] .badge { position:absolute; top:0; inset-inline-end:0; }
@@ -70,6 +71,7 @@ html[dir=rtl] .account-card.dropdown-menu-end { right:auto; left:0; }
     .site-header .account-menu .account-card { position:absolute; left:0; right:auto; }
     html[dir=rtl] .site-header .account-menu .account-card { left:auto; right:0; }
     .site-header .preferences-controls { width:fit-content; margin:12px 0; }
+    .site-header .header-section-divider { display:block; width:100%; height:1px; margin:12px 0 0; background:linear-gradient(to right,transparent,color-mix(in srgb,var(--text-muted) 48%,var(--border)),transparent); }
     html[dir=rtl] .navbar-nav.ms-lg-4 { margin-right:0!important; }
 }
 @media(max-width:575px) {

@@ -56,12 +56,6 @@
                 </button>
                 <div id="navbarSupportedContent" class="navbar-collapse collapse">
                     <ul class="navbar-nav me-auto ms-lg-4 primary-nav">
-                        @if (currentArea == "Admin")
-                        {
-                            <partial name="_AdminNavigation" />
-                        }
-                        else
-                        {
                         <li class="nav-item">
                             <a class="nav-link @(currentController == "Home" && string.IsNullOrEmpty(currentArea) ? "active" : null)" asp-area="" asp-controller="Home" asp-action="Index">@T["Home"]</a>
                         </li>
@@ -76,8 +70,8 @@
                         {
                             <li class="nav-item"><a class="nav-link @(currentController == "Maintenance" ? "active" : null)" asp-area="@(UniSphere.Constants.RoleNames.CanMaintenance(User) ? "Admin" : "")" asp-controller="Maintenance" asp-action="Index"><i class="bi bi-tools" aria-hidden="true"></i> @T["Maintenance"]</a></li>
                         }
-                        }
                     </ul>
+                    <span class="header-section-divider" aria-hidden="true"></span>
                     <partial name="_PreferencesControls" />
                     <ul class="navbar-nav align-items-lg-center gap-lg-1 auth-nav">
                         @if (User.Identity?.IsAuthenticated == true)
@@ -86,7 +80,7 @@
                         }
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            @if (UniSphere.Constants.RoleNames.IsAdmin(User) && currentArea != "Admin")
+                            @if (UniSphere.Constants.RoleNames.IsAdmin(User))
                             {
                                 <li class="nav-item">
                                     <a class="nav-link admin-nav-link @(currentArea == "Admin" ? "active" : null)" asp-area="Admin" asp-controller="@(User.IsInRole("SuperAdmin") ? "Dashboard" : User.IsInRole("CampusAdmin") ? "Campus" : User.IsInRole("MaintenanceAdmin") ? "Maintenance" : "LostAndFound")" asp-action="Index"><i class="bi bi-speedometer2" aria-hidden="true"></i> @T["Admin"]</a>
@@ -100,6 +94,7 @@
                                 <ul id="account-card" class="dropdown-menu dropdown-menu-end account-card" aria-labelledby="account-toggle">
                                     <li class="account-summary"><span class="account-avatar"><i class="bi bi-person" aria-hidden="true"></i></span><div><small>@T["Signed in as"]</small><strong>@accountDisplayName</strong><span class="account-email" dir="ltr">@(accountUser?.Email ?? User.Identity?.Name)</span></div></li>
                                     <li><hr class="dropdown-divider" /></li>
+                                    <li><a asp-area="" asp-controller="Account" asp-action="Profile" class="dropdown-item"><i class="bi bi-person-circle" aria-hidden="true"></i> @T["My Profile"]</a></li>
                                     <li><form asp-area="" asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="dropdown-item account-logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> @T["Sign out"]</button></form></li>
                                 </ul>
                             </li>
@@ -132,12 +127,10 @@
             @RenderBody()
         </main>
     </div>
-    @if (!standaloneAuth)
+    @if (!standaloneAuth && ViewData["CampusHome"] is true)
     {
-    <footer class="product-footer @(ViewData["CampusHome"] is true ? "home-footer" : null)">
+    <footer class="product-footer home-footer">
         <div class="container">
-            @if (ViewData["CampusHome"] is true)
-            {
                 <div class="home-footer-main">
                     <section class="home-footer-column home-footer-brand">
                         <a class="footer-logo" asp-area="" asp-controller="Home" asp-action="Index">UniSphere</a>
@@ -165,18 +158,6 @@
                         </a>
                     </div>
                 </div>
-            }
-            else
-            {
-            <div class="footer-grid">
-                <div class="footer-intro"><a class="footer-logo" asp-area="" asp-controller="Home" asp-action="Index"><span class="brand-mark">U</span> UniSphere</a><span class="footer-subtitle">@T["Your Campus. Smarter."]</span><p>@T["Made for life at Zarqa University."]</p></div>
-                <nav aria-label="@T["Explore UniSphere"]"><h2>@T["Explore"]</h2><a asp-area="" asp-controller="Home" asp-action="Index">@T["Home"]</a><a asp-area="" asp-controller="Campus" asp-action="Directory">@T["Campus Directory"]</a>
-                                    </nav>
-                <nav aria-label="@T["University services"]"><h2>@T["Services"]</h2><a asp-area="" asp-controller="Campus" asp-action="Map">@T["Campus Navigator"]</a><a asp-area="@(UniSphere.Constants.RoleNames.CanLostFound(User) ? "Admin" : "")" asp-controller="LostAndFound" asp-action="Index">@T["Lost & Found"]</a></nav>
-                <div><h2>@T["University / Project"]</h2><span>@T["Zarqa University"]</span><span>@T["Graduation Project"]</span><span class="footer-community"><i class="bi bi-mortarboard" aria-hidden="true"></i> @T["Built for our community"]</span></div>
-            </div>
-            <div class="footer-bottom"><small>&copy; @DateTime.UtcNow.Year UniSphere. @T["All rights reserved."]</small><span>@T["One campus. More possibilities."]</span></div>
-            }
         </div>
     </footer>
     }

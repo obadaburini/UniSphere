@@ -13,6 +13,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UniSphere.CampusChecks", "t
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UniSphere.CampusPathChecks", "tests\UniSphere.CampusPathChecks\UniSphere.CampusPathChecks.csproj", "{FB3E86B9-3DE7-479F-AF67-216FF658978F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UniSphere.MicrosoftAuthChecks", "tests\UniSphere.MicrosoftAuthChecks\UniSphere.MicrosoftAuthChecks.csproj", "{EA12B3BA-634C-44F7-9F3A-EFCBF895BCA1}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -33,8 +35,12 @@ Global
 		{4DBC493B-32A9-4B02-9A7B-A9DAFC84156A}.Release|Any CPU.Build.0 = Release|Any CPU
 		{FB3E86B9-3DE7-479F-AF67-216FF658978F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{FB3E86B9-3DE7-479F-AF67-216FF658978F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EA12B3BA-634C-44F7-9F3A-EFCBF895BCA1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EA12B3BA-634C-44F7-9F3A-EFCBF895BCA1}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{FB3E86B9-3DE7-479F-AF67-216FF658978F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{FB3E86B9-3DE7-479F-AF67-216FF658978F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EA12B3BA-634C-44F7-9F3A-EFCBF895BCA1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EA12B3BA-634C-44F7-9F3A-EFCBF895BCA1}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -43,6 +49,7 @@ Global
 		{03E2506C-C9E2-40A8-A91B-777F12D53159} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{4DBC493B-32A9-4B02-9A7B-A9DAFC84156A} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{FB3E86B9-3DE7-479F-AF67-216FF658978F} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{EA12B3BA-634C-44F7-9F3A-EFCBF895BCA1} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {6EE7738A-812A-4EBB-BE77-E429DFF73C49}

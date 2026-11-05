@@ -66,6 +66,7 @@ internal static class MaintenanceChecks
         var blobs = new MaintenanceMemoryBlobs();
         builder.Services.AddSingleton<UniSphere.Services.Storage.IBlobStorageService>(blobs);
         builder.Services.AddScoped<MaintenancePhotoStorage>();
+        builder.Services.AddScoped<MaintenanceReportSubmissionService>();
         builder.Services.AddControllersWithViews().AddDataAnnotationsLocalization(options =>
             options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(UniSphere.SharedResource)));
         await using var app = builder.Build();

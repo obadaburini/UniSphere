@@ -165,22 +165,40 @@ public sealed class LostAndFoundWorkflow(ApplicationDbContext db, ILostAndFoundI
             await db.SaveChangesAsync(token);
             if (transaction != null) await transaction.CommitAsync(token);
         }
-        catch (Exception ex) when (ex is DbUpdateException or SqlException or IOException or UnauthorizedAccessException or OperationCanceledException)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            // Pre-upload reservation remains durable after rollback.
-            db.ChangeTracker.Clear();
-            if (newPath != null)
-            {
-                await db.ImageCleanupJobs.Where(x => x.ImagePath == newPath).ExecuteUpdateAsync(
-                    update => update.SetProperty(x => x.NotBeforeUtc, DateTimeOffset.UtcNow), CancellationToken.None);
-                await DrainCleanupAsync();
-            }
-            db.Entry(item).State = EntityState.Detached;
+            logger?.LogInformation("Lost and Found report save canceled; uploaded-image cleanup remains durable.");
+            await AbandonUploadAsync(item, newPath);
+            throw;
+        }
+        catch (Exception ex) when (ex is DbUpdateException or SqlException or IOException or UnauthorizedAccessException)
+        {
+            logger?.LogWarning("Lost and Found report save failed ({FailureType}); image cleanup remains durable.", ex.GetType().Name);
+            await AbandonUploadAsync(item, newPath);
             return "The report could not be saved. It may have changed; reload the page and try again.";
         }
         if (form.ReviewToken != null) drafts.Remove(form.ReviewToken);
         await DrainCleanupAsync();
         return null;
+    }
+
+    private async Task AbandonUploadAsync(LostAndFoundItem item, string? newPath)
+    {
+        db.ChangeTracker.Clear();
+        if (newPath != null)
+        {
+            try
+            {
+                await db.ImageCleanupJobs.Where(x => x.ImagePath == newPath).ExecuteUpdateAsync(
+                    update => update.SetProperty(x => x.NotBeforeUtc, DateTimeOffset.UtcNow), CancellationToken.None);
+                await DrainCleanupAsync();
+            }
+            catch (Exception ex) when (ex is DbUpdateException or SqlException)
+            {
+                logger?.LogWarning("Uploaded-image cleanup remains queued ({FailureType}).", ex.GetType().Name);
+            }
+        }
+        db.Entry(item).State = EntityState.Detached;
     }
 
     private async Task DrainCleanupAsync()

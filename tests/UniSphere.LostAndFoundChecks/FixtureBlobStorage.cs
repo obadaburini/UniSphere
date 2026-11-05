@@ -23,6 +23,7 @@ internal sealed class FixtureBlobStorage : IBlobStorageService
     public async Task UploadAsync(string name, byte[] bytes, string contentType, CancellationToken token)
     {
         if (BeforeUpload != null) await BeforeUpload(name);
+        token.ThrowIfCancellationRequested();
         images[name] = bytes.ToArray();
         if (FailUpload) throw new Azure.RequestFailedException(503, "Fixture upload failure");
     }

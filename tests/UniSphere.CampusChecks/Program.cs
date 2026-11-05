@@ -10,7 +10,10 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+using UniSphere;
 using UniSphere.Data;
 using UniSphere.Models.Campus;
 using UniSphere.Services;
@@ -114,7 +117,7 @@ Check(!model.GetEntityTypes().Any(e => e.GetTableName() == "Trips") && model.Fin
 var validation = new List<ValidationResult>();
 var invalidBuilding = new BuildingFormViewModel { Name = "Building", Code = "B", Latitude = 10 };
 Check(!Validator.TryValidateObject(invalidBuilding, new ValidationContext(invalidBuilding), validation, true), "Coordinate pair validation");
-var services = new ServiceCollection().AddLogging().AddAuthorization().BuildServiceProvider();
+var services = new ServiceCollection().AddLogging().AddAuthorization().AddUniSphereLocalization().BuildServiceProvider();
 var authorization = services.GetRequiredService<IAuthorizationService>();
 var policyProvider = services.GetRequiredService<IAuthorizationPolicyProvider>();
 var policy = (await AuthorizationPolicy.CombineAsync(policyProvider, typeof(AdminCampusController).GetCustomAttributes<AuthorizeAttribute>()))!;
@@ -154,11 +157,14 @@ if (args.Contains("--database") || isolatedDatabase != null)
         Check((await directory.SearchAsync(listingPrefix, null, 1, 10, default)).Count == 10, "Autocomplete keeps its separate ten-result allowance");
         Check((await directory.SearchAllAsync(listingPrefix, "No such category", default)).Count == 0, "Unpaged directory preserves category filtering");
         Check((await directory.SearchAllAsync(new string('x',151), null, default)).Count == 0, "Unpaged directory preserves search length validation");
-        var listingController = new StudentCampusController(db);
-        var listingResult = (ViewResult)await listingController.Directory(directory, listingPrefix, null);
+        var campusText = services.GetRequiredService<IStringLocalizer<SharedResource>>();
+        StudentCampusController CreateCampusController() => new(db, directory,
+            new SecurityOfficeNavigation(db, new ConfigurationBuilder().Build()), campusText);
+        var listingController = CreateCampusController();
+        var listingResult = (ViewResult)await listingController.Directory(listingPrefix, null);
         Check(((IReadOnlyList<CampusDestination>)listingResult.Model!).Count == 105, "Directory MVC action passes all matching buildings to its view");
         db.Buildings.RemoveRange(listingFixtures); await db.SaveChangesAsync();
-        var controller = new StudentCampusController(db);
+        var controller = CreateCampusController();
         Check(await controller.Index(null, building.Id) is RedirectToActionResult, "Legacy search redirects to Navigator");
         var directoryRedirect = (RedirectToActionResult)await controller.Index(listingPrefix, null);
         Check(!directoryRedirect.RouteValues!.ContainsKey("page"), "Legacy directory redirect no longer emits a page parameter");

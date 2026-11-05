@@ -93,7 +93,11 @@ internal static class AuditDataChecks
                 await admin.DeleteOffice(office.Id, default);
                 check(admin.ModelState.Values.SelectMany(x => x.Errors).Any(x => x.ErrorMessage == text["This security office cannot be deleted because it is currently used by Lost and Found items."].Value),
                     culture + " referenced office error is localized");
-                var routes = new UniSphere.Controllers.CampusRoutingController(new CampusRoutingService(db, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()))
+                var configuration = new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build();
+                var routes = new UniSphere.Controllers.CampusRoutingController(
+                    new CampusRoutingService(db, configuration),
+                    new SecurityOfficeNavigation(db, configuration),
+                    text)
                 { ControllerContext = new() { HttpContext = new DefaultHttpContext { RequestServices = provider } } };
                 var noLocation = (BadRequestObjectResult)await routes.Route(null, null, null, null, default);
                 check(JsonSerializer.Serialize(noLocation.Value).Contains(JsonSerializer.Serialize(text["Click Set My Location before calculating a campus walking route."].Value).Trim('"')),

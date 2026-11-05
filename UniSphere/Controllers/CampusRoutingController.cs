@@ -1,14 +1,18 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Localization;
 using UniSphere.Services;
 
 namespace UniSphere.Controllers;
 
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [EnableRateLimiting(RequestProtection.Route)]
-public sealed class CampusRoutingController(CampusRoutingService routing) : Controller
+public sealed class CampusRoutingController(
+    CampusRoutingService routing,
+    SecurityOfficeNavigation securityOffice,
+    IStringLocalizer<SharedResource> text) : Controller
 {
-    private string Text(string key) => HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[key];
+    private string Text(string key) => text[key];
 
     [HttpGet]
     public async Task<IActionResult> Starts(CancellationToken ct) => Json(await routing.GetStartsAsync(ct));
@@ -16,13 +20,13 @@ public sealed class CampusRoutingController(CampusRoutingService routing) : Cont
     public async Task<IActionResult> Route(string? destination, double? latitude, double? longitude, int? startNodeId, CancellationToken ct, string? roomNumber = null)
     {
         if (!NavigatorRoomInput.TryParse(roomNumber, out _))
-            return BadRequest(new { message = HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[NavigatorRoomInput.InvalidMessage].Value });
+            return BadRequest(new { message = text[NavigatorRoomInput.InvalidMessage].Value });
         if (!ModelState.IsValid) return BadRequest(new { message = Text("Set My Location to provide valid current coordinates.") });
         try
         {
             if (SecurityOfficeNavigation.TryReportId(destination, out var reportId))
             {
-                var office = await HttpContext.RequestServices.GetRequiredService<SecurityOfficeNavigation>().ResolveAsync(reportId, User, ct);
+                var office = await securityOffice.ResolveAsync(reportId, User, ct);
                 if (office == null) return NotFound();
                 if (office.WalkingTarget == null) return BadRequest(new { message = Text(SecurityOfficeNavigation.NoAccessMessage) });
                 return Json(await routing.RouteToOfficeAsync(office.WalkingTarget, latitude, longitude, ct));
@@ -39,7 +43,6 @@ public sealed class CampusRoutingController(CampusRoutingService routing) : Cont
         }
         catch (ArgumentException error)
         {
-            var text = HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>();
             return BadRequest(new { message = error is RouteInputException input
                 ? text[input.ResourceKey, input.Arguments].Value : text[error.Message].Value });
         }

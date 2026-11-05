@@ -10,7 +10,11 @@ using Microsoft.Extensions.Localization;
 namespace UniSphere.Controllers;
 
 [EnableRateLimiting(RequestProtection.Read)]
-public class CampusController(ApplicationDbContext context) : Controller
+public class CampusController(
+    ApplicationDbContext context,
+    CampusDirectory directory,
+    SecurityOfficeNavigation securityOffice,
+    IStringLocalizer<SharedResource> text) : Controller
 {
     public IActionResult FindRoom(string? code, string? roomNumber) => RedirectToAction(nameof(Map), new { code, roomNumber });
     public IActionResult Map(int? buildingId, string? destination, string? code, string? roomNumber, bool walkingRoute = false)
@@ -26,7 +30,7 @@ public class CampusController(ApplicationDbContext context) : Controller
             roomNumber = code.Trim() + roomNumber?.Trim();
         if (!NavigatorRoomInput.TryParse(roomNumber, out var input))
         {
-            ModelState.AddModelError("roomNumber", HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResource>>()[NavigatorRoomInput.InvalidMessage]);
+            ModelState.AddModelError("roomNumber", text[NavigatorRoomInput.InvalidMessage]);
             Response.StatusCode = StatusCodes.Status400BadRequest;
         }
         ViewData["Destination"] = buildingId.HasValue ? "building-" + buildingId : destination;
@@ -40,19 +44,18 @@ public class CampusController(ApplicationDbContext context) : Controller
             ? Json(new { roomNumber = number, sectionCode = input.SectionCode, floor = new NavigatorRoomNumber(number).FloorIndex, label = text[new NavigatorRoomNumber(number).FloorLabel].Value })
             : BadRequest(new { message = text[NavigatorRoomInput.InvalidMessage].Value });
     public IActionResult Reference() => View();
-    public async Task<IActionResult> Directory([FromServices] CampusDirectory directory, string? search, string? category, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> Directory(string? search, string? category, CancellationToken cancellationToken = default)
     {
         ViewData["Search"] = search; ViewData["Category"] = category;
         return View(await directory.SearchAllAsync(search, category, cancellationToken));
     }
     [HttpGet]
-    public async Task<IActionResult> Suggestions([FromServices] CampusDirectory directory, string? search, CancellationToken cancellationToken)
+    public async Task<IActionResult> Suggestions(string? search, CancellationToken cancellationToken)
         => Json(await directory.SearchAsync(search, null, 1, 10, cancellationToken));
     [HttpGet]
     public async Task<IActionResult> Markers(CancellationToken cancellationToken)
     {
-        var text = HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResource>>();
-        return Json((await new CampusDirectory(context).PhysicalAsync(cancellationToken)).Select(b => b.Localize(text)));
+        return Json((await directory.PhysicalAsync(cancellationToken)).Select(b => b.Localize(text)));
     }
     [HttpGet]
     public async Task<IActionResult> Destination(string key, CancellationToken cancellationToken)
@@ -60,7 +63,7 @@ public class CampusController(ApplicationDbContext context) : Controller
         if (string.IsNullOrEmpty(key)) return NotFound();
         if (SecurityOfficeNavigation.TryReportId(key, out var reportId))
         {
-            var office = await HttpContext.RequestServices.GetRequiredService<SecurityOfficeNavigation>().ResolveAsync(reportId, User, cancellationToken);
+            var office = await securityOffice.ResolveAsync(reportId, User, cancellationToken);
             return office == null ? NotFound() : Json(new { office.Key, office.Name, office.Code, office.Latitude, office.Longitude,
                 office.RoomCode, office.Faculty, office.IsSecurityOffice, office.IconClass, office.AccessMessage,
                 HasWalkingAccess = office.WalkingTarget != null });
@@ -70,8 +73,8 @@ public class CampusController(ApplicationDbContext context) : Controller
             return r == null ? NotFound() : Json(new CampusDestination(key,null,r.Name,r.Code,r.Category,r.Services,null,null,"/Campus/Reference"));
         }
         if (key.StartsWith("building-") && int.TryParse(key[9..], out var id)) {
-            var b = await new CampusDirectory(context).PhysicalDestinationAsync(id, cancellationToken);
-            return b == null ? NotFound() : Json(b.Localize(HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResource>>()));
+            var b = await directory.PhysicalDestinationAsync(id, cancellationToken);
+            return b == null ? NotFound() : Json(b.Localize(text));
         }
         return NotFound();
     }
@@ -80,12 +83,12 @@ public class CampusController(ApplicationDbContext context) : Controller
     {
         var start = new GeographicPoint(latitude,longitude);
         if (!ModelState.IsValid || !Request.HasFormContentType || !Request.Form.ContainsKey("latitude") || !Request.Form.ContainsKey("longitude") || !start.IsValid) return BadRequest(new { message = Text("Choose a valid starting point.") });
-        var b = await new CampusDirectory(context).PhysicalDestinationAsync(buildingId, cancellationToken);
+        var b = await directory.PhysicalDestinationAsync(buildingId, cancellationToken);
         if (b?.Latitude == null || b.Longitude == null) return BadRequest(new { message = Text("This location has not been positioned on the campus map yet.") });
         return Json(await routing.RouteAsync(start,new(b.Latitude.Value,b.Longitude.Value),cancellationToken));
     }
 
-    private string Text(string key) => HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResource>>()[key];
+    private string Text(string key) => text[key];
 
     public Task<IActionResult> Index(string? search, int? buildingId) => Task.FromResult<IActionResult>(buildingId.HasValue ? RedirectToAction(nameof(Map), new { buildingId }) : RedirectToAction(nameof(Directory), new { search }));
 

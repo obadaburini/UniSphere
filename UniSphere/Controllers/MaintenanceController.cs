@@ -18,7 +18,8 @@ namespace UniSphere.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [EnableRateLimiting(RequestProtection.Read)]
 public class MaintenanceController(ApplicationDbContext db, CampusDirectory directory, IStringLocalizer<SharedResource> text,
-    ILogger<MaintenanceController> logger, MaintenancePhotoStorage photos, IBlobStorageService blobs) : Controller
+    ILogger<MaintenanceController> logger, MaintenancePhotoStorage photos, IBlobStorageService blobs,
+    MaintenanceReportSubmissionService submissions) : Controller
 {
     public async Task<IActionResult> Index(MaintenanceStatus? status, string? search, int page = 1, CancellationToken cancellationToken = default)
     {
@@ -64,12 +65,8 @@ public class MaintenanceController(ApplicationDbContext db, CampusDirectory dire
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userId)) return Forbid();
-        if (model.SubmissionId.HasValue)
-        {
-            var previous = await db.MaintenanceReports.AsNoTracking().Where(x => x.ReporterUserId == userId && x.SubmissionId == model.SubmissionId)
-                .Select(x => (int?)x.Id).SingleOrDefaultAsync(cancellationToken);
-            if (previous.HasValue) return RedirectToAction(nameof(Details), new { id = previous.Value });
-        }
+        var previous = await submissions.FindExistingAsync(userId, model.SubmissionId, cancellationToken);
+        if (previous.HasValue) return RedirectToAction(nameof(Details), new { id = previous.Value });
         var building = model.BuildingId > 0 ? await directory.PhysicalDestinationAsync(model.BuildingId, cancellationToken) : null;
         if (building?.BuildingId is not int) ModelState.AddModelError(nameof(model.BuildingId), text["Select a valid building."]);
         else if (model.BuildingId != building.BuildingId.Value)
@@ -120,38 +117,14 @@ public class MaintenanceController(ApplicationDbContext db, CampusDirectory dire
                 RoomNumber = string.IsNullOrWhiteSpace(model.RoomNumber) ? null : model.RoomNumber.Trim(),
                 Description = model.Description.Trim(), Status = MaintenanceStatus.Pending, CreatedAtUtc = DateTime.UtcNow
             };
-            db.MaintenanceReports.Add(report);
-            var uploaded = new List<MaintenanceReportPhoto>();
-            try
+            var result = await submissions.SubmitAsync(report, validated, cancellationToken);
+            if (result.ReportId.HasValue)
             {
-                foreach (var bytes in validated)
-                {
-                    var photo = await photos.UploadAsync(bytes, cancellationToken);
-                    uploaded.Add(photo);
-                    db.Attach(photo);
-                    photo.Report = report; // RowVersion prevents binding a cleanup-claimed reservation.
-                }
-                await MaintenanceNotifications.AddForAdminsAsync(db, report, cancellationToken);
-                await db.SaveChangesAsync(cancellationToken);
-                TempData["SuccessMessage"] = "Your maintenance report was submitted successfully.";
-                return RedirectToAction(nameof(Details), new { id = report.Id });
+                if (result.Created) TempData["SuccessMessage"] = "Your maintenance report was submitted successfully.";
+                return RedirectToAction(nameof(Details), new { id = result.ReportId.Value });
             }
-            catch (Exception exception) when (exception is DbUpdateException or IOException or Azure.RequestFailedException or Azure.Identity.AuthenticationFailedException)
-            {
-                logger.LogWarning("Maintenance report save failed ({FailureType}).", exception.GetType().Name);
-                db.ChangeTracker.Clear();
-                foreach (var photo in uploaded) await photos.CompensateAsync(photo.Id);
-                var previous = await db.MaintenanceReports.AsNoTracking().Where(x => x.ReporterUserId == userId && x.SubmissionId == report.SubmissionId)
-                    .Select(x => (int?)x.Id).SingleOrDefaultAsync(cancellationToken);
-                if (previous.HasValue) return RedirectToAction(nameof(Details), new { id = previous.Value });
+            if (result.SaveFailed)
                 ModelState.AddModelError("", text["Your maintenance report could not be saved. Please try again."]);
-            }
-            catch
-            {
-                db.ChangeTracker.Clear();
-                foreach (var photo in uploaded) await photos.CompensateAsync(photo.Id);
-                throw;
-            }
         }
         await PopulateBuildings(model, cancellationToken);
         return View(model);

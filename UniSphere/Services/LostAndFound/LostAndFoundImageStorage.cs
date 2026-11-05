@@ -94,6 +94,13 @@ public sealed class LostAndFoundImageStorage(IWebHostEnvironment environment, IL
             reservationId = reservation.Id;
         }
         try { await blobs.UploadAsync(key, image.Bytes, image.ContentType, token); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            logger.LogInformation("Lost and Found image upload canceled; cleanup reservation retained.");
+            await DeleteAsync(key);
+            await CompleteUploadAsync(reservationId, failed: true);
+            throw;
+        }
         catch (Exception ex) when (ex is RequestFailedException or AuthenticationFailedException or IOException or OperationCanceledException)
         {
             logger.LogError(ex, "Lost and Found image upload failed for blob {BlobName}.", key);

@@ -426,7 +426,8 @@ try
     }
     role = "SuperAdmin";
     var adminCreateHtml = await Html("/Admin/Users/Create");
-    Check(Regex.IsMatch(adminCreateHtml, "<a[^>]*href=\"/Admin/Users/Create\"[^>]*>Create Admin</a>"), "SuperAdmin navigation opens Create Admin directly");
+    Check(adminCreateHtml.Contains("<h1>Create Admin</h1>") && adminCreateHtml.Contains("<form method=\"post\""),
+        "SuperAdmin can open the Create Admin form directly");
     foreach (var field in new[] { "FullName", "Email", "Password", "Responsibility" })
         Check(adminCreateHtml.Contains("name=\"" + field + "\""), "Create Admin contains " + field);
     Check(adminCreateHtml.Contains("value=\"CampusAdmin\"") && adminCreateHtml.Contains("value=\"LostFoundAdmin\""), "Create Admin offers both supported responsibilities");
@@ -451,7 +452,10 @@ try
         "Responsibility replaced, account disabled and existing session stamp revoked");
     role = "SuperAdmin";
     Check((await Html("/")).Contains("href=\"/Admin/LostAndFound\""), "Home directs Admin to management");
-    using (var response = await Post("/Admin/LostAndFound/AddOffice", new() { ["Name"] = "Main security" }, "/Admin/LostAndFound/Setup"))
+    using (var response = await Post("/Admin/LostAndFound/AddOffice", new()
+    {
+        ["Name"] = "Main security", ["Latitude"] = "32.060526", ["Longitude"] = "36.156108"
+    }, "/Admin/LostAndFound/Setup"))
         Check(response.StatusCode == HttpStatusCode.Redirect, "Admin adds security office");
     Check(await db.SecurityOffices.CountAsync() == 1, "Office saved in database");
     role = "Student";
@@ -854,19 +858,23 @@ try
     await DbInitializer.InitializeAsync(app.Services);
     db.ChangeTracker.Clear(); main = (await users.FindByIdAsync(main.Id))!;
     Check(!await users.IsInRoleAsync(main, "SuperAdmin") && main.Email == "main@example.test", "Normal initialization never promotes or renames an existing administrator");
-    var historyOffice = new SecurityOffice { Name = "History office" };
+    var historyOffice = new SecurityOffice
+    {
+        Name = "History office", IsActive = true, Latitude = 32.060526, Longitude = 36.156108
+    };
     db.SecurityOffices.Add(historyOffice); await db.SaveChangesAsync();
     db.LostAndFoundItems.Add(new LostAndFoundItem { UserId = "reporter", StudentUniversityNumber = "202301183", IsUniversityCard = true,
         CardOwnerName = "Historical owner", CardOwnerUniversityNumber = "202212345", CardOwnerMajor = "Computing",
         SecurityOfficeId = historyOffice.Id, FoundLocation = "Library", ImagePath = "private/historical.jpg", CreatedAt = DateTime.UtcNow });
     await db.SaveChangesAsync();
-    var output = Console.Out; using var impact = new StringWriter();
-    try { Console.SetOut(impact); await StudentAccountCleanup.RunAsync(app.Services, null); }
-    finally { Console.SetOut(output); }
-    Console.Write(impact.ToString());
-    Check(await db.Users.AnyAsync(x => x.Id == "reporter"), "Cleanup report is read-only");
-    var digest = Regex.Match(impact.ToString(), "Cleanup review digest: ([A-F0-9]+)").Groups[1].Value;
-    try { await StudentAccountCleanup.RunAsync(app.Services, digest); throw new Exception("Cleanup apply unexpectedly allowed"); }
+    var stoppedForUnreviewedReference = false;
+    try { await StudentAccountCleanup.RunAsync(app.Services, null); }
+    catch (InvalidOperationException ex) when (ex.Message.Contains("unreviewed user foreign key"))
+    { stoppedForUnreviewedReference = true; }
+    Check(stoppedForUnreviewedReference && await db.Users.AnyAsync(x => x.Id == "reporter") &&
+          await db.LostAndFoundItems.AnyAsync(x => x.UserId == "reporter" && x.ImagePath == "private/historical.jpg"),
+        "Cleanup refuses unreviewed maintenance references without changing account or report data");
+    try { await StudentAccountCleanup.RunAsync(app.Services, "not-used"); throw new Exception("Cleanup apply unexpectedly allowed"); }
     catch (InvalidOperationException ex) { Check(ex.Message.Contains("read-only"), "Cleanup apply is disabled before accessing the database"); }
     db.ChangeTracker.Clear();
     var historical = await db.LostAndFoundItems.SingleAsync();

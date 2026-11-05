@@ -93,13 +93,14 @@ See [email setup](docs/EMAIL_AUTH_SETUP.md), [campus navigation](docs/CampusNavi
 
 ## Validation and status
 
-The application was run locally against a separate LocalDB database for the portfolio captures. Registration, public directory, and map pages rendered. The solution built with zero warnings/errors; 494 campus checks and 181 path checks passed using explicitly isolated LocalDB databases. Authenticated live workflows, email delivery, Azure uploads, and OCR require their own configured integration checks.
+Run the safe, repeatable verification entry point from the repository root:
 
 ```powershell
-dotnet build UniSphere.sln
-dotnet run --project tests/UniSphere.CampusChecks -- --isolated-localdb
-dotnet run --project tests/UniSphere.CampusPathChecks -- --isolated-localdb
-dotnet run --project tests/UniSphere.LostAndFoundChecks
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File tools\run-verification.ps1
 ```
 
-These check projects are console executables, rather than a conventional `dotnet test` suite. Use the explicit isolated flags shown for campus checks: their default modes can use configured data. LostAndFoundChecks creates a uniquely named test database; set `UNISPHERE_CHECK_CONNECTION` to a dedicated local test server before running it. Do not target a shared database server. UniSphere remains under active development; public screenshots do not constitute production readiness or an end-to-end service audit.
+The runner builds all solution projects in Debug (including every executable check project), runs database-free .NET and Node checks, attempts a Release build, and reports each result as PASS, FAIL, SKIPPED, or BLOCKED. `dotnet test` alone is not a test result for these console executables. Release is reported as BLOCKED when no valid vendor-issued ImageSharp license is configured; the licensing check is not disabled. See [ImageSharp license setup](docs/IMAGESHARP_LICENSE_SETUP.md).
+
+Add `-Browser` to run the selected Chrome/Chromium fixture checks. Add `-Database` only on a machine with SQL Server LocalDB to run the separate integration suites; these suites create uniquely named disposable databases and run their own test migrations. The runner sets their connection server to LocalDB, ignores any configured shared check connection, and never invokes the application host. Do not point test modes at production or shared development databases. Database checks are not part of CI by default.
+
+The GitHub Actions workflow runs the safe verification entry point. Its summary distinguishes an unavailable-license Release build from a successful Release build. Authenticated cloud behavior, actual Azure permissions, real email delivery, and production deployment behavior require separately authorized environment checks; public screenshots do not establish production readiness.

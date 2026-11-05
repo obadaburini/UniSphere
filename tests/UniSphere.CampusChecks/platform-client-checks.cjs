@@ -17,12 +17,22 @@ for (const blocked of [false,true]) {
 }
 for (const language of ['en','ar']) {
     const fields = ['Password','ConfirmPassword'].map(id=>({id,type:'password',value:'Password123!'}));
-    const buttons = fields.map(input=>({dataset:{passwordToggle:input.id},attrs:{},icon:{},setAttribute(k,v){this.attrs[k]=v;},querySelector(){return this.icon;},addEventListener(name,fn){this.click=fn;}}));
-    const context={document:{querySelectorAll:()=>buttons,getElementById:id=>fields.find(x=>x.id===id)},window:{uiText:key=>language==='ar'?(key==='Hide password'?'إخفاء كلمة المرور':'إظهار كلمة المرور'):key}};
+    const buttons = fields.map(input=>({dataset:{passwordToggle:input.id},attrs:{},icon:{},type:'button',
+        setAttribute(k,v){this.attrs[k]=v;},querySelector(){return this.icon;}}));
+    const documentListeners = {};
+    const document = {
+        addEventListener(name, handler) { documentListeners[name]=handler; },
+        getElementById(id) { return fields.find(x=>x.id===id); }
+    };
+    const context={document,window:{uiText:key=>language==='ar'?(key==='Hide password'?'إخفاء كلمة المرور':'إظهار كلمة المرور'):key}};
     vm.runInNewContext(fs.readFileSync(path.join(root,'UniSphere/wwwroot/js/account-password.js'),'utf8'),context);
+    const dispatchClick = target => documentListeners.click({target:{closest:selector=>selector==='[data-password-toggle]'?target:null}});
     for (let i=0;i<buttons.length;i++) {
-        buttons[i].click(); check(fields[i].type==='text' && buttons[i].attrs['aria-pressed']==='true',`Task 3: ${language} ${fields[i].id} shows`);
-        buttons[i].click(); check(fields[i].type==='password' && fields[i].value==='Password123!' && buttons[i].attrs['aria-pressed']==='false',`Task 3: ${language} ${fields[i].id} hides without changing value`);
+        dispatchClick(buttons[i]); check(fields[i].type==='text' && buttons[i].attrs['aria-pressed']==='true',`Task 3: ${language} ${fields[i].id} shows through delegated click`);
+        check(buttons[i].attrs['aria-label']===(language==='ar'?'إخفاء كلمة المرور':'Hide password'),`Task 3: ${language} ${fields[i].id} updates accessible label`);
+        dispatchClick(buttons[i]); check(fields[i].type==='password' && fields[i].value==='Password123!' && buttons[i].attrs['aria-pressed']==='false',`Task 3: ${language} ${fields[i].id} hides without changing value`);
     }
+    dispatchClick({dataset:{passwordToggle:'Missing'}});
+    check(fields.every(field=>field.type==='password'),`Task 3: ${language} ignores unrelated delegated clicks`);
 }
 console.log(`${checks} platform client checks passed.`);

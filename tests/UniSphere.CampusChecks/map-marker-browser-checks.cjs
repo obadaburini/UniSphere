@@ -4,6 +4,10 @@ module.exports = async ({ evaluate, call, check, delay, width, culture }) => {
     const second = '[data-building-key="building-2"]';
     const select = key => evaluate(`document.getElementById('finder-where-to').value='${key}';document.getElementById('finder-where-to').dispatchEvent(new Event('change'));document.activeElement?.blur()`);
     check(await evaluate(`document.querySelectorAll('.campus-building-marker[role=button]').length>=2`), 'Named, keyboard-accessible building markers '+width+' '+culture);
+    await evaluate(`document.getElementById('finder-clear-selection').click();document.activeElement?.blur()`);
+    await call('Input.dispatchMouseEvent', { type:'mouseMoved', x:5, y:5 });
+    await delay(200);
+    check(await evaluate(`!document.querySelector('#campus-finder-map').classList.contains('has-destination') && getComputedStyle(document.querySelector('${first} .campus-building-name')).visibility==='hidden'`), 'Building names start folded before choosing a destination');
     await select('building-1');
     await call('Input.dispatchMouseEvent', { type:'mouseMoved', x:5, y:5 });
     await delay(200);
@@ -32,5 +36,5 @@ module.exports = async ({ evaluate, call, check, delay, width, culture }) => {
     check(await evaluate(`getComputedStyle(document.querySelector('${second} .campus-building-name')).transitionDuration==='0s'`), 'College tooltips respect reduced motion');
     await call('Emulation.setEmulatedMedia', { features:[] });
     await evaluate(`document.getElementById('finder-clear-selection').click()`);
-    check(await evaluate(`!document.querySelector('#campus-finder-map').classList.contains('has-destination') && !document.querySelector('.campus-building-marker.is-selected') && getComputedStyle(document.querySelector('${second} .campus-building-name')).visibility==='visible'`), 'Clearing the destination restores all college names');
+    check(await evaluate(`!document.querySelector('#campus-finder-map').classList.contains('has-destination') && !document.querySelector('.campus-building-marker.is-selected') && getComputedStyle(document.querySelector('${second} .campus-building-name')).visibility==='hidden'`), 'Clearing the destination folds all college names again');
 };

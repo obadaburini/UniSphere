@@ -77,8 +77,8 @@ function api(route,culture='en') {
         const until=async(expression,label=expression)=>{for(let i=0;i<150;i++){if(await evaluate(expression))return;await delay(100);}throw Error('Timed out: '+label+'; browser errors: '+errors.join('; '));};
         await call('Page.enable');await call('Runtime.enable');await call('Emulation.setFocusEmulationEnabled',{enabled:true});
         await call('Page.addScriptToEvaluateOnNewDocument',{source:`
-            window.plannerResponses=[];window.gpsCalls=0;
-            const originalFetch=window.fetch;window.fetch=async(...args)=>{const response=await originalFetch(...args);if(String(args[0]).includes('/CampusRouting/Route'))window.plannerResponses.push({ok:response.ok,data:await response.clone().json()});return response;};
+            window.plannerResponses=[];window.gpsCalls=0;window.routeDelayMs=0;
+            const originalFetch=window.fetch;window.fetch=async(...args)=>{const isRoute=String(args[0]).includes('/CampusRouting/Route');if(isRoute&&window.routeDelayMs)await new Promise(resolve=>setTimeout(resolve,window.routeDelayMs));const response=await originalFetch(...args);if(isRoute)window.plannerResponses.push({ok:response.ok,data:await response.clone().json()});return response;};
             Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(success,failure){window.gpsCalls++;window.gpsSuccess=success;window.gpsFailure=failure;},watchPosition(){return 1;},clearWatch(){}}});
         `});
         for(const culture of ['ar','en'])for(const theme of ['light','dark'])for(const width of [390,768,1024,1440]){
@@ -116,12 +116,23 @@ function api(route,culture='en') {
                 await evaluate(`document.getElementById('finder-pick-location').click();document.getElementById('finder-pick-location').click();CampusLocation.set({latitude:${origin.latitude},longitude:${origin.longitude}},'manual');`);
                 await until(`document.querySelector('.campus-route-line')&&document.getElementById('campus-walking-route').dataset.navigationState==='navigating'`,'real saved route '+label);
                 check(await evaluate(`document.getElementById('navigator-start').value==='manual'&&!document.getElementById('navigator-show-route').disabled&&document.querySelector('.campus-entrance-marker')!==null`),label+' manual origin and real entrance route');
+                const cardState=await evaluate(`(()=>{const card=document.querySelector('.campus-entrance-label');const selected=document.querySelector('.campus-building-marker.is-selected .campus-building-label');return {building:!!card?.querySelector('.campus-entrance-building'),entrance:!!card?.querySelector('small'),opacity:selected&&getComputedStyle(selected).opacity,focused:!!selected?.closest('.campus-building-marker')?.matches(':focus-visible'),loading:document.querySelector('.navigator-route-loading')?.hidden};})()`);
+                check(cardState.building&&cardState.entrance&&(cardState.opacity==='0'||cardState.focused)&&cardState.loading,label+' one route destination card and no stale loading state '+JSON.stringify(cardState));
                 const response=await evaluate(`plannerResponses.filter(r=>r.ok).at(-1).data`);
                 check(response.totalDistanceMeters>0&&response.durationSeconds>0&&response.destinationEntranceId!=null&&response.roomNumber===205,label+' actual API distance/duration/room/entrance');
                 check(await evaluate(`document.getElementById('walking-route-distance').textContent!== '\u2014'&&document.getElementById('walking-route-time').textContent!=='\u2014'`),label+' actual route metrics visible');
-                await evaluate(`window.previousRequests=plannerResponses.length;document.getElementById('navigator-show-route').click()`);
+                const slowRoute=label==='ar/light/390';
+                await evaluate(`window.routeDelayMs=${slowRoute?750:0};window.previousRequests=plannerResponses.length;document.getElementById('navigator-show-route').click()`);
+                if(slowRoute){
+                    await until(`!document.querySelector('.navigator-route-loading').hidden`,'delayed route loading');
+                    check(await evaluate(`document.querySelector('.navigator-route-loading-text').textContent===uiText('Calculating route...')`),label+' delayed loading uses localized route text');
+                }
                 await until('plannerResponses.length>previousRequests&&!document.getElementById("navigator-show-route").disabled','explicit show route button');
-                check(true,label+' show-route delegates to existing recalculation');
+                check(await evaluate(`document.querySelector('.navigator-route-loading').hidden`),label+' show-route ends without a lingering loading state');
+                if(slowRoute){
+                    await until(`getComputedStyle(document.querySelector('.campus-entrance-label')).opacity==='1'`,'route destination card reveal');
+                    check(await evaluate(`getComputedStyle(document.querySelector('.campus-building-marker.is-selected .campus-building-label')).opacity==='0'`),label+' route card replaces the selected building pill');
+                }
                 await evaluate(`document.getElementById('navigator-fullscreen').click()`);await delay(120);
                 check(await evaluate(`document.querySelector('.navigator-workspace').classList.contains('navigator-fullscreen')&&document.documentElement.scrollWidth<=innerWidth&&!!document.querySelector('.campus-route-line')`),label+' fullscreen preserves route');
                 await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
@@ -129,6 +140,7 @@ function api(route,culture='en') {
                 await evaluate(`document.getElementById('navigator-voice').click()`);
                 check(await evaluate(`document.getElementById('navigator-voice').getAttribute('aria-pressed')==='true'`),label+' existing voice control works');
                 await evaluate(`document.getElementById('navigator-voice').click();document.getElementById('navigator-planner').scrollIntoView({block:'start'});window.scrollTo(0,0)`);await delay(120);
+                await until(`getComputedStyle(document.querySelector('.campus-entrance-label')).opacity==='1'`,'route label ready for screenshot');
                 const shot=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(output,`${culture}-${theme}-${width}.png`),Buffer.from(shot.data,'base64'));
             }
         }

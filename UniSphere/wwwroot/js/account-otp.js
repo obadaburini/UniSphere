@@ -6,8 +6,9 @@
         const error = field.querySelector('[data-valmsg-for="Code"]');
         const label = field.querySelector('label');
         const row = field.querySelector('.otp-digits');
-        if (!source || !error || !row || row.children.length !== 6) return;
+        if (!source || !error || !row) return;
         const digits = [...row.querySelectorAll('.otp-digit')];
+        if (digits.length !== 6) return;
         const normalize = value => value.replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06f0-\u06f9]/g, d => String(d.charCodeAt(0) - 0x06f0)).replace(/[^0-9]/g, '');
         let pending = false;
         const sync = () => {

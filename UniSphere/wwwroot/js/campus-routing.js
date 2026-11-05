@@ -10,6 +10,22 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             const clearButton = document.getElementById("walking-route-clear"), status = document.getElementById("walking-route-status");
             const name = document.getElementById("walking-route-destination");
             const overlay = L.layerGroup().addTo(map);
+            const mapShell = element.closest(".navigator-map-shell");
+            const loading = document.createElement("div");
+            loading.className = "navigator-route-loading";
+            loading.setAttribute("role", "status");
+            loading.hidden = true;
+            const loadingCard = document.createElement("div");
+            loadingCard.className = "navigator-route-loading-card";
+            const loadingIcon = document.createElement("i");
+            loadingIcon.className = "bi bi-sign-turn-right";
+            loadingIcon.setAttribute("aria-hidden", "true");
+            const loadingText = document.createElement("span");
+            loadingText.className = "navigator-route-loading-text";
+            loadingText.textContent = routeText("Calculating route...");
+            loadingCard.append(loadingIcon, loadingText);
+            loading.append(loadingCard);
+            mapShell?.append(loading);
             const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
             let routeReveal = null;
             function finishRouteReveal() {
@@ -44,7 +60,12 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             const accessibility = document.getElementById("walking-route-accessibility");
             let preferredMode = "fastest";
             let destination, request, generation = 0, editing = false;
-            let timer = null, lastKey = null, busy = false, retry = false, lastLocation=null;
+            let timer = null, loadingTimer = null, lastKey = null, busy = false, retry = false, lastLocation=null;
+            function hideLoading() {
+                clearTimeout(loadingTimer);
+                loadingTimer = null;
+                loading.hidden = true;
+            }
             let offEpisode=false, lastReroute=0;
             const voice=window.CampusVoice;
             voice?.initialize(document.getElementById("navigator-voice"),document.getElementById("navigator-voice-status"));
@@ -158,6 +179,8 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             }
             function clear(message, keepVoice=false) {
                 finishRouteReveal();
+                hideLoading();
+                element.classList.remove("has-route");
                 clearTimeout(timer); timer = null; lastKey = null; busy = false; retry = false;
                 stopTracking(); navigation = null; if(!keepVoice)voice?.stop();
                 calculate.textContent = routeText("Recalculate Route");
@@ -168,7 +191,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 metrics(); controls();
                 element.dispatchEvent(new CustomEvent("campus:routing-status", { detail: status.textContent }));
             }
-            function schedule(force = false, rerouting=false) {
+            function schedule(force = false, rerouting=false, showLoading=false) {
                 const location = window.CampusLocation?.get();
                 if (editing) return;
                 const roomField = document.getElementById("navigator-room");
@@ -184,6 +207,10 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 if (key === lastKey && busy) return;
                 if (!rerouting) offEpisode = false;
                 clear(routeText(rerouting ? "You are off route. Recalculating route." : "Calculating route..."),rerouting); lastKey = key; lastLocation=location; busy = true; controls();
+                if (showLoading && mapShell) loadingTimer = setTimeout(() => {
+                    loadingTimer = null;
+                    if (busy) loading.hidden = false;
+                }, 350);
                 timer = setTimeout(() => { timer = null; route(); }, 100);
             }
             async function json(url, signal) {
@@ -241,7 +268,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                         element.dispatchEvent(new CustomEvent("campus:routing-status", { detail: status.textContent }));
                     }
                 } finally {
-                    if (current === generation) { busy = false; controls(); }
+                    if (current === generation) { hideLoading(); busy = false; controls(); }
                 }
             }
             function displayRoute(result, location) {
@@ -259,10 +286,15 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 L.circleMarker(points[0], { radius: 5, color: "#fff", weight: 2, fillColor: "#516783", fillOpacity: 1, interactive: false }).addTo(overlay);
                 const entranceLabel = document.createElement("span"); entranceLabel.className = "campus-entrance-label";
                 const entranceIcon = document.createElement("span");
+                entranceIcon.className = "campus-entrance-icon";
                 entranceIcon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h16M6 21V3h12v18M10 3v18m4-10v2"/></svg>';
-                const entranceName = document.createElement("span"); entranceName.dir = "auto";
+                const entranceDetails = document.createElement("span"); entranceDetails.className = "campus-entrance-details";
+                const buildingName = document.createElement("strong"); buildingName.className = "campus-entrance-building"; buildingName.dir = "auto";
+                buildingName.textContent = destination?.name || result.destinationName;
+                const entranceName = document.createElement("small"); entranceName.dir = "auto";
                 entranceName.textContent = result.destinationEntranceId ? result.requestedSectionCode ? routeText("Entrance {0}",result.requestedSectionCode) : routeText("Destination entrance") : routeText("Walking route end");
-                entranceLabel.append(entranceIcon,entranceName);
+                entranceDetails.append(buildingName,entranceName);
+                entranceLabel.append(entranceIcon,entranceDetails);
                 L.marker(points[points.length - 1], { icon:L.divIcon({className:"campus-entrance-marker",html:entranceLabel,iconSize:[18,18],iconAnchor:[9,9]}),
                     keyboard:false,interactive:false,zIndexOffset:1000 }).addTo(overlay);
                 name.textContent = destination?.name || result.destinationName;
@@ -276,6 +308,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 revealRoute([outline, navigation.remaining], entranceLabel);
                 calculate.textContent = routeText("Recalculate Route");
                 panel.dataset.navigationState = "navigating";
+                element.classList.add("has-route");
                 voice?.begin(points,lengths,offEpisode,result.steps || []);
                 const instructions = document.getElementById("walking-route-steps");
                 instructions?.replaceChildren();
@@ -306,7 +339,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             element.addEventListener("campus:paths-changed", () => {
                 clear(routeText("Walking paths changed.")); if (!editing) schedule();
             });
-            calculate.addEventListener("click", () => schedule(true));
+            calculate.addEventListener("click", () => schedule(true, false, true));
             clearButton.addEventListener("click", () => { if (destination?.isSecurityOffice) element.dispatchEvent(new CustomEvent("campus:clear-office")); clear(routeText("Route cleared. Select a destination or update your location to start again.")); });
             const suspend = () => { finishRouteReveal(); voice?.stop(); stopTracking(); if (busy) clear(routeText("Navigation paused. Update your location to resume.")); };
             window.addEventListener("pagehide", suspend);

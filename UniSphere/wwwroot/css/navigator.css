@@ -113,6 +113,9 @@ body.navigator-expanded { overflow:hidden; }
 .campus-building-name { max-width:125px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
 .campus-building-code { display:none; flex:none; font-size:10px; background:var(--blue-soft,#edf5ff); color:var(--primary,#076bea); border-radius:5px; padding:1px 5px; }
 .campus-building-marker:is(.is-hovered,.is-selected,:focus-visible) .campus-building-label { transform:translateX(-50%) scale(1); transition-duration:var(--marker-in); }
+.campus-building-marker.is-selected .campus-building-label { background:color-mix(in srgb,var(--surface,#fff) 72%,transparent); }
+.has-route .campus-building-marker.is-selected .campus-building-label { opacity:0 !important; pointer-events:none; transition:none !important; }
+.has-route .campus-building-marker.is-selected:focus-visible .campus-building-label { opacity:1 !important; pointer-events:auto; }
 .campus-building-marker:is(.is-hovered,.is-selected,:focus-visible) .campus-building-name { max-width:200px; white-space:normal; }
 .campus-building-marker:is(.is-hovered,.is-selected,:focus-visible) .campus-building-code:not([hidden]) { display:block; }
 .campus-building-marker.is-selected .campus-building-symbol { color:#fff; background:#086ae4; border-radius:7px; padding:6px; }
@@ -123,28 +126,37 @@ body.navigator-expanded { overflow:hidden; }
 .campus-building-marker:is(.label-to-right,.label-to-left):is(.is-hovered,.is-selected,:focus-visible) .campus-building-label { transform:translateX(0) scale(1); }
 .campus-building-marker.label-to-right .campus-building-label::after { left:4px; }
 .campus-building-marker.label-to-left .campus-building-label::after { left:auto; right:4px; }
-/* A destination keeps its full label; other buildings become circles at their coordinates. */
-.has-destination .campus-building-marker:not(.is-selected)::after { display:none; }
-.has-destination .campus-building-marker:not(.is-selected) .campus-building-label {
+/* Keep building names folded until a marker is hovered, focused, or selected. */
+.campus-building-marker:not(.is-selected)::after { display:none; }
+.campus-building-marker:not(.is-selected) .campus-building-label {
     left:50%; right:auto; bottom:4px; width:36px; height:36px; max-width:none;
     display:grid; place-items:center; padding:0; border-radius:50%;
     transform:translateX(-50%); transform-origin:center;
 }
-.has-destination .campus-building-marker:not(.is-selected) .campus-building-label::after,
-.has-destination .campus-building-marker:not(.is-selected) .campus-building-code { display:none; }
-.has-destination .campus-building-marker:not(.is-selected) .campus-building-name {
+.campus-building-marker:not(.is-selected) .campus-building-label::after,
+.campus-building-marker:not(.is-selected) .campus-building-code { display:none; }
+.campus-building-marker:not(.is-selected) .campus-building-name {
     position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%);
     width:max-content; max-width:210px; white-space:normal; text-align:center;
     padding:7px 10px; border-radius:8px; background:var(--surface,#fff); color:var(--text,#10264a);
     box-shadow:0 3px 12px #10264a26; opacity:0; visibility:hidden; pointer-events:none;
     transition:opacity 150ms ease-out;
 }
-.has-destination .campus-building-marker:not(.is-selected):is(.is-hovered,:focus-visible) .campus-building-name { opacity:1; visibility:visible; }
-.has-destination .campus-building-marker.label-to-left:not(.is-selected) .campus-building-name { left:auto; right:0; transform:none; }
-.has-destination .campus-building-marker.label-to-right:not(.is-selected) .campus-building-name { left:0; transform:none; }
+.campus-building-marker:not(.is-selected):is(.is-hovered,:focus-visible) .campus-building-name { opacity:1; visibility:visible; }
+.campus-building-marker.label-to-left:not(.is-selected) .campus-building-name { left:auto; right:0; transform:none; }
+.campus-building-marker.label-to-right:not(.is-selected) .campus-building-name { left:0; transform:none; }
 .campus-entrance-marker { background:#086ae4; border:3px solid #fff; border-radius:50%; box-shadow:0 3px 8px #10264a40; }
-.campus-entrance-label { position:absolute; top:19px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:5px; width:max-content; max-width:210px; padding:6px 9px; background:#086ae4; color:#fff; border-radius:8px; font-family:inherit; font-size:12px; font-weight:600; line-height:1.4; box-shadow:0 3px 10px #10264a30; }
-.campus-entrance-label svg { display:block; width:16px; height:16px; }
+.campus-entrance-label { position:absolute; top:23px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:9px; width:max-content; max-width:min(220px,70vw); padding:8px 11px; background:color-mix(in srgb,var(--surface,#fff) 94%,transparent); color:var(--text,#10264a); border:1px solid var(--border,#d6e1ee); border-radius:11px; font-family:inherit; line-height:1.3; box-shadow:0 5px 18px #10264a30; backdrop-filter:blur(6px); }
+.campus-entrance-icon { display:grid; place-items:center; flex:none; width:30px; height:30px; border-radius:8px; background:var(--blue-soft,#edf5ff); color:var(--primary,#076bea); }
+.campus-entrance-label svg { display:block; width:18px; height:18px; }
+.campus-entrance-details { display:grid; min-width:0; gap:2px; }
+.campus-entrance-building { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:700; }
+.campus-entrance-details small { color:var(--text-muted,#516783); font-size:11px; font-weight:600; }
+.navigator-route-loading { position:absolute; inset:0; z-index:750; display:grid; place-items:center; background:color-mix(in srgb,var(--surface,#fff) 25%,transparent); pointer-events:none; }
+.navigator-route-loading[hidden] { display:none; }
+.navigator-route-loading-card { display:flex; align-items:center; gap:10px; max-width:calc(100% - 32px); padding:12px 16px; background:var(--surface,#fff); color:var(--text,#10264a); border:1px solid var(--border,#d6e1ee); border-radius:12px; box-shadow:0 8px 28px #10264a35; font-size:13px; font-weight:650; }
+.navigator-route-loading-card .bi { color:var(--primary,#076bea); font-size:20px; line-height:1; animation:navigator-route-pulse 1.4s ease-in-out infinite; }
+@keyframes navigator-route-pulse { 50% { opacity:.45; } }
 .navigator-map-legend { position:absolute; bottom:24px; inset-inline-end:12px; z-index:700; display:flex; align-items:center; gap:12px; padding:8px 10px; background:var(--surface); color:var(--text); border-radius:10px; box-shadow:0 3px 14px #10264a20; font-size:.7rem; pointer-events:none; }
 .navigator-map-legend>span { display:flex; align-items:center; gap:5px; }
 .navigator-map-legend svg { width:16px; height:16px; color:var(--text-muted); }
@@ -152,18 +164,11 @@ body.navigator-expanded { overflow:hidden; }
 @media(prefers-reduced-motion:reduce) {
     .campus-building-marker .campus-building-label,
     .campus-building-marker:is(.is-hovered,.is-selected,:focus-visible) .campus-building-label { transition:none; }
-    .has-destination .campus-building-marker .campus-building-name { transition:none; }
+    .campus-building-marker .campus-building-name { transition:none; }
+    .navigator-route-loading-card .bi { animation:none; }
 }
 @media(max-width:600px) {
     .navigator-map-legend { bottom:46px; gap:8px; padding:6px 8px; font-size:.65rem; }
 }
-
-/* Colliding labels become accessible compact markers; names remain in the DOM and select. */
-.campus-building-label { transform:translateX(-50%) scale(1); font-size:11px; padding:5px 8px; max-width:180px; }
-.campus-building-marker.label-to-right .campus-building-label,.campus-building-marker.label-to-left .campus-building-label { transform:translateX(0) scale(1); }
-#campus-finder-map:not(.has-destination) .is-label-crowded:not(.is-hovered):not(:focus-visible) .campus-building-label { width:30px; height:30px; padding:0; display:grid; place-items:center; border-radius:50%; bottom:4px; }
-#campus-finder-map:not(.has-destination) .is-label-crowded:not(.is-hovered):not(:focus-visible) .campus-building-name,
-#campus-finder-map:not(.has-destination) .is-label-crowded:not(.is-hovered):not(:focus-visible) .campus-building-code,
-#campus-finder-map:not(.has-destination) .is-label-crowded:not(.is-hovered):not(:focus-visible) .campus-building-label::after { display:none; }
 
 .navigator-map-legend { left:12px; right:auto; bottom:40px; inset-inline-end:auto; }

@@ -8,11 +8,15 @@
         const row = field.querySelector('.otp-digits');
         if (!source || !error || !row || row.children.length !== 6) return;
         const digits = [...row.querySelectorAll('.otp-digit')];
-        const normalize = value => value.replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) % 16)).replace(/[^0-9]/g, '');
+        const normalize = value => value.replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06f0-\u06f9]/g, d => String(d.charCodeAt(0) - 0x06f0)).replace(/[^0-9]/g, '');
+        let pending = false;
         const sync = () => {
             source.value = digits.map(input => input.value).join('');
             source.dispatchEvent(new Event('input', { bubbles: true }));
             source.dispatchEvent(new Event('change', { bubbles: true }));
+            if (!pending && digits.every(input => /^[0-9]$/.test(input.value))) queueMicrotask(() => {
+                if (!pending) source.form.requestSubmit(source.form.querySelector('button[type="submit"]'));
+            });
         };
         const animate = input => {
             input.classList.remove('otp-entered');
@@ -30,7 +34,7 @@
         };
         for (let index = 0; index < 6; index++) {
             const input = digits[index];
-            input.type = 'text'; input.inputMode = 'numeric'; input.maxLength = 1;
+            input.type = 'text'; input.inputMode = 'numeric'; input.maxLength = 6;
             input.autocomplete = index === 0 ? 'one-time-code' : 'off';
             input.className = 'otp-digit'; input.id = 'otp-digit-' + index;
             input.setAttribute('aria-label', label.textContent.trim() + ' ' + (index + 1) + ' / 6');
@@ -73,20 +77,63 @@
         new MutationObserver(updateError).observe(error, { childList: true, subtree: true, characterData: true });
         updateError();
         const form = source.form;
-        let pending = false;
-        const success = document.createElement('div');
-        success.className = 'otp-success';
-        success.setAttribute('role', 'status');
-        const check = document.createElement('i');
-        check.className = 'bi bi-check-lg';
-        check.setAttribute('aria-hidden', 'true');
-        success.append(check);
-        row.append(success);
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+        const status = field.querySelector('[data-otp-status]');
+        const indicator = field.querySelector('.otp-result');
+        const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+        const motion = async (element, frames, options) => {
+            if (reduced.matches) return;
+            const animation = element.animate(frames, options);
+            await animation.finished.catch(() => {});
+        };
+        // Both outcomes share the same geometry and timeline. Boxes stay opaque until overlapping.
+        const showResult = async verified => {
+            indicator.querySelectorAll('path').forEach(path => path.getAnimations().forEach(animation => animation.cancel()));
+            field.dataset.outcome = verified ? 'success' : 'error';
+            const bounds = row.getBoundingClientRect();
+            const offsets = digits.map(input => {
+                const box = input.getBoundingClientRect();
+                return bounds.left + bounds.width / 2 - box.left - box.width / 2;
+            });
+            digits.forEach(input => input.blur());
+            await Promise.all(digits.map((input, index) => motion(input, [
+                { transform: 'translateX(0) rotate(0deg)', color: 'var(--text)', offset: 0 },
+                { transform: 'translateX(0) rotate(0deg)', color: 'transparent', offset: .18 },
+                { transform: 'translateX(' + offsets[index] + 'px) rotate(' + (index % 2 ? 7 : -7) + 'deg) scale(.94)', opacity: 1, offset: .82 },
+                { transform: 'translateX(' + offsets[index] + 'px) rotate(0deg) scale(1)', color: 'transparent', opacity: 1 }
+            ], { duration: 620, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards' })));
+            indicator.dataset.visible = 'true';
+            digits.forEach(input => input.style.opacity = '0');
+            await motion(indicator, [{ transform: 'scale(.94)' }, { transform: 'scale(1.09)', offset: .55 }, { transform: 'scale(1)' }], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)' });
+            const paths = [...indicator.querySelectorAll(verified ? '.otp-check' : '.otp-cross')];
+            await Promise.all(paths.map((path, index) => {
+                const length = path.getTotalLength() + 1;
+                return motion(path, [{ strokeDasharray: length, strokeDashoffset: length }, { strokeDasharray: length, strokeDashoffset: 0 }], { duration: 280, delay: index * 65, easing: 'ease-out', fill: 'forwards' });
+            }));
+            status.textContent = verified ? field.dataset.successText : error.textContent;
+            if (!verified) await motion(indicator, [{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }], { duration: 260, easing: 'ease-out' });
+            await pause(reduced.matches ? 150 : verified ? 500 : 850);
+            if (!verified) {
+                indicator.dataset.visible = 'false';
+                digits.forEach(input => { input.value = ''; input.style.opacity = ''; });
+                source.value = '';
+                await Promise.all(digits.map((input, index) => {
+                    input.getAnimations().forEach(animation => animation.cancel());
+                    return motion(input, [{ transform: 'translateX(' + offsets[index] + 'px) scale(.94)', opacity: 0 }, { transform: 'translateX(0) scale(1)', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' });
+                }));
+                delete field.dataset.outcome;
+                status.textContent = '';
+                digits.forEach(input => input.setAttribute('aria-invalid', 'true'));
+            }
+        };
         form.addEventListener('submit', async event => {
+            if (pending) { event.preventDefault(); return; }
             if (event.submitter?.formNoValidate) return; // Resend keeps its existing POST flow.
             event.preventDefault();
-            if (pending || !form.reportValidity() || (window.jQuery && !window.jQuery(form).valid())) return;
+            if (pending || !digits.every(input => /^[0-9]$/.test(input.value)) || !form.reportValidity() || (window.jQuery && !window.jQuery(form).valid())) return;
             pending = true;
+            field.classList.add('otp-pending');
+            status.textContent = field.dataset.pendingText;
             const buttons = [...form.querySelectorAll('button[type="submit"]')];
             const body = new FormData(form); // Includes Code, identifier and the antiforgery token.
             buttons.forEach(button => { button.disabled = true; });
@@ -106,19 +153,9 @@
                     row.classList.remove('otp-rejected');
                     error.textContent = '';
                     error.classList.remove('field-validation-error');
-                    const bounds = row.getBoundingClientRect();
-                    digits.forEach(input => {
-                        const box = input.getBoundingClientRect();
-                        input.style.setProperty('--otp-merge-x', (bounds.x + bounds.width / 2 - box.x - box.width / 2) + 'px');
-                        input.readOnly = true; input.blur();
-                    });
-                    const announcement = document.createElement('span');
-                    announcement.className = 'visually-hidden';
-                    announcement.textContent = document.documentElement.lang === 'ar' ? 'تم التحقق من الرمز بنجاح' : 'Code verified successfully';
-                    success.append(announcement);
+                    field.classList.remove('otp-pending');
                     field.classList.add('otp-verified');
-                    // The reset grant remains in TempData until this single navigation.
-                    await new Promise(resolve => setTimeout(resolve, matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 1000));
+                    await showResult(true);
                     location.assign(destination.href);
                     return;
                 }
@@ -134,14 +171,18 @@
                     }
                 }
                 updateError();
-                row.classList.remove('otp-rejected'); void row.offsetWidth; row.classList.add('otp-rejected');
+                field.classList.remove('otp-pending');
+                if (result.errors.Code?.length) await showResult(false);
+                else status.textContent = '';
                 digits[0].focus();
             } catch {
                 // Never replay a possibly consumed OTP after an uncertain network response.
                 error.textContent = window.uiText?.('Something went wrong. Please try again.') || (document.documentElement.lang === 'ar' ? 'تعذر إتمام الطلب. حاول مرة أخرى.' : 'Unable to complete the request. Please try again.');
+                status.textContent = '';
                 updateError();
             } finally {
                 if (!field.classList.contains('otp-verified')) {
+                    field.classList.remove('otp-pending');
                     pending = false;
                     buttons.forEach(button => { button.disabled = false; });
                     digits.forEach(input => { input.readOnly = false; });
@@ -149,6 +190,7 @@
                 }
             }
         });
+        digits[0].focus();
         source.form.addEventListener('reset', () => setTimeout(() => { digits.forEach(input => { input.value = ''; }); sync(); }, 0));
     });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, { once: true });

@@ -88,3 +88,8 @@ html[dir=rtl] .account-card.dropdown-menu-end { right:auto; left:0; }
     .primary-nav::before { transition:none; }
     .theme-toggle,.language-switch button,.navbar .account-toggle { transition:none; }
 }
+.account-avatar { position:relative; overflow:hidden; }
+.account-avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
+.account-avatar img[hidden] { display:none; }
+.account-toggle .account-avatar { display:grid; place-items:center; width:30px; height:30px; margin:0; border:0; background:transparent; color:inherit; border-radius:50%; }
+.account-initials { font-size:.9rem; font-weight:700; }

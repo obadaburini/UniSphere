@@ -1,11 +1,12 @@
 @model UniSphere.ViewModels.LostAndFound.LostAndFoundForm
 @{ ViewData["Title"] = Model.Id == null ? T["Report a found item"].Value : T["Edit found item"].Value; }
 <link rel="stylesheet" href="~/css/lost-and-found.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/feature-motion.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/lost-found-camera.css" asp-append-version="true" />
 <span class="eyebrow">@T["Lost & Found"]</span>
 <h1>@ViewData["Title"]</h1>
 <p>@T["Report an item you found and select the security office receiving it."]</p>
-<form asp-action="@(Model.Id == null ? "Create" : "Edit")" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="card shadow-sm p-4 lf-form" data-report-form>
+<form asp-action="@(Model.Id == null ? "Create" : "Edit")" asp-route-id="@Model.Id" data-report-create="@((Model.Id == null).ToString().ToLowerInvariant())" method="post" enctype="multipart/form-data" class="card shadow-sm p-4 lf-form" data-report-form>
     <div asp-validation-summary="All" class="text-danger" role="alert"></div>
     @if (Model.Id != null) { <input asp-for="RowVersion" type="hidden" /> }
     <fieldset class="mb-4 pb-3 border-bottom">
@@ -43,7 +44,7 @@
 </form>
 <partial name="~/Views/LostAndFound/_CameraCapture.cshtml" />
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+    <partial name="_ValidationScriptsPartial" /> <script src="~/js/report-success.js" asp-append-version="true"></script>
     <script src="~/js/lost-and-found.js" asp-append-version="true"></script>
     <script src="~/js/card-readiness.js" asp-append-version="true"></script>
     <script src="~/js/card-processor.js" asp-append-version="true"></script>

@@ -29,10 +29,11 @@
     </div>
 </div>
 @if (Model.Count == 0) { <div class="empty-state"><i class="bi bi-box-seam fs-2 text-secondary" aria-hidden="true"></i><h2 class="h5 mt-3">@T[emptyMessage]</h2><p class="text-secondary mb-0">@T["Found something on campus? Add an item to help it reach its owner."]</p></div> }
+@if (ViewData["CreatedReportId"] is int) { <div class="report-success-panel" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i><span>@T["Report saved successfully."]</span></div> }
 <div class="row g-3">
 @foreach (var item in Model)
 {
-    <div class="col-12 col-md-6 col-xl-4"><article class="card shadow-sm h-100 lf-card" aria-labelledby="item-@item.Id">
+    <div class="col-12 col-md-6 col-xl-4"><article class="card shadow-sm h-100 lf-card" data-created-report="@((ViewData["CreatedReportId"] is int createdId && createdId == item.Id).ToString().ToLowerInvariant())" data-morph-card aria-labelledby="item-@item.Id">
         @if (item.IsUniversityCard)
         {
             <div class="lf-private"><i class="bi bi-person-vcard fs-2 mb-1" aria-hidden="true"></i><span class="small">@T["Card image visible to administrators only."]</span></div>
@@ -53,7 +54,7 @@
 
             <dl class="lf-card-facts"><dt>@T["Found location"]</dt><dd>@item.FoundLocation</dd><dt>@T["Security office"]</dt><dd class="mb-0">@item.SecurityOffice</dd></dl>
             <div class="lf-card-actions mt-auto pt-2 border-top">
-                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-eye" aria-hidden="true"></i> @T["Details"]</a>
+                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm" data-morph-details><i class="bi bi-eye" aria-hidden="true"></i> @T["Details"]</a>
                 @if (item.IsOwner)
                 {
                 <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil" aria-hidden="true"></i> @T["Edit"]</a>
@@ -66,3 +67,6 @@
 </div>
 
 <partial name="_ListPagination" />
+
+<link rel="stylesheet" href="~/css/feature-motion.css" asp-append-version="true" />
+@section Scripts { <script src="~/js/report-success.js" asp-append-version="true"></script><script src="~/js/card-morph.js" asp-append-version="true"></script> }

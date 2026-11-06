@@ -19,3 +19,16 @@
 .profile-save { justify-self:end; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:190px; min-height:46px; margin-top:5px; border-radius:11px; }
 @media(max-width:700px) { .profile-shell { grid-template-columns:1fr; }.profile-identity { min-height:230px; border-inline-end:0; border-bottom:1px solid var(--border); }.profile-avatar { width:88px; height:88px; font-size:2.5rem; }.profile-form { padding:24px 20px; }.profile-save { width:100%; } }
 @media(prefers-reduced-motion:reduce) { .profile-page * { scroll-behavior:auto!important; } }
+.profile-avatar { border:4px solid transparent; background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(135deg,var(--primary),var(--teal,#00a99a),var(--purple,#9162df)) border-box; box-shadow:0 10px 28px color-mix(in srgb,var(--primary) 20%,transparent); transition:transform 220ms cubic-bezier(.22,1,.36,1),box-shadow 220ms ease-out; }
+.profile-avatar:hover { transform:translateY(-3px) scale(1.025); box-shadow:0 15px 34px color-mix(in srgb,var(--primary) 26%,transparent); }
+.profile-initials { font-size:2.1rem; font-weight:700; line-height:1; }
+@media(prefers-reduced-motion:reduce) { .profile-avatar { transition:none; }.profile-avatar:hover { transform:none; } }
+.profile-avatar { overflow:hidden; }
+.profile-avatar > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
+.profile-avatar > img[hidden] { display:none; }
+.profile-avatar::after { display:none; }
+.profile-photo-controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:0 0 18px; margin:0; border:0; border-bottom:1px solid var(--border); min-width:0; }
+.profile-photo-controls legend { font-size:1rem; font-weight:600; margin-bottom:8px; }
+.profile-photo-controls input[type=file],.profile-photo-controls small,.profile-photo-controls .text-danger { width:100%; }
+.profile-photo-controls small { color:var(--text-muted); font-size:.8rem; }
+.profile-photo-controls .btn { min-height:42px; }

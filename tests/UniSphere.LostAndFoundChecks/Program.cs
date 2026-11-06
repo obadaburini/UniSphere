@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using System.ComponentModel.DataAnnotations;
 using System.Net;
 using System.Security.Claims;
@@ -21,6 +22,7 @@ using UniSphere.Services.LostAndFound;
 using UniSphere.Services;
 using UniSphere.ViewModels.LostAndFound;
 
+if (args.FirstOrDefault(a=>a.StartsWith("--motion-gifs=",StringComparison.Ordinal)) is string gifs) { await FeatureMotionRecordings.ExportAsync(gifs.Split('=',2)[1]); return; }
 var checks = 0;
 void Check(bool value, string label)
 {
@@ -29,6 +31,9 @@ void Check(bool value, string label)
     checks++;
 }
 
+var profileFeedback = args.Contains("--profile-feedback-only") || args.Contains("--profile-feedback-browser");
+var motionBrowser = args.Contains("--motion-browser") || args.Contains("--profile-feedback-browser");
+var browserDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 var imageChecksOnly = args.Contains("--image-checks-only");
 if (args.Contains("--provider-checks-only"))
 {
@@ -61,10 +66,29 @@ var storageLogs = new StorageLogCapture();
 builder.Logging.AddProvider(storageLogs);
 builder.Services.AddUniSphereLocalization();
 builder.Services.AddControllersWithViews();
+if (motionBrowser || profileFeedback) {
+    builder.Services.AddScoped<CampusDirectory>(); builder.Services.AddScoped<SecurityOfficeNavigation>();
+    builder.Services.AddScoped<CampusPathService>();
+    builder.Services.AddScoped<MaintenancePhotoStorage>();
+    builder.Services.AddScoped<MaintenanceReportSubmissionService>();
+    builder.Services.AddSingleton<StudentEmailCooldown>();
+    builder.Services.AddScoped<UniSphere.Services.Email.StudentAuthEmailService>();
+    builder.Services.Configure<UniSphere.Services.Email.EmailOptions>(_=>{});
+    builder.Services.Configure<UniSphere.Services.Email.SmtpOptions>(_=>{});
+    builder.Services.AddScoped<UniSphere.Services.Email.IEmailSender, UniSphere.Services.Email.SmtpEmailSender>();
+    builder.Services.AddSingleton(new MicrosoftUniversityOptions());
+}
 builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
 builder.Services.AddAuthentication("Fixture").AddScheme<AuthenticationSchemeOptions, FixtureAuthentication>("Fixture", _ => { });
 builder.Services.AddAuthorization();
-builder.Services.AddIdentityCore<ApplicationUser>().AddRoles<Microsoft.AspNetCore.Identity.IdentityRole>().AddEntityFrameworkStores<ApplicationDbContext>();
+if(profileFeedback) {
+    builder.Services.AddAuthentication(options=>options.DefaultScheme="ProfileTest")
+        .AddPolicyScheme("ProfileTest",null,options=>options.ForwardDefaultSelector=context=>context.Request.Headers.ContainsKey("X-Fixture-Role")?"Fixture":IdentityConstants.ApplicationScheme).AddIdentityCookies();
+    builder.Services.Configure<IdentityOptions>(options=>options.ClaimsIdentity.UserIdClaimType=ClaimTypes.NameIdentifier);
+}
+builder.Services.AddScoped<ProfilePhotoService>();
+builder.Services.AddScoped<ImageCleanup>();
+builder.Services.AddIdentityCore<ApplicationUser>().AddRoles<Microsoft.AspNetCore.Identity.IdentityRole>().AddEntityFrameworkStores<ApplicationDbContext>().AddSignInManager();
 builder.Services.AddScoped<ICampusImageStorage, CampusImageStorage>();
 var failure = new SaveFailure();
 var metrics = new QueryMetrics();
@@ -77,6 +101,10 @@ builder.Services.AddScoped<ILostAndFoundImageStorage, LostAndFoundImageStorage>(
 builder.Services.AddScoped<LostAndFoundWorkflow>();
 await using var app = builder.Build();
 app.UseStaticFiles();
+if(motionBrowser) {
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(Path.GetFullPath("UniSphere/wwwroot")) });
+    app.MapPost("/__motion/stop",()=>{browserDone.TrySetResult();return Results.Ok();});
+}
 app.UseRouting();
 app.UseRequestLocalization();
 app.UseAuthentication();
@@ -263,6 +291,52 @@ try
         var values = new Dictionary<string, string> { ["FoundLocation"] = "Library", ["SecurityOfficeId"] = "1", ["StudentUniversityNumber"] = number };
         if (card != null) values["IsUniversityCard"] = card.Value.ToString();
         return values;
+    }
+    if(profileFeedback) {
+        await ProfileFeedbackChecks.RunAsync(db,scope.ServiceProvider,client.BaseAddress!,png,blobs,Check);
+        if(!motionBrowser){Console.WriteLine($"All {checks} profile feedback checks passed; disposable database will be removed.");return;}
+    }
+    if (args.Contains("--report-motion-only") || motionBrowser)
+    {
+        db.SecurityOffices.Add(new SecurityOffice { Name="Motion check office", IsActive=true, Latitude=32.06, Longitude=36.15 }); await db.SaveChangesAsync();
+        client.DefaultRequestHeaders.Add("X-UniSphere-Report","1");
+        var before=await db.LostAndFoundItems.CountAsync();
+        using(var invalid=await Post("/LostAndFound/Create",Fields(null),"/LostAndFound/Create",png)) {
+            var payload=System.Text.Json.JsonDocument.Parse(await invalid.Content.ReadAsStringAsync());
+            Check(payload.RootElement.GetProperty("saved").GetBoolean()==false && payload.RootElement.TryGetProperty("errors",out _),"Invalid submission returns errors, never success");
+        }
+        Check(await db.LostAndFoundItems.CountAsync()==before,"Invalid enhanced submission writes no report");
+        using(var denied=await Post("/LostAndFound/Create",Fields(false),"/LostAndFound/Create",png,antiforgery:false))
+            Check(denied.StatusCode==HttpStatusCode.BadRequest,"Enhanced form still requires antiforgery");
+        using(var saved=await Post("/LostAndFound/Create",Fields(false),"/LostAndFound/Create",png)) {
+            var payload=System.Text.Json.JsonDocument.Parse(await saved.Content.ReadAsStringAsync());
+            var id=payload.RootElement.GetProperty("id").GetInt32();
+            Check(payload.RootElement.GetProperty("saved").GetBoolean() && await db.LostAndFoundItems.AnyAsync(x=>x.Id==id && x.UserId==user),"Success is returned only for a persisted report owned by the caller");
+            Check(payload.RootElement.GetProperty("redirectUrl").GetString()=="/LostAndFound?filter=mine","Enhanced success navigates to the caller's report list");
+            var list=await Html("/LostAndFound?filter=mine");
+            Check(list.Contains("data-created-report=\"true\"") && list.Contains("Report saved successfully."),"New report list carries a server-confirmed success marker");
+            Check(!(await Html("/LostAndFound?filter=mine")).Contains("data-created-report=\"true\""),"Success marker is consumed once, not replayed on refresh");
+        }
+        Check(await db.LostAndFoundItems.CountAsync()==before+1,"One accepted POST creates one report");
+        Console.WriteLine($"All {checks} report motion integration checks passed; disposable database will be removed.");
+        if(motionBrowser) {
+            var imported=System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(Path.GetTempPath(),"unisphere-campus-markers.json")));
+            foreach(var marker in imported.RootElement.GetProperty("en").EnumerateArray()) {
+                var codes=marker.GetProperty("code").GetString()!.Split(" / ");
+                var building=new UniSphere.Models.Campus.Building { Name=marker.GetProperty("name").GetString()!, Code=codes[0], ReferenceKey=codes[0].StartsWith("zu-",StringComparison.OrdinalIgnoreCase)?codes[0].ToLowerInvariant():null, Category=marker.GetProperty("category").GetString()!, Latitude=marker.GetProperty("latitude").GetDouble(), Longitude=marker.GetProperty("longitude").GetDouble(), ImagePath=marker.GetProperty("imagePath").ValueKind==System.Text.Json.JsonValueKind.String?marker.GetProperty("imagePath").GetString():null };
+                foreach(var code in codes.Skip(1))building.AdditionalCodes.Add(new(){Value=code});
+                foreach(var college in marker.GetProperty("colleges").EnumerateArray()) building.Contents.Add(new(){Name=college.GetProperty("name").GetString()!,Type=UniSphere.Models.Campus.BuildingContentType.College});
+                db.Buildings.Add(building);
+            }
+            await db.SaveChangesAsync();
+            var manager=app.Services.GetRequiredService<Microsoft.AspNetCore.Identity.RoleManager<Microsoft.AspNetCore.Identity.IdentityRole>>();
+            foreach(var r in new[]{"SuperAdmin","CampusAdmin","LostFoundAdmin","MaintenanceAdmin","Student","Admin"})await manager.CreateAsync(new(r));
+            var userManager=scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<ApplicationUser>>();
+            await userManager.AddToRoleAsync((await userManager.FindByIdAsync("reporter"))!,"SuperAdmin");
+            Console.WriteLine("MOTION BROWSER READY: "+app.Urls.Single());
+            await Task.WhenAny(browserDone.Task,Task.Delay(TimeSpan.FromMinutes(15)));
+        }
+        return;
     }
     bool ReviewSubmit(string html, string expected)
     {

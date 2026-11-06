@@ -12,6 +12,8 @@ public class MaintenanceCreateViewModel
     [EnumDataType(typeof(MaintenanceLocationType)), Display(Name = "Location type")] public MaintenanceLocationType? LocationType { get; set; }
     public Guid? SubmissionId { get; set; }
     public bool ConfirmSimilar { get; set; }
+    // Files are optional and are validated by MaintenancePhotoStorage before saving.
+    [Microsoft.AspNetCore.Mvc.ModelBinding.Validation.ValidateNever]
     public List<IFormFile> Photos { get; set; } = [];
     [BindNever] public bool HasSimilar { get; set; }
     [BindNever] public Dictionary<int, string[]> BuildingSections { get; set; } = [];

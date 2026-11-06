@@ -8,6 +8,19 @@
 <div class="directory-grid">
 @foreach (var b in Model) {
 var farouq = b.Code.Contains("أ");
-<article class="directory-card"><div class="directory-photo"><img src="@(Url.Content(b.ImagePath ?? (farouq ? "~/images/campus/farouq-building.jpg" : "~/images/campus/zarqa-campus-view.jpg")))" alt="@T[b.ImagePath != null ? b.Name : farouq ? "Farouq building at Zarqa University" : "Zarqa University courtyard — general campus photograph"]" width="1280" height="853" loading="lazy" /><span>@T[b.ImagePath != null ? b.Name : farouq ? "Farouq building" : "General campus photograph"]</span></div><div class="directory-card-body"><div class="directory-card-title"><span class="building-icon"><i class="bi bi-buildings" aria-hidden="true"></i></span><div><h2>@T[b.Name]</h2><span class="building-code">@T["Building code"]: <bdi>@b.Code</bdi></span></div></div><ul>@foreach(var faculty in b.Services.Split(" · ", StringSplitOptions.RemoveEmptyEntries)) { <li><i class="bi bi-mortarboard" aria-hidden="true"></i> @T[faculty]</li> }</ul><div class="directory-card-actions"><partial name="_NavigatorAction" model="b" />@if(b.BuildingId.HasValue) { <a asp-action="Building" asp-route-id="@b.BuildingId" class="directory-details"><i class="bi bi-eye" aria-hidden="true"></i> @T["View Details"]</a> }</div></div></article>
+<article class="directory-card" data-morph-card><div class="directory-photo"><img src="@(Url.Content(b.ImagePath ?? (farouq ? "~/images/campus/farouq-building.jpg" : "~/images/campus/zarqa-campus-view.jpg")))" alt="@T[b.ImagePath != null ? b.Name : farouq ? "Farouq building at Zarqa University" : "Zarqa University courtyard — general campus photograph"]" width="1280" height="853" loading="lazy" /><span>@T[b.ImagePath != null ? b.Name : farouq ? "Farouq building" : "General campus photograph"]</span></div><div class="directory-card-body"><div class="directory-card-title"><span class="building-icon"><i class="bi @(b.Colleges.FirstOrDefault()?.IconClass ?? b.IconClass)" aria-hidden="true"></i></span><div><h2>@T[b.Name]</h2><span class="building-code">@T["Building code"]: <bdi>@b.Code</bdi></span></div></div><ul>
+@foreach (var college in b.Colleges)
+{
+    <li><i class="bi @college.IconClass" aria-hidden="true"></i><span dir="auto">@T[college.Name]</span></li>
+}
+@foreach (var service in b.Services.Split(" · ", StringSplitOptions.RemoveEmptyEntries)
+    .Where(name => !b.Colleges.Any(c => c.Key == UniSphere.Services.CampusMarkerIcons.ResolveCollege(name).Key)))
+{
+    <li><i class="bi bi-building" aria-hidden="true"></i><span dir="auto">@T[service]</span></li>
+}
+</ul><div class="directory-card-actions"><partial name="_NavigatorAction" model="b" />@if(b.BuildingId.HasValue) { <a asp-action="Building" asp-route-id="@b.BuildingId" class="directory-details" data-morph-details><i class="bi bi-eye" aria-hidden="true"></i> @T["View Details"]</a> }</div></div></article>
 }
 </div></div>
+
+<link rel="stylesheet" href="~/css/feature-motion.css" asp-append-version="true" />
+@section Scripts { <script src="~/js/card-morph.js" asp-append-version="true"></script> }

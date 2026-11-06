@@ -78,6 +78,7 @@ builder.Services.AddScoped<UniSphere.Services.LostAndFound.LostAndFoundWorkflow>
 builder.Services.AddScoped<UniSphere.Services.LostAndFound.ImageCleanup>();
 builder.Services.AddHostedService<UniSphere.Services.LostAndFound.ImageCleanupWorker>();
 builder.Services.AddScoped<UniSphere.Services.CampusDirectory>();
+builder.Services.AddScoped<UniSphere.Services.ProfilePhotoService>();
 builder.Services.AddScoped<UniSphere.Services.MaintenancePhotoStorage>();
 builder.Services.AddScoped<UniSphere.Services.MaintenanceReportSubmissionService>();
 builder.Services.AddHostedService<UniSphere.Services.MaintenancePhotoCleanupWorker>();

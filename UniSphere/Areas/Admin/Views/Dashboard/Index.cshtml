@@ -1,194 +1,71 @@
-﻿@inject Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource> T
-@model AdminDashboardViewModel
+﻿@model AdminDashboardViewModel
 @using System.Globalization
-
-@{
-    ViewData["Title"] = T["Admin Dashboard"].Value;
-
-    var isArabic = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-
-    var activePercentage = Model.TotalBuildings > 0
-        ? Math.Clamp((double)Model.ActiveBuildings / Model.TotalBuildings * 100d, 0d, 100d)
-        : 0d;
-
+@inject Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource> T
+@{ ViewData["Title"] = T["Admin Dashboard"].Value; var total = Model.Distribution.Sum(s => s.Count); var offset = 0d; }
+<link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+<div class="admin-dashboard us-dashboard dashboard-reference">
+<header class="us-dashboard-hero">
+    <img class="us-dashboard-hero-photo" src="~/images/campus/zarqa-university-gate.jpg" alt="@T["Zarqa University"]" width="1080" height="624" />
+    <div class="us-dashboard-hero-content"><span class="dashboard-mode">@T["Administration mode"]</span><h1>@T["Admin Dashboard"]</h1><p>@T["Choose the area you want to manage."]</p></div>
+</header>
+<div class="us-dashboard-section-heading"><div><h2>@T["Services and management"]</h2><p>@T["Quick access to university administration"]</p></div></div>
+<div class="us-dashboard-tiles">
+@foreach (var service in new[] {
+    (Key:"campus", Controller:"Campus", Icon:"buildings", Title:"Campus Directory", Description:"Manage locations, photos and walking routes in one place.", Action:"Campus Management"),
+    (Key:"lost", Controller:"LostAndFound", Icon:"box-seam", Title:"Lost & Found", Description:"Review reports, contact card owners, and record collections.", Action:"Manage reports"),
+    (Key:"maintenance", Controller:"Maintenance", Icon:"tools", Title:"Maintenance Reports", Description:"Review facility issues and keep their status up to date.", Action:"Maintenance Reports") })
+{
+    <section class="us-dashboard-tile us-dashboard-tile--@service.Key" aria-labelledby="dashboard-@service.Key">
+        <span class="us-dashboard-tile-icon"><i class="bi bi-@service.Icon" aria-hidden="true"></i></span>
+        <partial name="_DashboardServiceArt" model="service.Key" />
+        <div class="us-dashboard-tile-content"><h3 id="dashboard-@service.Key">@T[service.Title]</h3><p>@T[service.Description]</p>
+            <a asp-controller="@service.Controller" asp-action="Index" class="us-dashboard-tile-link">@T[service.Action]<i class="bi bi-arrow-left-right" aria-hidden="true"></i></a>
+        </div>
+    </section>
 }
-
-<div class="admin-dashboard us-dashboard">
-
-    <!-- University banner -->
-    <header class="us-dashboard-hero">
-        <img class="us-dashboard-hero-photo"
-             src="@Url.Content("~/images/campus/zarqa-university-gate.jpg")"
-             alt="@T["Zarqa University"]" />
-
-        <div class="us-dashboard-hero-content">
-            <span class="us-dashboard-eyebrow">UniSphere</span>
-            <h1>@T["Admin Dashboard"]</h1>
-            <p>@T["Choose the area you want to manage."]</p>
-        </div>
-    </header>
-
-    <!-- Section heading -->
-    <div class="us-dashboard-section-heading">
-        <div>
-            <h2>@(isArabic ? "الخدمات والإدارة" : "Services & management")</h2>
-            <p>@(isArabic ? "وصول سريع إلى أقسام إدارة الجامعة" : "Quick access to university administration")</p>
-        </div>
-    </div>
-
-    <!-- Dashboard cards -->
-    <div class="us-dashboard-tiles">
-
-        <!-- Campus -->
-        <section class="us-dashboard-tile us-dashboard-tile--campus"
-                 aria-labelledby="campus-heading">
-
-            <span class="us-dashboard-tile-icon">
-                <i class="bi bi-buildings" aria-hidden="true"></i>
-            </span>
-
-            <div class="us-dashboard-tile-content">
-                <h3 id="campus-heading">@T["Campus Directory"]</h3>
-                <p>@T["Manage locations, photos and walking routes in one place."]</p>
-            </div>
-
-            <div class="us-dashboard-tile-bottom">
-                <span class="us-dashboard-tile-count">
-                    <strong>@Model.ActiveBuildings</strong>
-                    @T["Active buildings"]
-                </span>
-
-                <a asp-controller="Campus"
-                   asp-action="Index"
-                   class="us-dashboard-tile-link">
-                    @T["Campus Management"]
-                    <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
-                </a>
-            </div>
-        </section>
-
-        <!-- Lost and found -->
-        <section class="us-dashboard-tile us-dashboard-tile--lost"
-                 aria-labelledby="reports-heading">
-
-            <span class="us-dashboard-tile-icon">
-                <i class="bi bi-box-seam" aria-hidden="true"></i>
-            </span>
-
-            <div class="us-dashboard-tile-content">
-                <h3 id="reports-heading">@T["Lost & Found"]</h3>
-                <p>@T["Review reports, contact card owners, and record collections."]</p>
-            </div>
-
-            <div class="us-dashboard-tile-bottom">
-                <a asp-controller="LostAndFound"
-                   asp-action="Index"
-                   class="us-dashboard-tile-link">
-                    @T["Manage reports"]
-                    <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
-                </a>
-            </div>
-        </section>
-
-        <!-- Maintenance -->
-        <section class="us-dashboard-tile us-dashboard-tile--maintenance"
-                 aria-labelledby="maintenance-heading">
-
-            <span class="us-dashboard-tile-icon">
-                <i class="bi bi-tools" aria-hidden="true"></i>
-            </span>
-
-            <div class="us-dashboard-tile-content">
-                <h3 id="maintenance-heading">@T["Maintenance Reports"]</h3>
-                <p>@T["Review facility issues and keep their status up to date."]</p>
-            </div>
-
-            <div class="us-dashboard-tile-bottom">
-                <a asp-controller="Maintenance"
-                   asp-action="Index"
-                   class="us-dashboard-tile-link">
-                    @T["Maintenance Reports"]
-                    <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
-                </a>
-            </div>
-        </section>
-
-    </div>
-
-    <!-- Dashboard overview -->
-    <div class="us-dashboard-bottom-grid">
-
-        <!-- Administrator accounts -->
-        <section class="us-dashboard-info-panel us-dashboard-admin-panel"
-                 aria-labelledby="admin-accounts-heading">
-
-            <div class="us-dashboard-panel-title">
-                <span class="us-dashboard-panel-icon">
-                    <i class="bi bi-people" aria-hidden="true"></i>
-                </span>
-                <h2 id="admin-accounts-heading">@T["Admin Management"]</h2>
-            </div>
-
-            <p class="us-dashboard-admin-description">
-                @T["Create administrator accounts and assign each account to the appropriate service."]
-            </p>
-
-            <div class="us-dashboard-admin-roles" aria-label="@T["Available administrator responsibilities"]">
-                <span><i class="bi bi-buildings" aria-hidden="true"></i>@T["Campus Administrator"]</span>
-                <span><i class="bi bi-box-seam" aria-hidden="true"></i>@T["Lost & Found Administrator"]</span>
-                <span><i class="bi bi-tools" aria-hidden="true"></i>@T["Maintenance Administrator"]</span>
-            </div>
-
-            <div class="us-dashboard-admin-actions">
-                <a asp-controller="Users" asp-action="Create" class="btn btn-primary">
-                    <i class="bi bi-person-plus" aria-hidden="true"></i>
-                    @T["Create Admin"]
-                </a>
-                <a asp-controller="Users" asp-action="Index" class="btn btn-outline-primary">
-                    @T["View administrators"]
-                </a>
-            </div>
-        </section>
-
-        <!-- Campus data readiness -->
-        <section class="us-dashboard-info-panel"
-                 aria-labelledby="campus-readiness-heading">
-
-            <div class="us-dashboard-panel-title">
-                <span class="us-dashboard-panel-icon">
-                    <i class="bi bi-activity" aria-hidden="true"></i>
-                </span>
-
-                <h2 id="campus-readiness-heading">@T["Campus data readiness"]</h2>
-            </div>
-
-            <p class="us-dashboard-admin-description">@T["Track how much of the campus directory is currently active and available to students."]</p>
-
-            <div class="us-dashboard-metrics">
-                <div>
-                    <span>@T["Active buildings"]</span>
-                    <strong>@Model.ActiveBuildings</strong>
-                </div>
-                <div>
-                    <span>@T["Total buildings"]</span>
-                    <strong>@Model.TotalBuildings</strong>
-                </div>
-            </div>
-
-            <div class="us-dashboard-progress-label">
-                <span>@T["Directory activation rate"]</span>
-                <strong>@activePercentage.ToString("0", CultureInfo.InvariantCulture)%</strong>
-            </div>
-
-            <div class="us-dashboard-progress"
-                 role="progressbar"
-                 aria-label="@T["Directory activation rate"]"
-                 aria-valuemin="0"
-                 aria-valuemax="100"
-                 aria-valuenow="@activePercentage.ToString("0", CultureInfo.InvariantCulture)">
-                <span style="width:@(activePercentage.ToString("0", CultureInfo.InvariantCulture))%"></span>
-            </div>
-        </section>
-
-    </div>
 </div>
+<div class="us-dashboard-bottom-grid">
+<section class="us-dashboard-info-panel us-dashboard-admin-panel" aria-labelledby="admin-accounts-heading">
+    <div class="us-dashboard-panel-title"><span class="us-dashboard-panel-icon"><i class="bi bi-people" aria-hidden="true"></i></span><h2 id="admin-accounts-heading">@T["Admin Management"]</h2></div>
+    <p class="us-dashboard-admin-description">@T["Create administrator accounts and assign each account to the appropriate service."]</p>
+    <div class="us-dashboard-admin-roles" aria-label="@T["Available administrator responsibilities"]">
+        <span><i class="bi bi-buildings" aria-hidden="true"></i>@T["Campus Administrator"]</span>
+        <span><i class="bi bi-box-seam" aria-hidden="true"></i>@T["Lost & Found Administrator"]</span>
+        <span><i class="bi bi-tools" aria-hidden="true"></i>@T["Maintenance Administrator"]</span>
+    </div>
+    <div class="us-dashboard-admin-actions"><a asp-controller="Users" asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i>@T["Create Admin"]</a><a asp-controller="Users" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-people" aria-hidden="true"></i>@T["View administrators"]</a></div>
+</section>
+<section class="us-dashboard-info-panel dashboard-statistics" aria-labelledby="campus-statistics-heading">
+    <div class="us-dashboard-panel-title"><span class="us-dashboard-panel-icon"><i class="bi bi-activity" aria-hidden="true"></i></span><h2 id="campus-statistics-heading">@T["Campus statistics"]</h2></div>
+    <p class="us-dashboard-admin-description">@T["Active physical destinations in the campus directory."]</p>
+    <dl class="dashboard-metrics">
+    @foreach (var metric in new[] { (Label:"Total buildings",Count:Model.TotalBuildings,Icon:"buildings"), (Label:"Colleges",Count:Model.Colleges,Icon:"mortarboard"), (Label:"Facilities and services",Count:Model.Facilities,Icon:"tree"), (Label:"Food facilities",Count:Model.FoodFacilities,Icon:"cup-hot") })
+    { <div><i class="bi bi-@metric.Icon" aria-hidden="true"></i><dt>@T[metric.Label]</dt><dd>@metric.Count</dd></div> }
+    </dl>
+    @if (total == 0) { <p class="dashboard-empty" role="status">@T["No campus destinations are available yet."]</p> }
+    else {
+    <div class="dashboard-charts">
+        <figure class="dashboard-donut"><svg viewBox="0 0 120 120" role="img" aria-labelledby="donut-label"><title id="donut-label">@T["Building distribution"]</title>
+        @foreach (var part in Model.Distribution)
+        {
+            var length = (double)part.Count / total * 301.5929;
+            <circle class="chart-@part.Color" cx="60" cy="60" r="48" fill="none" stroke-width="13" stroke-dasharray="@length.ToString("0.###", CultureInfo.InvariantCulture) 301.593" stroke-dashoffset="@((-offset).ToString("0.###", CultureInfo.InvariantCulture))" transform="rotate(-90 60 60)" />
+            offset += length;
+        }
+        <text x="60" y="60" text-anchor="middle" class="donut-total">@total</text><text x="60" y="76" text-anchor="middle" class="donut-caption">@T["Buildings"]</text>
+        </svg><figcaption class="dashboard-chart-legend">
+        @foreach (var part in Model.Distribution) { <span><i class="chart-@part.Color" aria-hidden="true"></i><span>@T[part.Label]</span><b>@part.Percent.ToString("0")%</b></span> }
+        </figcaption></figure>
+        <figure class="dashboard-bars"><figcaption>@T["Building distribution"]</figcaption><div class="dashboard-bar-plot">
+        @foreach (var part in Model.Distribution) {
+            var percent = 100d * part.Count / Math.Max(1, Model.Distribution.Max(s => s.Count));
+            <div class="dashboard-bar-column"><span>@part.Count</span><div class="dashboard-bar-track"><span class="chart-@part.Color" data-chart-bar style="height:@percent.ToString("0.###",CultureInfo.InvariantCulture)%"></span></div><span>@T[part.Label]</span></div>
+        }
+        </div></figure>
+    </div>
+    <table class="visually-hidden"><caption>@T["Building distribution"]</caption><tbody>@foreach(var part in Model.Distribution) { <tr><th scope="row">@T[part.Label]</th><td>@part.Count</td></tr> }</tbody></table>
+    }
+</section>
+</div>
+</div>
+@section Scripts { <script src="~/js/dashboard-motion.js" asp-append-version="true"></script> }

@@ -3,10 +3,12 @@
 @{ ViewData["Title"] = T["Admin Management"].Value; }
 <h1>@ViewData["Title"]</h1>
 <a asp-action="Create" class="btn btn-primary mb-3"><i class="bi bi-plus-lg" aria-hidden="true"></i> @T["Create Admin"]</a>
-<div class="row g-3">
+<link rel="stylesheet" href="~/css/feature-motion.css" asp-append-version="true" />
+<div class="admin-briefcase-stage"><div class="admin-briefcase-icon" aria-hidden="true"><span class="admin-briefcase-lid"></span></div>
+<div class="row g-3" data-admin-accounts>
 @foreach (var account in Model)
 {
-<section class="col-12 col-lg-6"><div class="card p-3 h-100">
+<section class="col-12 col-lg-6" data-admin-account><div class="card p-3 h-100">
 <h2 class="h5">@account.FullName</h2><p class="text-break" dir="ltr">@account.Email</p>
 @if (account.Protected) { <p>@T["Super Administrator"]</p> }
 else {
@@ -23,3 +25,6 @@ else {
 </div></section>
 }
 </div>
+
+</div>
+@section Scripts { <script src="~/js/admin-briefcase.js" asp-append-version="true"></script> }

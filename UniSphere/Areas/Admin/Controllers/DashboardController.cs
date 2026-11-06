@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using UniSphere.Constants;
 using UniSphere.Data;
 using UniSphere.ViewModels.Admin;
+using UniSphere.Services;
 
 
 namespace UniSphere.Areas.Admin.Controllers;
@@ -17,11 +18,8 @@ public class DashboardController : Controller
 
     public async Task<IActionResult> Index()
     {
-        var model = new AdminDashboardViewModel
-        {
-            TotalBuildings = await _context.Buildings.CountAsync(b => b.ReferenceKey == null || !b.ReferenceKey.StartsWith(CampusBuildingNormalizer.ArchivePrefix)),
-            ActiveBuildings = await _context.Buildings.CountAsync(b => b.IsActive && (b.ReferenceKey == null || !b.ReferenceKey.StartsWith(CampusBuildingNormalizer.ArchivePrefix)))
-        };
+        var buildings = await new CampusDirectory(_context).PhysicalAsync(HttpContext.RequestAborted);
+        var model = AdminDashboardViewModel.FromDestinations(buildings);
 
         return View(model);
     }

@@ -64,6 +64,7 @@ if (args.Contains("--admin-campus-audit"))
 }
 
 if (args.Contains("--campus-marker-icons")) { CampusMarkerIconChecks.Run(args.SkipWhile(x=>x!="--icon-css").Skip(1).FirstOrDefault()); return; }
+if (args.FirstOrDefault(a=>a.StartsWith("--campus-marker-export=", StringComparison.Ordinal)) is string markerExport) { await CampusMarkerIconChecks.AuditAsync(markerExport.Split('=',2)[1]); return; }
 if (args.Contains("--campus-marker-audit")) { await CampusMarkerIconChecks.AuditAsync(); return; }
 if (args.Contains("--google-maps-read-only"))
 {

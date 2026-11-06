@@ -1,0 +1,8 @@
+/* Authored SVG glyphs supplement the pinned Bootstrap family. Icon selection stays in CampusMarkerIcons. */
+.bi-us-tooth::before,.bi-us-compass::before {
+    content:""; display:inline-block; width:1em; height:1em; background:currentColor;
+    -webkit-mask:var(--campus-glyph) center / contain no-repeat;
+    mask:var(--campus-glyph) center / contain no-repeat;
+}
+.bi-us-tooth { --campus-glyph:url('/images/icons/tooth.svg'); }
+.bi-us-compass { --campus-glyph:url('/images/icons/drafting-compass.svg'); }

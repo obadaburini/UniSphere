@@ -28,7 +28,8 @@ public sealed class ImageCleanup(ApplicationDbContext db, ILostAndFoundImageStor
             {
                 var job = await LockAsync(id, token);
                 if (job == null || job.NotBeforeUtc > DateTimeOffset.UtcNow) continue;
-                if (await db.LostAndFoundItems.AnyAsync(x => x.ImagePath == job.ImagePath, token))
+                if (await db.LostAndFoundItems.AnyAsync(x => x.ImagePath == job.ImagePath, token)
+                    || await db.Users.AnyAsync(x => x.ProfileImagePath == job.ImagePath, token))
                 {
                     db.Remove(job);
                     await db.SaveChangesAsync(token);

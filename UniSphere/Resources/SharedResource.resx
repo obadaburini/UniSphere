@@ -1003,4 +1003,34 @@
   <data name="Join UniSphere." xml:space="preserve"><value>Join UniSphere.</value></data>
   <data name="Don't have an account?" xml:space="preserve"><value>Don't have an account?</value></data>
   <data name="Already have an account?" xml:space="preserve"><value>Already have an account?</value></data>
+  <data name="Colleges" xml:space="preserve"><value>Colleges</value></data>
+  <data name="Administration mode" xml:space="preserve"><value>Administration mode</value></data>
+  <data name="Services and management" xml:space="preserve"><value>Services and management</value></data>
+  <data name="Quick access to university administration" xml:space="preserve"><value>Quick access to university administration</value></data>
+  <data name="Campus statistics" xml:space="preserve"><value>Campus statistics</value></data>
+  <data name="Active physical destinations in the campus directory." xml:space="preserve"><value>Active physical destinations in the campus directory.</value></data>
+  <data name="Academic buildings" xml:space="preserve"><value>Academic buildings</value></data>
+  <data name="Facilities and services" xml:space="preserve"><value>Facilities and services</value></data>
+  <data name="Administrative buildings" xml:space="preserve"><value>Administrative buildings</value></data>
+  <data name="Food facilities" xml:space="preserve"><value>Food facilities</value></data>
+  <data name="Building distribution" xml:space="preserve"><value>Building distribution</value></data>
+  <data name="Report saved successfully." xml:space="preserve"><value>Report saved successfully.</value></data>
+  <data name="Unable to save the report. Please check the form." xml:space="preserve"><value>Unable to save the report. Please check the form.</value></data>
+  <data name="The result could not be confirmed. Check My Reports before trying again." xml:space="preserve"><value>The result could not be confirmed. Check My Reports before trying again.</value></data>
+  <data name="Open full details" xml:space="preserve"><value>Open full details</value></data>
+  <data name="Profile photo" xml:space="preserve"><value>Profile photo</value></data>
+  <data name="Change photo" xml:space="preserve"><value>Change photo</value></data>
+  <data name="Photo preview. Save changes to keep it." xml:space="preserve"><value>Photo preview. Save changes to keep it.</value></data>
+  <data name="Save changes to remove your photo." xml:space="preserve"><value>Save changes to remove your photo.</value></data>
+  <data name="Updating your profile..." xml:space="preserve"><value>Updating your profile...</value></data>
+  <data name="Your profile could not be saved. Please try again." xml:space="preserve"><value>Your profile could not be saved. Please try again.</value></data>
+  <data name="Choose a new photo or remove the current photo, not both." xml:space="preserve"><value>Choose a new photo or remove the current photo, not both.</value></data>
+  <data name="The photo upload expired. Please choose the photo again." xml:space="preserve"><value>The photo upload expired. Please choose the photo again.</value></data>
+  <data name="Loading..." xml:space="preserve"><value>Loading...</value></data>
+  <data name="Please wait while the operation completes." xml:space="preserve"><value>Please wait while the operation completes.</value></data>
+  <data name="Hide loading" xml:space="preserve"><value>Hide loading</value></data>
+  <data name="Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="Saving your changes..." xml:space="preserve"><value>Saving your changes...</value></data>
+  <data name="Report submitted successfully!" xml:space="preserve"><value>Report submitted successfully!</value></data>
+  <data name="Your report has been recorded. You can follow it in My Reports." xml:space="preserve"><value>Your report has been recorded. You can follow it in My Reports.</value></data>
 </root>

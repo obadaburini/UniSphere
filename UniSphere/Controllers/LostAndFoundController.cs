@@ -47,6 +47,8 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         var rows = await StudentProjection(items.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
             .Skip((page - 1) * 24).Take(25), userId).ToListAsync(token);
         ViewData["HasNextPage"] = rows.Count > 24;
+        if (TempData["CreatedReportId"] is int createdId && rows.Take(24).Any(x => x.Id == createdId && x.IsOwner))
+            ViewData["CreatedReportId"] = createdId;
         return View(rows.Take(24).ToList());
     }
 
@@ -104,9 +106,21 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
         {
             var item = new LostAndFoundItem { UserId = userId };
             var error = await workflow.SaveAsync(form, item, true, token);
-            if (error == null) return RedirectToAction(nameof(Details), new { id = item.Id });
+            if (error == null)
+            {
+                if (Request.Headers["X-UniSphere-Report"] == "1")
+                {
+                    TempData["CreatedReportId"] = item.Id;
+                    return Json(new { saved = true, id = item.Id, redirectUrl = Url.Action(nameof(Index), new { filter = "mine" }) });
+                }
+                return RedirectToAction(nameof(Details), new { id = item.Id });
+            }
             if (error == LostAndFoundWorkflow.ReviewRequired && form.Image != null && form.ReviewReady)
+            {
+                if (Request.Headers["X-UniSphere-Report"] == "1")
+                    return Json(new { saved = false, reviewUrl = Url.Action(nameof(Review), new { reviewToken = form.ReviewToken }) });
                 return RedirectToAction(nameof(Review), new { reviewToken = form.ReviewToken });
+            }
             if (form.ReviewReady) ModelState.Clear();
             if (error != LostAndFoundWorkflow.ReviewRequired) ModelState.AddModelError("", HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<SharedResource>>()[error]);
         }
@@ -154,6 +168,8 @@ public class LostAndFoundController(ApplicationDbContext db, LostAndFoundWorkflo
 
     private async Task<IActionResult> Form(LostAndFoundForm form, CancellationToken token)
     {
+        if (HttpMethods.IsPost(Request.Method) && Request.Headers["X-UniSphere-Report"] == "1")
+            return Json(new { saved = false, errors = ModelState.ToDictionary(x => x.Key, x => x.Value!.Errors.Select(e => e.ErrorMessage).ToArray()) });
         var uploader = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == User.FindFirstValue(ClaimTypes.NameIdentifier), token);
         form.UploaderName = uploader?.FullName;
         form.UploaderEmail = uploader?.Email;

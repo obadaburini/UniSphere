@@ -140,25 +140,43 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
         return View(await ProfileModelAsync(user));
     }
 
-    [Authorize, HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Profile(ProfileViewModel model)
+    [Authorize, HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(6 * 1024 * 1024), EnableRateLimiting(RequestProtection.Upload)]
+    public async Task<IActionResult> Profile(ProfileViewModel model, [FromServices] ProfilePhotoService photos, CancellationToken token)
     {
         var user = await users.GetUserAsync(User);
         if (user == null) return Challenge();
         if (ModelState.IsValid)
         {
-            user.FullName = model.FullName.Trim();
-            var result = await users.UpdateAsync(user);
-            if (result.Succeeded)
+            try
             {
-                TempData["SuccessMessage"] = "Your profile was updated successfully.";
-                return RedirectToAction(nameof(Profile));
+                var result = await photos.SaveAsync(user.Id, model.FullName, model.ProfilePhoto, model.RemoveProfilePhoto, token);
+                if (result.Succeeded)
+                {
+                    TempData["SuccessMessage"] = "Your profile was updated successfully.";
+                    if (Request.Headers["X-UniSphere-Profile"] == "1")
+                        return Json(new { saved = true, redirectUrl = Url.Action(nameof(Profile)) });
+                    return RedirectToAction(nameof(Profile));
+                }
+                AddErrors(result);
             }
-            AddErrors(result);
+            catch (InvalidDataException ex) { ModelState.AddModelError(nameof(model.ProfilePhoto), Text(ex.Message)); }
+            catch (Exception ex) when (ex is IOException or Microsoft.EntityFrameworkCore.DbUpdateException)
+            { ModelState.AddModelError(string.Empty, Text("Your profile could not be saved. Please try again.")); }
         }
+        if (Request.Headers["X-UniSphere-Profile"] == "1")
+            return Json(new { saved = false, errors = ModelState.ToDictionary(x => x.Key, x => x.Value!.Errors.Select(e => e.ErrorMessage).ToArray()) });
         var current = await ProfileModelAsync(user);
         current.FullName = model.FullName;
         return View(current);
+    }
+
+    [Authorize, HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ProfilePhoto([FromServices] UniSphere.Services.LostAndFound.ILostAndFoundImageStorage images, CancellationToken token)
+    {
+        var user = await users.GetUserAsync(User);
+        if (user == null) return Challenge();
+        if (string.IsNullOrEmpty(user.ProfileImagePath)) return NotFound();
+        return await UniSphere.Services.LostAndFound.LostAndFoundImageResponse.CreateAsync(this, images, user.ProfileImagePath, true, token);
     }
 
     private async Task<ProfileViewModel> ProfileModelAsync(ApplicationUser user)
@@ -178,7 +196,8 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
             FullName = user.FullName,
             StudentId = user.StudentId,
             Email = user.Email ?? user.UserName ?? "",
-            RoleLabel = label
+            RoleLabel = label,
+            ProfileImageUrl = user.ProfileImagePath == null ? null : Url.Action(nameof(ProfilePhoto), new { v = Path.GetFileNameWithoutExtension(user.ProfileImagePath) })
         };
     }
 

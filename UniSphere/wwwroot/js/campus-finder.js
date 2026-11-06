@@ -143,7 +143,38 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
             const info = document.createElement("p"); info.dir = "auto"; info.textContent = [b.faculty, b.roomCode].filter(Boolean).join(" / ");
             const note = document.createElement("p"); note.className = "small text-secondary"; note.textContent = finderText(b.accessMessage);
             body.append(label,heading,info,note);
-        } else body.append(label,heading);
+        } else {
+            body.append(label,heading);
+            if (typeof b.imagePath === "string" && /^\/(?!\/)/.test(b.imagePath) && !/[\\\s]/.test(b.imagePath)) {
+                const photo = document.createElement("img"); photo.className = "campus-selection-photo";
+                photo.src = b.imagePath; photo.alt = b.name; photo.loading = "lazy";
+                photo.addEventListener("error", () => { photo.hidden = true; }, { once: true });
+                body.append(photo);
+            }
+            if (Array.isArray(b.colleges) && b.colleges.length) {
+                const title = document.createElement("h3"); title.className = "campus-colleges-title";
+                title.textContent = finderText("Colleges");
+                const list = document.createElement("ul"); list.className = "campus-colleges";
+                b.colleges.forEach(college => {
+                    const item = document.createElement("li"), glyph = document.createElement("i"), name = document.createElement("span");
+                    glyph.className = "bi " + (/^bi-[a-z0-9-]+$/.test(college.iconClass || "") ? college.iconClass : "bi-mortarboard");
+                    glyph.setAttribute("aria-hidden", "true"); name.textContent = college.name; name.dir = "auto";
+                    item.append(glyph, name); list.append(item);
+                });
+                body.append(title, list);
+            }
+            if (valid(b)) {
+                const navigate = document.createElement("button"); navigate.type = "button";
+                navigate.className = "btn btn-outline-primary campus-selection-navigate";
+                navigate.textContent = finderText("Show route");
+                navigate.addEventListener("click", () => {
+                    const show = document.getElementById("navigator-show-route");
+                    if (show && !show.disabled) show.click();
+                    else { document.getElementById("navigator-planner").open = true; document.getElementById("navigator-start").focus(); }
+                });
+                body.append(navigate);
+            }
+        }
         selection.append(body);
         if(!valid(b)) { status.textContent=finderText("This destination has no verified map position yet."); return; }
         if(map) { selected=b.isSecurityOffice ? officeMarker : markers.get(b.key); markerState(selected, true); map.stop(); map.setView([b.latitude,b.longitude],18,{animate:false}); positionLabels(); }
@@ -166,7 +197,7 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
         });
     }
     const saved=window.CampusLocation?.get(); if(saved) showOrigin(saved);
-    async function json(url) {const response=await fetch(url);if(!response.ok)throw new Error("Unavailable");return response.json();}
+    async function json(url) {const response=window.UniSphereFeedback ? await window.UniSphereFeedback.request(url,{}, {blocking:false,element,label:finderText("Loading campus destinations...")}) : await fetch(url);if(!response.ok)throw new Error("Unavailable");return response.json();}
     (async()=> {
         try {
             const data=await json("/Campus/Markers");

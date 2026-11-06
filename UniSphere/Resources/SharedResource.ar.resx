@@ -1004,4 +1004,34 @@
   <data name="Join UniSphere." xml:space="preserve"><value>انضم إلى UniSphere</value></data>
   <data name="Don't have an account?" xml:space="preserve"><value>ليس لديك حساب؟</value></data>
   <data name="Already have an account?" xml:space="preserve"><value>لديك حساب بالفعل؟</value></data>
+  <data name="Colleges" xml:space="preserve"><value>الكليات</value></data>
+  <data name="Administration mode" xml:space="preserve"><value>وضع الإدارة</value></data>
+  <data name="Services and management" xml:space="preserve"><value>الخدمات والإدارة</value></data>
+  <data name="Quick access to university administration" xml:space="preserve"><value>وصول سريع إلى أقسام إدارة الجامعة</value></data>
+  <data name="Campus statistics" xml:space="preserve"><value>إحصائيات الحرم الجامعي</value></data>
+  <data name="Active physical destinations in the campus directory." xml:space="preserve"><value>نظرة على المباني الفعلية النشطة في دليل الحرم الجامعي.</value></data>
+  <data name="Academic buildings" xml:space="preserve"><value>مبانٍ أكاديمية</value></data>
+  <data name="Facilities and services" xml:space="preserve"><value>المرافق والخدمات</value></data>
+  <data name="Administrative buildings" xml:space="preserve"><value>مبانٍ إدارية</value></data>
+  <data name="Food facilities" xml:space="preserve"><value>مرافق الطعام</value></data>
+  <data name="Building distribution" xml:space="preserve"><value>توزيع المباني حسب النوع</value></data>
+  <data name="Report saved successfully." xml:space="preserve"><value>تم حفظ البلاغ بنجاح.</value></data>
+  <data name="Unable to save the report. Please check the form." xml:space="preserve"><value>تعذر حفظ البلاغ. يرجى مراجعة البيانات.</value></data>
+  <data name="The result could not be confirmed. Check My Reports before trying again." xml:space="preserve"><value>تعذر تأكيد النتيجة. راجع بلاغاتي قبل المحاولة مجددًا.</value></data>
+  <data name="Open full details" xml:space="preserve"><value>فتح صفحة التفاصيل</value></data>
+  <data name="Profile photo" xml:space="preserve"><value>الصورة الشخصية</value></data>
+  <data name="Change photo" xml:space="preserve"><value>تغيير الصورة</value></data>
+  <data name="Photo preview. Save changes to keep it." xml:space="preserve"><value>هذه معاينة للصورة. احفظ التغييرات للاحتفاظ بها.</value></data>
+  <data name="Save changes to remove your photo." xml:space="preserve"><value>احفظ التغييرات لحذف الصورة الشخصية.</value></data>
+  <data name="Updating your profile..." xml:space="preserve"><value>جارٍ تحديث ملفك الشخصي...</value></data>
+  <data name="Your profile could not be saved. Please try again." xml:space="preserve"><value>تعذر حفظ ملفك الشخصي. حاول مرة أخرى.</value></data>
+  <data name="Choose a new photo or remove the current photo, not both." xml:space="preserve"><value>اختر صورة جديدة أو احذف الصورة الحالية، وليس كليهما.</value></data>
+  <data name="The photo upload expired. Please choose the photo again." xml:space="preserve"><value>انتهت صلاحية رفع الصورة. اختر الصورة مجددًا.</value></data>
+  <data name="Loading..." xml:space="preserve"><value>جارٍ التحميل...</value></data>
+  <data name="Please wait while the operation completes." xml:space="preserve"><value>يرجى الانتظار حتى تكتمل العملية.</value></data>
+  <data name="Hide loading" xml:space="preserve"><value>إخفاء مؤشر التحميل</value></data>
+  <data name="Continue" xml:space="preserve"><value>متابعة</value></data>
+  <data name="Saving your changes..." xml:space="preserve"><value>جارٍ حفظ تغييراتك...</value></data>
+  <data name="Report submitted successfully!" xml:space="preserve"><value>تم إرسال البلاغ بنجاح!</value></data>
+  <data name="Your report has been recorded. You can follow it in My Reports." xml:space="preserve"><value>تم تسجيل بلاغك ويمكنك متابعته من قائمة البلاغات.</value></data>
 </root>

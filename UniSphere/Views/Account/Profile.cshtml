@@ -1,5 +1,9 @@
 @model UniSphere.ViewModels.Account.ProfileViewModel
-@{ ViewData["Title"] = T["My Profile"]; }
+@{
+    ViewData["Title"] = T["My Profile"];
+    var initials = string.Concat((Model.FullName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2).Select(name => System.Globalization.StringInfo.GetNextTextElement(name)));
+}
 <link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
 
 <section class="profile-page" aria-labelledby="profile-heading">
@@ -11,13 +15,26 @@
 
     <div class="profile-shell">
         <aside class="profile-identity" aria-label="@T["Account identity"]">
-            <span class="profile-avatar"><i class="bi bi-person" aria-hidden="true"></i></span>
+            <span class="profile-avatar" role="img" aria-label="@Model.FullName">
+                @if (Model.ProfileImageUrl != null) { <img src="@Model.ProfileImageUrl" alt="" data-profile-photo /> }
+                @if (string.IsNullOrWhiteSpace(initials)) { <i class="bi bi-person" aria-hidden="true"></i> }
+                else { <span class="profile-initials" aria-hidden="true">@initials</span> }
+            </span>
             <strong>@Model.FullName</strong>
             <span>@T[Model.RoleLabel]</span>
         </aside>
 
-        <form asp-action="Profile" method="post" class="profile-form">
+        <form asp-action="Profile" method="post" enctype="multipart/form-data" class="profile-form" data-profile-form>
             <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            <fieldset class="profile-photo-controls">
+                <legend>@T["Profile photo"]</legend>
+                <label for="ProfilePhoto" class="btn btn-outline-primary">@T["Change photo"]</label>
+                <input asp-for="ProfilePhoto" type="file" accept="image/jpeg,image/png,image/webp" class="form-control" aria-describedby="profile-photo-help" />
+                <small id="profile-photo-help">@T["Choose a JPG, PNG, or WebP image up to 5 MB."]</small>
+                <span asp-validation-for="ProfilePhoto" class="text-danger"></span>
+                <input asp-for="RemoveProfilePhoto" type="hidden" />
+                <button type="button" class="btn btn-outline-danger" data-remove-profile-photo hidden="@(Model.ProfileImageUrl == null)">@T["Remove photo"]</button>
+            </fieldset>
 
             <div class="profile-field profile-field-editable">
                 <label asp-for="FullName">@T["Full name"]</label>
@@ -51,4 +68,4 @@
     </div>
 </section>
 
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+@section Scripts { <partial name="_ValidationScriptsPartial" /><script src="~/js/profile-photo.js" asp-append-version="true"></script> }

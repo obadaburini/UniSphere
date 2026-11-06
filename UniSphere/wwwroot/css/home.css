@@ -79,3 +79,5 @@ html[dir=rtl] .home-footer-link-grid a::after { transform-origin:100% 50%; }
     .home-footer > .container { width:calc(100% - 32px); padding:20px 20px 0; }.home-footer-main { grid-template-columns:minmax(0,1fr); gap:20px; padding-block:0 20px; }.home-project-credits { grid-column:auto; grid-template-columns:minmax(0,1fr); gap:20px; }.home-team-list { grid-template-columns:minmax(0,1fr); gap:12px; }.home-project-supervisor { border-block-start:1px solid var(--home-footer-border); padding-block-start:16px; }.home-footer-bottom { align-items:flex-start; }
 }
 @media(prefers-reduced-motion:reduce) { .home-footer.is-visible .home-footer-column { animation:none; }.home-footer-link-grid a,.home-footer-link-grid a::after,.home-footer-top i { transition:none; }.home-footer-top:hover i,.home-footer-top:focus-visible i { transform:none; }.home-page .home-service,.home-service-button { transition:none; }.home-page .home-service:hover { transform:none; } }
+
+.home-title-word { display:inline-block; }

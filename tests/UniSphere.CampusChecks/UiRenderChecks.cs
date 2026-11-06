@@ -288,7 +288,7 @@ internal static class UiRenderChecks
             Check(home.Contains("href=\"/Maintenance/Create\"") && home.Contains("href=\"/Maintenance\""), culture + " maintenance links retain real controller routes");
             var reports = await Render("SuperAdmin", "LostAndFound", "Index", new List<UniSphere.Models.LostAndFound.LostAndFoundItem>(), "Admin");
             Check(reports.Contains("name=\"type\"") && reports.Contains("name=\"sort\"") && reports.Contains("value=\"cards\"") && reports.Contains("value=\"oldest\""), culture + " Task 9 server filter controls render");
-            Check(dashboardHtml.Contains("admin-workspace") && dashboardHtml.Contains("admin.css") && dashboardHtml.Contains(">6</strong>") && dashboardHtml.Contains("/Admin/LostAndFound"), culture + " Admin dashboard shows active buildings and management routes");
+            Check(dashboardHtml.Contains("admin-workspace") && dashboardHtml.Contains("admin.css") && dashboardHtml.Contains(">7</dd>") && dashboardHtml.Contains("campus-statistics-heading") && !dashboardHtml.Contains("campus-readiness-heading") && dashboardHtml.Contains("/Admin/LostAndFound"), culture + " Admin dashboard shows active buildings and management routes");
             var adminBuildings = UniSphere.Data.CampusPlaceSeeds.All.Select((p, i) => new UniSphere.Models.Campus.Building
             {
                 Id = i + 100, Name = p.ArabicName, Code = p.Key, ReferenceKey = p.Key,

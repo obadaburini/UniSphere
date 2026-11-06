@@ -21,13 +21,14 @@ class Element {
     nodes['navigator-room'].parentElement = roomField;
     const roomGuide = new Element('details');
     const document = {
+        documentElement: { lang: "en" },
         getElementById: id => nodes[id] || null,
         createElement: tag => new Element(tag),
         querySelector: selector => selector === '.navigator-guide' ? roomGuide : null
     };
     const data = [
         { key: 'mosque', name: 'مسجد الجامعة', code: 'M', iconClass: 'bi-moon-stars', latitude: 32.058, longitude: 36.152 },
-        { key: 'clinic', name: 'Health Center', code: 'H', iconClass: 'bi-hospital', latitude: 32.060, longitude: 36.154 },
+        { key: 'clinic', name: 'Shared academic building', code: 'H', iconClass: 'bi-building', latitude: 32.060, longitude: 36.154, collegeCount: 2, colleges: [{name:'Faculty of Arts',iconClass:'bi-book'}, {name:'<script>unsafe name</script>',iconClass:'bad" onclick="bad()'}], imagePath:'/images/campus/example.jpg' },
         { key: 'unknown', name: '<img src=x onerror=alert(1)>', code: 'X', iconClass: 'bad" onclick="bad()', latitude: 32.061, longitude: 36.155 },
         { key: 'unpositioned', name: 'No position', code: '', iconClass: 'bi-book', latitude: null, longitude: null }
     ];
@@ -66,6 +67,15 @@ class Element {
     assert.equal(markers[0].element.attributes['aria-pressed'], 'false');
     assert.equal(markers[1].element.attributes['aria-pressed'], 'true');
     assert.equal(events.findLast(event => event.type === 'campus:destination').detail, data[1]);
+    const sharedLabel=markers[1].options.icon.html;
+    assert.equal(sharedLabel.children.length,3,'Multi-college markers have no numeric badge');
+    assert.equal(markers[0].options.icon.html.children.length,3,'Single/no college destinations have no badge');
+    const panel=nodes['finder-selection'].children[0];
+    const collegeList=panel.children.find(child=>child.className==='campus-colleges');
+    assert.equal(collegeList.children.length,2);
+    assert.equal(collegeList.children[1].children[0].className,'bi bi-mortarboard','Invalid college glyph falls back safely');
+    assert.equal(collegeList.children[1].children[1].textContent,'<script>unsafe name</script>','College labels never become HTML');
+    assert.equal(panel.children.find(child=>child.tagName==='img').src,data[1].imagePath);
     markers[1].handlers.mouseover(); assert.equal(markers[1].element.classList.contains('is-hovered'), true);
     markers[1].handlers.mouseout(); assert.equal(markers[1].element.classList.contains('is-hovered'), false);
     nodes['finder-clear-selection'].click(); assert.equal(nodes['finder-where-to'].value, '');

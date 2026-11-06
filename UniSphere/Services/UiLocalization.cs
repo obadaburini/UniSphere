@@ -18,6 +18,7 @@ public static class UiLocalization
 
     // Translate display fields only. IDs, coordinates, grouping and persisted data remain canonical.
     public static CampusDestination Localize(this CampusDestination destination, IStringLocalizer<SharedResource> text) =>
-        destination with { Name = text[destination.Name], Services = string.Join(" · ",
+        destination with { Name = text[destination.Name], Colleges = destination.Colleges
+            .Select(c => c with { Name = text[c.Name] }).ToList(), Services = string.Join(" · ",
             destination.Services.Split(" · ", StringSplitOptions.RemoveEmptyEntries).Select(s => text[s].Value)) };
 }

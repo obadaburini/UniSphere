@@ -1,9 +1,10 @@
 @model UniSphere.ViewModels.LostAndFound.LostAndFoundForm
 @{ ViewData["Title"] = T["Review card owner information"].Value; }
 <link rel="stylesheet" href="~/css/lost-and-found.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/feature-motion.css" asp-append-version="true" />
 <span class="eyebrow">@T["Lost & Found"]</span>
 <h1>@ViewData["Title"]</h1>
-<form asp-action="@(Model.Id == null ? "Create" : "Edit")" asp-route-id="@Model.Id" method="post" class="card shadow-sm p-4 lf-form">
+<form asp-action="@(Model.Id == null ? "Create" : "Edit")" asp-route-id="@Model.Id" data-report-create="@((Model.Id == null).ToString().ToLowerInvariant())" method="post" class="card shadow-sm p-4 lf-form">
     <div asp-validation-summary="All" class="text-danger" role="alert"></div>
     <input asp-for="IsUniversityCard" type="hidden" />
     @if (Model.Id != null) { <input asp-for="RowVersion" type="hidden" /> }
@@ -31,4 +32,4 @@
         <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-x-lg" aria-hidden="true"></i> @T["Cancel"]</a>
     </div>
 </form>
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+@section Scripts { <partial name="_ValidationScriptsPartial" /> <script src="~/js/report-success.js" asp-append-version="true"></script> }

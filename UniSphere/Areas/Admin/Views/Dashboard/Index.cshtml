@@ -44,15 +44,15 @@
     }</div>
 </section>
 
-<section class="dash-panel dash-notifications" aria-labelledby="dash-notifications-title" data-dash-enter>
-    <header class="dash-panel-heading"><h2 id="dash-notifications-title"><i class="bi bi-bell" aria-hidden="true"></i>@T["Recent notifications"]</h2><a asp-area="" asp-controller="MaintenanceNotifications" asp-action="Index" class="dash-small-link">@T["View notifications"]</a></header>
-    @if(Model.Notifications.Count == 0){<p class="dash-empty" role="status">@T["You have no notifications yet."]</p>}
-    <ul class="dash-notification-list">@foreach(var item in Model.Notifications){<li class="@(item.Read ? "is-read" : "is-unread")"><form asp-area="" asp-controller="MaintenanceNotifications" asp-action="Read" method="post"><input type="hidden" name="id" value="@item.Id"/><button type="submit"><i class="bi bi-@(item.Kind == "NewReport" ? "tools" : "bell")" aria-hidden="true"></i><span><strong>@T[item.Kind]</strong><small>@item.Building @(item.Status == null ? "" : " · " + Status(item.Status))</small></span><time datetime="@Stamp(item.CreatedAtUtc)" data-dashboard-time>@item.CreatedAtUtc.ToString("dd/MM HH:mm") UTC</time></button></form></li>}</ul>
+<section class="dash-panel dash-notifications" aria-labelledby="dash-maintenance-title" data-dash-enter>
+    <header class="dash-panel-heading"><h2 id="dash-maintenance-title"><i class="bi bi-tools" aria-hidden="true"></i>@T["Latest maintenance reports"]</h2></header>
+    @if(Model.LatestMaintenance.Count == 0){<p class="dash-empty" role="status">@T["No maintenance reports yet."]</p>}
+    else { <ul class="dash-activity-list">@foreach(var report in Model.LatestMaintenance){<li><a class="dash-maintenance-link" asp-area="Admin" asp-controller="Maintenance" asp-action="Details" asp-route-id="@report.Id"><span class="dash-report-title"><i class="bi bi-tools" aria-hidden="true"></i><span><strong>@T[report.Title]</strong><small>@T["Maintenance"] · #@report.Id</small></span></span><span class="dash-badge dash-tone-@Tone(report.Status)">@Status(report.Status)</span><time datetime="@Stamp(report.CreatedAtUtc)" data-dashboard-time>@report.CreatedAtUtc.ToString("dd/MM HH:mm") UTC</time><i class="bi bi-eye dash-row-eye" aria-hidden="true"></i></a></li>}</ul> }
 </section>
 <section class="dash-panel dash-latest" aria-labelledby="dash-latest-title" data-dash-enter>
-    <header class="dash-panel-heading"><h2 id="dash-latest-title"><i class="bi bi-clipboard2-pulse" aria-hidden="true"></i>@T["Latest reports"]</h2></header>
-    @if(Model.LatestReports.Count == 0){<p class="dash-empty" role="status">@T["No reports are available yet."]</p>}
-    <ul class="dash-activity-list">@foreach(var report in Model.LatestReports.Take(4)){<li><a asp-controller="@(report.Type == "Maintenance" ? "Maintenance" : "LostAndFound")" asp-action="Details" asp-route-id="@report.Id"><span class="dash-report-title"><i class="bi bi-@(report.Type == "Maintenance" ? "tools" : "box-seam")" aria-hidden="true"></i><span><strong>@report.Title</strong><small>@T[report.Type] · #@report.Id</small></span></span><span class="dash-badge dash-tone-@Tone(report.Status)">@Status(report.Status)</span><time datetime="@Stamp(report.CreatedAtUtc)" data-dashboard-time>@report.CreatedAtUtc.ToString("dd/MM HH:mm") UTC</time><i class="bi bi-eye dash-row-eye" aria-hidden="true"></i></a></li>}</ul>
+    <header class="dash-panel-heading"><h2 id="dash-latest-title"><i class="bi bi-box-seam" aria-hidden="true"></i>@T["Latest lost and found reports"]</h2></header>
+    @if(Model.LatestLostFound.Count == 0){<p class="dash-empty" role="status">@T["No lost and found reports yet."]</p>}
+    else { <ul class="dash-activity-list">@foreach(var report in Model.LatestLostFound){<li><a asp-area="Admin" asp-controller="LostAndFound" asp-action="Details" asp-route-id="@report.Id"><span class="dash-report-title"><i class="bi bi-box-seam" aria-hidden="true"></i><span><strong>@report.Title</strong><small>@T[report.Type] · #@report.Id</small></span></span><span class="dash-badge dash-tone-@Tone(report.Status)">@Status(report.Status)</span><time datetime="@Stamp(report.CreatedAtUtc)" data-dashboard-time>@report.CreatedAtUtc.ToString("dd/MM HH:mm") UTC</time><i class="bi bi-eye dash-row-eye" aria-hidden="true"></i></a></li>}</ul> }
 </section>
 
 </div>

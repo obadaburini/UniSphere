@@ -5,7 +5,6 @@ using UniSphere.Constants;
 using UniSphere.Data;
 using UniSphere.ViewModels.Admin;
 using UniSphere.Services;
-using System.Security.Claims;
 using UniSphere.Models.Maintenance;
 using UniSphere.Models.LostAndFound;
 
@@ -47,20 +46,12 @@ public class DashboardController : Controller
         model.ReportDays = Enumerable.Range(0, 7).Select(i => new DashboardReportDay(start.AddDays(i),
             maintenanceDays.Where(d => d.Date == start.AddDays(i)).Sum(d => d.Count),
             itemDays.Where(d => d.Date == start.AddDays(i)).Sum(d => d.Count))).ToArray();
-        var latestMaintenance = await _context.MaintenanceReports.AsNoTracking().OrderByDescending(r => r.CreatedAtUtc).ThenByDescending(r => r.Id).Take(6)
+        var latestMaintenance = await _context.MaintenanceReports.AsNoTracking().OrderByDescending(r => r.CreatedAtUtc).ThenByDescending(r => r.Id).Take(4)
             .Select(r => new { r.Id, Title = r.Building.Name, r.Category, r.Status, r.CreatedAtUtc }).ToListAsync(ct);
-        var latestItems = await _context.LostAndFoundItems.AsNoTracking().OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id).Take(6)
-            .Select(r => new { r.Id, r.FoundLocation, r.Status, r.CreatedAt }).ToListAsync(ct);
-        model.LatestReports = latestMaintenance.Select(r => new DashboardReport(r.Id, r.Title, "Maintenance", r.Status.ToString(), r.CreatedAtUtc))
-            .Concat(latestItems.Select(r => new DashboardReport(r.Id, r.FoundLocation, "Lost & Found", r.Status.ToString(), r.CreatedAt)))
-            .OrderByDescending(r => r.CreatedAtUtc).ThenByDescending(r => r.Id).Take(6).ToArray();
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        // Same recipient and ownership restrictions as MaintenanceNotificationsController.Own().
-        var notifications = await _context.MaintenanceNotifications.AsNoTracking()
-            .Where(n => n.RecipientUserId == userId && (n.Kind == MaintenanceNotificationKind.NewReport || n.Report.ReporterUserId == userId))
-            .OrderByDescending(n => n.CreatedAtUtc).ThenByDescending(n => n.Id).Take(4)
-            .Select(n => new { n.Id, Building = n.Report.Building.Name, n.Kind, n.Status, n.CreatedAtUtc, Read = n.ReadAtUtc != null }).ToListAsync(ct);
-        model.Notifications = notifications.Select(n => new DashboardNotification(n.Id, n.Building, n.Kind.ToString(), n.Status?.ToString(), n.CreatedAtUtc, n.Read)).ToArray();
+        var latestItems = await _context.LostAndFoundItems.AsNoTracking().OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id).Take(4)
+            .Select(r => new { r.Id, r.FoundLocation, r.IsUniversityCard, r.Status, r.CreatedAt }).ToListAsync(ct);
+        model.LatestMaintenance = latestMaintenance.Select(r => new DashboardReport(r.Id, r.Title, "Maintenance", r.Status.ToString(), r.CreatedAtUtc)).ToArray();
+        model.LatestLostFound = latestItems.Select(r => new DashboardReport(r.Id, r.FoundLocation, r.IsUniversityCard ? "University ID Card" : "Found Item", r.Status.ToString(), r.CreatedAt)).ToArray();
         model.MaintenanceResolutionHours = await _context.MaintenanceReports.AsNoTracking()
             .Where(r => r.Status == MaintenanceStatus.Resolved && r.ResolvedAtUtc != null && r.ResolvedAtUtc >= r.CreatedAtUtc)
             .Select(r => (double?)EF.Functions.DateDiffMinute(r.CreatedAtUtc, r.ResolvedAtUtc!.Value) / 60d).AverageAsync(ct);

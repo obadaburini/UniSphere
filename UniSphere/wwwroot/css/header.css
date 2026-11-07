@@ -12,6 +12,8 @@ html[lang=ar] :is(.site-header,.home-services,.home-campus-banner,.home-footer) 
 .primary-nav::before { content:""; position:absolute; z-index:-1; left:0; top:var(--nav-y,0); width:var(--nav-width,0); height:var(--nav-height,0); transform:translateX(var(--nav-x,0)); border-radius:24px; background:var(--button-primary); opacity:var(--nav-visible,0); pointer-events:none; transition:transform 280ms cubic-bezier(.22,1,.36,1),width 280ms cubic-bezier(.22,1,.36,1),opacity 180ms ease-out; }
 .primary-nav.nav-measuring::before { transition:none; }
 .site-header .navbar .primary-nav > .nav-item > .nav-link { position:relative; padding:9px 14px; border-radius:24px; white-space:nowrap; font-size:.95rem; background:transparent; color:var(--text); }
+.site-header .nav-attention-dot { display:inline-block; width:8px; height:8px; margin-inline-start:7px; vertical-align:middle; border-radius:50%; background:var(--danger,#dc3545); box-shadow:0 0 0 2px var(--surface); }
+.site-header .nav-link.nav-highlighted .nav-attention-dot { box-shadow:0 0 0 2px var(--button-primary); background:#fff; }
 .site-header .navbar .primary-nav.nav-enhanced > .nav-item > .nav-link:is(.active,:hover,:focus) { background:transparent; }
 .site-header .navbar .primary-nav > .nav-item > .nav-link.nav-highlighted { color:#fff; }
 .site-header .navbar .primary-nav:not(.nav-enhanced) > .nav-item > .nav-link.active { color:#fff; background:var(--button-primary); }
@@ -19,8 +21,6 @@ html[lang=ar] :is(.site-header,.home-services,.home-campus-banner,.home-footer) 
 .site-header .preferences-controls { margin-inline:0 12px; gap:10px; }
 .site-header .header-section-divider { width:1px; height:28px; margin-inline:2px 12px; flex:0 0 1px; background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--text-muted) 58%,var(--border)),transparent); }
 .site-header .auth-nav { gap:10px!important; flex-shrink:0; }
-.site-header .auth-nav > .nav-item > a[data-maintenance-notifications] { display:flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); }
-.site-header .auth-nav > .nav-item > a[data-maintenance-notifications] .badge { position:absolute; top:0; inset-inline-end:0; }
 [data-theme=dark] .site-header { background:rgb(8 26 43 / .82); border-color:#45617a; }
 .site-header { transition:transform 220ms cubic-bezier(.22,1,.36,1); }
 .site-header.header-hidden { transform:translateY(calc(-100% - 30px)); }

@@ -63,10 +63,13 @@ public class MaintenanceController(ApplicationDbContext db, CampusDirectory dire
     [RequestFormLimits(MultipartBodyLengthLimit = 17 * 1024 * 1024)]
     public async Task<IActionResult> Create(MaintenanceCreateViewModel model, CancellationToken cancellationToken)
     {
+        var wantsJson = Request.Headers["X-UniSphere-Maintenance-Report"] == "1";
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userId)) return Forbid();
         var previous = await submissions.FindExistingAsync(userId, model.SubmissionId, cancellationToken);
-        if (previous.HasValue) return RedirectToAction(nameof(Details), new { id = previous.Value });
+        if (previous.HasValue)
+            return wantsJson ? Json(new { saved = true, created = false, id = previous.Value, redirectUrl = Url.Action(nameof(Details), new { id = previous.Value }) })
+                : RedirectToAction(nameof(Details), new { id = previous.Value });
         var building = model.BuildingId > 0 ? await directory.PhysicalDestinationAsync(model.BuildingId, cancellationToken) : null;
         if (building?.BuildingId is not int) ModelState.AddModelError(nameof(model.BuildingId), text["Select a valid building."]);
         else if (model.BuildingId != building.BuildingId.Value)
@@ -104,6 +107,7 @@ public class MaintenanceController(ApplicationDbContext db, CampusDirectory dire
         }
         if (model.HasSimilar && !model.ConfirmSimilar)
         {
+            if (wantsJson) return Json(new { saved = false, hasSimilar = true, errors = ValidationErrors() });
             await PopulateBuildings(model, cancellationToken);
             return View(model);
         }
@@ -120,15 +124,22 @@ public class MaintenanceController(ApplicationDbContext db, CampusDirectory dire
             var result = await submissions.SubmitAsync(report, validated, cancellationToken);
             if (result.ReportId.HasValue)
             {
+                if (wantsJson) return Json(new { saved = true, created = result.Created, id = result.ReportId.Value,
+                    redirectUrl = Url.Action(nameof(Details), new { id = result.ReportId.Value }) });
                 if (result.Created) TempData["SuccessMessage"] = "Your maintenance report was submitted successfully.";
                 return RedirectToAction(nameof(Details), new { id = result.ReportId.Value });
             }
             if (result.SaveFailed)
                 ModelState.AddModelError("", text["Your maintenance report could not be saved. Please try again."]);
         }
+        if (wantsJson) return Json(new { saved = false, errors = ValidationErrors() });
         await PopulateBuildings(model, cancellationToken);
         return View(model);
     }
+
+    private Dictionary<string, string[]> ValidationErrors() => ModelState
+        .Where(entry => entry.Value?.Errors.Count > 0)
+        .ToDictionary(entry => entry.Key, entry => entry.Value!.Errors.Select(error => error.ErrorMessage).ToArray());
 
     [HttpGet]
     public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)

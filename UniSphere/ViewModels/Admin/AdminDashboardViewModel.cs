@@ -20,8 +20,8 @@ public class AdminDashboardViewModel
     public int RecentReportsCount => ReportDays.Sum(d => d.Maintenance + d.LostFound);
     public int AllReportsCount => LostFoundReports + MaintenanceReports;
     public IReadOnlyList<DashboardReportDay> ReportDays { get; set; } = [];
-    public IReadOnlyList<DashboardReport> LatestReports { get; set; } = [];
-    public IReadOnlyList<DashboardNotification> Notifications { get; set; } = [];
+    public IReadOnlyList<DashboardReport> LatestLostFound { get; set; } = [];
+    public IReadOnlyList<DashboardReport> LatestMaintenance { get; set; } = [];
     public double? MaintenanceResolutionHours { get; set; }
 
     public static AdminDashboardViewModel FromDestinations(IReadOnlyList<UniSphere.Services.CampusDestination> buildings)
@@ -47,4 +47,3 @@ public class AdminDashboardViewModel
 public record CampusStatistic(string Label, int Count, string Color, int Percent = 0);
 public record DashboardReportDay(DateTime DateUtc, int Maintenance, int LostFound);
 public record DashboardReport(int Id, string Title, string Type, string Status, DateTime CreatedAtUtc);
-public record DashboardNotification(long Id, string Building, string Kind, string? Status, DateTime CreatedAtUtc, bool Read);

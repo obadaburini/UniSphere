@@ -1,7 +1,7 @@
 @model BuildingFormViewModel
-@{ ViewData["Title"] = T[Model.Id == 0 ? "Add Building" : "Edit Building"]; }
+@{ ViewData["HasBackLink"] = true; ViewData["Title"] = T[Model.Id == 0 ? "Add Building" : "Edit Building"]; }
 <div class="admin-campus">
-<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to Buildings"]</a>
+<a asp-action="Index" data-site-back class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to Buildings"]</a>
 <header class="admin-page-header"><div><h1>@ViewData["Title"]</h1><p>@T["Keep your campus directory accurate and easy to explore."]</p></div>
 @if (Model.Id > 0) { <a asp-controller="CampusDirectory" asp-action="Index" asp-route-buildingId="@Model.Id" class="btn btn-outline-primary">@T["Manage Codes / Faculties / Aliases"]</a> }</header>
 <form asp-action="@(Model.Id == 0 ? "CreateBuilding" : "EditBuilding")" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">

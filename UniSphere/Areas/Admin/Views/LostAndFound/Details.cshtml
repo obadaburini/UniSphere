@@ -1,6 +1,6 @@
 @model UniSphere.Models.LostAndFound.LostAndFoundItem
 @inject Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource> T
-@{
+@{ ViewData["HasBackLink"] = true;
     ViewData["Title"] = T["Found item #{0}", Model.Id].Value;
     var uploaderNumber = UniSphere.Services.StudentEmail.StudentNumber(Model.User);
     var email = UniSphere.Services.LostAndFound.UniversityCardContact.Email(Model.CardOwnerUniversityNumber);
@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="~/css/lost-and-found.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/security-offices.css" asp-append-version="true" />
 <header class="admin-page-header">
-    <div><a asp-action="Index" class="back-link mb-2"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to reports"]</a><h1>@ViewData["Title"]</h1>
+    <div><a asp-action="Index" data-site-back class="back-link mb-2"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to reports"]</a><h1>@ViewData["Title"]</h1>
     <div class="d-flex flex-wrap gap-2"><span class="badge rounded-pill lf-type">@(Model.IsUniversityCard ? T["University ID Card"] : T["Found Item"])</span><span class="badge rounded-pill bg-light text-dark border">@T[Model.Status.ToString()]</span></div></div>
     <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary"><i class="bi bi-pencil" aria-hidden="true"></i> @T["Edit"]</a>
 </header>

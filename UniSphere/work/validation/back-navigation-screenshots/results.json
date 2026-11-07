@@ -1,0 +1,1565 @@
+{
+  "checks": 383,
+  "results": [
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Campus/Directory",
+      "title": "Campus Directory - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Campus/Map",
+      "title": "Campus Navigator - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Campus/Reference",
+      "title": "Campus Reference - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/LostAndFound",
+      "title": "Lost & Found - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/LostAndFound/Create",
+      "title": "Report a found item - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Maintenance",
+      "title": "Maintenance Reports - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Maintenance/Create",
+      "title": "Report an Issue - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/MaintenanceNotifications",
+      "title": "Notifications - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Account/Profile",
+      "title": "My Profile - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Admin/Dashboard",
+      "title": "Admin Dashboard - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Admin/Campus",
+      "title": "Campus Management - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Admin/Campus/CreateBuilding",
+      "title": "Add Building - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Admin/Users",
+      "title": "Admin Management - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Admin/Users/Create",
+      "title": "Create Admin - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Admin/LostAndFound",
+      "title": "Lost and Found management - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Admin/LostAndFound/Setup",
+      "title": "Manage Security Offices - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Admin/Maintenance",
+      "title": "Maintenance Reports - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Home/Privacy",
+      "title": "Privacy information - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Account/AccessDenied",
+      "title": "Access Denied - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Account/ForgotPassword",
+      "title": "Forgot your password? - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Admin/Campus/BuildingDetails/4",
+      "title": "Admissions, Registration and Finance - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Campus/Building/4",
+      "title": "Admissions, Registration and Finance - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Admin/Campus/EditBuilding/4",
+      "title": "Edit Building - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Admin/CampusDirectory?buildingId=4",
+      "title": "Manage directory - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Admin/LostAndFound/Details/2",
+      "title": "Found item #2 - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/LostAndFound/Details/2",
+      "title": "Found item #2 - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/LostAndFound/OfficeLocation/2",
+      "title": "View Office Location - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Admin/LostAndFound/Edit/2",
+      "title": "Edit found item - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Maintenance/Details/1",
+      "title": "Maintenance report #1 - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 1440,
+      "route": "/Admin/Maintenance/Details/1",
+      "title": "Maintenance report #1 - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Campus/Directory",
+      "title": "Campus Directory - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Campus/Map",
+      "title": "Campus Navigator - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Campus/Reference",
+      "title": "Campus Reference - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/LostAndFound",
+      "title": "Lost & Found - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/LostAndFound/Create",
+      "title": "Report a found item - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Maintenance",
+      "title": "Maintenance Reports - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Maintenance/Create",
+      "title": "Report an Issue - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/MaintenanceNotifications",
+      "title": "Notifications - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Account/Profile",
+      "title": "My Profile - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Admin/Dashboard",
+      "title": "Admin Dashboard - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Admin/Campus",
+      "title": "Campus Management - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Admin/Campus/CreateBuilding",
+      "title": "Add Building - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Admin/Users",
+      "title": "Admin Management - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Admin/Users/Create",
+      "title": "Create Admin - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Admin/LostAndFound",
+      "title": "Lost and Found management - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Admin/LostAndFound/Setup",
+      "title": "Manage Security Offices - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Admin/Maintenance",
+      "title": "Maintenance Reports - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Home/Privacy",
+      "title": "Privacy information - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Account/AccessDenied",
+      "title": "Access Denied - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Account/ForgotPassword",
+      "title": "Forgot your password? - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Admin/Campus/BuildingDetails/4",
+      "title": "Admissions, Registration and Finance - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Campus/Building/4",
+      "title": "Admissions, Registration and Finance - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Admin/Campus/EditBuilding/4",
+      "title": "Edit Building - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Admin/CampusDirectory?buildingId=4",
+      "title": "Manage directory - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Admin/LostAndFound/Details/2",
+      "title": "Found item #2 - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/LostAndFound/Details/2",
+      "title": "Found item #2 - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/LostAndFound/OfficeLocation/2",
+      "title": "View Office Location - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Admin/LostAndFound/Edit/2",
+      "title": "Edit found item - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Maintenance/Details/1",
+      "title": "Maintenance report #1 - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "route": "/Admin/Maintenance/Details/1",
+      "title": "Maintenance report #1 - UniSphere",
+      "dir": "ltr",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "none"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Campus/Directory",
+      "title": "دليل الحرم الجامعي - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Campus/Map",
+      "title": "التنقل في الحرم الجامعي - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Campus/Reference",
+      "title": "مرجع الحرم الجامعي - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/LostAndFound",
+      "title": "المفقودات والموجودات - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/LostAndFound/Create",
+      "title": "الإبلاغ عن غرض معثور عليه - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Maintenance",
+      "title": "بلاغات الصيانة - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Maintenance/Create",
+      "title": "الإبلاغ عن عطل - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/MaintenanceNotifications",
+      "title": "الإشعارات - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Account/Profile",
+      "title": "ملفي الشخصي - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Admin/Dashboard",
+      "title": "لوحة الإدارة - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Admin/Campus",
+      "title": "إدارة الحرم الجامعي - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Admin/Campus/CreateBuilding",
+      "title": "إضافة مبنى - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Admin/Users",
+      "title": "إدارة المسؤولين - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Admin/Users/Create",
+      "title": "إنشاء مسؤول - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Admin/LostAndFound",
+      "title": "إدارة المفقودات والموجودات - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Admin/LostAndFound/Setup",
+      "title": "إدارة مكاتب الأمن - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Admin/Maintenance",
+      "title": "بلاغات الصيانة - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Home/Privacy",
+      "title": "Privacy information - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Account/AccessDenied",
+      "title": "غير مصرح بالدخول - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Account/ForgotPassword",
+      "title": "نسيت كلمة المرور؟ - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Admin/Campus/BuildingDetails/4",
+      "title": "Admissions, Registration and Finance - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Campus/Building/4",
+      "title": "Admissions, Registration and Finance - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Admin/Campus/EditBuilding/4",
+      "title": "تعديل المبنى - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Admin/CampusDirectory?buildingId=4",
+      "title": "إدارة الدليل - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Admin/LostAndFound/Details/2",
+      "title": "غرض معثور عليه رقم 2 - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/LostAndFound/Details/2",
+      "title": "غرض معثور عليه رقم 2 - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/LostAndFound/OfficeLocation/2",
+      "title": "عرض موقع المكتب - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Admin/LostAndFound/Edit/2",
+      "title": "تعديل بلاغ عن غرض - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Maintenance/Details/1",
+      "title": "بلاغ الصيانة رقم 1 - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 1440,
+      "route": "/Admin/Maintenance/Details/1",
+      "title": "بلاغ الصيانة رقم 1 - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Campus/Directory",
+      "title": "دليل الحرم الجامعي - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Campus/Map",
+      "title": "التنقل في الحرم الجامعي - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Campus/Reference",
+      "title": "مرجع الحرم الجامعي - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/LostAndFound",
+      "title": "المفقودات والموجودات - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/LostAndFound/Create",
+      "title": "الإبلاغ عن غرض معثور عليه - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Maintenance",
+      "title": "بلاغات الصيانة - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Maintenance/Create",
+      "title": "الإبلاغ عن عطل - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/MaintenanceNotifications",
+      "title": "الإشعارات - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Account/Profile",
+      "title": "ملفي الشخصي - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Admin/Dashboard",
+      "title": "لوحة الإدارة - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Admin/Campus",
+      "title": "إدارة الحرم الجامعي - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Admin/Campus/CreateBuilding",
+      "title": "إضافة مبنى - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Admin/Users",
+      "title": "إدارة المسؤولين - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Admin/Users/Create",
+      "title": "إنشاء مسؤول - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Admin/LostAndFound",
+      "title": "إدارة المفقودات والموجودات - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Admin/LostAndFound/Setup",
+      "title": "إدارة مكاتب الأمن - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Admin/Maintenance",
+      "title": "بلاغات الصيانة - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Home/Privacy",
+      "title": "Privacy information - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Account/AccessDenied",
+      "title": "غير مصرح بالدخول - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Account/ForgotPassword",
+      "title": "نسيت كلمة المرور؟ - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Admin/Campus/BuildingDetails/4",
+      "title": "Admissions, Registration and Finance - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Campus/Building/4",
+      "title": "Admissions, Registration and Finance - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Admin/Campus/EditBuilding/4",
+      "title": "تعديل المبنى - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Admin/CampusDirectory?buildingId=4",
+      "title": "إدارة الدليل - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Admin/LostAndFound/Details/2",
+      "title": "غرض معثور عليه رقم 2 - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/LostAndFound/Details/2",
+      "title": "غرض معثور عليه رقم 2 - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/LostAndFound/OfficeLocation/2",
+      "title": "عرض موقع المكتب - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 0,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Admin/LostAndFound/Edit/2",
+      "title": "تعديل بلاغ عن غرض - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Maintenance/Details/1",
+      "title": "بلاغ الصيانة رقم 1 - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "route": "/Admin/Maintenance/Details/1",
+      "title": "بلاغ الصيانة رقم 1 - UniSphere",
+      "dir": "rtl",
+      "count": 1,
+      "shared": 1,
+      "arrows": [
+        "matrix(-1, 0, 0, 1, 0, 0)"
+      ],
+      "overflow": false
+    }
+  ]
+}

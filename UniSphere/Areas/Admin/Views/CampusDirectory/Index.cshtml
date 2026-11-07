@@ -1,7 +1,7 @@
 @inject Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource> T
 @model UniSphere.Models.Campus.Building
-@{ ViewData["Title"] = T["Manage directory"]; }
-<section class="page-heading"><h1>@T["Manage directory"]</h1><p dir="auto">@Model.Name · @T["Primary building code"]: <bdi>@Model.Code</bdi></p><a asp-controller="Campus" asp-action="BuildingDetails" asp-route-id="@Model.Id" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to Building"]</a></section>
+@{ ViewData["HasBackLink"] = true; ViewData["Title"] = T["Manage directory"]; }
+<section class="page-heading"><h1>@T["Manage directory"]</h1><p dir="auto">@Model.Name · @T["Primary building code"]: <bdi>@Model.Code</bdi></p><a asp-controller="Campus" asp-action="BuildingDetails" asp-route-id="@Model.Id" data-site-back class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to Building"]</a></section>
 @foreach (var kind in new[] { "BuildingCode", "BuildingContent", "BuildingAlias" })
 {
     var title = kind == "BuildingCode" ? "Additional building codes" : kind == "BuildingContent" ? "Faculties / Building entities" : "Search aliases";

@@ -1,7 +1,10 @@
 @{
     Layout = "/Views/Account/_EntryLayout.cshtml";
 }
+@if (ViewData["HasBackLink"] is not true)
+{
 <a asp-area="" asp-controller="Home" asp-action="Index" class="back-link auth-home-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to home"]</a>
+}
 @RenderBody()
 @section Scripts {
     @await RenderSectionAsync("Scripts", required: false)

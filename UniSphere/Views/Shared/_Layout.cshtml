@@ -119,12 +119,17 @@
     }
     <div class="container flex-grow-1">
         <main id="main-content" role="main" class="site-main" tabindex="-1">
-            @if (!standaloneAuth && !(currentController == "Home" && currentAction == "Index") && !(currentController == "Dashboard" && currentAction == "Index"))
+            @if (ViewData["HasBackLink"] is not true && !standaloneAuth && !(currentController == "Home" && currentAction == "Index"))
             {
                 var backController = "Home";
                 var backAction = "Index";
                 var backArea = "";
-                if (currentArea == "Admin") { backArea = "Admin"; backController = currentAction == "Index" ? "Dashboard" : currentController; }
+                if (currentArea == "Admin" && currentController != "Dashboard")
+                {
+                    if (currentController == "CampusDelete") { backArea = "Admin"; backController = "Campus"; }
+                    else if (currentAction != "Index") { backArea = "Admin"; backController = currentController; }
+                    else if (User.IsInRole("SuperAdmin")) { backArea = "Admin"; backController = "Dashboard"; }
+                }
                 else if (currentController == "Campus" && currentAction != "Directory") { backController = "Campus"; backAction = "Directory"; }
                 else if ((currentController is "LostAndFound" or "Maintenance") && currentAction != "Index") { backController = currentController; }
                 else if (currentController == "MaintenanceNotifications") { backController = "Maintenance"; }

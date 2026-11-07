@@ -1,8 +1,8 @@
 @model BuildingDetailsViewModel
 @using UniSphere.Services
-@{ var b = Model.Building; var name = T[AdminCampusPresentation.DisplayName(b)].Value; var plusCode = AdminCampusPresentation.PlusCode(b); ViewData["Title"] = name; var sectionsAvailable = ViewBag.EntranceSectionsAvailable is not false; }
+@{ ViewData["HasBackLink"] = true; var b = Model.Building; var name = T[AdminCampusPresentation.DisplayName(b)].Value; var plusCode = AdminCampusPresentation.PlusCode(b); ViewData["Title"] = name; var sectionsAvailable = ViewBag.EntranceSectionsAvailable is not false; }
 <div class="admin-campus">
-<a asp-action="Index" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to Buildings"]</a>
+<a asp-action="Index" data-site-back class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to Buildings"]</a>
 <section class="campus-surface campus-details-summary">
     <h1>@name</h1>
     <div class="campus-badges"><span class="campus-category">@T[b.Category]</span><span class="badge @(b.IsActive ? "bg-success" : "bg-secondary")">@T[b.IsActive ? "Active" : "Inactive"]</span></div>

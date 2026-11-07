@@ -864,20 +864,20 @@
 }
 
 :root .admin-workspace .site-header {
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    border-radius: 0;
-    border: 0;
-    border-bottom: 1px solid var(--border);
-    box-shadow: none;
-    backdrop-filter: none;
-    background: var(--surface);
+    width: calc(100% - 48px);
+    max-width: 1384px;
+    margin: 14px auto 0;
+    border: 1px solid color-mix(in srgb,var(--primary) 24%,var(--border));
+    border-radius: 40px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(10px);
+    background: color-mix(in srgb,var(--surface) 78%,transparent);
 }
+[data-theme=dark] .admin-workspace .site-header { background:rgb(12 29 48 / .76); border-color:#45617a; }
 
 .admin-workspace .site-header .navbar {
-    padding-block: 8px;
-    min-height: 72px;
+    padding-block: 6px;
+    min-height: 64px;
 }
 
 .admin-workspace .site-header .container {
@@ -903,9 +903,10 @@
     }
 
         .admin-workspace .site-header .primary-nav .nav-link.active {
-            background: var(--blue-soft);
-            color: var(--primary);
+            background: var(--button-primary);
+            color: #fff;
         }
+        .admin-workspace .site-header .primary-nav.nav-enhanced .nav-link.active { background:transparent; }
 
 @media (min-width: 1200px) and (max-width: 1450px) {
     .admin-workspace .site-header .primary-nav .bi {
@@ -929,6 +930,7 @@
 }
 
 @media (max-width: 767px) {
+    :root .admin-workspace .site-header { width:calc(100% - 24px); margin-top:10px; border-radius:24px; }
     .admin-workspace .admin-dashboard-card .btn {
         min-height: 44px;
     }

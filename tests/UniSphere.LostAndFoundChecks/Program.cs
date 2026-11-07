@@ -107,6 +107,21 @@ app.UseStaticFiles();
 if(motionBrowser) {
     app.UseStaticFiles(new StaticFileOptions { FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(Path.GetFullPath("UniSphere/wwwroot")) });
     app.MapPost("/__motion/stop",()=>{browserDone.TrySetResult();return Results.Ok();});
+    app.MapPost("/__motion/attention", async (HttpContext context, ApplicationDbContext fixtureDb) => {
+        try {
+        var lost = context.Request.Query["lost"].ToString();
+        var maintenance = context.Request.Query["maintenance"].ToString();
+        if (lost is not ("0" or "1" or "many") || maintenance is not ("0" or "1")) return Results.BadRequest();
+        var lostItems = await fixtureDb.LostAndFoundItems.OrderByDescending(item => item.Id).ToListAsync();
+        var maintenanceReports = await fixtureDb.MaintenanceReports.OrderByDescending(report => report.Id).ToListAsync();
+        foreach (var item in lostItems) item.Status = LostAndFoundStatus.Delivered;
+        foreach (var report in maintenanceReports) { report.Status = UniSphere.Models.Maintenance.MaintenanceStatus.Resolved; report.ResolvedAtUtc = DateTime.UtcNow; }
+        foreach (var item in lostItems.Take(lost == "many" ? 2 : lost == "1" ? 1 : 0)) item.Status = LostAndFoundStatus.Available;
+        if (maintenance == "1" && maintenanceReports.Count > 0) { maintenanceReports[0].Status = UniSphere.Models.Maintenance.MaintenanceStatus.Pending; maintenanceReports[0].ResolvedAtUtc = null; }
+        await fixtureDb.SaveChangesAsync();
+        return Results.Ok();
+        } catch (Exception exception) { Console.Error.WriteLine(exception); return Results.Problem(exception.Message); }
+    });
 }
 app.UseRouting();
 app.UseRequestLocalization();
@@ -323,7 +338,9 @@ try
         Check(await db.LostAndFoundItems.CountAsync()==before+1,"One accepted POST creates one report");
         Console.WriteLine($"All {checks} report motion integration checks passed; disposable database will be removed.");
         if(motionBrowser) {
-            var imported=System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(Path.GetTempPath(),"unisphere-campus-markers.json")));
+            var markerFile = Path.Combine(Path.GetTempPath(),"unisphere-campus-markers.json");
+            if (File.Exists(markerFile)) {
+            var imported=System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(markerFile));
             foreach(var marker in imported.RootElement.GetProperty("en").EnumerateArray()) {
                 var codes=marker.GetProperty("code").GetString()!.Split(" / ");
                 var building=new UniSphere.Models.Campus.Building { Name=marker.GetProperty("name").GetString()!, Code=codes[0], ReferenceKey=codes[0].StartsWith("zu-",StringComparison.OrdinalIgnoreCase)?codes[0].ToLowerInvariant():null, Category=marker.GetProperty("category").GetString()!, Latitude=marker.GetProperty("latitude").GetDouble(), Longitude=marker.GetProperty("longitude").GetDouble(), ImagePath=marker.GetProperty("imagePath").ValueKind==System.Text.Json.JsonValueKind.String?marker.GetProperty("imagePath").GetString():null };
@@ -331,11 +348,26 @@ try
                 foreach(var college in marker.GetProperty("colleges").EnumerateArray()) building.Contents.Add(new(){Name=college.GetProperty("name").GetString()!,Type=UniSphere.Models.Campus.BuildingContentType.College});
                 db.Buildings.Add(building);
             }
+            } else db.Buildings.Add(new UniSphere.Models.Campus.Building { Name="Science Building", Code="SCI", Category="Academic", Latitude=32.06, Longitude=36.08 });
             await db.SaveChangesAsync();
             var manager=app.Services.GetRequiredService<Microsoft.AspNetCore.Identity.RoleManager<Microsoft.AspNetCore.Identity.IdentityRole>>();
             foreach(var r in new[]{"SuperAdmin","CampusAdmin","LostFoundAdmin","MaintenanceAdmin","Student","Admin"})await manager.CreateAsync(new(r));
             var userManager=scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<ApplicationUser>>();
-            await userManager.AddToRoleAsync((await userManager.FindByIdAsync("reporter"))!,"SuperAdmin");
+            var dashboardUser = (await userManager.FindByIdAsync("reporter"))!;
+            await userManager.AddToRoleAsync(dashboardUser,"SuperAdmin");
+            Check((await userManager.AddPasswordAsync(dashboardUser,"Dashboard123!")).Succeeded, "Dashboard fixture user can change password");
+            db.LostAndFoundItems.Add(new LostAndFoundItem {
+                UserId="reporter", StudentUniversityNumber="202301183", IsUniversityCard=true,
+                CardOwnerName="Fixture card owner", CardOwnerUniversityNumber="202211111",
+                FoundLocation="Library entrance", ImagePath="private/dashboard-card.jpg",
+                CreatedAt=DateTime.UtcNow.AddMinutes(-2)
+            });
+            db.MaintenanceReports.Add(new UniSphere.Models.Maintenance.MaintenanceReport {
+                ReporterUserId = "reporter", BuildingId = await db.Buildings.Select(x => x.Id).FirstAsync(),
+                Category = UniSphere.Models.Maintenance.MaintenanceCategory.ElectricityLighting,
+                Description = "Dashboard maintenance verification", CreatedAtUtc = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
             Console.WriteLine("MOTION BROWSER READY: "+app.Urls.Single());
             await Task.WhenAny(browserDone.Task,Task.Delay(TimeSpan.FromMinutes(15)));
         }

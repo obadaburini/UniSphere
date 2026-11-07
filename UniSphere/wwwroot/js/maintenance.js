@@ -59,12 +59,65 @@
     }
     photos.addEventListener('change', showPreviews);
     window.addEventListener('pagehide', () => urls.forEach(URL.revokeObjectURL));
+    const button = form.querySelector('button[type=submit]');
+    const originalButton = button.innerHTML;
+    const status = form.querySelector('[data-processing-status]');
+    const text = window.uiText || (key => key);
     let submitting = false;
-    form.addEventListener('submit', event => {
-        if (submitting) { event.preventDefault(); return; }
-        if (!form.checkValidity() || (window.jQuery && !window.jQuery(form).valid())) return;
+    form.addEventListener('submit', async event => {
+        if (!window.fetch) return;
+        event.preventDefault();
+        if (submitting || !form.reportValidity() || (window.jQuery?.fn?.valid && !window.jQuery(form).valid())) return;
         submitting = true;
-        form.querySelector('button[type=submit]').disabled = true;
+        button.disabled = true;
+        button.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> ' + text('Saving report...');
+        status.textContent = text('Saving your report. Please wait.');
+        form.setAttribute('aria-busy', 'true');
+        let committed = false;
+        try {
+            const options = { method: 'POST', body: new FormData(form), credentials: 'same-origin',
+                headers: { Accept: 'application/json', 'X-UniSphere-Maintenance-Report': '1' } };
+            const response = window.UniSphereFeedback
+                ? await window.UniSphereFeedback.request(form.action, options, { label: text('Saving your report. Please wait.'), blocking: true, element: form, timeout: 120000 })
+                : await fetch(form.action, options);
+            if (!response.ok || response.redirected || !response.headers.get('content-type')?.includes('application/json')) throw Error('Unexpected maintenance response');
+            const result = await response.json();
+            if (result.saved === true && Number.isInteger(result.id) && typeof result.redirectUrl === 'string') {
+                const destination = new URL(result.redirectUrl, location.href);
+                if (destination.origin !== location.origin) throw Error('Unexpected maintenance destination');
+                committed = true;
+                form.dispatchEvent(new CustomEvent('unisphere:form-saved', { bubbles: true }));
+                form.removeAttribute('aria-busy');
+                status.textContent = text('Report saved successfully.');
+                if (result.created === true && window.UniSphereFeedback)
+                    await window.UniSphereFeedback.success(text('Your maintenance report was submitted successfully.'), text('Your maintenance report has been recorded. You can follow it in My maintenance reports.'));
+                location.assign(destination.href);
+                return;
+            }
+            if (result.saved !== false || !result.errors) throw Error('Invalid maintenance response');
+            if (result.hasSimilar === true) warning.hidden = false;
+            const messages = Object.values(result.errors).flat().filter(message => typeof message === 'string' && message.trim());
+            const message = messages.join(' ') || (result.hasSimilar ? text('Please review the similar issue warning before submitting.') : text('Unable to save the report. Please check the form.'));
+            window.UniSphereFeedback?.message(status, message, result.hasSimilar ? 'warning' : 'error');
+            if (!window.UniSphereFeedback) status.textContent = message;
+            for (const [name, errors] of Object.entries(result.errors)) {
+                const field = [...form.querySelectorAll('[data-valmsg-for]')].find(node => node.dataset.valmsgFor === name);
+                if (field) field.textContent = errors.join(' ');
+            }
+            if (result.hasSimilar) warning.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+        } catch {
+            if (committed) return;
+            const message = text('The result could not be confirmed. Check My maintenance reports before trying again.');
+            window.UniSphereFeedback?.message(status, message, 'error');
+            if (!window.UniSphereFeedback) status.textContent = message;
+        } finally {
+            if (!committed) {
+                submitting = false;
+                button.disabled = false;
+                button.innerHTML = originalButton;
+                form.removeAttribute('aria-busy');
+            }
+        }
     });
-    window.addEventListener('pageshow', () => { submitting = false; showPreviews(); form.querySelector('button[type=submit]').disabled = !building.options.length || building.options.length === 1; });
+    window.addEventListener('pageshow', () => { submitting = false; showPreviews(); button.disabled = !building.options.length || building.options.length === 1; });
 })();

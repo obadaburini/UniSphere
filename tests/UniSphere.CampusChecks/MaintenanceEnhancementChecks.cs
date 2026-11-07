@@ -144,6 +144,25 @@ internal static class MaintenanceEnhancementChecks
         check(notifications.Count==2 && notifications.Select(x=>x.RecipientUserId).Order().SequenceEqual(new[]{"campus-manager","super-manager"}),"New report notifies only qualifying Admins once per user");
         using(var repeated=await Post(user,"/Maintenance/Create",fields,"/Maintenance/Create",files:[(png,"issue.png","image/png")]))
             check(repeated.StatusCode==HttpStatusCode.Redirect && await db.MaintenanceReports.CountAsync(x=>x.SubmissionId==report.SubmissionId)==1 && await db.MaintenanceNotifications.CountAsync(x=>x.ReportId==id)==2,"Submission retry creates neither duplicate report nor notifications");
+        user.DefaultRequestHeaders.Add("X-UniSphere-Maintenance-Report", "1");
+        var enhancedFields=Fields();enhancedFields["RoomNumber"]="999";
+        using(var created=await Post(user,"/Maintenance/Create",enhancedFields,"/Maintenance/Create")) {
+            var result=JsonDocument.Parse(await created.Content.ReadAsStringAsync()).RootElement;
+            check(created.StatusCode==HttpStatusCode.OK && result.GetProperty("saved").GetBoolean() && result.GetProperty("created").GetBoolean()
+                && await db.MaintenanceReports.AnyAsync(x=>x.Id==result.GetProperty("id").GetInt32()),"Enhanced success responds only after the maintenance report is persisted");
+        }
+        using(var repeated=await Post(user,"/Maintenance/Create",enhancedFields,"/Maintenance/Create")) {
+            var result=JsonDocument.Parse(await repeated.Content.ReadAsStringAsync()).RootElement;
+            check(result.GetProperty("saved").GetBoolean() && !result.GetProperty("created").GetBoolean()
+                && await db.MaintenanceReports.CountAsync(x=>x.SubmissionId==Guid.Parse(enhancedFields["SubmissionId"]))==1,"Enhanced retry navigates without another success animation or duplicate report");
+        }
+        var invalidEnhanced=Fields();invalidEnhanced["Description"]="";
+        using(var rejected=await Post(user,"/Maintenance/Create",invalidEnhanced,"/Maintenance/Create")) {
+            var result=JsonDocument.Parse(await rejected.Content.ReadAsStringAsync()).RootElement;
+            check(!result.GetProperty("saved").GetBoolean() && result.GetProperty("errors").EnumerateObject().Any()
+                && !await db.MaintenanceReports.AnyAsync(x=>x.SubmissionId==Guid.Parse(invalidEnhanced["SubmissionId"])),"Enhanced validation failure never reports success or saves data");
+        }
+        user.DefaultRequestHeaders.Remove("X-UniSphere-Maintenance-Report");
         foreach(var client in new[]{user,admin,super}) { using var response=await client.GetAsync("/Maintenance/Photo/"+photo.Id);check(response.StatusCode==HttpStatusCode.OK && response.Content.Headers.ContentType?.MediaType=="image/jpeg" && response.Headers.CacheControl?.NoStore==true && response.Headers.Contains("X-Content-Type-Options"),"Owner/authorized Admin protected image response"); }
         foreach(var client in new[]{other,lost}) { using var denied=await client.GetAsync("/Maintenance/Photo/"+photo.Id);check(denied.StatusCode==HttpStatusCode.NotFound,"Cross-user/unrelated role photo access denied"); }
         using(var denied=await anonymous.GetAsync("/Maintenance/Photo/"+photo.Id))check(denied.StatusCode==HttpStatusCode.Unauthorized,"Anonymous photo access denied");
@@ -170,8 +189,11 @@ internal static class MaintenanceEnhancementChecks
         {
             ghost.DefaultRequestHeaders.Add("X-Maintenance-User","nonexistent-fixture-user");
             ghost.DefaultRequestHeaders.Add("X-Maintenance-Role","Student");
+            ghost.DefaultRequestHeaders.Add("X-UniSphere-Maintenance-Report","1");
             using var rejected=await Post(ghost,"/Maintenance/Create",Fields(),"/Maintenance/Create",files:[(png,"issue.png","image/png")]);
-            check(rejected.StatusCode==HttpStatusCode.OK && blobs.Files.Count==beforeBlobs && await db.MaintenanceReports.CountAsync()==beforeReports && await db.MaintenanceNotifications.CountAsync()==beforeNotifications,"Database failure compensates uploaded files and rolls back notifications");
+            var payload=JsonDocument.Parse(await rejected.Content.ReadAsStringAsync()).RootElement;
+            check(rejected.StatusCode==HttpStatusCode.OK && !payload.GetProperty("saved").GetBoolean() && payload.GetProperty("errors").EnumerateObject().Any()
+                && blobs.Files.Count==beforeBlobs && await db.MaintenanceReports.CountAsync()==beforeReports && await db.MaintenanceNotifications.CountAsync()==beforeNotifications,"Database failure returns an error, compensates uploaded files, and rolls back notifications");
         }
         blobs.FailUploadNumber=blobs.Uploads+2;
         using(var rejected=await Post(user,"/Maintenance/Create",Fields(),"/Maintenance/Create",files:[(png,"one.png","image/png"),(png,"two.png","image/png")]))

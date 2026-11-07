@@ -879,6 +879,11 @@
   <data name="No buildings are currently available for maintenance reports." xml:space="preserve"><value>لا توجد مبانٍ متاحة لبلاغات الصيانة حالياً.</value></data>
   <data name="Submit maintenance report" xml:space="preserve"><value>إرسال بلاغ الصيانة</value></data>
   <data name="Your maintenance report was submitted successfully." xml:space="preserve"><value>تم إرسال بلاغ الصيانة بنجاح.</value></data>
+  <data name="Your maintenance report has been recorded. You can follow it in My maintenance reports." xml:space="preserve"><value>تم تسجيل بلاغ الصيانة ويمكنك متابعته من صفحة بلاغاتي للصيانة.</value></data>
+  <data name="Please review the similar issue warning before submitting." xml:space="preserve"><value>يرجى مراجعة تنبيه البلاغ المشابه قبل الإرسال.</value></data>
+  <data name="The result could not be confirmed. Check My maintenance reports before trying again." xml:space="preserve"><value>تعذر تأكيد نتيجة الإرسال. تحقق من بلاغات الصيانة قبل المحاولة مجددًا.</value></data>
+  <data name="Lost &amp; Found reports need review" xml:space="preserve"><value>توجد بلاغات مفقودات وموجودات تحتاج إلى مراجعة</value></data>
+  <data name="Maintenance reports need review" xml:space="preserve"><value>توجد بلاغات صيانة تحتاج إلى مراجعة</value></data>
   <data name="Your maintenance report could not be saved. Please try again." xml:space="preserve"><value>تعذّر حفظ بلاغ الصيانة. يرجى المحاولة مرة أخرى.</value></data>
   <data name="Maintenance report #{0}" xml:space="preserve"><value>بلاغ الصيانة رقم {0}</value></data>
   <data name="No maintenance reports found" xml:space="preserve"><value>لا توجد بلاغات صيانة</value></data>
@@ -1047,6 +1052,10 @@
   <data name="Quick actions" xml:space="preserve"><value>إجراءات سريعة</value></data>
   <data name="Reports and statistics" xml:space="preserve"><value>التقارير والإحصائيات</value></data>
   <data name="Latest reports" xml:space="preserve"><value>آخر البلاغات</value></data>
+  <data name="Latest lost and found reports" xml:space="preserve"><value>أحدث بلاغات المفقودات والموجودات</value></data>
+  <data name="Latest maintenance reports" xml:space="preserve"><value>آخر بلاغات الصيانة</value></data>
+  <data name="No lost and found reports yet." xml:space="preserve"><value>لا توجد بلاغات مفقودات وموجودات حتى الآن.</value></data>
+  <data name="No maintenance reports yet." xml:space="preserve"><value>لا توجد بلاغات صيانة حتى الآن.</value></data>
 
   <data name="Service response" xml:space="preserve"><value>استجابة الخدمات</value></data>
   <data name="Average time to resolve maintenance reports" xml:space="preserve"><value>متوسط وقت حل بلاغات الصيانة</value></data>
@@ -1069,6 +1078,9 @@
   <data name="Join UniSphere with your student account" xml:space="preserve"><value>انضم إلى UniSphere بحسابك الجامعي</value></data>
   <data name="You have unsaved changes. Leave this page?" xml:space="preserve"><value>لديك تعديلات غير محفوظة. هل تريد مغادرة الصفحة؟</value></data>
   <data name="Change password" xml:space="preserve"><value>تغيير كلمة المرور</value></data>
+  <data name="Manage your profile details and account password." xml:space="preserve"><value>أدر بيانات ملفك الشخصي وكلمة مرور حسابك.</value></data>
+  <data name="Personal information" xml:space="preserve"><value>المعلومات الشخصية</value></data>
+  <data name="Update your photo and name. Your student ID and email stay linked to your account." xml:space="preserve"><value>حدّث صورتك واسمك. يبقى الرقم الجامعي والبريد الإلكتروني مرتبطين بحسابك.</value></data>
   <data name="Current password" xml:space="preserve"><value>كلمة المرور الحالية</value></data>
   <data name="Enter your current password." xml:space="preserve"><value>أدخل كلمة المرور الحالية.</value></data>
   <data name="Enter a new password." xml:space="preserve"><value>أدخل كلمة مرور جديدة.</value></data>

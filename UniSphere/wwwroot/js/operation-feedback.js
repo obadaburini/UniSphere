@@ -51,7 +51,7 @@
         const pending=new WeakSet();
         document.addEventListener('submit',event=>{
             const form=event.target;if(!(form instanceof HTMLFormElement)||event.defaultPrevented||form.method.toLowerCase()!=='post')return;
-            if(form.matches('[data-profile-form],[data-report-create="true"]')||form.querySelector('[data-otp-field]'))return;
+            if(form.matches('[data-profile-form],[data-report-create="true"],[data-maintenance-create="true"]')||form.querySelector('[data-otp-field]'))return;
             const action=new URL(event.submitter?.formAction||form.action,location.href);
             if(action.origin!==location.origin||!/\/(Admin|Maintenance|Account\/Profile|LostAndFound)\b/i.test(action.pathname)||/\/(Delete|Logout|SetCulture)\b/i.test(action.pathname))return;
             if(pending.has(form)){event.preventDefault();return;}

@@ -1,0 +1,60 @@
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {spawn}=require('node:child_process');
+const base=process.env.UNISPHERE_MOTION_URL;
+if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base||''))throw Error('Disposable fixture URL required');
+const out=path.join(__dirname,'dashboard-final-screenshots');fs.mkdirSync(out,{recursive:true});
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const check=(value,label)=>{if(!value)throw Error(label);console.log('PASS: '+label)};
+(async()=>{
+ const profile=fs.mkdtempSync(path.join(os.tmpdir(),'unisphere-dashboard-final-'));
+ const chrome=spawn('C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--disable-gpu','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{windowsHide:true,stdio:'ignore'});
+ let socket;
+ try{
+  const portFile=path.join(profile,'DevToolsActivePort');for(let i=0;i<100&&!fs.existsSync(portFile);i++)await delay(100);
+  const port=fs.readFileSync(portFile,'utf8').split('\n')[0],tabs=await(await fetch(`http://127.0.0.1:${port}/json`)).json();
+  socket=new WebSocket(tabs.find(tab=>tab.type==='page').webSocketDebuggerUrl);await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject});
+  let id=0;const pending=new Map(),errors=[];
+  socket.onmessage=event=>{const message=JSON.parse(event.data);if(pending.has(message.id)){const {resolve,reject}=pending.get(message.id);pending.delete(message.id);message.error?reject(Error(JSON.stringify(message.error))):resolve(message.result)}if(message.method==='Runtime.exceptionThrown')errors.push(message.params.exceptionDetails.exception?.description||message.params.exceptionDetails.text);if(message.method==='Runtime.consoleAPICalled'&&message.params.type==='error')errors.push(message.params.args.map(arg=>arg.value||arg.description).join(' '))};
+  const call=(method,params={})=>new Promise((resolve,reject)=>{const key=++id;pending.set(key,{resolve,reject});socket.send(JSON.stringify({id:key,method,params}))});
+  const evalJs=async expression=>{const result=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);return result.result.value};
+  const wait=async expression=>{for(let i=0;i<120;i++){if(await evalJs(expression))return;await delay(100)}throw Error('Timed out: '+expression)};
+  const nav=async route=>{await call('Page.navigate',{url:base+route});await wait("document.readyState==='complete'")};
+  const shot=async name=>{const image=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(out,name+'.png'),Buffer.from(image.data,'base64'))};
+  await call('Page.enable');await call('Runtime.enable');await call('Network.enable');
+  await call('Network.setExtraHTTPHeaders',{headers:{'X-Fixture-Role':'SuperAdmin','X-Fixture-User':'reporter','Accept-Language':'en'}});
+  check((await fetch(base+'/__motion/attention?lost=many&maintenance=1',{method:'POST'})).ok,'Disposable reports prepared for final audit');
+  let headerReference;
+  for(const width of [1440,390])for(const theme of ['light','dark']){
+   await call('Emulation.setDeviceMetricsOverride',{width,height:width===390?844:900,deviceScaleFactor:1,mobile:width===390});
+   await call('Page.addScriptToEvaluateOnNewDocument',{source:`localStorage.setItem('unisphere-theme','${theme}')`});await nav('/Admin');await wait("!!document.querySelector('.dashboard-v2')");await delay(700);
+   const state=await evalJs(`(() => {const panel=s=>document.querySelector(s),links=s=>[...panel(s).querySelectorAll('.dash-activity-list a')];const header=document.querySelector('.site-header'),css=getComputedStyle(header),lost=links('.dash-latest'),maintenance=links('.dash-notifications');return {lostTitle:panel('.dash-latest h2').textContent.trim(),maintenanceTitle:panel('.dash-notifications h2').textContent.trim(),lostLinks:lost.map(a=>a.getAttribute('href')),maintenanceLinks:maintenance.map(a=>a.getAttribute('href')),lostTimes:[...panel('.dash-latest').querySelectorAll('time')].map(x=>x.dateTime),maintenanceTimes:[...panel('.dash-notifications').querySelectorAll('time')].map(x=>x.dateTime),maintenanceScoped:maintenance.every(a=>a.classList.contains('dash-maintenance-link')),lostScoped:lost.some(a=>a.classList.contains('dash-maintenance-link')),headerRadius:css.borderRadius,headerBlur:css.backdropFilter,bell:!!header.querySelector('.bi-bell,[data-notification-count]'),avatarBadge:!!header.querySelector('.account-toggle .nav-attention-dot'),lostDot:!![...header.querySelectorAll('.primary-nav a')].find(a=>a.textContent.includes('Lost & Found'))?.querySelector('.nav-attention-dot'),maintenanceDot:!![...header.querySelectorAll('.primary-nav a')].find(a=>a.textContent.includes('Maintenance'))?.querySelector('.nav-attention-dot'),overflow:document.documentElement.scrollWidth>innerWidth+1,cursor:getComputedStyle(document.body).cursor}})()`);
+   check(state.lostTitle.includes('lost and found')&&state.maintenanceTitle.includes('maintenance'),`Headings ${width}/${theme}`);
+   check(state.lostLinks.length>=2&&state.lostLinks.every(x=>x.includes('/Admin/LostAndFound/Details/'))&&state.maintenanceLinks.length>=1&&state.maintenanceLinks.every(x=>x.includes('/Admin/Maintenance/Details/')),`Separate real report routes ${width}/${theme}`);
+   check(JSON.stringify(state.lostTimes)===JSON.stringify([...state.lostTimes].sort().reverse())&&JSON.stringify(state.maintenanceTimes)===JSON.stringify([...state.maintenanceTimes].sort().reverse()),`Newest first ${width}/${theme}`);
+   check(state.maintenanceScoped&&!state.lostScoped,`Maintenance-only motion guard ${width}/${theme}`);
+   check(state.headerRadius!=='0px'&&state.headerBlur!=='none'&&!state.bell&&!state.avatarBadge&&state.lostDot&&state.maintenanceDot&&!state.overflow&&state.cursor!=='none',`Header, dots, cursor, responsive ${width}/${theme}`);
+   if(width===1440&&theme==='dark')headerReference={radius:state.headerRadius,blur:state.headerBlur};
+   await shot(`dashboard-${width}-${theme}`);
+  }
+  const denied=await fetch(base+'/Admin',{headers:{'X-Fixture-Role':'Student','X-Fixture-User':'reporter'},redirect:'manual'});check([302,403].includes(denied.status),'Dashboard denies student role');
+  const maintenanceDenied=await fetch(base+'/Admin/Maintenance/Details/1',{headers:{'X-Fixture-Role':'LostFoundAdmin','X-Fixture-User':'reporter'},redirect:'manual'});
+  const lostDenied=await fetch(base+'/Admin/LostAndFound/Details/2',{headers:{'X-Fixture-Role':'MaintenanceAdmin','X-Fixture-User':'reporter'},redirect:'manual'});
+  check([302,403].includes(maintenanceDenied.status)&&[302,403].includes(lostDenied.status),'Module detail permissions stay separate');
+  await call('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});await nav('/');
+  const homeHeader=await evalJs("(() => {const s=getComputedStyle(document.querySelector('.site-header'));return{radius:s.borderRadius,blur:s.backdropFilter}})()");
+  check(homeHeader.radius===headerReference.radius&&homeHeader.blur===headerReference.blur,'Admin and home share header geometry and transparency');
+  await call('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});await evalJs("localStorage.setItem('unisphere-theme','light')");await nav('/Admin');await delay(700);
+  const point=await evalJs(`(() => {const a=document.querySelector('.dash-notifications .dash-maintenance-link'),r=a.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2,href:a.getAttribute('href'),rect:[r.x,r.y,r.width,r.height]}})()`);
+  await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:point.x,y:point.y});await call('Input.dispatchMouseEvent',{type:'mousePressed',x:point.x,y:point.y,button:'left',clickCount:1});
+  const press=await evalJs(`(() => {const a=document.querySelector('.dash-notifications .dash-maintenance-link'),r=a.getBoundingClientRect(),s=getComputedStyle(a);return{rect:[r.x,r.y,r.width,r.height],transform:s.transform,rotate:s.rotate,scale:s.scale,translate:s.translate,animation:s.animationName,animations:a.getAnimations({subtree:true}).map(x=>({type:x.constructor.name,target:x.effect?.target?.outerHTML?.slice(0,100),frames:x.effect?.getKeyframes()}))}})()`);
+  const motion=press.animations.some(animation=>animation.frames?.some(frame=>['transform','rotate','scale','translate'].some(property=>property in frame)));
+  check(JSON.stringify(press.rect)===JSON.stringify(point.rect)&&press.transform==='none'&&press.rotate==='none'&&press.scale==='none'&&press.translate==='none'&&press.animation==='none'&&!motion,'Mouse press causes no rotation, transform, motion animation, or layout shift');
+  await shot('maintenance-row-pressed');
+  await call('Input.dispatchMouseEvent',{type:'mouseReleased',x:point.x,y:point.y,button:'left',clickCount:1});await wait("location.pathname.includes('/Admin/Maintenance/Details/')");check(await evalJs("!!document.querySelector('.maintenance-admin-details')"),'Mouse opens maintenance details');await shot('maintenance-details-mouse');
+  await nav('/Admin');await delay(700);await evalJs("document.querySelector('.dash-notifications .dash-maintenance-link').focus()");
+  check(await evalJs("document.activeElement.classList.contains('dash-maintenance-link')"),'Maintenance row receives keyboard focus');
+  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+  await wait("location.pathname.includes('/Admin/Maintenance/Details/')");check(await evalJs("!!document.querySelector('.maintenance-admin-details')"),'Enter opens maintenance details');
+  check(errors.length===0,'No browser JavaScript errors: '+errors.join('; '));
+ }finally{socket?.close();chrome.kill()}
+})().catch(error=>{console.error(error);process.exitCode=1});

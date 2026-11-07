@@ -1,5 +1,9 @@
 @using System.Globalization
+@using Microsoft.EntityFrameworkCore
+@using UniSphere.Models.LostAndFound
+@using UniSphere.Models.Maintenance
 @inject Microsoft.AspNetCore.Identity.UserManager<UniSphere.Models.ApplicationUser> UserManager
+@inject UniSphere.Data.ApplicationDbContext AppDb
 <!DOCTYPE html>
 <html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" dir="@(CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr")">
 <head>
@@ -37,6 +41,10 @@
     var accountUser = User.Identity?.IsAuthenticated == true ? await UserManager.GetUserAsync(User) : null;
     var accountDisplayName = string.IsNullOrWhiteSpace(accountUser?.FullName) ? User.Identity?.Name : accountUser.FullName;
     var standaloneAuth = ViewData["StandaloneAuth"] is true;
+    var lostFoundNeedsReview = UniSphere.Constants.RoleNames.CanLostFound(User) &&
+        await AppDb.LostAndFoundItems.AsNoTracking().AnyAsync(item => item.Status == LostAndFoundStatus.Available);
+    var maintenanceNeedsReview = UniSphere.Constants.RoleNames.CanMaintenance(User) &&
+        await AppDb.MaintenanceReports.AsNoTracking().AnyAsync(report => report.Status == MaintenanceStatus.Pending);
 }
 <body data-request-method="@Context.Request.Method" data-unsaved-warning="@T["You have unsaved changes. Leave this page?"]" id="page-top" class="d-flex flex-column min-vh-100 @(currentArea == "Admin" ? "admin-workspace" : null) @(standaloneAuth ? "auth-workspace" : null) @(ViewData["AuthBackground"] is true ? "auth-photo-workspace" : null) @(ViewData["CampusHome"] is true ? "campus-home" : null) @(currentController is "Maintenance" or "MaintenanceNotifications" ? "service-maintenance" : currentController == "LostAndFound" ? "service-lost" : null)">
     <a href="#main-content" class="skip-link">@T["Skip to content"]</a>
@@ -68,19 +76,15 @@
                         <li class="nav-item">
                             <a class="nav-link @(currentController == "Campus" && currentAction == "Map" && string.IsNullOrEmpty(currentArea) ? "active" : null)" asp-area="" asp-controller="Campus" asp-action="Map">@T["Start navigating"]</a>
                         </li>
-<li class="nav-item"><a class="nav-link @(currentController == "LostAndFound" ? "active" : null)" asp-area="@(UniSphere.Constants.RoleNames.CanLostFound(User) ? "Admin" : "")" asp-controller="LostAndFound" asp-action="Index">@T["Lost & Found"]</a></li>
+<li class="nav-item"><a class="nav-link @(currentController == "LostAndFound" ? "active" : null)" asp-area="@(UniSphere.Constants.RoleNames.CanLostFound(User) ? "Admin" : "")" asp-controller="LostAndFound" asp-action="Index">@T["Lost & Found"]@if (lostFoundNeedsReview) { <span class="nav-attention-dot" aria-hidden="true"></span><span class="visually-hidden">@T["Lost & Found reports need review"]</span> }</a></li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <li class="nav-item"><a class="nav-link @(currentController == "Maintenance" ? "active" : null)" asp-area="@(UniSphere.Constants.RoleNames.CanMaintenance(User) ? "Admin" : "")" asp-controller="Maintenance" asp-action="Index"><i class="bi bi-tools" aria-hidden="true"></i> @T["Maintenance"]</a></li>
+                            <li class="nav-item"><a class="nav-link @(currentController == "Maintenance" ? "active" : null)" asp-area="@(UniSphere.Constants.RoleNames.CanMaintenance(User) ? "Admin" : "")" asp-controller="Maintenance" asp-action="Index"><i class="bi bi-tools" aria-hidden="true"></i> @T["Maintenance"]@if (maintenanceNeedsReview) { <span class="nav-attention-dot" aria-hidden="true"></span><span class="visually-hidden">@T["Maintenance reports need review"]</span> }</a></li>
                         }
                     </ul>
                     <span class="header-section-divider" aria-hidden="true"></span>
                     <partial name="_PreferencesControls" />
                     <ul class="navbar-nav align-items-lg-center gap-lg-1 auth-nav">
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item"><a asp-area="" asp-controller="MaintenanceNotifications" asp-action="Index" class="nav-link" aria-label="@T["Notifications"]" data-maintenance-notifications="@Url.Action("Count", "MaintenanceNotifications", new { area = "" })"><i class="bi bi-bell" aria-hidden="true"></i><span class="badge bg-primary ms-1" data-notification-count hidden></span><span class="visually-hidden">@T["Notifications"]</span></a></li>
-                        }
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             @if (UniSphere.Constants.RoleNames.IsAdmin(User))
@@ -161,7 +165,6 @@
     <script src="~/js/operation-feedback.js" asp-append-version="true"></script>
     <script src="~/js/header.js" asp-append-version="true"></script>
     
-    <script src="~/js/maintenance-notifications.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/site-navigation.js" asp-append-version="true"></script>
     @if (ViewData["CampusHome"] is true)

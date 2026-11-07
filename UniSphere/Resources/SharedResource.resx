@@ -878,6 +878,11 @@
   <data name="No buildings are currently available for maintenance reports." xml:space="preserve"><value>No buildings are currently available for maintenance reports.</value></data>
   <data name="Submit maintenance report" xml:space="preserve"><value>Submit maintenance report</value></data>
   <data name="Your maintenance report was submitted successfully." xml:space="preserve"><value>Your maintenance report was submitted successfully.</value></data>
+  <data name="Your maintenance report has been recorded. You can follow it in My maintenance reports." xml:space="preserve"><value>Your maintenance report has been recorded. You can follow it in My maintenance reports.</value></data>
+  <data name="Please review the similar issue warning before submitting." xml:space="preserve"><value>Please review the similar issue warning before submitting.</value></data>
+  <data name="The result could not be confirmed. Check My maintenance reports before trying again." xml:space="preserve"><value>The result could not be confirmed. Check My maintenance reports before trying again.</value></data>
+  <data name="Lost &amp; Found reports need review" xml:space="preserve"><value>Lost &amp; Found reports need review</value></data>
+  <data name="Maintenance reports need review" xml:space="preserve"><value>Maintenance reports need review</value></data>
   <data name="Your maintenance report could not be saved. Please try again." xml:space="preserve"><value>Your maintenance report could not be saved. Please try again.</value></data>
   <data name="Maintenance report #{0}" xml:space="preserve"><value>Maintenance report #{0}</value></data>
   <data name="No maintenance reports found" xml:space="preserve"><value>No maintenance reports found</value></data>
@@ -1046,6 +1051,10 @@
   <data name="Quick actions" xml:space="preserve"><value>Quick actions</value></data>
   <data name="Reports and statistics" xml:space="preserve"><value>Reports and statistics</value></data>
   <data name="Latest reports" xml:space="preserve"><value>Latest reports</value></data>
+  <data name="Latest lost and found reports" xml:space="preserve"><value>Latest lost and found reports</value></data>
+  <data name="Latest maintenance reports" xml:space="preserve"><value>Latest maintenance reports</value></data>
+  <data name="No lost and found reports yet." xml:space="preserve"><value>No lost and found reports yet.</value></data>
+  <data name="No maintenance reports yet." xml:space="preserve"><value>No maintenance reports yet.</value></data>
 
   <data name="Service response" xml:space="preserve"><value>Service response</value></data>
   <data name="Average time to resolve maintenance reports" xml:space="preserve"><value>Average time to resolve maintenance reports</value></data>
@@ -1068,6 +1077,9 @@
   <data name="Join UniSphere with your student account" xml:space="preserve"><value>Join UniSphere with your student account</value></data>
   <data name="You have unsaved changes. Leave this page?" xml:space="preserve"><value>You have unsaved changes. Leave this page?</value></data>
   <data name="Change password" xml:space="preserve"><value>Change password</value></data>
+  <data name="Manage your profile details and account password." xml:space="preserve"><value>Manage your profile details and account password.</value></data>
+  <data name="Personal information" xml:space="preserve"><value>Personal information</value></data>
+  <data name="Update your photo and name. Your student ID and email stay linked to your account." xml:space="preserve"><value>Update your photo and name. Your student ID and email stay linked to your account.</value></data>
   <data name="Current password" xml:space="preserve"><value>Current password</value></data>
   <data name="Enter your current password." xml:space="preserve"><value>Enter your current password.</value></data>
   <data name="Enter a new password." xml:space="preserve"><value>Enter a new password.</value></data>

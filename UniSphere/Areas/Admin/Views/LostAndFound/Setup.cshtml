@@ -3,7 +3,6 @@
 @{ ViewData["Title"] = T["Manage Security Offices"]; }
 <link rel="stylesheet" href="~/css/security-offices.css" asp-append-version="true" />
 <div class="office-setup">
-    <partial name="_BackLink" model='@((Url.Action("Index", "LostAndFound", new { area = "Admin" }), "Back to Lost and Found"))' />
     <header class="admin-page-header">
         <div><span class="eyebrow">@T["Lost & Found"] · @T["Admin"]</span><h1>@T["Manage Security Offices"]</h1><p>@T["Manage the security offices that receive found items."]</p></div>
     </header>

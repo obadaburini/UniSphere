@@ -1,8 +1,6 @@
 @model UniSphere.ViewModels.Account.ProfileViewModel
 @{
     ViewData["Title"] = T["My Profile"];
-    var initials = string.Concat((Model.FullName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)
-        .Take(2).Select(name => System.Globalization.StringInfo.GetNextTextElement(name)));
 }
 <link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
 
@@ -16,9 +14,8 @@
     <div class="profile-shell">
         <aside class="profile-identity" aria-label="@T["Account identity"]">
             <span class="profile-avatar" role="img" aria-label="@Model.FullName">
+                <img src="~/images/default-avatar.svg" alt="" width="128" height="128" data-default-avatar />
                 @if (Model.ProfileImageUrl != null) { <img src="@Model.ProfileImageUrl" alt="" data-profile-photo /> }
-                @if (string.IsNullOrWhiteSpace(initials)) { <i class="bi bi-person" aria-hidden="true"></i> }
-                else { <span class="profile-initials" aria-hidden="true">@initials</span> }
             </span>
             <strong>@Model.FullName</strong>
             <span>@T[Model.RoleLabel]</span>
@@ -66,6 +63,22 @@
             </button>
         </form>
     </div>
+    <section class="profile-password" aria-labelledby="change-password-title">
+        <h2 id="change-password-title">@T["Change password"]</h2>
+        @if (ViewData["PasswordErrors"] is string[] passwordErrors && passwordErrors.Length > 0)
+        { <ul class="text-danger" role="alert">@foreach(var error in passwordErrors){<li>@error</li>}</ul> }
+        @if (ViewData["CanChangePassword"] is true)
+        {
+            <form asp-action="ChangePassword" method="post">
+                <div><label for="CurrentPassword" class="form-label">@T["Current password"]</label><input id="CurrentPassword" name="CurrentPassword" type="password" class="form-control" autocomplete="current-password" maxlength="512" required /></div>
+                <div><label for="NewPassword" class="form-label">@T["New password"]</label><input id="NewPassword" name="NewPassword" type="password" class="form-control" autocomplete="new-password" minlength="6" maxlength="100" aria-describedby="password-requirements" required /></div>
+                <div><label for="ConfirmNewPassword" class="form-label">@T["Confirm new password"]</label><input id="ConfirmNewPassword" name="ConfirmNewPassword" type="password" class="form-control" autocomplete="new-password" minlength="6" maxlength="100" required /></div>
+                <small id="password-requirements">@T["Use at least 6 characters with uppercase, lowercase, and a digit."]</small>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-key" aria-hidden="true"></i> @T["Change password"]</button>
+            </form>
+        }
+        else { <p>@T["This account uses external sign-in."]</p> }
+    </section>
 </section>
 
 @section Scripts { <partial name="_ValidationScriptsPartial" /><script src="~/js/profile-photo.js" asp-append-version="true"></script> }

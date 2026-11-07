@@ -181,6 +181,7 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
 
     private async Task<ProfileViewModel> ProfileModelAsync(ApplicationUser user)
     {
+        ViewData["CanChangePassword"] = await users.HasPasswordAsync(user);
         var roles = await users.GetRolesAsync(user);
         var role = roles.FirstOrDefault();
         var label = role switch
@@ -199,6 +200,30 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
             RoleLabel = label,
             ProfileImageUrl = user.ProfileImagePath == null ? null : Url.Action(nameof(ProfilePhoto), new { v = Path.GetFileNameWithoutExtension(user.ProfileImagePath) })
         };
+    }
+
+    [Authorize, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("login")]
+    public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
+    {
+        var user = await users.GetUserAsync(User);
+        if (user == null) return Challenge();
+        if (!await users.HasPasswordAsync(user)) ModelState.AddModelError("", Text("This account uses external sign-in."));
+        if (ModelState.IsValid)
+        {
+            var result = await users.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
+            if (result.Succeeded)
+            {
+                await signIn.RefreshSignInAsync(user);
+                TempData["SuccessMessage"] = "Your password was changed successfully.";
+                return RedirectToAction(nameof(Profile));
+            }
+            foreach (var error in result.Errors)
+                ModelState.AddModelError("", Text(error.Code == "PasswordMismatch"
+                    ? "Your current password is incorrect." : "The new password does not meet the password requirements."));
+        }
+        ViewData["PasswordErrors"] = ModelState.Values.SelectMany(v => v.Errors).Select(e => Text(e.ErrorMessage)).ToArray();
+        ModelState.Clear(); // Never redisplay submitted passwords.
+        return View(nameof(Profile), await ProfileModelAsync(user));
     }
 
     [AllowAnonymous, HttpGet]

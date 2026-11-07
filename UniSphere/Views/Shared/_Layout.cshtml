@@ -28,6 +28,7 @@
         <link rel="stylesheet" href="~/css/auth-background.css" asp-append-version="true" />
     }
     <link rel="stylesheet" href="~/css/palette.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site-chrome.css" asp-append-version="true" />
 </head>
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
@@ -37,7 +38,7 @@
     var accountDisplayName = string.IsNullOrWhiteSpace(accountUser?.FullName) ? User.Identity?.Name : accountUser.FullName;
     var standaloneAuth = ViewData["StandaloneAuth"] is true;
 }
-<body id="page-top" class="d-flex flex-column min-vh-100 @(currentArea == "Admin" ? "admin-workspace" : null) @(standaloneAuth ? "auth-workspace" : null) @(ViewData["AuthBackground"] is true ? "auth-photo-workspace" : null) @(ViewData["CampusHome"] is true ? "campus-home" : null) @(currentController is "Maintenance" or "MaintenanceNotifications" ? "service-maintenance" : currentController == "LostAndFound" ? "service-lost" : null)">
+<body data-request-method="@Context.Request.Method" data-unsaved-warning="@T["You have unsaved changes. Leave this page?"]" id="page-top" class="d-flex flex-column min-vh-100 @(currentArea == "Admin" ? "admin-workspace" : null) @(standaloneAuth ? "auth-workspace" : null) @(ViewData["AuthBackground"] is true ? "auth-photo-workspace" : null) @(ViewData["CampusHome"] is true ? "campus-home" : null) @(currentController is "Maintenance" or "MaintenanceNotifications" ? "service-maintenance" : currentController == "LostAndFound" ? "service-lost" : null)">
     <a href="#main-content" class="skip-link">@T["Skip to content"]</a>
     @if (standaloneAuth)
     {
@@ -118,6 +119,18 @@
     }
     <div class="container flex-grow-1">
         <main id="main-content" role="main" class="site-main" tabindex="-1">
+            @if (!standaloneAuth && !(currentController == "Home" && currentAction == "Index") && !(currentController == "Dashboard" && currentAction == "Index"))
+            {
+                var backController = "Home";
+                var backAction = "Index";
+                var backArea = "";
+                if (currentArea == "Admin") { backArea = "Admin"; backController = currentAction == "Index" ? "Dashboard" : currentController; }
+                else if (currentController == "Campus" && currentAction != "Directory") { backController = "Campus"; backAction = "Directory"; }
+                else if ((currentController is "LostAndFound" or "Maintenance") && currentAction != "Index") { backController = currentController; }
+                else if (currentController == "MaintenanceNotifications") { backController = "Maintenance"; }
+                <partial name="_BackLink" model='@((Url.Action(backAction, backController, new { area = backArea }), "Back"))' />
+            }
+
             @if (TempData["SuccessMessage"] is string successMessage)
             {
                 <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert"><i class="bi bi-check-circle me-2" aria-hidden="true"></i>@T[successMessage]<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T["Close"]"></button></div>
@@ -129,41 +142,11 @@
             @RenderBody()
         </main>
     </div>
-    @if (!standaloneAuth && ViewData["CampusHome"] is true)
+    @if (!standaloneAuth && currentArea != "Admin")
     {
-    <footer class="product-footer home-footer">
-        <div class="container">
-                <div class="home-footer-main">
-                    <section class="home-footer-column home-footer-brand">
-                        <a class="footer-logo" asp-area="" asp-controller="Home" asp-action="Index">UniSphere</a>
-                        <p>@T["Your campus, closer to you."]</p>
-                        <span>@T["Zarqa University"]</span>
-                    </section>
-                    <nav class="home-footer-column home-footer-links" aria-label="@T["University services"]">
-                        <h2>@T["Services"]</h2>
-                        <div class="home-footer-link-grid">
-                            <a asp-area="" asp-controller="Campus" asp-action="Directory">@T["Campus Directory"]</a>
-                            <a asp-area="" asp-controller="Campus" asp-action="Map">@T["Campus Navigator"]</a>
-                            <a asp-area="@(UniSphere.Constants.RoleNames.CanLostFound(User) ? "Admin" : "")" asp-controller="LostAndFound" asp-action="Index">@T["Lost & Found"]</a>
-                            <a asp-area="@(UniSphere.Constants.RoleNames.CanMaintenance(User) ? "Admin" : "")" asp-controller="Maintenance" asp-action="Index">@T["Maintenance"]</a>
-                        </div>
-                    </nav>
-                    <partial name="_ProjectCredits" />
-                </div>
-                <div class="home-footer-bottom">
-                    <small class="footer-copyright">&copy; @DateTime.UtcNow.Year @T["Zarqa University"]. @T["All rights reserved."]</small>
-                    <div class="home-footer-actions">
-                        <a asp-area="" asp-controller="Home" asp-action="Privacy">@T["Privacy"]</a>
-                        <a class="home-footer-top" href="#page-top">
-                            <span>@T["Back to top"]</span>
-                            <i class="bi bi-arrow-up" aria-hidden="true"></i>
-                        </a>
-                    </div>
-                </div>
-        </div>
-    </footer>
+        <partial name="_SiteFooter" />
     }
-    
+
     <partial name="_DeleteConfirmation" />
     <partial name="_OperationFeedback" />
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
@@ -175,6 +158,7 @@
     
     <script src="~/js/maintenance-notifications.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/site-navigation.js" asp-append-version="true"></script>
     @if (ViewData["CampusHome"] is true)
     {
         <script src="~/js/home-footer-motion.js" asp-append-version="true"></script>

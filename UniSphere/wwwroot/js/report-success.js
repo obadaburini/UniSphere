@@ -25,12 +25,13 @@
             const result=await response.json();
             if(result.saved===true && Number.isInteger(result.id) && typeof result.redirectUrl==='string') {
                 const url=destination(result.redirectUrl);committed=true;
+                form.dispatchEvent(new CustomEvent('unisphere:form-saved',{bubbles:true}));
                 form.removeAttribute('aria-busy');
                 status.textContent=text('Report saved successfully.');
                 if(window.UniSphereFeedback) await window.UniSphereFeedback.success(text('Report submitted successfully!'),text('Your report has been recorded. You can follow it in My Reports.'));
                 location.assign(url.href);return;
             }
-            if(typeof result.reviewUrl==='string'){location.assign(destination(result.reviewUrl).href);return;}
+            if(typeof result.reviewUrl==='string'){const next=destination(result.reviewUrl);form.dispatchEvent(new CustomEvent('unisphere:form-continue',{bubbles:true}));location.assign(next.href);return;}
             if(result.saved!==false||!result.errors)throw Error('Invalid report result');
             const messages=Object.values(result.errors).flat().filter(m=>typeof m==='string'&&m.trim());
             status.textContent=messages.join(' ')||text('Unable to save the report. Please check the form.');

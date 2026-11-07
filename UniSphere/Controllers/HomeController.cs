@@ -28,6 +28,8 @@ namespace UniSphere.Controllers
             return View();
         }
 
+        public IActionResult About() => View();
+
         public IActionResult LostFound() => RedirectToAction("Index", "LostAndFound", new { area = UniSphere.Constants.RoleNames.CanLostFound(User) ? "Admin" : "" });
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

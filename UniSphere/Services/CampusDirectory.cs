@@ -12,8 +12,10 @@ public record CampusReference(string Key, string Name, string Code, string[] Cod
 }
 public record CampusCollege(string Key, string Name, string IconClass);
 public record CampusDestination(string Key, int? BuildingId, string Name, string Code, string Category, string Services, double? Latitude, double? Longitude, string Url) {
-    public string IconClass => CollegeCount > 1 ? CampusMarkerIcons.Fallback
-        : CollegeCount == 1 ? Colleges[0].IconClass : CampusMarkerIcons.ResolveFacility(Category, FacilityKey);
+    public string IconClass => CampusMarkerIcons.ResolveBuilding(FacilityKey) ?? (CollegeCount > 1 ? CampusMarkerIcons.Fallback
+        : CollegeCount == 1 ? Colleges[0].IconClass : CampusMarkerIcons.ResolveFacility(Category, FacilityKey));
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string CardIconClass => CampusMarkerIcons.ResolveBuilding(FacilityKey) ?? Colleges.FirstOrDefault()?.IconClass ?? IconClass;
     public IReadOnlyList<CampusCollege> Colleges { get; init; } = [];
     public int CollegeCount => Colleges.Count;
     [System.Text.Json.Serialization.JsonIgnore]
@@ -66,7 +68,7 @@ public class CampusDirectory(ApplicationDbContext context)
             return new CampusDestination("building-" + b.Id, b.Id, reference?.Name ?? b.Name,
                 string.Join(" / ", b.DisplayCodes.Concat(group.Where(x => x != b).SelectMany(x => x.DisplayCodes)).Distinct()), b.Category,
                 string.Join(" · ", group.SelectMany(x => x.Contents).Where(c => c.IsActive).Select(c => c.Name).Distinct()),
-                b.Latitude, b.Longitude, "/Campus/Map?buildingId=" + b.Id) { Colleges = colleges, FacilityKey = b.ReferenceKey, ImagePath = BuildingImage(b), SearchAliases = group.SelectMany(x => x.Aliases).Where(a => a.IsActive).Select(a => a.Name).ToList() };
+                b.Latitude, b.Longitude, "/Campus/Map?buildingId=" + b.Id) { Colleges = colleges, FacilityKey = reference?.Key ?? b.ReferenceKey, ImagePath = BuildingImage(b), SearchAliases = group.SelectMany(x => x.Aliases).Where(a => a.IsActive).Select(a => a.Name).ToList() };
         }).OrderBy(b => b.Name).ToList();
 
     public async Task<IReadOnlyList<CampusDestination>> PhysicalAsync(CancellationToken ct) =>

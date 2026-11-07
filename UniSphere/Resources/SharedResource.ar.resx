@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
 <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
 <resheader name="version"><value>2.0</value></resheader>
@@ -1034,4 +1034,49 @@
   <data name="Saving your changes..." xml:space="preserve"><value>جارٍ حفظ تغييراتك...</value></data>
   <data name="Report submitted successfully!" xml:space="preserve"><value>تم إرسال البلاغ بنجاح!</value></data>
   <data name="Your report has been recorded. You can follow it in My Reports." xml:space="preserve"><value>تم تسجيل بلاغك ويمكنك متابعته من قائمة البلاغات.</value></data>
+  <data name="University services, activity, and administration at a glance." xml:space="preserve"><value>إدارة خدمات الجامعة ومتابعة الأنشطة في UniSphere</value></data>
+  <data name="Administration statistics" xml:space="preserve"><value>إحصائيات الإدارة</value></data>
+  <data name="Active walking segments" xml:space="preserve"><value>مقاطع المشي النشطة</value></data>
+  <data name="Manage administrators" xml:space="preserve"><value>إدارة المسؤولين</value></data>
+  <data name="Reports in the last 7 days" xml:space="preserve"><value>إحصائيات البلاغات (آخر 7 أيام)</value></data>
+  <data name="No reports were submitted in this period." xml:space="preserve"><value>لا توجد بلاغات مسجّلة خلال هذه الفترة.</value></data>
+  <data name="Reports" xml:space="preserve"><value>بلاغات</value></data>
+  <data name="Report status" xml:space="preserve"><value>حالة البلاغات</value></data>
+  <data name="Reports by service" xml:space="preserve"><value>توزيع البلاغات حسب الخدمة</value></data>
+  <data name="No reports are available yet." xml:space="preserve"><value>لا توجد بلاغات لعرضها حاليًا.</value></data>
+  <data name="Quick actions" xml:space="preserve"><value>إجراءات سريعة</value></data>
+  <data name="Reports and statistics" xml:space="preserve"><value>التقارير والإحصائيات</value></data>
+  <data name="Latest reports" xml:space="preserve"><value>آخر البلاغات</value></data>
+
+  <data name="Service response" xml:space="preserve"><value>استجابة الخدمات</value></data>
+  <data name="Average time to resolve maintenance reports" xml:space="preserve"><value>متوسط وقت حل بلاغات الصيانة</value></data>
+  <data name="Hours" xml:space="preserve"><value>ساعة</value></data>
+  <data name="Based on recorded creation and resolution times." xml:space="preserve"><value>محسوب من أوقات إنشاء البلاغات وحلّها المسجّلة.</value></data>
+  <data name="No resolved reports with recorded times yet." xml:space="preserve"><value>لا توجد بلاغات محلولة بأوقات مسجّلة حتى الآن.</value></data>
+  <data name="View resolved reports" xml:space="preserve"><value>عرض البلاغات المحلولة</value></data>
+  <data name="Campus route management" xml:space="preserve"><value>إدارة مسارات الملاحة</value></data>
+  <data name="Update walking connections and stairs on the campus map." xml:space="preserve"><value>إضافة وتحديث مسارات المشي والسلالم داخل الحرم الجامعي.</value></data>
+  <data name="Recent notifications" xml:space="preserve"><value>إشعارات حديثة</value></data>
+  <data name="You have no notifications yet." xml:space="preserve"><value>لا توجد إشعارات لديك حاليًا.</value></data>
+  <data name="NewReport" xml:space="preserve"><value>بلاغ صيانة جديد</value></data>
+  <data name="StatusChanged" xml:space="preserve"><value>تحديث حالة بلاغ</value></data>
+  <data name="PublicNote" xml:space="preserve"><value>ملاحظة جديدة على بلاغ</value></data>
+<data name="View notifications"><value>عرض الإشعارات</value></data>  <data name="Back" xml:space="preserve"><value>رجوع</value></data>
+  <data name="Useful links" xml:space="preserve"><value>روابط مفيدة</value></data>
+  <data name="About the Project" xml:space="preserve"><value>عن المشروع</value></data>
+  <data name="UniSphere footer" xml:space="preserve"><value>تذييل UniSphere</value></data>
+  <data name="UniSphere brings university services together in one place." xml:space="preserve"><value>تجمع UniSphere خدمات الجامعة في مكان واحد لتسهيل الحياة الجامعية.</value></data>
+  <data name="Join UniSphere with your student account" xml:space="preserve"><value>انضم إلى UniSphere بحسابك الجامعي</value></data>
+  <data name="You have unsaved changes. Leave this page?" xml:space="preserve"><value>لديك تعديلات غير محفوظة. هل تريد مغادرة الصفحة؟</value></data>
+  <data name="Change password" xml:space="preserve"><value>تغيير كلمة المرور</value></data>
+  <data name="Current password" xml:space="preserve"><value>كلمة المرور الحالية</value></data>
+  <data name="Enter your current password." xml:space="preserve"><value>أدخل كلمة المرور الحالية.</value></data>
+  <data name="Enter a new password." xml:space="preserve"><value>أدخل كلمة مرور جديدة.</value></data>
+  <data name="Confirm your new password." xml:space="preserve"><value>أكّد كلمة المرور الجديدة.</value></data>
+  <data name="The new password must contain 6 to 100 characters." xml:space="preserve"><value>يجب أن تتكون كلمة المرور الجديدة من 6 إلى 100 حرف.</value></data>
+  <data name="The new passwords do not match." xml:space="preserve"><value>كلمتا المرور الجديدتان غير متطابقتين.</value></data>
+  <data name="Your current password is incorrect." xml:space="preserve"><value>كلمة المرور الحالية غير صحيحة.</value></data>
+  <data name="The new password does not meet the password requirements." xml:space="preserve"><value>كلمة المرور الجديدة لا تستوفي شروط كلمة المرور.</value></data>
+  <data name="Your password was changed successfully." xml:space="preserve"><value>تم تغيير كلمة المرور بنجاح.</value></data>
+  <data name="This account uses external sign-in." xml:space="preserve"><value>هذا الحساب يستخدم تسجيل الدخول الخارجي.</value></data>
 </root>

@@ -37,8 +37,15 @@ public static class CampusMarkerIcons
         ("Administration", "zu-admissions-finance") => "bi-wallet2",
         ("Administration", "zu-security-safety") => "bi-shield-check",
         ("Services", "zu-bookshop") => "bi-journals",
-        ("Campus Landmark", "zu-square") => "bi-tree",
+        ("Campus Landmark", "zu-square") => "bi-us-seating",
         _ => Resolve(category)
+    };
+
+    public static string? ResolveBuilding(string? referenceKey) => referenceKey switch
+    {
+        "building-ta" or "zarqa-t" => "bi-us-science",
+        "building-l" or "zarqa-l" => "bi-us-compass",
+        _ => null
     };
 
     public sealed record CollegeIcon(string Key, string IconClass);
@@ -81,7 +88,7 @@ public static class CampusMarkerIcons
         Add("agriculture", "bi-flower1", "Agriculture", "كلية الزراعة");
         Add("science", "bi-eyedropper", "Sciences", "Science", "كلية العلوم");
         Add("allied-medical", "bi-hospital", "Allied Medical Sciences", "كلية العلوم الطبية المساندة");
-        Add("supporting-sciences", "bi-journal-bookmark", "Allied Sciences", "Supporting Sciences", "كلية العلوم المساندة");
+        Add("supporting-sciences", "bi-us-science", "Allied Sciences", "Supporting Sciences", "كلية العلوم المساندة");
         Add("technical-agriculture", "bi-flower2", "Middle Technical Agriculture", "كلية الزراعة التقنية المتوسطة");
         Add("technical", "bi-tools", "Zarqa Intermediate Technical College", "Zarqa Technical Intermediate College", "كلية الزرقاء التقنية المتوسطة", "الكلية الزرقاء التقنية");
         Add("graduate", "bi-mortarboard", "Graduate Studies", "كلية الدراسات العليا");

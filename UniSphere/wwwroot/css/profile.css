@@ -32,3 +32,9 @@
 .profile-photo-controls input[type=file],.profile-photo-controls small,.profile-photo-controls .text-danger { width:100%; }
 .profile-photo-controls small { color:var(--text-muted); font-size:.8rem; }
 .profile-photo-controls .btn { min-height:42px; }
+.profile-password { margin-top:20px; padding:24px; border:1px solid var(--border); border-radius:16px; background:var(--surface); }
+.profile-password h2 { font-size:1.15rem; margin:0 0 18px; }
+.profile-password form { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.profile-password small { grid-column:1/-1; color:var(--text-muted); }
+.profile-password button { grid-column:1/-1; justify-self:start; min-height:44px; }
+@media(max-width:700px) { .profile-password form { grid-template-columns:1fr; } }

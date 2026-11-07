@@ -4,7 +4,7 @@
     const text=window.uiText||(key=>key),input=form.querySelector('[name=ProfilePhoto]'),remove=form.querySelector('[data-remove-profile-photo]'),removed=form.querySelector('[name=RemoveProfilePhoto]');
     const avatar=document.querySelector('.profile-avatar'),button=form.querySelector('button[type=submit]');
     const status=Object.assign(document.createElement('p'),{className:'profile-feedback'});status.setAttribute('role','status');status.setAttribute('aria-live','polite');form.append(status);
-    let image=avatar.querySelector('img'),url,busy=false;
+    let image=avatar.querySelector('[data-profile-photo]'),url,busy=false;
     const feedback=(value,tone='error')=>window.UniSphereFeedback?.message(status,value,tone) || (status.textContent=value);
     const revoke=()=>{if(url)URL.revokeObjectURL(url);url=null;};
     image?.addEventListener('error',()=>{image.hidden=true;});
@@ -32,6 +32,7 @@
             const result=await response.json();
             if(result.saved===true&&typeof result.redirectUrl==='string'){
                 const destination=new URL(result.redirectUrl,location.href);if(destination.origin!==location.origin)throw Error('Invalid destination');
+                form.dispatchEvent(new CustomEvent('unisphere:form-saved',{bubbles:true}));
                 feedback(text('Your profile was updated successfully.'),'success');location.assign(destination.href);return;
             }
             if(result.saved!==false||!result.errors)throw Error('Invalid response');

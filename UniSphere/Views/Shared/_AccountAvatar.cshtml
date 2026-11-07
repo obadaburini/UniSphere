@@ -1,12 +1,6 @@
 @model UniSphere.Models.ApplicationUser
-@{
-    var name = Model?.FullName ?? "";
-    var initials = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2)
-        .Select(part => System.Globalization.StringInfo.GetNextTextElement(part)));
-}
 <span class="account-avatar" aria-hidden="true">
-    @if (initials.Length > 0) { <span class="account-initials">@initials</span> }
-    else { <i class="bi bi-person"></i> }
+    <img src="~/images/default-avatar.svg" alt="" width="128" height="128" class="account-default-avatar" />
     @if (Model?.ProfileImagePath != null)
     {
         <img src="@Url.Action("ProfilePhoto", "Account", new { area = "", v = System.IO.Path.GetFileNameWithoutExtension(Model.ProfileImagePath) })" alt="" data-account-photo />

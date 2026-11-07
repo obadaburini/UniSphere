@@ -38,9 +38,12 @@
                 <span class="auth-flow-light auth-flow-light-three"></span>
             </div>
             <div class="auth-welcome-inner">
+                @if (register) { <img class="auth-signup-illustration" src="~/images/signup-illustration.svg" alt="@T["Join UniSphere with your student account"]" width="400" height="300" /> }
+                else {
                 <div class="auth-welcome-icon">
                     <img src="~/images/zarqa-university-logo.png" alt="@T["Zarqa University"]" width="300" height="100" />
                 </div>
+                }
                 <h2>@T["Your Campus. Smarter."]</h2>
                 <p class="auth-welcome-lead">@T["Your guide to an easier university life."]</p>
                 <span class="auth-welcome-divider" aria-hidden="true"></span>

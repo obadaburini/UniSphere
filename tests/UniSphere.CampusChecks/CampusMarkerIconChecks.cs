@@ -76,7 +76,7 @@ internal static class CampusMarkerIconChecks
         {
             var css = File.ReadAllText(iconStylesheet) + File.ReadAllText(Path.Combine(ProjectDirectory(),"wwwroot","css","campus-icons.css"));
             Check(File.ReadAllText(Path.Combine(ProjectDirectory(), "Views", "Shared", "_Layout.cshtml")).Contains("bootstrap-icons/1.11.3/"), "Verification matches the exact referenced icon library version");
-            foreach (var icon in CampusMarkerIcons.ByCategory.Values.Concat(multi.Colleges.Select(c=>c.IconClass)).Concat(new[] { "bi-gear", "bi-laptop", "bi-heart-pulse", "bi-us-tooth", "bi-us-compass", "bi-capsule", "bi-book-half", "bi-mortarboard", "bi-bank", "bi-newspaper", "bi-palette", "bi-bar-chart", "bi-flower1", "bi-eyedropper", "bi-hospital", "bi-journal-bookmark", "bi-flower2", "bi-tools", "bi-people", "bi-wallet2", "bi-shield-check", "bi-journals", "bi-tree" }).Distinct())
+            foreach (var icon in CampusMarkerIcons.ByCategory.Values.Concat(multi.Colleges.Select(c=>c.IconClass)).Concat(new[] { "bi-gear", "bi-laptop", "bi-heart-pulse", "bi-us-tooth", "bi-us-compass", "bi-us-science", "bi-us-seating", "bi-capsule", "bi-book-half", "bi-mortarboard", "bi-bank", "bi-newspaper", "bi-palette", "bi-bar-chart", "bi-flower1", "bi-eyedropper", "bi-hospital", "bi-journal-bookmark", "bi-flower2", "bi-tools", "bi-people", "bi-wallet2", "bi-shield-check", "bi-journals", "bi-tree" }).Distinct())
                 Check(css.Contains("." + icon + "::before"), "Icon exists in Bootstrap Icons 1.11.3: " + icon);
         }
         Console.WriteLine($"All {checks} campus marker icon checks passed.");

@@ -31,8 +31,9 @@ void Check(bool value, string label)
     checks++;
 }
 
-var profileFeedback = args.Contains("--profile-feedback-only") || args.Contains("--profile-feedback-browser");
-var motionBrowser = args.Contains("--motion-browser") || args.Contains("--profile-feedback-browser");
+var siteImprovements = args.Contains("--site-improvements-browser");
+var profileFeedback = args.Contains("--profile-feedback-only") || args.Contains("--profile-feedback-browser") || siteImprovements;
+var motionBrowser = args.Contains("--motion-browser") || args.Contains("--profile-feedback-browser") || siteImprovements;
 var browserDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 var imageChecksOnly = args.Contains("--image-checks-only");
 if (args.Contains("--provider-checks-only"))
@@ -78,6 +79,7 @@ if (motionBrowser || profileFeedback) {
     builder.Services.AddScoped<UniSphere.Services.Email.IEmailSender, UniSphere.Services.Email.SmtpEmailSender>();
     builder.Services.AddSingleton(new MicrosoftUniversityOptions());
 }
+if(siteImprovements) { builder.Services.AddSingleton<UniSphere.Services.Email.IEmailSender, SiteFixtureEmailSender>(); builder.Services.AddSingleton<UniSphere.Services.Email.IEmailOtpGenerator, SiteFixtureOtpGenerator>(); }
 builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
 builder.Services.AddAuthentication("Fixture").AddScheme<AuthenticationSchemeOptions, FixtureAuthentication>("Fixture", _ => { });
 builder.Services.AddAuthorization();
@@ -88,7 +90,8 @@ if(profileFeedback) {
 }
 builder.Services.AddScoped<ProfilePhotoService>();
 builder.Services.AddScoped<ImageCleanup>();
-builder.Services.AddIdentityCore<ApplicationUser>().AddRoles<Microsoft.AspNetCore.Identity.IdentityRole>().AddEntityFrameworkStores<ApplicationDbContext>().AddSignInManager();
+var testIdentity = builder.Services.AddIdentityCore<ApplicationUser>().AddRoles<Microsoft.AspNetCore.Identity.IdentityRole>().AddEntityFrameworkStores<ApplicationDbContext>().AddSignInManager();
+if(siteImprovements) testIdentity.AddDefaultTokenProviders();
 builder.Services.AddScoped<ICampusImageStorage, CampusImageStorage>();
 var failure = new SaveFailure();
 var metrics = new QueryMetrics();
@@ -999,3 +1002,6 @@ sealed class SaveFailure : SaveChangesInterceptor
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         => Fail && eventData.Context!.ChangeTracker.Entries<LostAndFoundItem>().Any(x => x.State is EntityState.Added or EntityState.Modified) ? throw new DbUpdateException("Injected save failure") : base.SavingChangesAsync(eventData, result, cancellationToken);
 }
+
+sealed class SiteFixtureEmailSender : UniSphere.Services.Email.IEmailSender { public Task<bool> SendAsync(string recipient,string subject,string html,string plainText,CancellationToken cancellationToken=default) => Task.FromResult(true); }
+sealed class SiteFixtureOtpGenerator : UniSphere.Services.Email.IEmailOtpGenerator { private int next=410000; public string Generate()=>Interlocked.Increment(ref next).ToString("D6",System.Globalization.CultureInfo.InvariantCulture); }

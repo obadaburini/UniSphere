@@ -1,7 +1,6 @@
 @model MaintenanceCreateViewModel
 @{ ViewData["Title"] = T["Report an Issue"]; }
 <link rel="stylesheet" href="~/css/maintenance.css" asp-append-version="true" />
-<partial name="_BackLink" model='@((Url.Action("Index", "Maintenance", new { area = "" }), "My maintenance reports"))' />
 <header class="page-heading mt-3"><h1>@T["Report an Issue"]</h1><p>@T["Tell us what needs attention and where to find it."]</p></header>
 <form asp-action="Create" method="post" enctype="multipart/form-data" class="card p-4 form-page maintenance-form" id="maintenance-create" data-similar-url="@Url.Action("Similar")">
     <input asp-for="SubmissionId" type="hidden" />

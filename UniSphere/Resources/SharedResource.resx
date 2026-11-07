@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
 <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
 <resheader name="version"><value>2.0</value></resheader>
@@ -1033,4 +1033,49 @@
   <data name="Saving your changes..." xml:space="preserve"><value>Saving your changes...</value></data>
   <data name="Report submitted successfully!" xml:space="preserve"><value>Report submitted successfully!</value></data>
   <data name="Your report has been recorded. You can follow it in My Reports." xml:space="preserve"><value>Your report has been recorded. You can follow it in My Reports.</value></data>
+  <data name="University services, activity, and administration at a glance." xml:space="preserve"><value>University services, activity, and administration at a glance.</value></data>
+  <data name="Administration statistics" xml:space="preserve"><value>Administration statistics</value></data>
+  <data name="Active walking segments" xml:space="preserve"><value>Active walking segments</value></data>
+  <data name="Manage administrators" xml:space="preserve"><value>Manage administrators</value></data>
+  <data name="Reports in the last 7 days" xml:space="preserve"><value>Reports in the last 7 days</value></data>
+  <data name="No reports were submitted in this period." xml:space="preserve"><value>No reports were submitted in this period.</value></data>
+  <data name="Reports" xml:space="preserve"><value>Reports</value></data>
+  <data name="Report status" xml:space="preserve"><value>Report status</value></data>
+  <data name="Reports by service" xml:space="preserve"><value>Reports by service</value></data>
+  <data name="No reports are available yet." xml:space="preserve"><value>No reports are available yet.</value></data>
+  <data name="Quick actions" xml:space="preserve"><value>Quick actions</value></data>
+  <data name="Reports and statistics" xml:space="preserve"><value>Reports and statistics</value></data>
+  <data name="Latest reports" xml:space="preserve"><value>Latest reports</value></data>
+
+  <data name="Service response" xml:space="preserve"><value>Service response</value></data>
+  <data name="Average time to resolve maintenance reports" xml:space="preserve"><value>Average time to resolve maintenance reports</value></data>
+  <data name="Hours" xml:space="preserve"><value>Hours</value></data>
+  <data name="Based on recorded creation and resolution times." xml:space="preserve"><value>Based on recorded creation and resolution times.</value></data>
+  <data name="No resolved reports with recorded times yet." xml:space="preserve"><value>No resolved reports with recorded times yet.</value></data>
+  <data name="View resolved reports" xml:space="preserve"><value>View resolved reports</value></data>
+  <data name="Campus route management" xml:space="preserve"><value>Campus route management</value></data>
+  <data name="Update walking connections and stairs on the campus map." xml:space="preserve"><value>Update walking connections and stairs on the campus map.</value></data>
+  <data name="Recent notifications" xml:space="preserve"><value>Recent notifications</value></data>
+  <data name="You have no notifications yet." xml:space="preserve"><value>You have no notifications yet.</value></data>
+  <data name="NewReport" xml:space="preserve"><value>NewReport</value></data>
+  <data name="StatusChanged" xml:space="preserve"><value>StatusChanged</value></data>
+  <data name="PublicNote" xml:space="preserve"><value>PublicNote</value></data>
+<data name="View notifications"><value>View notifications</value></data>  <data name="Back" xml:space="preserve"><value>Back</value></data>
+  <data name="Useful links" xml:space="preserve"><value>Useful links</value></data>
+  <data name="About the Project" xml:space="preserve"><value>About the Project</value></data>
+  <data name="UniSphere footer" xml:space="preserve"><value>UniSphere footer</value></data>
+  <data name="UniSphere brings university services together in one place." xml:space="preserve"><value>UniSphere brings university services together in one place.</value></data>
+  <data name="Join UniSphere with your student account" xml:space="preserve"><value>Join UniSphere with your student account</value></data>
+  <data name="You have unsaved changes. Leave this page?" xml:space="preserve"><value>You have unsaved changes. Leave this page?</value></data>
+  <data name="Change password" xml:space="preserve"><value>Change password</value></data>
+  <data name="Current password" xml:space="preserve"><value>Current password</value></data>
+  <data name="Enter your current password." xml:space="preserve"><value>Enter your current password.</value></data>
+  <data name="Enter a new password." xml:space="preserve"><value>Enter a new password.</value></data>
+  <data name="Confirm your new password." xml:space="preserve"><value>Confirm your new password.</value></data>
+  <data name="The new password must contain 6 to 100 characters." xml:space="preserve"><value>The new password must contain 6 to 100 characters.</value></data>
+  <data name="The new passwords do not match." xml:space="preserve"><value>The new passwords do not match.</value></data>
+  <data name="Your current password is incorrect." xml:space="preserve"><value>Your current password is incorrect.</value></data>
+  <data name="The new password does not meet the password requirements." xml:space="preserve"><value>The new password does not meet the password requirements.</value></data>
+  <data name="Your password was changed successfully." xml:space="preserve"><value>Your password was changed successfully.</value></data>
+  <data name="This account uses external sign-in." xml:space="preserve"><value>This account uses external sign-in.</value></data>
 </root>

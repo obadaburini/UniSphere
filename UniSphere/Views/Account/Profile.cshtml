@@ -17,20 +17,17 @@
                 <img src="~/images/default-avatar.svg" alt="" width="128" height="128" data-default-avatar />
                 @if (Model.ProfileImageUrl != null) { <img src="@Model.ProfileImageUrl" alt="" data-profile-photo /> }
             </span>
-            <div class="profile-identity-copy"><strong>@Model.FullName</strong><span>@T[Model.RoleLabel]</span><small dir="ltr">@Model.Email</small></div>
-            <nav class="profile-section-nav" aria-label="@T["Account"]"><a href="#security-password-title"><i class="bi bi-shield-lock" aria-hidden="true"></i>@T["Security and password"]</a><a href="#profile-details-title"><i class="bi bi-person" aria-hidden="true"></i>@T["Personal information"]</a></nav>
+            <div class="profile-identity-copy"><strong>@Model.FullName</strong><small dir="ltr">@Model.Email</small></div>
+            <nav class="profile-section-nav" aria-label="@T["Account"]">
+                @if (ViewData["CanChangePassword"] is true)
+                {
+                    <button type="button" data-bs-toggle="modal" data-bs-target="#change-password-modal" id="open-change-password"><i class="bi bi-shield-lock" aria-hidden="true"></i>@T["Change password"]</button>
+                }
+                <a href="#profile-details-title"><i class="bi bi-person" aria-hidden="true"></i>@T["Personal information"]</a>
+            </nav>
         </aside>
 
         <div class="profile-main">
-        <section class="profile-password" aria-labelledby="security-password-title">
-            <header class="profile-security-heading"><span class="profile-security-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span><div><h2 id="security-password-title">@T["Security and password"]</h2><p>@T["Control your account password and keep it secure."]</p></div></header>
-            @if (ViewData["CanChangePassword"] is true)
-            {
-                <div class="profile-security-action"><div><i class="bi bi-key" aria-hidden="true"></i><span><strong>@T["Change password"]</strong><small>@T["Update your current password."]</small></span></div><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#change-password-modal" id="open-change-password">@T["Change password"] <i class="bi bi-arrow-left" aria-hidden="true"></i></button></div>
-                <p id="password-success" class="profile-password-success" role="status" hidden></p>
-            }
-            else { <p class="mt-3 mb-0">@T["This account uses external sign-in."]</p> }
-        </section>
         <form asp-action="Profile" method="post" enctype="multipart/form-data" class="profile-form" data-profile-form>
             <header class="profile-form-heading"><span class="profile-section-icon"><i class="bi bi-person-vcard" aria-hidden="true"></i></span><div><h2 id="profile-details-title">@T["Personal information"]</h2><p>@T["Update your photo and name. Your student ID and email stay linked to your account."]</p></div></header>
             <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
@@ -62,11 +59,6 @@
                 <strong dir="ltr">@Model.Email</strong>
             </div>
 
-            <div class="profile-field">
-                <span class="profile-label">@T["Role"]</span>
-                <strong>@T[Model.RoleLabel]</strong>
-            </div>
-
             <button type="submit" class="btn btn-primary profile-save">
                 <i class="bi bi-check2" aria-hidden="true"></i>
                 @T["Save Changes"]
@@ -75,6 +67,7 @@
     </div>
     @if (ViewData["CanChangePassword"] is true)
     {
+        <p id="password-success" class="profile-password-success" role="status" hidden></p>
         <div class="modal fade password-modal" id="change-password-modal" tabindex="-1" aria-labelledby="change-password-title" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
                 <header class="modal-header"><h2 id="change-password-title" class="modal-title fs-5"><i class="bi bi-shield-check" aria-hidden="true"></i> @T["Change password"]</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button></header>

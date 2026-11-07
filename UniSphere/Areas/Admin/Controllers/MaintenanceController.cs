@@ -26,7 +26,7 @@ public class MaintenanceController(ApplicationDbContext db, IStringLocalizer<Sha
         if (status.HasValue) query = query.Where(x => x.Status == status);
         if (category.HasValue) query = query.Where(x => x.Category == category);
         if (!string.IsNullOrWhiteSpace(search)) query = query.Where(x => x.Description.Contains(search) || x.Building.Name.Contains(search)
-            || x.RoomNumber != null && x.RoomNumber.Contains(search) || x.Section != null && x.Section.Contains(search)
+            || x.RoomNumber != null && x.RoomNumber.Contains(search)
             || x.Floor != null && x.Floor.Contains(search) || x.ReporterUser.FullName.Contains(search));
         var rows = await MaintenanceReportQueries.Project(query.OrderByDescending(x => x.CreatedAtUtc).ThenByDescending(x => x.Id)
             .Skip((page - 1) * 24).Take(25), true).ToListAsync(cancellationToken);

@@ -12,7 +12,7 @@ public static class MaintenanceReportQueries
         reports.Select(report => new MaintenanceDetailsViewModel
         {
             Id = report.Id, BuildingId = report.BuildingId, BuildingName = report.Building.Name,
-            Section = report.Section, Floor = report.Floor, LocationType = report.LocationType,
+            Floor = report.Floor, LocationType = report.LocationType,
             RoomNumber = report.RoomNumber, Category = report.Category, Description = report.Description,
             Status = report.Status, CreatedAtUtc = report.CreatedAtUtc, UpdatedAtUtc = report.UpdatedAtUtc,
             ResolvedAtUtc = report.ResolvedAtUtc, RowVersion = report.RowVersion,

@@ -7,7 +7,6 @@ namespace UniSphere.ViewModels.Maintenance;
 
 public class MaintenanceCreateViewModel
 {
-    [StringLength(30), Display(Name = "Section / Wing")] public string? Section { get; set; }
     [StringLength(60), Display(Name = "Floor")] public string? Floor { get; set; }
     [EnumDataType(typeof(MaintenanceLocationType)), Display(Name = "Location type")] public MaintenanceLocationType? LocationType { get; set; }
     public Guid? SubmissionId { get; set; }
@@ -16,13 +15,28 @@ public class MaintenanceCreateViewModel
     [Microsoft.AspNetCore.Mvc.ModelBinding.Validation.ValidateNever]
     public List<IFormFile> Photos { get; set; } = [];
     [BindNever] public bool HasSimilar { get; set; }
-    [BindNever] public Dictionary<int, string[]> BuildingSections { get; set; } = [];
     [Required, EnumDataType(typeof(MaintenanceCategory)), Display(Name = "Issue Type")]
     public MaintenanceCategory? Category { get; set; }
     [Range(1, int.MaxValue, ErrorMessage = "Select a valid building."), Display(Name = "Building")]
     public int BuildingId { get; set; }
     [StringLength(100), Display(Name = "Room / Location")]
     public string? RoomNumber { get; set; }
+    [Required(ErrorMessage = "Describe the maintenance issue."), StringLength(2000), Display(Name = "Issue description")]
+    public string Description { get; set; } = "";
+    [BindNever] public List<SelectListItem> Buildings { get; set; } = [];
+}
+
+public class MaintenanceEditViewModel
+{
+    public int Id { get; set; }
+    [Required, MinLength(8), MaxLength(8)] public byte[] RowVersion { get; set; } = [];
+    [Required, EnumDataType(typeof(MaintenanceCategory)), Display(Name = "Issue Type")]
+    public MaintenanceCategory? Category { get; set; }
+    [Range(1, int.MaxValue, ErrorMessage = "Select a valid building."), Display(Name = "Building")]
+    public int BuildingId { get; set; }
+    [StringLength(60), Display(Name = "Floor")] public string? Floor { get; set; }
+    [EnumDataType(typeof(MaintenanceLocationType)), Display(Name = "Location type")] public MaintenanceLocationType? LocationType { get; set; }
+    [StringLength(100), Display(Name = "Room / Location")] public string? RoomNumber { get; set; }
     [Required(ErrorMessage = "Describe the maintenance issue."), StringLength(2000), Display(Name = "Issue description")]
     public string Description { get; set; } = "";
     [BindNever] public List<SelectListItem> Buildings { get; set; } = [];
@@ -37,7 +51,6 @@ public class MaintenanceStatusViewModel
 
 public class MaintenanceDetailsViewModel
 {
-    public string? Section { get; set; }
     public string? Floor { get; set; }
     public MaintenanceLocationType? LocationType { get; set; }
     public List<int> PhotoIds { get; set; } = [];

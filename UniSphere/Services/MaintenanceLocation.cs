@@ -19,21 +19,16 @@ public static class MaintenanceLocation
         var encoded = System.Text.Json.JsonSerializer.Serialize(new[] { section, floor, room, type?.ToString() }.Select(Normalize));
         return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(encoded)));
     }
-    public static string[] Sections(CampusDestination destination)
-    {
-        var codes = destination.Code.Split('/').Select(x => CampusDirectory.NormalizeCode(x.Trim())).Distinct().ToArray();
-        return codes.Length > 1 ? codes : [];
-    }
     public static async Task<bool> HasSimilarAsync(ApplicationDbContext db, MaintenanceCreateViewModel model, CancellationToken ct)
     {
-        var key = Key(model.Section, model.Floor, model.RoomNumber, model.LocationType);
+        var key = Key(null, model.Floor, model.RoomNumber, model.LocationType);
         if (key == null || model.Category == null) return false;
         var query = db.MaintenanceReports.AsNoTracking().Where(x => x.BuildingId == model.BuildingId && x.Category == model.Category && x.Status != MaintenanceStatus.Resolved);
         if (await query.AnyAsync(x => x.LocationKey == key, ct)) return true;
         // Existing MVP rows are not rewritten. Compare only their location fields;
         // never load descriptions, photos, or reporter information for this check.
-        await foreach (var row in query.Where(x => x.LocationKey == null).Select(x => new { x.Section, x.Floor, x.RoomNumber, x.LocationType }).AsAsyncEnumerable().WithCancellation(ct))
-            if (Key(row.Section, row.Floor, row.RoomNumber, row.LocationType) == key) return true;
+        await foreach (var row in query.Where(x => x.LocationKey == null).Select(x => new { x.Floor, x.RoomNumber, x.LocationType }).AsAsyncEnumerable().WithCancellation(ct))
+            if (Key(null, row.Floor, row.RoomNumber, row.LocationType) == key) return true;
         return false;
     }
 }

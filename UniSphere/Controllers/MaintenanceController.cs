@@ -77,19 +77,9 @@ public class MaintenanceController(ApplicationDbContext db, CampusDirectory dire
             model.BuildingId = building.BuildingId.Value;
             ModelState.Remove(nameof(model.BuildingId));
         }
-        model.Section = MaintenanceLocation.Clean(model.Section);
         model.Floor = MaintenanceLocation.Clean(model.Floor);
         model.RoomNumber = MaintenanceLocation.Clean(model.RoomNumber);
-        if (building != null)
-        {
-            var sections = MaintenanceLocation.Sections(building);
-            if (model.Section != null && sections.Length > 0)
-            {
-                model.Section = CampusDirectory.NormalizeCode(model.Section);
-                if (!sections.Contains(model.Section)) ModelState.AddModelError(nameof(model.Section), text["Choose a section belonging to this building."]);
-            }
-        }
-        foreach (var field in new[] { (nameof(model.Section), model.Section), (nameof(model.Floor), model.Floor), (nameof(model.RoomNumber), model.RoomNumber) })
+        foreach (var field in new[] { (nameof(model.Floor), model.Floor), (nameof(model.RoomNumber), model.RoomNumber) })
             if (field.Item2?.Any(char.IsControl) == true) ModelState.AddModelError(field.Item1, text["Enter a valid location."]);
         if (model.Photos.Count > 3) ModelState.AddModelError(nameof(model.Photos), text["Attach up to 3 photos, each no larger than 5 MB."]);
         var validated = new List<byte[]>();
@@ -116,8 +106,8 @@ public class MaintenanceController(ApplicationDbContext db, CampusDirectory dire
             var report = new MaintenanceReport
             {
                 ReporterUserId = userId, BuildingId = building!.BuildingId!.Value, Category = model.Category!.Value,
-                Section = model.Section, Floor = model.Floor, LocationType = model.LocationType,
-                LocationKey = MaintenanceLocation.Key(model.Section, model.Floor, model.RoomNumber, model.LocationType), SubmissionId = model.SubmissionId ?? Guid.NewGuid(),
+                Floor = model.Floor, LocationType = model.LocationType,
+                LocationKey = MaintenanceLocation.Key(null, model.Floor, model.RoomNumber, model.LocationType), SubmissionId = model.SubmissionId ?? Guid.NewGuid(),
                 RoomNumber = string.IsNullOrWhiteSpace(model.RoomNumber) ? null : model.RoomNumber.Trim(),
                 Description = model.Description.Trim(), Status = MaintenanceStatus.Pending, CreatedAtUtc = DateTime.UtcNow
             };
@@ -153,27 +143,102 @@ public class MaintenanceController(ApplicationDbContext db, CampusDirectory dire
     }
 
     [HttpGet]
-    public async Task<IActionResult> LocationOptions(int buildingId, CancellationToken ct)
+    public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken)
     {
-        var destination = await directory.PhysicalDestinationAsync(buildingId, ct);
-        return destination == null ? NotFound() : Json(new { buildingId = destination.BuildingId, sections = MaintenanceLocation.Sections(destination) });
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId)) return Forbid();
+        var report = await db.MaintenanceReports.AsNoTracking().Where(x => x.Id == id && x.ReporterUserId == userId)
+            .Select(x => new MaintenanceEditViewModel { Id = x.Id, RowVersion = x.RowVersion, Category = x.Category,
+                BuildingId = x.BuildingId, Floor = x.Floor, LocationType = x.LocationType, RoomNumber = x.RoomNumber, Description = x.Description })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (report == null) return NotFound();
+        await PopulateBuildings(report, cancellationToken);
+        return View(report);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Edit(int id, MaintenanceEditViewModel model, CancellationToken cancellationToken)
+    {
+        if (id != model.Id) return BadRequest();
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId)) return Forbid();
+        var report = await db.MaintenanceReports.SingleOrDefaultAsync(x => x.Id == id && x.ReporterUserId == userId, cancellationToken);
+        if (report == null) return NotFound();
+        var building = model.BuildingId > 0 ? await directory.PhysicalDestinationAsync(model.BuildingId, cancellationToken) : null;
+        if (building?.BuildingId is not int canonicalBuildingId) ModelState.AddModelError(nameof(model.BuildingId), text["Select a valid building."]);
+        else model.BuildingId = canonicalBuildingId;
+        model.Floor = MaintenanceLocation.Clean(model.Floor);
+        model.RoomNumber = MaintenanceLocation.Clean(model.RoomNumber);
+        foreach (var field in new[] { (nameof(model.Floor), model.Floor), (nameof(model.RoomNumber), model.RoomNumber) })
+            if (field.Item2?.Any(char.IsControl) == true) ModelState.AddModelError(field.Item1, text["Enter a valid location."]);
+        if (!ModelState.IsValid)
+        {
+            await PopulateBuildings(model, cancellationToken);
+            return View(model);
+        }
+        db.Entry(report).Property(x => x.RowVersion).OriginalValue = model.RowVersion;
+        report.BuildingId = model.BuildingId;
+        report.Category = model.Category!.Value;
+        report.Floor = model.Floor;
+        report.LocationType = model.LocationType;
+        report.RoomNumber = model.RoomNumber;
+        report.LocationKey = MaintenanceLocation.Key(null, model.Floor, model.RoomNumber, model.LocationType);
+        report.Description = model.Description.Trim();
+        report.UpdatedAtUtc = DateTime.UtcNow;
+        try { await db.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateConcurrencyException)
+        {
+            ModelState.AddModelError("", text["This report was changed by someone else. Reload it and try again."]);
+            var databaseValues = await db.Entry(report).GetDatabaseValuesAsync(cancellationToken);
+            if (databaseValues == null) return NotFound();
+            model.RowVersion = databaseValues.GetValue<byte[]>(nameof(MaintenanceReport.RowVersion))!;
+            await PopulateBuildings(model, cancellationToken);
+            return View(model);
+        }
+        TempData["SuccessMessage"] = "Maintenance report updated successfully.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Delete(int id, byte[] rowVersion, CancellationToken cancellationToken)
+    {
+        if (rowVersion is not { Length: 8 }) return BadRequest();
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId)) return Forbid();
+        var report = await db.MaintenanceReports.Include(x => x.Photos).Include(x => x.Notes).Include(x => x.History)
+            .SingleOrDefaultAsync(x => x.Id == id && x.ReporterUserId == userId, cancellationToken);
+        if (report == null) return NotFound();
+        db.Entry(report).Property(x => x.RowVersion).OriginalValue = rowVersion;
+        var storageKeys = report.Photos.Select(x => x.StorageKey).ToList();
+        db.MaintenanceNotifications.RemoveRange(db.MaintenanceNotifications.Where(x => x.ReportId == id));
+        db.MaintenanceReportNotes.RemoveRange(report.Notes);
+        db.MaintenanceStatusHistory.RemoveRange(report.History);
+        db.MaintenanceReportPhotos.RemoveRange(report.Photos);
+        db.MaintenanceReports.Remove(report);
+        try { await db.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateConcurrencyException)
+        {
+            TempData["ErrorMessage"] = "This report was changed. Review it before deleting.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        foreach (var key in storageKeys)
+        {
+            try { await blobs.DeleteAsync(key, CancellationToken.None); }
+            catch (Exception ex) when (ex is IOException or Azure.RequestFailedException or Azure.Identity.AuthenticationFailedException)
+            { logger.LogWarning("Deleted maintenance report {ReportId}, but photo cleanup was deferred ({FailureType}).", id, ex.GetType().Name); }
+        }
+        TempData["SuccessMessage"] = "Maintenance report deleted successfully.";
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpGet]
     public async Task<IActionResult> Similar([FromQuery] MaintenanceCreateViewModel model, CancellationToken ct)
     {
-        if (model.BuildingId < 1 || model.Category == null || !Enum.IsDefined(model.Category.Value) || model.Section?.Length > 30 || model.Floor?.Length > 60 || model.RoomNumber?.Length > 100 ||
+        if (model.BuildingId < 1 || model.Category == null || !Enum.IsDefined(model.Category.Value) || model.Floor?.Length > 60 || model.RoomNumber?.Length > 100 ||
             model.LocationType.HasValue && !Enum.IsDefined(model.LocationType.Value)) return BadRequest();
         var destination = await directory.PhysicalDestinationAsync(model.BuildingId, ct);
         if (destination?.BuildingId is not int id) return NotFound();
         model.BuildingId = id;
-        model.Section = MaintenanceLocation.Clean(model.Section);
-        var sections = MaintenanceLocation.Sections(destination);
-        if (model.Section != null && sections.Length > 0)
-        {
-            model.Section = CampusDirectory.NormalizeCode(model.Section);
-            if (!sections.Contains(model.Section)) return BadRequest();
-        }
         return Json(new { hasSimilar = await MaintenanceLocation.HasSimilarAsync(db, model, ct) });
     }
 
@@ -206,6 +271,11 @@ public class MaintenanceController(ApplicationDbContext db, CampusDirectory dire
     {
         var buildings = (await directory.PhysicalAsync(cancellationToken)).Where(x => x.BuildingId.HasValue).ToList();
         model.Buildings = buildings.Select(x => new SelectListItem(text[x.Name] + " · " + x.Code, x.BuildingId!.Value.ToString())).ToList();
-        model.BuildingSections = buildings.ToDictionary(x => x.BuildingId!.Value, MaintenanceLocation.Sections);
+    }
+
+    private async Task PopulateBuildings(MaintenanceEditViewModel model, CancellationToken cancellationToken)
+    {
+        var buildings = (await directory.PhysicalAsync(cancellationToken)).Where(x => x.BuildingId.HasValue).ToList();
+        model.Buildings = buildings.Select(x => new SelectListItem(text[x.Name] + " · " + x.Code, x.BuildingId!.Value.ToString())).ToList();
     }
 }

@@ -17,7 +17,6 @@ public class MaintenanceReport
     public ApplicationUser ReporterUser { get; set; } = null!;
     public int BuildingId { get; set; }
     public Building Building { get; set; } = null!;
-    [MaxLength(30)] public string? Section { get; set; }
     [MaxLength(60)] public string? Floor { get; set; }
     public MaintenanceLocationType? LocationType { get; set; }
     [MaxLength(250)] public string? LocationKey { get; set; }

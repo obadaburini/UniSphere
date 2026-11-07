@@ -178,7 +178,7 @@ internal static class UiRenderChecks
         await Render("Student", "Campus", "Reference");
         var profile = await Render("Student", "Account", "Profile", new UniSphere.ViewModels.Account.ProfileViewModel
         {
-            FullName = "Profile Student", StudentId = "202300001", Email = "student@example.test", RoleLabel = "Student"
+            FullName = "Profile Student", StudentId = "202300001", Email = "student@example.test"
         });
         Check(profile.Contains("action=\"/Account/Profile\"") && profile.Contains("name=\"FullName\"") && profile.Contains("202300001") && profile.Contains("student@example.test"), "Profile renders editable name and read-only account identity");
         var campusBuilding=new UniSphere.Models.Campus.Building {Id=1,Name="Directory review",Code="A"};

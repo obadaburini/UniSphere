@@ -47,12 +47,12 @@ internal static class MaintenanceEnhancementChecks
             command.Parameters.Clear();
             command.CommandText="SELECT COUNT(*) FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261029051605_EnhanceMaintenanceReports'";
             Console.WriteLine("Maintenance enhancement migration applied: "+(Convert.ToInt32(await command.ExecuteScalarAsync(timeout.Token))==1));
-            command.CommandText="SELECT CASE WHEN COL_LENGTH(N'MaintenanceReports',N'Section') IS NOT NULL THEN 1 ELSE 0 END";
+            command.CommandText="SELECT CASE WHEN COL_LENGTH(N'MaintenanceReports',N'Floor') IS NOT NULL THEN 1 ELSE 0 END";
             Console.WriteLine("Maintenance location columns exist: "+(Convert.ToInt32(await command.ExecuteScalarAsync(timeout.Token))==1));
             command.CommandText="SELECT CASE WHEN OBJECT_ID(N'MaintenanceNotifications',N'U') IS NOT NULL THEN 1 ELSE 0 END";
             Console.WriteLine("Maintenance notifications table exists: "+(Convert.ToInt32(await command.ExecuteScalarAsync(timeout.Token))==1));
             Console.WriteLine("Configured "+environment+" database: Maintenance MVP migration applied = "+(result==1?"YES":result==0?"NO":"NOT VERIFIED (history missing)"));
-            foreach (var probe in new[] { ("Maintenance list location projection", "SELECT TOP (0) [Section], [Floor], [LocationType] FROM [MaintenanceReports]"), ("Notification count query", "SELECT COUNT(*) FROM [MaintenanceNotifications] WHERE 1=0") })
+            foreach (var probe in new[] { ("Maintenance list location projection", "SELECT TOP (0) [Floor], [LocationType] FROM [MaintenanceReports]"), ("Notification count query", "SELECT COUNT(*) FROM [MaintenanceNotifications] WHERE 1=0") })
             {
                 command.CommandText=probe.Item2;
                 try { await command.ExecuteScalarAsync(timeout.Token); Console.WriteLine(probe.Item1+": PASS"); }
@@ -75,7 +75,7 @@ internal static class MaintenanceEnhancementChecks
                 Console.WriteLine("Maintenance migration applied: "+(await context.Database.GetAppliedMigrationsAsync()).Contains(target));
                 Console.WriteLine("Existing report count preserved: "+(reportsBefore==await context.MaintenanceReports.CountAsync()));
                 Console.WriteLine("Existing user count preserved: "+(usersBefore==await context.Users.CountAsync()));
-                await context.MaintenanceReports.AsNoTracking().Select(x=>new{x.Id,x.Section,x.Floor,x.LocationType}).Take(1).ToListAsync();
+                await context.MaintenanceReports.AsNoTracking().Select(x=>new{x.Id,x.Floor,x.LocationType}).Take(1).ToListAsync();
                 await context.MaintenanceNotifications.AsNoTracking().CountAsync();
                 Console.WriteLine("Post-migration Maintenance and Notifications schema queries: PASS");
             }
@@ -96,13 +96,13 @@ internal static class MaintenanceEnhancementChecks
         var generator=db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrationsSqlGenerator>();
         var model=db.GetService<Microsoft.EntityFrameworkCore.Metadata.IDesignTimeModel>().Model;
         foreach(var command in generator.Generate(migration.DownOperations,model))await db.Database.ExecuteSqlRawAsync(command.CommandText);
-        try {await db.MaintenanceReports.Select(x=>x.Section).Take(1).ToListAsync();check(false,"Missing location columns must reproduce failure");}
+        try {await db.MaintenanceReports.Select(x=>x.Floor).Take(1).ToListAsync();check(false,"Missing location columns must reproduce failure");}
         catch(Microsoft.Data.SqlClient.SqlException error){check(error.Number==207,"Reproduced admin Maintenance failure SQL 207 before enhancement migration");}
         try {await db.MaintenanceNotifications.CountAsync();check(false,"Missing notifications table must reproduce failure");}
         catch(Microsoft.Data.SqlClient.SqlException error){check(error.Number==208,"Reproduced Notifications failure SQL 208 before enhancement migration");}
         foreach(var command in generator.Generate(migration.UpOperations,model))await db.Database.ExecuteSqlRawAsync(command.CommandText);
         var preserved=await db.MaintenanceReports.SingleAsync(x=>x.Id==reportId);
-        check(preserved.Description=="Existing MVP report" && preserved.RoomNumber=="Old room" && preserved.Section==null && preserved.RowVersion.SequenceEqual(version),"Migration repairs location schema and preserves existing MVP report/version");
+        check(preserved.Description=="Existing MVP report" && preserved.RoomNumber=="Old room" && preserved.Floor==null && preserved.RowVersion.SequenceEqual(version),"Migration repairs location schema and preserves existing MVP report/version");
         check(await db.MaintenanceNotifications.CountAsync()==0,"Migration restores notification queries without fabricated notifications");
         db.MaintenanceReports.Remove(preserved);await db.SaveChangesAsync();
         db.Users.Remove(await db.Users.SingleAsync(x=>x.Id==user.Id));db.Buildings.Remove(await db.Buildings.SingleAsync(x=>x.Id==building.Id));await db.SaveChangesAsync();db.ChangeTracker.Clear();
@@ -122,7 +122,7 @@ internal static class MaintenanceEnhancementChecks
         db.Buildings.Add(building);await db.SaveChangesAsync();db.ChangeTracker.Clear();
         async Task<string> Html(HttpClient client,string route) { using var response=await client.GetAsync(route);response.EnsureSuccessStatusCode();return await response.Content.ReadAsStringAsync(); }
         string Input(string html,string field) => WebUtility.HtmlDecode(Regex.Match(html,"name=\""+Regex.Escape(field)+"\"[^>]*value=\"([^\"]*)\"").Groups[1].Value);
-        Dictionary<string,string> Fields() => new() { ["SubmissionId"]=Guid.NewGuid().ToString(), ["BuildingId"]=building.Id.ToString(), ["Section"]="WING1", ["Floor"]="Second floor", ["RoomNumber"]="204", ["LocationType"]="1", ["Category"]="1", ["Description"]="Private fixture description", ["ConfirmSimilar"]="true" };
+        Dictionary<string,string> Fields() => new() { ["SubmissionId"]=Guid.NewGuid().ToString(), ["BuildingId"]=building.Id.ToString(), ["Floor"]="Second floor", ["RoomNumber"]="204", ["LocationType"]="1", ["Category"]="1", ["Description"]="Private fixture description", ["ConfirmSimilar"]="true" };
         async Task<HttpResponseMessage> Post(HttpClient client,string route,Dictionary<string,string> fields,string formRoute,bool csrf=true,(byte[] Bytes,string Name,string Mime)[]? files=null)
         {
             if(csrf) fields["__RequestVerificationToken"]=Input(await Html(client,formRoute),"__RequestVerificationToken");
@@ -136,7 +136,7 @@ internal static class MaintenanceEnhancementChecks
         using(var created=await Post(user,"/Maintenance/Create",fields,"/Maintenance/Create",files:[(png,"issue.png","image/png")]))
             check(created.StatusCode==HttpStatusCode.Redirect,"Valid maintenance image and exact location accepted");
         db.ChangeTracker.Clear();var report=await db.MaintenanceReports.SingleAsync(x=>x.SubmissionId==Guid.Parse(fields["SubmissionId"]));var id=report.Id;
-        check(report.Section=="WING1" && report.Floor=="Second floor" && report.RoomNumber=="204" && report.LocationType==MaintenanceLocationType.Classroom,"Exact section/floor/room/type saved");
+        check(report.Floor=="Second floor" && report.RoomNumber=="204" && report.LocationType==MaintenanceLocationType.Classroom,"Exact floor/room/type saved");
         var photo=await db.MaintenanceReportPhotos.SingleAsync(x=>x.ReportId==id);
         check(photo.StorageKey.StartsWith("maintenance/") && photo.StorageKey.EndsWith(".jpg") && !photo.StorageKey.Contains("issue"),"Storage key is generated and image normalized to JPEG");
         check(blobs.Files[photo.StorageKey][0]==255 && blobs.Files[photo.StorageKey][1]==216,"Normalized stored content is JPEG");
@@ -167,11 +167,8 @@ internal static class MaintenanceEnhancementChecks
         foreach(var client in new[]{other,lost}) { using var denied=await client.GetAsync("/Maintenance/Photo/"+photo.Id);check(denied.StatusCode==HttpStatusCode.NotFound,"Cross-user/unrelated role photo access denied"); }
         using(var denied=await anonymous.GetAsync("/Maintenance/Photo/"+photo.Id))check(denied.StatusCode==HttpStatusCode.Unauthorized,"Anonymous photo access denied");
         using(var scope=services.CreateScope()) {await scope.ServiceProvider.GetRequiredService<MaintenancePhotoStorage>().CompensateAsync(photo.Id);check(blobs.Files.ContainsKey(photo.StorageKey),"Compensation never deletes a referenced photo");}
-        var options=await Html(user,"/Maintenance/LocationOptions?buildingId="+building.Id);
-        check(options.Contains("WING1") && options.Contains("WING2"),"Dependent sections come from actual directory fixture codes");
-        check((await Html(user,"/Maintenance/Create?buildingId="+building.Id)).Contains("value=\"WING1\""),"Building preselection renders its real section choices");
         var beforeReports=await db.MaintenanceReports.CountAsync();var beforeBlobs=blobs.Files.Count;var beforeNotifications=await db.MaintenanceNotifications.CountAsync();
-        foreach(var invalid in new[]{("Section","WING9"),("Floor",new string('f',61)),("LocationType","99")})
+        foreach(var invalid in new[]{("Floor",new string('f',61)),("LocationType","99")})
         {
             var invalidFields=Fields();invalidFields[invalid.Item1]=invalid.Item2;
             using var rejected=await Post(user,"/Maintenance/Create",invalidFields,"/Maintenance/Create");
@@ -199,7 +196,7 @@ internal static class MaintenanceEnhancementChecks
         using(var rejected=await Post(user,"/Maintenance/Create",Fields(),"/Maintenance/Create",files:[(png,"one.png","image/png"),(png,"two.png","image/png")]))
             check(rejected.StatusCode==HttpStatusCode.OK && blobs.Files.Count==beforeBlobs && await db.MaintenanceReports.CountAsync()==beforeReports,"Partial multi-image storage failure cleans all newly uploaded bytes");
         blobs.FailUploadNumber=null;
-        var similarUrl=$"/Maintenance/Similar?BuildingId={building.Id}&Section=wing1&Floor=Second%20%20floor&RoomNumber=204&LocationType=1&Category=1";
+        var similarUrl=$"/Maintenance/Similar?BuildingId={building.Id}&Floor=Second%20%20floor&RoomNumber=204&LocationType=1&Category=1";
         var similar=await Html(other,similarUrl);
         check(JsonDocument.Parse(similar).RootElement.GetProperty("hasSimilar").GetBoolean(),"Normalized exact unresolved location detected across reporters");
         check(JsonDocument.Parse(similar).RootElement.EnumerateObject().Count()==1 && !similar.Contains("Private") && !similar.Contains("user-a"),"Duplicate endpoint exposes only a generic boolean");

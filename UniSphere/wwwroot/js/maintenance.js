@@ -3,38 +3,25 @@
     const form = document.getElementById('maintenance-create');
     if (!form) return;
     const building = form.querySelector('#BuildingId');
-    const section = form.querySelector('#Section');
-    const sectionSelect = form.querySelector('#maintenance-section-select');
-    const sectionData = JSON.parse(document.getElementById('maintenance-building-sections').textContent);
-    const emptySectionLabel = sectionSelect.options[0].textContent;
     const warning = document.getElementById('maintenance-similar-warning');
     const confirm = form.querySelector('#ConfirmSimilar');
     const photos = form.querySelector('#Photos');
     const previews = document.getElementById('maintenance-previews');
     const photoError = document.getElementById('maintenance-photo-error');
     let urls = [], pending, timer;
-    function sectionsChanged() {
-        const codes = sectionData[building.value] || [];
-        section.value = '';
-        sectionSelect.replaceChildren(new Option(emptySectionLabel, ''));
-        codes.forEach(code => sectionSelect.add(new Option(code, code)));
-        section.hidden = section.disabled = codes.length > 0;
-        sectionSelect.hidden = sectionSelect.disabled = codes.length === 0;
-    }
     async function checkSimilar() {
         pending?.abort();
         pending = new AbortController();
         const data = new FormData(form), query = new URLSearchParams();
-        ['BuildingId', 'Section', 'Floor', 'RoomNumber', 'LocationType', 'Category'].forEach(key => query.set(key, data.get(key) || ''));
+        ['BuildingId', 'Floor', 'RoomNumber', 'LocationType', 'Category'].forEach(key => query.set(key, data.get(key) || ''));
         if (!query.get('BuildingId') || !query.get('Category')) { warning.hidden = true; return; }
         try {
             const response = await fetch(`${form.dataset.similarUrl}?${query}`, { signal: pending.signal, headers: { Accept: 'application/json' } });
             if (response.ok) warning.hidden = !(await response.json()).hasSimilar;
         } catch (_) { /* The server repeats this check on submission. */ }
     }
-    [building, section, sectionSelect, form.querySelector('#Floor'), form.querySelector('#RoomNumber'), form.querySelector('#LocationType'), form.querySelector('#Category')].forEach(control => {
+    [building, form.querySelector('#Floor'), form.querySelector('#RoomNumber'), form.querySelector('#LocationType'), form.querySelector('#Category')].forEach(control => {
         control.addEventListener('input', () => {
-            if (control === building) sectionsChanged();
             confirm.checked = false;
             clearTimeout(timer); timer = setTimeout(checkSimilar, 350);
         });

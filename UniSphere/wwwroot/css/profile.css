@@ -59,8 +59,8 @@
 .profile-identity-copy span { display:inline-flex; margin-top:7px; padding:4px 9px; border-radius:999px; background:var(--blue-soft); color:var(--primary); font-size:.76rem; font-weight:700; }
 .profile-identity-copy small { display:block; margin-top:13px; color:var(--text-muted); font-size:.78rem; overflow-wrap:anywhere; }
 .profile-section-nav { display:grid; gap:4px; padding:12px; border-top:1px solid var(--border); }
-.profile-section-nav a { display:flex; align-items:center; gap:10px; min-height:42px; padding:9px 11px; border-radius:10px; color:var(--text); font-size:.85rem; font-weight:650; text-decoration:none; }
-.profile-section-nav a:hover,.profile-section-nav a:focus-visible { background:var(--blue-soft); color:var(--primary); }
+.profile-section-nav :is(a,button) { display:flex; align-items:center; gap:10px; width:100%; min-height:42px; padding:9px 11px; border:0; border-radius:10px; color:var(--text); background:transparent; font:inherit; font-size:.85rem; font-weight:650; text-align:start; text-decoration:none; cursor:pointer; }
+.profile-section-nav :is(a,button):hover,.profile-section-nav :is(a,button):focus-visible { background:var(--blue-soft); color:var(--primary); }
 .profile-section-nav i { font-size:1.1rem; color:var(--primary); }
 .profile-main { display:flex; flex-direction:column; gap:20px; min-width:0; padding:0; }
 .profile-password,.profile-form { border:1px solid var(--border); border-radius:18px; background:var(--surface); box-shadow:var(--shadow); }

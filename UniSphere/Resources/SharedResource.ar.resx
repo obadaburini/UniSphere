@@ -1099,4 +1099,8 @@
   <data name="Changing your password..." xml:space="preserve"><value>جارٍ تغيير كلمة المرور...</value></data>
   <data name="Your password could not be changed. Please try again." xml:space="preserve"><value>تعذر تغيير كلمة المرور. يرجى المحاولة مجددًا.</value></data>
   <data name="Your current session remains active." xml:space="preserve"><value>تبقى جلستك الحالية مفتوحة.</value></data>
+  <data name="Edit maintenance report" xml:space="preserve"><value>تعديل بلاغ الصيانة</value></data>
+  <data name="Update the issue details and location." xml:space="preserve"><value>حدّث تفاصيل المشكلة وموقعها.</value></data>
+  <data name="Are you sure you want to delete this maintenance report?" xml:space="preserve"><value>هل أنت متأكد من حذف بلاغ الصيانة هذا؟</value></data>
+  <data name="This report was changed by someone else. Reload it and try again." xml:space="preserve"><value>تم تعديل هذا البلاغ. أعد تحميله ثم حاول مرة أخرى.</value></data>
 </root>

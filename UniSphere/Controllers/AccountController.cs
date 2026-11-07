@@ -182,22 +182,11 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
     private async Task<ProfileViewModel> ProfileModelAsync(ApplicationUser user)
     {
         ViewData["CanChangePassword"] = await users.HasPasswordAsync(user);
-        var roles = await users.GetRolesAsync(user);
-        var role = roles.FirstOrDefault();
-        var label = role switch
-        {
-            RoleNames.SuperAdmin => "Super Administrator",
-            RoleNames.CampusAdmin => "Campus Administrator",
-            RoleNames.LostFoundAdmin => "Lost & Found Administrator",
-            RoleNames.MaintenanceAdmin => "Maintenance Administrator",
-            _ => "Student"
-        };
         return new ProfileViewModel
         {
             FullName = user.FullName,
             StudentId = user.StudentId,
             Email = user.Email ?? user.UserName ?? "",
-            RoleLabel = label,
             ProfileImageUrl = user.ProfileImagePath == null ? null : Url.Action(nameof(ProfilePhoto), new { v = Path.GetFileNameWithoutExtension(user.ProfileImagePath) })
         };
     }

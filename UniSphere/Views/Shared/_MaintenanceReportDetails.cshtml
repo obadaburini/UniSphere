@@ -34,7 +34,6 @@
             <div class="maintenance-description-fact"><dt>@T["Issue description"]</dt><dd class="maintenance-description" dir="auto">@Model.Description</dd></div>
             <div><dt>@T["Building"]</dt><dd>@T[Model.BuildingName]</dd></div>
             @if (!string.IsNullOrWhiteSpace(Model.RoomNumber)) { <div><dt>@T["Room / Location"]</dt><dd dir="auto">@Model.RoomNumber</dd></div> }
-            @if (!string.IsNullOrWhiteSpace(Model.Section)) { <div><dt>@T["Section / Wing"]</dt><dd dir="auto">@Model.Section</dd></div> }
             @if (!string.IsNullOrWhiteSpace(Model.Floor)) { <div><dt>@T["Floor"]</dt><dd dir="auto">@Model.Floor</dd></div> }
             @if (Model.LocationType.HasValue) { <div><dt>@T["Location type"]</dt><dd>@T[Model.LocationType.Value.ToString()]</dd></div> }
             <div><dt>@T["Created (UTC)"]</dt><dd><bdi>@Model.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</bdi></dd></div>

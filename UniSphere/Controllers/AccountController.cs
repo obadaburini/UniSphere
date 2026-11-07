@@ -208,12 +208,16 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
         var user = await users.GetUserAsync(User);
         if (user == null) return Challenge();
         if (!await users.HasPasswordAsync(user)) ModelState.AddModelError("", Text("This account uses external sign-in."));
+        if (ModelState.IsValid && string.Equals(model.CurrentPassword, model.NewPassword, StringComparison.Ordinal))
+            ModelState.AddModelError(nameof(model.NewPassword), Text("Choose a different password from your current password."));
         if (ModelState.IsValid)
         {
             var result = await users.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
             if (result.Succeeded)
             {
                 await signIn.RefreshSignInAsync(user);
+                if (Request.Headers["X-UniSphere-Password"] == "1")
+                    return Json(new { changed = true, message = Text("Your password was changed successfully.") });
                 TempData["SuccessMessage"] = "Your password was changed successfully.";
                 return RedirectToAction(nameof(Profile));
             }
@@ -221,6 +225,9 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
                 ModelState.AddModelError("", Text(error.Code == "PasswordMismatch"
                     ? "Your current password is incorrect." : "The new password does not meet the password requirements."));
         }
+        if (Request.Headers["X-UniSphere-Password"] == "1")
+            return Json(new { changed = false, errors = ModelState.ToDictionary(x => x.Key,
+                x => x.Value!.Errors.Select(e => Text(e.ErrorMessage)).ToArray()) });
         ViewData["PasswordErrors"] = ModelState.Values.SelectMany(v => v.Errors).Select(e => Text(e.ErrorMessage)).ToArray();
         ModelState.Clear(); // Never redisplay submitted passwords.
         return View(nameof(Profile), await ProfileModelAsync(user));

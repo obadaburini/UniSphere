@@ -1079,4 +1079,12 @@
   <data name="The new password does not meet the password requirements." xml:space="preserve"><value>كلمة المرور الجديدة لا تستوفي شروط كلمة المرور.</value></data>
   <data name="Your password was changed successfully." xml:space="preserve"><value>تم تغيير كلمة المرور بنجاح.</value></data>
   <data name="This account uses external sign-in." xml:space="preserve"><value>هذا الحساب يستخدم تسجيل الدخول الخارجي.</value></data>
+  <data name="Security and password" xml:space="preserve"><value>الأمان وكلمة المرور</value></data>
+  <data name="Control your account password and keep it secure." xml:space="preserve"><value>تحكّم بكلمة مرور حسابك وحافظ على أمانه</value></data>
+  <data name="Update your current password." xml:space="preserve"><value>تحديث كلمة المرور الحالية</value></data>
+  <data name="Save password" xml:space="preserve"><value>حفظ كلمة المرور</value></data>
+  <data name="Choose a different password from your current password." xml:space="preserve"><value>اختر كلمة مرور جديدة مختلفة عن كلمة المرور الحالية.</value></data>
+  <data name="Changing your password..." xml:space="preserve"><value>جارٍ تغيير كلمة المرور...</value></data>
+  <data name="Your password could not be changed. Please try again." xml:space="preserve"><value>تعذر تغيير كلمة المرور. يرجى المحاولة مجددًا.</value></data>
+  <data name="Your current session remains active." xml:space="preserve"><value>تبقى جلستك الحالية مفتوحة.</value></data>
 </root>

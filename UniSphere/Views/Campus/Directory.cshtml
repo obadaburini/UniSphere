@@ -4,6 +4,7 @@
 <div class="campus-page">
 <header class="directory-hero"><div class="directory-heading"><span class="home-kicker"><i class="bi bi-map" aria-hidden="true"></i> @T["Campus"]</span><h1>@T["Campus Directory"]</h1><p>@T["Explore Zarqa University buildings and faculties."]</p></div>
 <form method="get" class="directory-search-bar"><label for="directory-search" class="visually-hidden">@T["Search Campus Directory"]</label><i class="bi bi-search" aria-hidden="true"></i><input id="directory-search" name="search" value="@ViewData["Search"]" maxlength="150" class="form-control" placeholder="@T["Search by building, faculty or code"]" /><button class="btn btn-primary"><i class="bi bi-search" aria-hidden="true"></i> @T["Search"]</button></form><partial name="_CampusNav" />@if (UniSphere.Constants.RoleNames.CanCampus(User)) { <a asp-area="Admin" asp-controller="Campus" asp-action="Index" class="directory-admin-link"><i class="bi bi-pencil" aria-hidden="true"></i> @T["Manage directory"]</a> }</header>
+<div id="directory-results" aria-busy="false">
 @if (Model.Count == 0) { <section class="empty-state"><i class="bi bi-search" aria-hidden="true"></i><h2 class="h5">@T["No matching buildings"]</h2><p>@T["No matching buildings. Try another code or faculty name."]</p><a asp-action="Directory" class="btn btn-outline-secondary"><i class="bi bi-x-lg" aria-hidden="true"></i> @T["Clear Filters"]</a></section> }
 <div class="directory-grid">
 @foreach (var b in Model) {
@@ -20,7 +21,8 @@ var farouq = b.Code.Contains("أ");
 }
 </ul><div class="directory-card-actions"><partial name="_NavigatorAction" model="b" />@if(b.BuildingId.HasValue) { <a asp-action="Building" asp-route-id="@b.BuildingId" class="directory-details" data-morph-details><i class="bi bi-eye" aria-hidden="true"></i> @T["View Details"]</a> }</div></div></article>
 }
-</div></div>
+</div></div></div>
 
 <link rel="stylesheet" href="~/css/feature-motion.css" asp-append-version="true" />
-@section Scripts { <script src="~/js/card-morph.js" asp-append-version="true"></script> }
+<p id="directory-search-status" class="visually-hidden" role="status" data-count-label="@T["Matching locations"]" data-error-label="@T["Search failed. Press Search to try again."]"></p>
+@section Scripts { <script src="~/js/directory-search.js" asp-append-version="true"></script> <script src="~/js/card-morph.js" asp-append-version="true"></script> }

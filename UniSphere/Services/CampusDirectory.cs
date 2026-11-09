@@ -34,6 +34,7 @@ public class CampusDirectory(ApplicationDbContext context)
         ? building.ImagePath
         : (ReferenceFor(building)?.Key ?? building.ReferenceKey) switch
         {
+            "khwarizmi" or "zarqa-khwarizmi" => "/images/campus/user-supplied/khwarizmi-building.jpg",
             "building-l" => "/images/campus/engineering-building.png",
             "building-s" => "/images/campus/user-supplied/law-media-building.png",
             "qasasbeh" => "/images/campus/qasasbeh-building.png",

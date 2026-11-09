@@ -36,3 +36,5 @@ html[dir=rtl] .directory-hero::after { transform:scaleX(-1); }
 .directory-card-actions { display:grid; gap:12px; margin-top:auto; }
 .directory-details { display:flex; align-items:center; justify-content:center; gap:8px; min-height:40px; color:var(--primary); font-size:.85rem; text-decoration:none; }
 .directory-details:hover { text-decoration:underline; }
+
+.directory-card[hidden], [data-directory-empty][hidden] { display:none !important; }

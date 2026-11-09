@@ -1,0 +1,15 @@
+@model UniSphere.ViewModels.Account.ConfirmEmailChangeViewModel
+@{ ViewData["Title"] = T["Confirm email change"]; }
+<link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
+<section class="profile-page" aria-labelledby="confirm-email-heading">
+    <div class="profile-email-panel">
+        <h1 id="confirm-email-heading" class="h4">@T["Confirm email change"]</h1>
+        <p>@T["New email address"]: <bdi>@Model.Email</bdi></p>
+        <form asp-action="ConfirmEmailChange" method="post">
+            <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            <input asp-for="Email" type="hidden" />
+            <input asp-for="Token" type="hidden" />
+            <footer class="profile-form-footer"><button type="submit" class="btn btn-primary profile-save">@T["Confirm email change"]</button><a asp-action="Profile" class="btn btn-outline-secondary">@T["Cancel"]</a></footer>
+        </form>
+    </div>
+</section>

@@ -168,3 +168,13 @@ body.navigator-expanded { overflow:hidden; }
 }
 
 .navigator-map-legend { left:12px; right:auto; bottom:40px; inset-inline-end:auto; }
+/* Search results share the existing planner controls; Leaflet markers are untouched. */
+.finder-search-results { max-height:240px; overflow-y:auto; margin-top:6px; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
+.finder-search-results[hidden] { display:none; }
+.finder-search-result { display:block; width:100%; min-height:44px; padding:10px 12px; border:0; border-bottom:1px solid var(--border); background:transparent; color:var(--text); text-align:start; font:inherit; cursor:pointer; }
+.finder-search-result:last-child { border-bottom:0; }
+.finder-search-result:is(:hover,:focus-visible) { background:var(--blue-soft); color:var(--primary); }
+.finder-search-result:focus-visible { outline:2px solid var(--primary); outline-offset:-2px; }
+.finder-search-result strong { display:block; font-size:.85rem; }
+.finder-search-result small { display:block; margin-top:4px; color:var(--text-muted); font-size:.75rem; }
+.finder-search-empty { margin:0; padding:12px; font-size:.85rem; color:var(--text-muted); }

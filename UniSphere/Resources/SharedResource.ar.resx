@@ -1104,4 +1104,25 @@
   <data name="Are you sure you want to delete this maintenance report?" xml:space="preserve"><value>هل أنت متأكد من حذف بلاغ الصيانة هذا؟</value></data>
   <data name="This report was changed by someone else. Reload it and try again." xml:space="preserve"><value>تم تعديل هذا البلاغ. أعد تحميله ثم حاول مرة أخرى.</value></data>
   <data name="Search failed. Press Search to try again." xml:space="preserve"><value>تعذّر البحث. اضغط بحث للمحاولة مرة أخرى.</value></data>
+  <data name="Change email" xml:space="preserve"><value>تغيير البريد الإلكتروني</value></data>
+  <data name="Confirm email change" xml:space="preserve"><value>تأكيد تغيير البريد الإلكتروني</value></data>
+  <data name="Send confirmation link" xml:space="preserve"><value>إرسال رابط التأكيد</value></data>
+  <data name="Incorrect password." xml:space="preserve"><value>كلمة المرور غير صحيحة.</value></data>
+  <data name="Check your new email for the confirmation link. Your current email has not changed yet." xml:space="preserve"><value>راجع بريدك الجديد وافتح رابط التأكيد. لم يتغيّر بريدك الحالي بعد.</value></data>
+  <data name="The verification email could not be sent. Please try again." xml:space="preserve"><value>تعذّر إرسال رسالة التأكيد. يرجى المحاولة مرة أخرى.</value></data>
+  <data name="Please wait a minute before requesting another email." xml:space="preserve"><value>يرجى الانتظار دقيقة قبل طلب رسالة أخرى.</value></data>
+  <data name="New email address" xml:space="preserve"><value>البريد الإلكتروني الجديد</value></data>
+  <data name="Your email address was updated successfully." xml:space="preserve"><value>تم تحديث بريدك الإلكتروني بنجاح.</value></data>
+  <data name="This confirmation link is invalid, expired, or already used." xml:space="preserve"><value>رابط التأكيد غير صالح أو منتهي الصلاحية أو مستخدم سابقًا.</value></data>
+  <data name="Confirm your new email address using the link below. Your current email stays active until you confirm." xml:space="preserve"><value>أكّد بريدك الإلكتروني الجديد باستخدام الرابط أدناه. يبقى بريدك الحالي فعّالًا حتى تؤكد التغيير.</value></data>
+  <data name="Choose a different email address." xml:space="preserve"><value>أدخل بريدًا إلكترونيًا مختلفًا عن بريدك الحالي.</value></data>
+  <data name="Enter your new email and current password. We will send a confirmation link to your new address." xml:space="preserve"><value>أدخل بريدك الجديد وكلمة مرورك الحالية. سنرسل رابط تأكيد إلى البريد الجديد.</value></data>
+  <data name="No matching locations found" xml:space="preserve"><value>لم يتم العثور على مواقع مطابقة</value></data>
+  <data name="Your campus," xml:space="preserve"><value>حرمك الجامعي،</value></data>
+  <data name="closer to you." xml:space="preserve"><value>أقرب إليك.</value></data>
+  <data name="Browse items found at the university, or report your lost belongings." xml:space="preserve"><value>تصفح المفقودات التي تم العثور عليها في الجامعة، أو أضف بلاغًا عن مفقوداتك.</value></data>
+  <data name="Zarqa University services in one place. For an easier, more organized university experience." xml:space="preserve"><value>خدمات جامعة الزرقاء في مكان واحد. لتجربة جامعية أسهل وأكثر تنظيمًا.</value></data>
+  <data name="Zarqa University&apos;s smart platform" xml:space="preserve"><value>منصة جامعة الزرقاء الذكية</value></data>
+  <data name="From reaching your classroom to finding your belongings and reporting facility issues, all your university services in one place." xml:space="preserve"><value>من الوصول إلى قاعتك، إلى العثور على مفقوداتك والإبلاغ عن مشاكل المرافق، كل خدماتك الجامعية في مكان واحد.</value></data>
+  <data name="Integrated university services to make your campus life easier, in one place." xml:space="preserve"><value>خدمات جامعية متكاملة لتسهيل حياتك الجامعية في مكان واحد.</value></data>
 </root>

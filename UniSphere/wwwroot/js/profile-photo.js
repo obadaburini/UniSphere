@@ -9,7 +9,9 @@
     const revoke=()=>{if(url)URL.revokeObjectURL(url);url=null;};
     image?.addEventListener('error',()=>{image.hidden=true;});
     input.addEventListener('change',()=>{
-        input.setCustomValidity('');const file=input.files?.[0];if(!file)return;
+        input.setCustomValidity('');const file=input.files?.[0];
+        const filename=form.querySelector('.profile-file-name');if(filename)filename.textContent=file?.name||'';
+        if(!file)return;
         if(file.size<=0||file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){
             const message=text('Choose a JPG, PNG, or WebP image up to 5 MB.');input.setCustomValidity(message);feedback(message);return;
         }
@@ -21,7 +23,7 @@
         if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&image.animate)image.animate([{opacity:.3,transform:'scale(.94)'},{opacity:1,transform:'scale(1)'}],{duration:250,easing:'ease-out'});
         feedback(text('Photo preview. Save changes to keep it.'),'warning');
     });
-    remove.addEventListener('click',()=>{revoke();input.value='';input.setCustomValidity('');removed.value='true';if(image)image.hidden=true;remove.hidden=true;feedback(text('Save changes to remove your photo.'),'warning');});
+    remove.addEventListener('click',()=>{revoke();input.value='';const filename=form.querySelector('.profile-file-name');if(filename)filename.textContent='';input.setCustomValidity('');removed.value='true';if(image)image.hidden=true;remove.hidden=true;feedback(text('Save changes to remove your photo.'),'warning');});
     if(window.fetch)form.addEventListener('submit',async event=>{
         event.preventDefault();if(busy||!form.reportValidity()||(window.jQuery?.fn?.valid&&!window.jQuery(form).valid()))return;
         const body=new FormData(form);busy=true;button.disabled=true;

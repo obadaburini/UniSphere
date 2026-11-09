@@ -12,6 +12,7 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
     const markers = new Map(), buildings = new Map();
     let officeMarker, officeOption;
     let map, selected, destination, userMarker, picking = false, locationRequest = 0;
+    const destinationSearch = window.CampusNavigationSearch?.initialize(b => select(b));
     function markerState(marker, active) {
         const node = marker?.getElement();
         if (!node) return;
@@ -115,6 +116,7 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
     clearLocation.addEventListener("click", () => { locationRequest++; setPicking(false); if(userMarker) map.removeLayer(userMarker); userMarker=null; clearLocation.hidden=true; locate.disabled=false; window.CampusLocation?.clear(); status.textContent=finderText("Your starting location has been cleared."); });
     element.addEventListener("campus:path-editing", e => { locationRequest++; setPicking(false); pick.disabled=!!e.detail; locate.disabled=!!e.detail; });
     function select(b) {
+        destinationSearch?.selected(b);
         if (officeMarker) { map?.removeLayer(officeMarker); officeMarker = null; }
         if (officeOption) { officeOption.remove(); officeOption = null; }
         if (b?.isSecurityOffice) {
@@ -206,6 +208,7 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
                 const option=document.createElement("option"); option.value=b.key; option.textContent=`${b.services || b.name} (${b.name} — ${b.code})`; whereTo.append(option);
                 if(map && valid(b)) markers.set(b.key, buildingMarker(b));
             }
+            destinationSearch?.setItems(data);
             status.textContent=!map ? finderText("The map could not load. You can still select a destination and check floor guidance.") : data.length ? finderText("Choose a destination to get started.") : finderText("No campus destinations are available yet.");
             positionLabels();
             if(element.dataset.destination) select(await json("/Campus/Destination?key="+encodeURIComponent(element.dataset.destination)));

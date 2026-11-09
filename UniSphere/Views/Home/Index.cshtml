@@ -18,29 +18,29 @@
 </section>
 <section id="services" class="home-services" aria-labelledby="services-heading" tabindex="-1">
     <div class="home-section-heading">
-        <h2 id="services-heading">@T["Your university services"]</h2>
+        <i class="bi bi-layers" aria-hidden="true"></i><h2 id="services-heading">@T["Your university services"]</h2>
     </div>
     <div class="home-service-grid">
         <article class="home-service home-service-campus" aria-labelledby="campus-service-heading">
             <div class="home-service-content">
                 <svg class="home-service-art" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 36 22-9 32 11 24-9v52l-24 9-32-11-22 9zM30 27v52m32-41v52"/><path d="M74 19c0 10-13 22-13 22S48 29 48 19a13 13 0 1 1 26 0Z"/><circle cx="61" cy="19" r="4"/><path d="m38 70 4-6 8-3 5-8" stroke-dasharray="2 6"/></svg>
-                <div><h3 id="campus-service-heading">@T["Campus"]</h3><p>@T["Find campus buildings, faculties and facilities, and start navigating easily."]</p></div>
+                <div><h3 id="campus-service-heading">@T["Campus Directory"]</h3><p>@T["Find campus buildings, faculties and facilities, and start navigating easily."]</p></div>
             </div>
             <div class="home-service-actions">
-                <a class="home-service-button" asp-area="" asp-controller="Campus" asp-action="Directory">@T["Campus Directory"]</a>
-                <a class="home-service-button" asp-area="" asp-controller="Campus" asp-action="Map">@T["Start navigating"]</a>
+                <a class="home-service-button" asp-area="" asp-controller="Campus" asp-action="Directory"><i class="bi bi-map" aria-hidden="true"></i>@T["Campus Directory"]</a>
+                <a class="home-service-button home-service-button-outline" asp-area="" asp-controller="Campus" asp-action="Map"><i class="bi bi-send" aria-hidden="true"></i>@T["Start navigating"]</a>
             </div>
         </article>
         <article class="home-service home-service-lost" aria-labelledby="lost-service-heading">
             <div class="home-service-content">
                 <svg class="home-service-art" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M63 43 59 21H12L5 69h26M28 21v-5a10 10 0 0 1 20 0v5"/><rect x="33" y="46" width="57" height="36" rx="5"/><circle cx="48" cy="59" r="4"/><path d="M41 72a7 7 0 0 1 14 0m8-16h17m-17 8h17m-17 8h11"/></svg>
-                <div><h3 id="lost-service-heading">@T["Lost & Found"]</h3><p>@T["Browse items found on campus, or add a report to reunite someone with their belongings."]</p></div>
+                <div><h3 id="lost-service-heading">@T["Lost & Found"]</h3><p>@T["Browse items found at the university, or report your lost belongings."]</p></div>
             </div>
             <div class="home-service-actions">
-                <a class="home-service-button" asp-area="@lostFoundArea" asp-controller="LostAndFound" asp-action="Index">@T["Browse lost items"]</a>
+                <a class="home-service-button" asp-area="@lostFoundArea" asp-controller="LostAndFound" asp-action="Index"><i class="bi bi-search" aria-hidden="true"></i>@T["Browse lost items"]</a>
                 @if (canAddItem)
                 {
-                    <a class="home-service-button home-service-button-outline" asp-area="" asp-controller="LostAndFound" asp-action="Create">@T["Add a report"]</a>
+                    <a class="home-service-button home-service-button-outline" asp-area="" asp-controller="LostAndFound" asp-action="Create"><i class="bi bi-plus-circle" aria-hidden="true"></i>@T["Add a report"]</a>
                 }
                 else
                 {
@@ -54,14 +54,14 @@
                 <div><h3 id="maintenance-service-heading">@T["Maintenance"]</h3><p>@T["Report a fault or a problem in campus facilities, and follow the status of your reports."]</p></div>
             </div>
             <div class="home-service-actions">
-                <a class="home-service-button" asp-area="" asp-controller="Maintenance" asp-action="Create">@T["Report a fault"]</a>
-                <a class="home-service-button home-service-button-outline" asp-area="" asp-controller="Maintenance" asp-action="Index">@T["My Reports"]</a>
+                <a class="home-service-button" asp-area="" asp-controller="Maintenance" asp-action="Create"><i class="bi bi-wrench-adjustable-circle" aria-hidden="true"></i>@T["Report a fault"]</a>
+                <a class="home-service-button home-service-button-outline" asp-area="" asp-controller="Maintenance" asp-action="Index"><i class="bi bi-list-ul" aria-hidden="true"></i>@T["My Reports"]</a>
             </div>
         </article>
     </div>
 </section>
 <section class="home-campus-banner" aria-labelledby="campus-banner-heading">
     <img src="~/images/campus/zarqa-campus-view.jpg" alt="@T["Zarqa University campus courtyard"]" width="1920" height="600" loading="lazy" />
-    <div class="home-campus-banner-copy"><h2 id="campus-banner-heading">@T["Made for your university life"]</h2></div>
+    <div class="home-campus-banner-copy"><h2 id="campus-banner-heading">@T["Made for your university life"]</h2><p>@T["From reaching your classroom to finding your belongings and reporting facility issues, all your university services in one place."]</p></div>
 </section>
 </div>

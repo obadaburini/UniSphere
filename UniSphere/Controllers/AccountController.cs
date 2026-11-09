@@ -182,6 +182,7 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
     private async Task<ProfileViewModel> ProfileModelAsync(ApplicationUser user)
     {
         ViewData["CanChangePassword"] = await users.HasPasswordAsync(user);
+        ViewData["CanChangeEmail"] = await StudentAuthentication.RequiresConfirmationAsync(users, user) && await users.HasPasswordAsync(user);
         return new ProfileViewModel
         {
             FullName = user.FullName,
@@ -189,6 +190,90 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
             Email = user.Email ?? user.UserName ?? "",
             ProfileImageUrl = user.ProfileImagePath == null ? null : Url.Action(nameof(ProfilePhoto), new { v = Path.GetFileNameWithoutExtension(user.ProfileImagePath) })
         };
+    }
+
+    [Authorize, HttpGet]
+    public async Task<IActionResult> ChangeEmail()
+    {
+        var user = await users.GetUserAsync(User);
+        if (user == null) return Challenge();
+        if (!await StudentAuthentication.RequiresConfirmationAsync(users, user) || !await users.HasPasswordAsync(user)) return Forbid();
+        return View(new ChangeEmailViewModel());
+    }
+
+    [Authorize, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("student-email")]
+    public async Task<IActionResult> ChangeEmail(ChangeEmailViewModel model, [FromServices] IEmailSender sender)
+    {
+        var user = await users.GetUserAsync(User);
+        if (user == null) return Challenge();
+        if (!await StudentAuthentication.RequiresConfirmationAsync(users, user) || !await users.HasPasswordAsync(user)) return Forbid();
+        if (!ModelState.IsValid) return View(model);
+        if (!await users.CheckPasswordAsync(user, model.CurrentPassword))
+        {
+            ModelState.AddModelError(nameof(model.CurrentPassword), Text("Incorrect password."));
+            return View(model);
+        }
+        var address = model.NewEmail.Trim();
+        if (users.NormalizeEmail(address) == user.NormalizedEmail)
+            ModelState.AddModelError(nameof(model.NewEmail), Text("Choose a different email address."));
+        if (await users.FindByEmailAsync(address) != null || await users.FindByNameAsync(address) != null)
+            ModelState.AddModelError(nameof(model.NewEmail), Text("An account with this email already exists."));
+        if (!ModelState.IsValid) return View(model);
+        if (!cooldown.TryAcquire("EmailChange:" + user.Id))
+        {
+            ModelState.AddModelError("", Text("Please wait a minute before requesting another email."));
+            return View(model);
+        }
+        var token = await users.GenerateChangeEmailTokenAsync(user, address);
+        var link = Url.Action(nameof(ConfirmEmailChange), "Account", new { email = address, token }, Request.Scheme)!;
+        var instruction = Text("Confirm your new email address using the link below. Your current email stays active until you confirm.");
+        var label = Text("Confirm email change");
+        var html = "<p>" + System.Text.Encodings.Web.HtmlEncoder.Default.Encode(instruction) + "</p><p><a href=\""
+            + System.Text.Encodings.Web.HtmlEncoder.Default.Encode(link) + "\">"
+            + System.Text.Encodings.Web.HtmlEncoder.Default.Encode(label) + "</a></p>";
+        bool sent;
+        try { sent = await sender.SendAsync(address, "UniSphere - " + label, html, instruction + "\n\n" + link, HttpContext.RequestAborted); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { sent = false; }
+        if (!sent)
+        {
+            ModelState.AddModelError("", Text("The verification email could not be sent. Please try again."));
+            return View(model);
+        }
+        TempData["SuccessMessage"] = "Check your new email for the confirmation link. Your current email has not changed yet.";
+        return RedirectToAction(nameof(Profile));
+    }
+
+    [Authorize, HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult ConfirmEmailChange(string email, string token)
+        => View(new ConfirmEmailChangeViewModel { Email = email, Token = token });
+
+    [Authorize, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("student-email")]
+    public async Task<IActionResult> ConfirmEmailChange(ConfirmEmailChangeViewModel model, [FromServices] UniSphere.Data.ApplicationDbContext db)
+    {
+        var user = await users.GetUserAsync(User);
+        if (user == null) return Challenge();
+        if (!await StudentAuthentication.RequiresConfirmationAsync(users, user) || !await users.HasPasswordAsync(user)) return Forbid();
+        if (!ModelState.IsValid) return View(model);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var owner = await users.FindByEmailAsync(model.Email) ?? await users.FindByNameAsync(model.Email);
+        if (owner != null)
+        {
+            ModelState.AddModelError("", Text("This confirmation link is invalid, expired, or already used."));
+            return View(model);
+        }
+        var previous = user.Email;
+        var result = await users.ChangeEmailAsync(user, model.Email, model.Token);
+        if (result.Succeeded && string.Equals(user.UserName, previous, StringComparison.OrdinalIgnoreCase))
+            result = await users.SetUserNameAsync(user, model.Email);
+        if (!result.Succeeded)
+        {
+            ModelState.AddModelError("", Text("This confirmation link is invalid, expired, or already used."));
+            return View(model);
+        }
+        await transaction.CommitAsync();
+        await signIn.RefreshSignInAsync(user);
+        TempData["SuccessMessage"] = "Your email address was updated successfully.";
+        return RedirectToAction(nameof(Profile));
     }
 
     [Authorize, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("login")]

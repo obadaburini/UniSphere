@@ -19,7 +19,7 @@ using UniSphere.Services;
 // This does not run controllers, authenticate users, or access the database.
 internal static class UiRenderChecks
 {
-    public static async Task RunAsync(bool homeOnly = false)
+    public static async Task RunAsync(bool homeOnly = false, bool profileOnly = false, bool campusSearchOnly = false, bool homeReferenceOnly = false)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -28,6 +28,7 @@ internal static class UiRenderChecks
         });
         builder.Logging.ClearProviders();
         builder.Services.AddSingleton<Microsoft.AspNetCore.Identity.UserManager<ApplicationUser>, HeaderFixtureUserManager>();
+        builder.Services.AddSingleton(new UniSphere.Data.ApplicationDbContext(new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<UniSphere.Data.ApplicationDbContext>().Options));
         builder.Services.AddUniSphereLocalization();
         builder.Services.AddSingleton(new MicrosoftUniversityOptions());
         builder.Services.AddControllersWithViews().AddDataAnnotationsLocalization(options =>
@@ -52,7 +53,7 @@ internal static class UiRenderChecks
             Console.WriteLine("PASS: " + label);
             checks++;
         }
-        async Task<string> Render(string role, string controller, string action, object? model = null, string area = "", string? artifact = null, string? verificationStudentId = null, bool deliveryFailed = false, string? returnUrl = null, string? invalidField = null)
+        async Task<string> Render(string role, string controller, string action, object? model = null, string area = "", string? artifact = null, string? verificationStudentId = null, bool deliveryFailed = false, string? returnUrl = null, string? invalidField = null, string? searchQuery = null, string? searchCategory = null)
         {
             using var scope = app.Services.CreateScope();
             var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
@@ -86,8 +87,10 @@ internal static class UiRenderChecks
             }
             data["VerificationDeliveryFailed"] = deliveryFailed;
             data["ResetDeliveryFailed"] = deliveryFailed;
+            if (controller == "Account" && action == "Profile") { data["CanChangePassword"] = true; data["CanChangeEmail"] = role == "Student"; }
             data["Entrances"] = new List<UniSphere.Models.Campus.CampusEntrance>();
             data["Page"] = 1;
+            data["Search"] = searchQuery; data["Category"] = searchCategory;
             data["EntranceNodes"] = new List<UniSphere.Models.Campus.CampusNode>();
             var temp = new TempDataDictionary(http, scope.ServiceProvider.GetRequiredService<ITempDataProvider>());
             await view.View.RenderAsync(new ViewContext(context, view.View, data, temp, writer, new HtmlHelperOptions()));
@@ -101,8 +104,51 @@ internal static class UiRenderChecks
                 System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName + "-" + fileName), html);
             var standalone = controller == "Account" && action is "Login" or "Register" or "ForgotPassword" or "ResendVerification" or "ResetPassword" or "AuthNotice" or "VerifyEmail" or "VerifyResetCode" or "AccessDenied";
             Check(standalone ? html.Contains("auth-workspace") && !html.Contains("site-header") : html.Contains("site-header"), "Shared layout renders: " + role + "/" + controller + "/" + action);
-            Check((controller == "Home" && action == "Index") == html.Contains("product-footer"), "Footer is limited to Home: " + role + "/" + controller + "/" + action);
+            Check((controller == "Home" && action == "Index") == html.Contains("home-footer"), "Footer is limited to Home: " + role + "/" + controller + "/" + action);
             return html;
+        }
+        if (homeReferenceOnly)
+        {
+            foreach(var culture in new[] { "ar", "en" })
+            {
+                System.Globalization.CultureInfo.CurrentCulture=new(culture);
+                System.Globalization.CultureInfo.CurrentUICulture=new(culture);
+                await Render("Student","Home","Index");
+                await Render("Anonymous","Home","Index");
+            }
+            Console.WriteLine("Home reference views rendered in Arabic and English, signed in and signed out.");
+            return;
+        }
+        if (campusSearchOnly)
+        {
+            var catalog=await CampusSearchChecks.RunAsync(output,Check);
+            var searchText=app.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource>>();
+            foreach(var culture in new[] { "ar", "en" })
+            {
+                System.Globalization.CultureInfo.CurrentCulture=new(culture);
+                System.Globalization.CultureInfo.CurrentUICulture=new(culture);
+                await Render("Student","Campus","Directory",catalog);
+                await Render("Student","Campus","Directory",catalog.Where(b=>CampusSearch.Rank(b.SearchData,"صيد")>=0).ToList(),artifact:"DirectoryPartial",searchQuery:"صيد");
+                var category=catalog.Single(b=>b.FacilityKey=="khwarizmi").Category;
+                await Render("Student","Campus","Directory",catalog.Where(b=>b.Category==category).ToList(),artifact:"DirectoryCategory",searchCategory:category);
+                await Render("Student","Campus","Map");
+                await File.WriteAllTextAsync(Path.Combine(output,culture+"-campus-markers.json"),System.Text.Json.JsonSerializer.Serialize(catalog.Select(b=>b.Localize(searchText)),new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)));
+            }
+            Console.WriteLine("Campus search checked against current data; real Razor directory and navigation views rendered in both languages.");
+            return;
+        }
+        if (profileOnly)
+        {
+            foreach (var culture in new[] { "ar", "en" })
+            {
+                System.Globalization.CultureInfo.CurrentCulture = new(culture);
+                System.Globalization.CultureInfo.CurrentUICulture = new(culture);
+                await Render("Student", "Account", "Profile", new UniSphere.ViewModels.Account.ProfileViewModel { FullName = "UniSphere Administrator", Email = "student@example.test", StudentId = "202300001" });
+                await Render("Student", "Account", "ChangeEmail", new UniSphere.ViewModels.Account.ChangeEmailViewModel());
+                await Render("Student", "Account", "ConfirmEmailChange", new UniSphere.ViewModels.Account.ConfirmEmailChangeViewModel { Email = "new@example.test", Token = "fixture-only" });
+            }
+            Console.WriteLine("Profile and email-change views rendered in Arabic and English.");
+            return;
         }
         if (homeOnly)
         {

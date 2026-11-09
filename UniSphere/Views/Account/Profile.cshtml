@@ -6,7 +6,6 @@
 
 <section class="profile-page" aria-labelledby="profile-heading">
     <header class="profile-heading">
-        <span class="eyebrow">@T["Account"]</span>
         <h1 id="profile-heading">@T["My Profile"]</h1>
         <p>@T["Manage your profile details and account password."]</p>
     </header>
@@ -23,7 +22,6 @@
                 {
                     <button type="button" data-bs-toggle="modal" data-bs-target="#change-password-modal" id="open-change-password"><i class="bi bi-shield-lock" aria-hidden="true"></i>@T["Change password"]</button>
                 }
-                <a href="#profile-details-title"><i class="bi bi-person" aria-hidden="true"></i>@T["Personal information"]</a>
             </nav>
         </aside>
 
@@ -33,7 +31,11 @@
             <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
             <fieldset class="profile-photo-controls">
                 <legend>@T["Profile photo"]</legend>
-                <input asp-for="ProfilePhoto" type="file" accept="image/jpeg,image/png,image/webp" class="form-control" aria-describedby="profile-photo-help" />
+                <div class="profile-upload">
+                    <input asp-for="ProfilePhoto" type="file" accept="image/jpeg,image/png,image/webp" class="profile-upload-input" aria-describedby="profile-photo-help profile-file-name" />
+                    <label asp-for="ProfilePhoto" class="btn btn-outline-primary"><i class="bi bi-upload" aria-hidden="true"></i>@T["Change photo"]</label>
+                    <span id="profile-file-name" class="profile-file-name" dir="auto" aria-live="polite"></span>
+                </div>
                 <small id="profile-photo-help">@T["Choose a JPG, PNG, or WebP image up to 5 MB."]</small>
                 <span asp-validation-for="ProfilePhoto" class="text-danger"></span>
                 <input asp-for="RemoveProfilePhoto" type="hidden" />
@@ -49,20 +51,28 @@
                 <span asp-validation-for="FullName" class="text-danger"></span>
             </div>
 
+            <div class="profile-account-fields">
             <div class="profile-field">
                 <span class="profile-label">@T["Student ID"]</span>
-                <strong dir="ltr">@(string.IsNullOrWhiteSpace(Model.StudentId) ? T["Not applicable"] : Model.StudentId)</strong>
+                <strong><bdi>@(string.IsNullOrWhiteSpace(Model.StudentId) ? T["Not applicable"] : Model.StudentId)</bdi></strong>
             </div>
 
             <div class="profile-field">
                 <span class="profile-label">@T["Email"]</span>
-                <strong dir="ltr">@Model.Email</strong>
+                <strong><bdi dir="ltr">@Model.Email</bdi></strong>
+                @if (ViewData["CanChangeEmail"] is true)
+                {
+                    <a asp-action="ChangeEmail" class="profile-email-link">@T["Change email"] <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                }
+            </div>
             </div>
 
+            <footer class="profile-form-footer">
             <button type="submit" class="btn btn-primary profile-save">
                 <i class="bi bi-check2" aria-hidden="true"></i>
                 @T["Save Changes"]
             </button>
+            </footer>
         </form></div>
     </div>
     @if (ViewData["CanChangePassword"] is true)

@@ -235,6 +235,7 @@ internal static class EmailAuthChecks
             Check(await mail.SendResetAsync(unverifiedRecovery), "Existing unverified Student can recover password using stored email");
             var pendingGrant = await mail.VerifyResetCodeAsync(unverifiedRecovery.Email, Code());
             Check(pendingGrant != null && (await mail.ResetPasswordAsync(unverifiedRecovery.Email, pendingGrant!, changed)).Succeeded && !unverifiedRecovery.EmailConfirmed && !await signIn.CanSignInAsync(unverifiedRecovery), "Password recovery does not implicitly confirm or authenticate an unverified Student");
+            await EmailChangeChecks.RunAsync(Controller, users, db, http, Check);
             var failedAddress = "failed-" + id + "@example.invalid";
             sender.Succeed = false;
             var failedRegistration = Controller();

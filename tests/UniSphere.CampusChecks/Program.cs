@@ -21,6 +21,9 @@ using UniSphere.ViewModels.Campus;
 using AdminCampusController = UniSphere.Areas.Admin.Controllers.CampusController;
 using StudentCampusController = UniSphere.Controllers.CampusController;
 
+if (args.Contains("--ui-home-reference")) { await UiRenderChecks.RunAsync(homeReferenceOnly: true); return; }
+if (args.Contains("--ui-campus-search")) { await UiRenderChecks.RunAsync(campusSearchOnly: true); return; }
+if (args.Contains("--ui-profile")) { await UiRenderChecks.RunAsync(profileOnly: true); return; }
 if (args.Contains("--development-check")) { await DevelopmentValidationChecks.RunAsync(args.Contains("--apply-development-migration"), args.Contains("--smtp-connection") || args.Contains("--smtp-tls-only") || args.Contains("--smtp-self-send"), args.Contains("--smtp-tls-only"), args.Contains("--smtp-self-send")); return; }
 if (args.Contains("--request-protection")) { await RequestProtectionChecks.RunAsync(); return; }
 if (args.Contains("--otp-migration")) { await EmailAuthChecks.CheckMigrationAsync(); return; }

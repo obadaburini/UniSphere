@@ -166,7 +166,11 @@ public class MaintenanceController(ApplicationDbContext db, CampusDirectory dire
         if (report == null) return NotFound();
         var building = model.BuildingId > 0 ? await directory.PhysicalDestinationAsync(model.BuildingId, cancellationToken) : null;
         if (building?.BuildingId is not int canonicalBuildingId) ModelState.AddModelError(nameof(model.BuildingId), text["Select a valid building."]);
-        else model.BuildingId = canonicalBuildingId;
+        else if (model.BuildingId != canonicalBuildingId)
+        {
+            model.BuildingId = canonicalBuildingId;
+            ModelState.Remove(nameof(model.BuildingId));
+        }
         model.Floor = MaintenanceLocation.Clean(model.Floor);
         model.RoomNumber = MaintenanceLocation.Clean(model.RoomNumber);
         foreach (var field in new[] { (nameof(model.Floor), model.Floor), (nameof(model.RoomNumber), model.RoomNumber) })
@@ -192,6 +196,7 @@ public class MaintenanceController(ApplicationDbContext db, CampusDirectory dire
             var databaseValues = await db.Entry(report).GetDatabaseValuesAsync(cancellationToken);
             if (databaseValues == null) return NotFound();
             model.RowVersion = databaseValues.GetValue<byte[]>(nameof(MaintenanceReport.RowVersion))!;
+            ModelState.Remove(nameof(model.RowVersion));
             await PopulateBuildings(model, cancellationToken);
             return View(model);
         }

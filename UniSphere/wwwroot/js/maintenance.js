@@ -22,6 +22,8 @@
     }
     [building, form.querySelector('#Floor'), form.querySelector('#RoomNumber'), form.querySelector('#LocationType'), form.querySelector('#Category')].forEach(control => {
         control.addEventListener('input', () => {
+            pending?.abort();
+            warning.hidden = true;
             confirm.checked = false;
             clearTimeout(timer); timer = setTimeout(checkSimilar, 350);
         });

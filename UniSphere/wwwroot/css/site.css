@@ -798,9 +798,9 @@ textarea.form-control {
 body .page-heading { border: 0; border-bottom: 1px solid #dde7eb; padding: .65rem 0 1.6rem; margin-bottom: 1.8rem; box-shadow: none; background: transparent; border-radius: 0; }
 body .page-heading h1 { font-size: clamp(1.85rem, 3.2vw, 2.7rem); letter-spacing: -.035em; }
 body .breadcrumb { font-size: .78rem; margin-bottom: .7rem; row-gap: .35rem; }
-body .breadcrumb a { color: #536b7e; text-decoration: none; }
-body .breadcrumb a:hover { color: #076f6b; text-decoration: underline; }
-body .breadcrumb-item.active { color: #405a6b; }
+body .breadcrumb a { color: var(--primary); text-decoration: none; }
+body .breadcrumb a:hover { color: var(--primary-hover); text-decoration: underline; }
+body .breadcrumb-item.active { color: var(--text-muted); }
 body .page-back { display: inline-flex; align-items: center; gap: .5rem; min-height: 40px; max-width: 100%; margin: 0 0 1rem; padding: .45rem .7rem; border: 1px solid #dce6ea; border-radius: 8px; background: #fff; color: #405a6b; font-size: .8rem; font-weight: 600; text-decoration: none; line-height: 1.4; }
 body .page-back .bi { flex-shrink: 0; }
 body .page-back:hover { color: #076f6b; border-color: #91bdb8; background: #edf7f5; transform: none; }

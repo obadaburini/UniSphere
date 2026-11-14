@@ -104,7 +104,7 @@ internal static class UiRenderChecks
                 System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName + "-" + fileName), html);
             var standalone = controller == "Account" && action is "Login" or "Register" or "ForgotPassword" or "ResendVerification" or "ResetPassword" or "AuthNotice" or "VerifyEmail" or "VerifyResetCode" or "AccessDenied";
             Check(standalone ? html.Contains("auth-workspace") && !html.Contains("site-header") : html.Contains("site-header"), "Shared layout renders: " + role + "/" + controller + "/" + action);
-            Check((controller == "Home" && action == "Index") == html.Contains("home-footer"), "Footer is limited to Home: " + role + "/" + controller + "/" + action);
+            Check(System.Text.RegularExpressions.Regex.Matches(html, "<footer class=\"site-footer home-footer\"").Count == 1, "One shared footer: " + role + "/" + controller + "/" + action);
             return html;
         }
         if (homeReferenceOnly)
@@ -267,6 +267,22 @@ internal static class UiRenderChecks
             System.Globalization.CultureInfo.CurrentCulture = new(culture);
             System.Globalization.CultureInfo.CurrentUICulture = new(culture);
             var localizer = app.Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource>>();
+            await Render("Student", "Home", "About");
+            var privacy = await Render("Student", "Home", "Privacy");
+            Check(System.Net.WebUtility.HtmlDecode(privacy).Contains(localizer["Privacy information"].Value), culture + " privacy heading uses the resource catalog");
+            var errorPage = await Render("Student", "Shared", "Error", new UniSphere.Models.ErrorViewModel { RequestId = "review-reference" });
+            Check(System.Net.WebUtility.HtmlDecode(errorPage).Contains(localizer["Something went wrong."].Value) && errorPage.Contains("review-reference"), culture + " error page localizes feedback and retains the request reference");
+            await Render("Student", "Account", "ChangeEmail", new UniSphere.ViewModels.Account.ChangeEmailViewModel());
+            await Render("Student", "Account", "ConfirmEmailChange", new UniSphere.ViewModels.Account.ConfirmEmailChangeViewModel());
+            await Render("Student", "Maintenance", "Edit", new UniSphere.ViewModels.Maintenance.MaintenanceEditViewModel { Id=1, RowVersion=new byte[8] });
+            var foundItem = new UniSphere.ViewModels.LostAndFound.LostAndFoundSummary(1, null, true, "Preview", "Campus", "Office", true, UniSphere.Models.LostAndFound.LostAndFoundStatus.Available, DateTime.UtcNow, "Owner", "Major", "Faculty", 1, "205", "Faculty", 32.059, 36.155);
+            await Render("Student", "LostAndFound", "Details", foundItem);
+            await Render("Student", "LostAndFound", "OfficeLocation", new UniSphere.ViewModels.LostAndFound.SecurityOfficeDetails(1,"Office","205","Faculty",32.059,36.155));
+            await Render("Student", "LostAndFound", "Review", new UniSphere.ViewModels.LostAndFound.LostAndFoundForm { IsUniversityCard=true });
+            await Render("SuperAdmin", "LostAndFound", "Details", new UniSphere.Models.LostAndFound.LostAndFoundItem {
+                Id=1, User=new UniSphere.Models.ApplicationUser { FullName="Preview", Email="review@example.test", StudentId="202300001" },
+                FoundLocation="Campus", SecurityOfficeId=1, SecurityOffice=new UniSphere.Models.LostAndFound.SecurityOffice { Id=1, Name="Office" },
+                RowVersion=new byte[8], CreatedAt=DateTime.UtcNow }, "Admin");
             await Render("Student", "Maintenance", "Create", new UniSphere.ViewModels.Maintenance.MaintenanceCreateViewModel());
             await Render("Student", "Maintenance", "Index", new UniSphere.ViewModels.Maintenance.MaintenanceListViewModel());
             await Render("Student", "Maintenance", "Details", new UniSphere.ViewModels.Maintenance.MaintenanceDetailsViewModel { Id = 1, BuildingName = "Campus", Description = "Preview only", RowVersion = new byte[8] });
@@ -275,7 +291,7 @@ internal static class UiRenderChecks
             await Render("Student", "MaintenanceNotifications", "Index", new List<UniSphere.ViewModels.Maintenance.MaintenanceNotificationViewModel>());
             Check(localizer["كلية الزرقاء التقنية المتوسطة"].Value == (culture == "ar" ? "كلية الزرقاء التقنية المتوسطة" : "Zarqa Technical Intermediate College"), culture + " technical college resource translation");
             var dashboardHtml = await Render("SuperAdmin", "Dashboard", "Index", new UniSphere.ViewModels.Admin.AdminDashboardViewModel { TotalBuildings = 7, ActiveBuildings = 6 }, "Admin");
-            Check(dashboardHtml.Contains("href=\"/Admin/Campus\"") && dashboardHtml.Contains("href=\"/Admin/LostAndFound\"") && !dashboardHtml.Contains("manageRoutes=true"), culture + " dashboard has one entry per management area");
+            Check(new[] { "/Admin/Campus", "/Admin/LostAndFound", "/Admin/Maintenance", "/Admin/Users" }.All(route => dashboardHtml.Contains("href=\"" + route + "\"")) && dashboardHtml.Contains("manageRoutes=true#campus-path-editor"), culture + " dashboard retains management and walking-path actions");
             foreach (var page in new[] { "Login", "Register" })
             {
                 var auth = await Render("Anonymous", "Account", page, page == "Login" ? (object)new UniSphere.ViewModels.Account.LoginViewModel() : new UniSphere.ViewModels.Account.RegisterViewModel());
@@ -317,6 +333,7 @@ internal static class UiRenderChecks
             {
                 var otp = await Render("Anonymous", "Account", page, new UniSphere.ViewModels.Account.EmailOtpViewModel { Identifier = "student@example.invalid" });
                 Check(otp.Contains("autocomplete=\"one-time-code\"") && otp.Contains("inputmode=\"numeric\"") && otp.Contains("maxlength=\"6\"") && otp.Contains("pattern=\"[0-9]{6}\""), culture + " OTP supports six-digit paste and numeric keyboard: " + page);
+                Check(otp.Contains("for=\"Code\"") && !otp.Contains("otp-field otp-enhanced"), culture + " OTP binding stays labelled and usable before JavaScript enhancement: " + page);
                 Check(otp.Contains("data-val-regex-pattern=\"^[0-9]{6}$\"") && !otp.Contains("data-val-regex-pattern=\"\\A"), culture + " OTP regex is compatible with JavaScript validation: " + page);
                 Check(otp.Contains("name=\"Identifier\"") && otp.Contains("__RequestVerificationToken") && !otp.Contains("student-email-suffix") && !otp.Contains("trycloudflare.com"), culture + " OTP forms protected and independent of public links: " + page);
                 Check(System.Net.WebUtility.HtmlDecode(otp).Contains(localizer[page == "VerifyEmail" ? "Verify Your Email" : "Verify Reset Code"].Value), culture + " OTP title localized: " + page);
@@ -334,7 +351,7 @@ internal static class UiRenderChecks
             Check(home.Contains("href=\"/Maintenance/Create\"") && home.Contains("href=\"/Maintenance\""), culture + " maintenance links retain real controller routes");
             var reports = await Render("SuperAdmin", "LostAndFound", "Index", new List<UniSphere.Models.LostAndFound.LostAndFoundItem>(), "Admin");
             Check(reports.Contains("name=\"type\"") && reports.Contains("name=\"sort\"") && reports.Contains("value=\"cards\"") && reports.Contains("value=\"oldest\""), culture + " Task 9 server filter controls render");
-            Check(dashboardHtml.Contains("admin-workspace") && dashboardHtml.Contains("admin.css") && dashboardHtml.Contains(">7</dd>") && dashboardHtml.Contains("campus-statistics-heading") && !dashboardHtml.Contains("campus-readiness-heading") && dashboardHtml.Contains("/Admin/LostAndFound"), culture + " Admin dashboard shows active buildings and management routes");
+            Check(dashboardHtml.Contains("admin-workspace") && dashboardHtml.Contains("admin.css") && dashboardHtml.Contains("dashboard-v2") && dashboardHtml.Contains(">6</strong>") && dashboardHtml.Contains("dashboard-statistics") && dashboardHtml.Contains("/Admin/LostAndFound"), culture + " Admin dashboard shows the active-building count and current management routes");
             var adminBuildings = UniSphere.Data.CampusPlaceSeeds.All.Select((p, i) => new UniSphere.Models.Campus.Building
             {
                 Id = i + 100, Name = p.ArabicName, Code = p.Key, ReferenceKey = p.Key,

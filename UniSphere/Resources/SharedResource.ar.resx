@@ -1125,4 +1125,25 @@
   <data name="Zarqa University&apos;s smart platform" xml:space="preserve"><value>منصة جامعة الزرقاء الذكية</value></data>
   <data name="From reaching your classroom to finding your belongings and reporting facility issues, all your university services in one place." xml:space="preserve"><value>من الوصول إلى قاعتك، إلى العثور على مفقوداتك والإبلاغ عن مشاكل المرافق، كل خدماتك الجامعية في مكان واحد.</value></data>
   <data name="Integrated university services to make your campus life easier, in one place." xml:space="preserve"><value>خدمات جامعية متكاملة لتسهيل حياتك الجامعية في مكان واحد.</value></data>
+<data name="These buttons set your starting point only." xml:space="preserve"><value>هذان الزران لتحديد نقطة البداية فقط.</value></data>
+<data name="Choose different locations for your starting point and destination." xml:space="preserve"><value>نقطة البداية والوجهة في الموقع نفسه. اختر موقعًا مختلفًا لأحدهما.</value></data>
+<data name="Privacy information" xml:space="preserve"><value>معلومات الخصوصية</value></data>
+<data name="A published privacy notice is not available here yet. For questions about how your information is used, contact your university administration." xml:space="preserve"><value>لا يتوفر هنا إشعار خصوصية منشور حتى الآن. للاستفسار عن كيفية استخدام معلوماتك، تواصل مع إدارة الجامعة.</value></data>
+<data name="Something went wrong." xml:space="preserve"><value>حدث خطأ.</value></data>
+<data name="We couldn't complete this request. Please try again, or return to the home page to continue." xml:space="preserve"><value>تعذر إكمال هذا الطلب. حاول مرة أخرى أو عد إلى الصفحة الرئيسية للمتابعة.</value></data>
+<data name="Explore campus" xml:space="preserve"><value>استكشف الحرم الجامعي</value></data>
+<data name="Request reference" xml:space="preserve"><value>مرجع الطلب</value></data>
+<data name="Report an item you found on campus and help it return to its owner." xml:space="preserve"><value>أبلغ عن غرض عثرت عليه في الحرم الجامعي وساعد في إعادته إلى صاحبه.</value></data>
+<data name="Open Lost &amp; Found" xml:space="preserve"><value>افتح المفقودات والموجودات</value></data>
+<data name="Breadcrumb" xml:space="preserve"><value>مسار التنقل</value></data>
+<data name="The account was changed by another request. Reload the page and try again." xml:space="preserve"><value>عُدّل الحساب بطلب آخر. أعد تحميل الصفحة وحاول مرة أخرى.</value></data>
+<data name="Enter a valid username." xml:space="preserve"><value>أدخل اسم مستخدم صحيحًا.</value></data>
+<data name="An account with this username already exists." xml:space="preserve"><value>يوجد حساب باسم المستخدم هذا بالفعل.</value></data>
+<data name="The password must contain at least {0} characters." xml:space="preserve"><value>يجب أن تتكون كلمة المرور من {0} محارف على الأقل.</value></data>
+<data name="The password must contain at least {0} different characters." xml:space="preserve"><value>يجب أن تحتوي كلمة المرور على {0} محارف مختلفة على الأقل.</value></data>
+<data name="The password must contain a non-alphanumeric character." xml:space="preserve"><value>يجب أن تحتوي كلمة المرور على رمز غير الحروف والأرقام.</value></data>
+<data name="The password must contain a digit." xml:space="preserve"><value>يجب أن تحتوي كلمة المرور على رقم.</value></data>
+<data name="The password must contain a lowercase letter." xml:space="preserve"><value>يجب أن تحتوي كلمة المرور على حرف إنجليزي صغير.</value></data>
+<data name="The password must contain an uppercase letter." xml:space="preserve"><value>يجب أن تحتوي كلمة المرور على حرف إنجليزي كبير.</value></data>
+<data name="Something went wrong. Please try again." xml:space="preserve"><value>حدث خطأ. حاول مرة أخرى.</value></data>
 </root>

@@ -171,9 +171,12 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                     }, failed, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
                 } catch { failed(); }
             }
+            function sameLocation(location = window.CampusLocation?.get()) {
+                return location && Number.isFinite(destination?.latitude) && Number.isFinite(destination?.longitude) && map.distance([location.latitude, location.longitude], [destination.latitude, destination.longitude]) < 1;
+            }
             function controls() {
                 panel.hidden = !navigation && !busy && !retry;
-                calculate.disabled = busy || editing || !(destination?.buildingId || destination?.isSecurityOffice) || !window.CampusLocation?.get();
+                calculate.disabled = busy || editing || sameLocation() || !(destination?.buildingId || destination?.isSecurityOffice) || !window.CampusLocation?.get();
                 calculate.hidden = !retry || editing;
                 clearButton.hidden = !navigation && !busy;
             }
@@ -198,6 +201,10 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 if(roomField?.validity.valid===false){clear(roomField.validationMessage || routeText(window.CampusRoomInput?.invalidMessage || "Enter a valid room or section code."));return;}
                 if (!(destination?.buildingId || destination?.isSecurityOffice) || !location) {
                     clear(destination ? routeText("Use My Location or set your starting location manually.") : routeText("Choose a destination.")); return;
+                }
+                if (sameLocation(location)) {
+                    clear(element.dataset.sameLocation);
+                    return;
                 }
                 if (destination.isSecurityOffice && !destination.hasWalkingAccess) { clear(routeText(destination.accessMessage)); return; }
                 const roomKey = encodeURIComponent(roomField?.value.trim() || "");

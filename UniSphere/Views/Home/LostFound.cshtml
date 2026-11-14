@@ -1,2 +1,2 @@
-@{ ViewData["Title"] = "Lost & Found"; }
-<section class="landing-hero"><div class="landing-copy"><span class="eyebrow">CAMPUS COMMUNITY</span><h1>Lost &amp; Found</h1><p>Report an item you found on campus and help it return to its owner.</p><a asp-area="@(UniSphere.Constants.RoleNames.CanLostFound(User) ? "Admin" : "")" asp-controller="LostAndFound" asp-action="Index" class="btn btn-primary">Open Lost &amp; Found</a></div></section>
+@{ ViewData["Title"] = T["Lost & Found"]; }
+<section class="landing-hero"><div class="landing-copy"><h1>@T["Lost & Found"]</h1><p>@T["Report an item you found on campus and help it return to its owner."]</p><a asp-area="@(UniSphere.Constants.RoleNames.CanLostFound(User) ? "Admin" : "")" asp-controller="LostAndFound" asp-action="Index" class="btn btn-primary">@T["Open Lost & Found"]</a></div></section>

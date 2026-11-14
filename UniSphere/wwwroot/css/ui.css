@@ -137,7 +137,8 @@ h1, h2, h3, p, dd, .card-body { overflow-wrap: anywhere; }
 .dropdown-item:active { color: #10546b; background: #e8f5f5; }
 .breadcrumb { align-items: center; row-gap: .4rem; margin-bottom: 1.5rem; font-size: .8rem; }
 .breadcrumb-item.active { color: #334e68; font-weight: 600; }
-.breadcrumb-item + .breadcrumb-item::before { color: #9bafbf; }
+.breadcrumb-item + .breadcrumb-item { padding-inline: .5rem 0; }
+.breadcrumb-item + .breadcrumb-item::before { float: none; padding-inline: 0 .5rem; color: var(--text-muted); }
 .page-heading { padding-bottom: 1.5rem; border-bottom: 1px solid var(--us-border); }
 .page-heading h1 { font-size: clamp(1.8rem, 3.5vw, 2.65rem); line-height: 1.2; }
 .page-heading .eyebrow { margin-bottom: .45rem; }
@@ -466,11 +467,12 @@ textarea.form-control { min-height: 110px; resize: vertical; }
 .directory-guidance span { display: inline-flex; align-items: center; gap: .5rem; color: #5b8190; font-size: .8rem; font-weight: 600; }
 .directory-guidance > .bi { color: #a0b6c0; font-size: .65rem; }
 .directory-guidance small { margin-left: auto; color: #8198a4; font-size: .73rem; }
-.recovery-page { max-width: 760px; margin: 2rem auto; padding: 3rem 2rem; border: 1px solid #dfe7ee; border-radius: 1.25rem; background: #fff; text-align: center; }
-.recovery-icon { display: grid; place-items: center; width: 75px; height: 75px; margin: 0 auto 1.7rem; border-radius: 1.3rem; background: #eef5f7; color: #4b8797; font-size: 2rem; }
+.recovery-page { max-width: 760px; margin: 2rem auto; padding: 3rem 2rem; border: 1px solid var(--border); border-radius: 1.25rem; background: var(--surface); text-align: center; }
+.recovery-icon { display: grid; place-items: center; width: 75px; height: 75px; margin: 0 auto 1.7rem; border-radius: 1.3rem; background: var(--surface-2); color: var(--primary); font-size: 2rem; }
 .recovery-page h1 { font-size: clamp(1.8rem,3vw,2.5rem); }
-.recovery-page > p { max-width: 530px; margin: 1rem auto 1.7rem; color: #748997; font-size: .9rem; line-height: 1.8; }
+.recovery-page > p { max-width: 530px; margin: 1rem auto 1.7rem; color: var(--text-muted); font-size: .9rem; line-height: 1.8; }
 .recovery-page .recovery-reference { margin-bottom: 0; margin-top: 2rem; font-size: .72rem; }
+.recovery-reference code { color: var(--text); }
 @media (max-width: 767.98px) {
     .directory-hero, .directory-map-section { padding: 1.25rem; }
     .directory-emblem { display: none; }

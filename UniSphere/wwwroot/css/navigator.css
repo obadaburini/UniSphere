@@ -178,3 +178,16 @@ body.navigator-expanded { overflow:hidden; }
 .finder-search-result strong { display:block; font-size:.85rem; }
 .finder-search-result small { display:block; margin-top:4px; color:var(--text-muted); font-size:.75rem; }
 .finder-search-empty { margin:0; padding:12px; font-size:.85rem; color:var(--text-muted); }
+
+.navigator-destination-input { position:relative; }
+.navigator-destination-input .form-control { padding-inline:40px 48px; }
+.navigator-destination-input::before { content:'\f52a'; font-family:bootstrap-icons; position:absolute; inset-inline-start:14px; top:11px; color:var(--text-muted); pointer-events:none; }
+.navigator-destination-input:focus-within .form-control { border-color:var(--primary); }
+.finder-search-result { display:flex; align-items:center; gap:12px; }
+.finder-search-result > i { flex:none; font-size:1.2rem; }
+.finder-search-result > span { min-width:0; overflow-wrap:anywhere; }
+.finder-search-result[aria-selected=true] { background:var(--blue-soft); color:var(--primary); }
+.navigator-destination-toggle { position:absolute; inset-inline-end:0; top:0; width:44px; height:44px; border:0; border-radius:10px; background:transparent; color:var(--text); }
+.navigator-destination-toggle:focus-visible { outline:2px solid var(--primary); outline-offset:-3px; }
+.navigator-origin-actions { margin-top:8px; }
+.navigator-origin-actions .btn { color:var(--primary); border-color:var(--primary); }

@@ -1,7 +1,7 @@
 @model BuildingDetailsViewModel
 @{ var b = Model.Building; ViewData["Title"] = b.Name; }
 <div class="campus-page">
-<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-area="" asp-controller="Home" asp-action="Index">@T["Home"]</a></li><li class="breadcrumb-item"><a asp-action="Index">@T["Campus"]</a></li><li class="breadcrumb-item active" aria-current="page">@T[b.Name]</li></ol></nav>
+<nav aria-label="@T["Breadcrumb"]"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-area="" asp-controller="Home" asp-action="Index">@T["Home"]</a></li><li class="breadcrumb-item"><a asp-action="Index">@T["Campus"]</a></li><li class="breadcrumb-item active" aria-current="page">@T[b.Name]</li></ol></nav>
 <partial name="_CampusNav" /><partial name="_BuildingOverview" model="Model" />
 @if (b.Contents.Any(c => c.IsActive))
 {

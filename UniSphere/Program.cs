@@ -29,6 +29,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
         options.Lockout.AllowedForNewUsers = true;
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddErrorDescriber<LocalizedIdentityErrorDescriber>()
     .AddDefaultTokenProviders()
     .AddSignInManager<StudentSignInManager>()
     .AddTokenProvider<StudentResetTokenProvider>("StudentPasswordReset");
@@ -67,7 +68,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddUniSphereLocalization();
-builder.Services.AddControllersWithViews().AddDataAnnotationsLocalization(options =>
+builder.Services.AddControllersWithViews(options => options.Filters.Add<NavigationReviewFilter>()).AddDataAnnotationsLocalization(options =>
     options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(UniSphere.SharedResource)));
 builder.Services.Configure<UniSphere.Services.LostAndFound.UniversityCardReaderOptions>(builder.Configuration.GetSection("UniversityCardReader"));
 builder.Services.AddHttpClient<UniSphere.Services.LostAndFound.IUniversityCardReader, UniSphere.Services.LostAndFound.AzureUniversityCardReader>()

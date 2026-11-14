@@ -1,9 +1,5 @@
 @using System.Globalization
-@using Microsoft.EntityFrameworkCore
-@using UniSphere.Models.LostAndFound
-@using UniSphere.Models.Maintenance
 @inject Microsoft.AspNetCore.Identity.UserManager<UniSphere.Models.ApplicationUser> UserManager
-@inject UniSphere.Data.ApplicationDbContext AppDb
 <!DOCTYPE html>
 <html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" dir="@(CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr")">
 <head>
@@ -41,10 +37,8 @@
     var accountUser = User.Identity?.IsAuthenticated == true ? await UserManager.GetUserAsync(User) : null;
     var accountDisplayName = string.IsNullOrWhiteSpace(accountUser?.FullName) ? User.Identity?.Name : accountUser.FullName;
     var standaloneAuth = ViewData["StandaloneAuth"] is true;
-    var lostFoundNeedsReview = UniSphere.Constants.RoleNames.CanLostFound(User) &&
-        await AppDb.LostAndFoundItems.AsNoTracking().AnyAsync(item => item.Status == LostAndFoundStatus.Available);
-    var maintenanceNeedsReview = UniSphere.Constants.RoleNames.CanMaintenance(User) &&
-        await AppDb.MaintenanceReports.AsNoTracking().AnyAsync(report => report.Status == MaintenanceStatus.Pending);
+    var lostFoundNeedsReview = ViewData["LostFoundNeedsReview"] is true;
+    var maintenanceNeedsReview = ViewData["MaintenanceNeedsReview"] is true;
 }
 <body data-request-method="@Context.Request.Method" data-unsaved-warning="@T["You have unsaved changes. Leave this page?"]" id="page-top" class="d-flex flex-column min-vh-100 @(currentArea == "Admin" ? "admin-workspace" : null) @(standaloneAuth ? "auth-workspace" : null) @(ViewData["AuthBackground"] is true ? "auth-photo-workspace" : null) @(ViewData["CampusHome"] is true ? "campus-home" : null) @(currentController is "Maintenance" or "MaintenanceNotifications" ? "service-maintenance" : currentController == "LostAndFound" ? "service-lost" : null)">
     <a href="#main-content" class="skip-link">@T["Skip to content"]</a>

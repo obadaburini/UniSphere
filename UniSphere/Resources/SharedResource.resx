@@ -1124,4 +1124,25 @@
   <data name="Zarqa University&apos;s smart platform" xml:space="preserve"><value>Zarqa University&apos;s smart platform</value></data>
   <data name="From reaching your classroom to finding your belongings and reporting facility issues, all your university services in one place." xml:space="preserve"><value>From reaching your classroom to finding your belongings and reporting facility issues, all your university services in one place.</value></data>
   <data name="Integrated university services to make your campus life easier, in one place." xml:space="preserve"><value>Integrated university services to make your campus life easier, in one place.</value></data>
+<data name="These buttons set your starting point only." xml:space="preserve"><value>These buttons set your starting point only.</value></data>
+<data name="Choose different locations for your starting point and destination." xml:space="preserve"><value>Choose different locations for your starting point and destination.</value></data>
+<data name="Privacy information" xml:space="preserve"><value>Privacy information</value></data>
+<data name="A published privacy notice is not available here yet. For questions about how your information is used, contact your university administration." xml:space="preserve"><value>A published privacy notice is not available here yet. For questions about how your information is used, contact your university administration.</value></data>
+<data name="Something went wrong." xml:space="preserve"><value>Something went wrong.</value></data>
+<data name="We couldn't complete this request. Please try again, or return to the home page to continue." xml:space="preserve"><value>We couldn't complete this request. Please try again, or return to the home page to continue.</value></data>
+<data name="Explore campus" xml:space="preserve"><value>Explore campus</value></data>
+<data name="Request reference" xml:space="preserve"><value>Request reference</value></data>
+<data name="Report an item you found on campus and help it return to its owner." xml:space="preserve"><value>Report an item you found on campus and help it return to its owner.</value></data>
+<data name="Open Lost &amp; Found" xml:space="preserve"><value>Open Lost &amp; Found</value></data>
+<data name="Breadcrumb" xml:space="preserve"><value>Breadcrumb</value></data>
+<data name="The account was changed by another request. Reload the page and try again." xml:space="preserve"><value>The account was changed by another request. Reload the page and try again.</value></data>
+<data name="Enter a valid username." xml:space="preserve"><value>Enter a valid username.</value></data>
+<data name="An account with this username already exists." xml:space="preserve"><value>An account with this username already exists.</value></data>
+<data name="The password must contain at least {0} characters." xml:space="preserve"><value>The password must contain at least {0} characters.</value></data>
+<data name="The password must contain at least {0} different characters." xml:space="preserve"><value>The password must contain at least {0} different characters.</value></data>
+<data name="The password must contain a non-alphanumeric character." xml:space="preserve"><value>The password must contain a non-alphanumeric character.</value></data>
+<data name="The password must contain a digit." xml:space="preserve"><value>The password must contain a digit.</value></data>
+<data name="The password must contain a lowercase letter." xml:space="preserve"><value>The password must contain a lowercase letter.</value></data>
+<data name="The password must contain an uppercase letter." xml:space="preserve"><value>The password must contain an uppercase letter.</value></data>
+<data name="Something went wrong. Please try again." xml:space="preserve"><value>Something went wrong. Please try again.</value></data>
 </root>

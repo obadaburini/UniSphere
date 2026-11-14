@@ -62,6 +62,7 @@
             });
         }
         field.dataset.otpReady = 'true';
+        field.classList.add('otp-enhanced');
         source.tabIndex = -1; source.setAttribute('aria-hidden', 'true');
         label.htmlFor = digits[0].id;
         [...normalize(source.value).slice(0, 6)].forEach((digit, index) => { digits[index].value = digit; });

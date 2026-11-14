@@ -1,4 +1,5 @@
-// Run the existing --ui-render fixture first. No real accounts or database writes.
+// Run the existing --ui-campus-search fixture first and keep the local app running.
+// CAMPUS_ROUTE_ORIGIN may override the development HTTPS endpoint. Database access is read-only.
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), http = require('node:http');
 const { spawn } = require('node:child_process');
 const root = path.resolve(__dirname, '..'), renders = path.join(os.tmpdir(), 'unisphere-ui-render');
@@ -9,6 +10,17 @@ const check = (value, label) => { if (!value) throw Error(label); checks++; };
 const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const culture = (url.searchParams.get('culture') || req.headers['accept-language'] || 'en').startsWith('ar') ? 'ar' : 'en';
+    if(url.pathname==='/CampusRouting/Route') {
+        const endpoint = new URL(url.pathname + url.search, process.env.CAMPUS_ROUTE_ORIGIN || 'https://127.0.0.1:7261');
+        const transport = endpoint.protocol === 'https:' ? require('https') : http;
+        transport.get(endpoint, { rejectUnauthorized: false }, upstream => {
+            res.writeHead(upstream.statusCode, { 'Content-Type': 'application/json' });
+            upstream.pipe(res);
+        }).on('error', error => {
+            res.writeHead(502).end(JSON.stringify({ message: error.message }));
+        });
+        return;
+    }
     if(url.pathname==='/Campus/Markers') {stats.markers++;res.setHeader('Content-Type','application/json');res.end(fs.readFileSync(path.join(renders,culture+'-campus-markers.json')));return;}
     if(url.pathname==='/Campus/Directory'||url.pathname==='/Campus/Map') {
         if(url.pathname.endsWith('Directory'))stats.directory++;
@@ -105,6 +117,28 @@ const server = http.createServer((req, res) => {
             await type('#finder-search','خوار');await call('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40});
             check(await evaluate('document.activeElement.classList.contains("finder-search-result")'),'Search supports keyboard selection '+label);
             await type('#finder-search','خوار');
+            check(await evaluate('document.querySelector("#finder-where-to").hidden'),'Single visible destination field '+label);
+            await evaluate('document.querySelector("#finder-search").blur();document.querySelector("#finder-search-toggle").click()');
+            check((await keys(true)).length===expected.expected[''].length,'Dropdown offers all locations after selection '+label);
+            await type('#finder-search','khwarizmi');
+            check(await evaluate('!document.querySelector("#finder-where-to").value && document.querySelector("#navigator-show-route").disabled'),'Editing clears stale navigation target '+label);
+            await evaluate('document.querySelector(".finder-search-result").click()');
+            await evaluate('window.CampusLocation.set({latitude:32.0584976580676,longitude:36.153208851765164},"manual")');
+            await waitFor('document.querySelector("#campus-finder-map").classList.contains("has-route")');
+            check(await evaluate('!document.querySelector("#navigator-show-route").disabled'),'Route button ready with distinct start '+label);
+            await evaluate('document.querySelector("#navigator-show-route").click()');
+            await waitFor('document.querySelector("#campus-finder-map").classList.contains("has-route")');
+            check(await evaluate('document.querySelectorAll(".leaflet-overlay-pane path").length>0 && !document.querySelector("#campus-walking-route").hidden'),'Real route response displayed on Leaflet '+label);
+            await evaluate('window.CampusLocation.set({latitude:searchSelection.latitude,longitude:searchSelection.longitude},"manual")');
+            check(await evaluate('document.querySelector("#navigator-show-route").disabled && !document.querySelector("#campus-finder-map").classList.contains("has-route") && document.querySelector("#finder-route-status").textContent===document.querySelector("#campus-finder-map").dataset.sameLocation'),'Identical start and destination rejected clearly '+label);
+            await evaluate('window.CampusLocation.clear()');
+            await type('#finder-search','khwarizmi');
+            check(await evaluate('document.documentElement.scrollWidth<=innerWidth'),'Navigation fits viewport '+label);
+            await type('#finder-search','');
+            await evaluate('document.querySelector("#navigator-planner").scrollTop=0;document.querySelector("#navigator-planner").scrollIntoView({block:"start"});document.documentElement.dataset.theme="dark"');
+            await delay(500);
+            const darkShot=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,`navigation-dark-${culture}-${width}.png`),Buffer.from(darkShot.data,'base64'));
+            await evaluate('document.documentElement.dataset.theme="light"');
             const mapShot=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,`navigation-${culture}-${width}.png`),Buffer.from(mapShot.data,'base64'));
         }
         check(errors.length===0,'No browser JavaScript exceptions: '+errors.join(','));

@@ -17,11 +17,11 @@ public class CampusController(
     IStringLocalizer<SharedResource> text) : Controller
 {
     public IActionResult FindRoom(string? code, string? roomNumber) => RedirectToAction(nameof(Map), new { code, roomNumber });
-    public IActionResult Map(int? buildingId, string? destination, string? code, string? roomNumber, bool walkingRoute = false)
+    public async Task<IActionResult> Map(int? buildingId, string? destination, string? code, string? roomNumber, bool walkingRoute = false, CancellationToken cancellationToken = default)
     {
         if (buildingId.HasValue)
         {
-            var building = context.Buildings.AsNoTracking().SingleOrDefault(b => b.Id == buildingId.Value);
+            var building = await context.Buildings.AsNoTracking().SingleOrDefaultAsync(b => b.Id == buildingId.Value, cancellationToken);
             if (building != null && CampusBuildingNormalizer.CanonicalId(building) is int canonicalId)
                 return RedirectToAction(nameof(Map), new { buildingId = canonicalId, destination, code, roomNumber, walkingRoute });
         }

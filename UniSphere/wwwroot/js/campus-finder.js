@@ -6,6 +6,7 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
     const status = document.getElementById("finder-status"), routeStatus = document.getElementById("finder-route-status"), selection = document.getElementById("finder-selection");
     const whereTo = document.getElementById("finder-where-to"), room = document.getElementById("navigator-room"), roomResult = document.getElementById("navigator-room-result");
     const locate = document.getElementById("finder-locate"), pick = document.getElementById("finder-pick-location");
+    const originNote = document.getElementById("navigator-origin-selected"), originCoordinates = document.getElementById("navigator-origin-coordinates");
     const clearLocation = document.getElementById("finder-clear-location"), clearSelection = document.getElementById("finder-clear-selection");
     const center = [32.0590, 36.1559];
     const valid = b => b && Number.isFinite(b.latitude) && Number.isFinite(b.longitude) && Math.abs(b.latitude) <= 90 && Math.abs(b.longitude) <= 180;
@@ -71,7 +72,7 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
             setOrigin({ latitude:e.latlng.lat, longitude:e.latlng.lng }, "manual");
         });
     } else { status.textContent = finderText("The map could not load. You can still select a destination and check floor guidance."); }
-    pick.disabled = !map;
+    pick.disabled = locate.disabled = !map;
     function roomGuidance() {
         if (destination?.isSecurityOffice) { room.setCustomValidity(""); room.removeAttribute("aria-invalid"); roomResult.hidden = true; return true; }
         const floorValue = document.getElementById("navigator-floor");
@@ -95,12 +96,15 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
     }
     room.addEventListener("input", () => { const valid=roomGuidance(); element.dispatchEvent(new CustomEvent("campus:room-valid", {detail:valid})); });
     roomGuidance();
-    function setPicking(value) { picking = value; pick.setAttribute("aria-pressed", String(value)); pick.textContent = value ? finderText("Cancel Location Selection") : finderText("Set Location Manually"); element.classList.toggle("picking-location", value); }
+    function setPicking(value) { picking = value; pick.setAttribute("aria-pressed", String(value)); element.classList.toggle("picking-location", value); }
     function showOrigin(point) {
         if (!map || !valid(point)) return;
         if (userMarker) userMarker.setLatLng([point.latitude,point.longitude]);
         else userMarker = L.circleMarker([point.latitude,point.longitude], {color:"#fff",fillColor:"#2563eb",fillOpacity:1,weight:3,radius:9,className:"finder-user-marker"}).addTo(map)
             .bindTooltip(finderText("Your location"),{permanent:true,direction:"right",offset:[12,0],className:"campus-location-tooltip"});
+        const format = new Intl.NumberFormat(document.documentElement.lang || undefined, { minimumFractionDigits:5, maximumFractionDigits:5 });
+        originCoordinates.textContent = [point.latitude, point.longitude].map(value => format.format(value)).join(", ");
+        originNote.hidden = false;
         clearLocation.hidden = false;
     }
     function setOrigin(point, source) {
@@ -110,7 +114,10 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
         else map.setView([point.latitude,point.longitude],17);
         status.textContent = destination ? finderText("Calculating route...") : finderText("Starting location ready. Routing begins when a destination is selected.");
     }
-    window.addEventListener("campus:location", e => { if(e.detail.location) showOrigin(e.detail.location); });
+    window.addEventListener("campus:location", e => {
+        if(e.detail.location) showOrigin(e.detail.location);
+        else { originCoordinates.textContent = ""; originNote.hidden = true; }
+    });
     element.addEventListener("campus:routing-status", e => { if (e.detail) showRouteStatus(e.detail); });
     pick.addEventListener("click", () => { locationRequest++; locate.disabled=false; setPicking(!picking); status.textContent=picking ? finderText("Tap the map to set your starting location.") : finderText("Location selection cancelled."); });
     clearLocation.addEventListener("click", () => { locationRequest++; setPicking(false); if(userMarker) map.removeLayer(userMarker); userMarker=null; clearLocation.hidden=true; locate.disabled=false; window.CampusLocation?.clear(); status.textContent=finderText("Your starting location has been cleared."); });
@@ -172,7 +179,7 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
                 navigate.addEventListener("click", () => {
                     const show = document.getElementById("navigator-show-route");
                     if (show && !show.disabled) show.click();
-                    else { document.getElementById("navigator-planner").open = true; document.getElementById("navigator-start").focus(); }
+                    else { document.getElementById("navigator-planner").open = true; document.getElementById("finder-locate").focus(); }
                 });
                 body.append(navigate);
             }
@@ -189,7 +196,6 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
     whereTo.addEventListener("change",()=>select(buildings.get(whereTo.value) || null));
     document.getElementById("finder-recenter").addEventListener("click",()=>map?.setView(center,17));
     if(map) {
-        locate.hidden=false;
         locate.addEventListener("click",()=> {
             clearLocation.click();
             const token=++locationRequest; locate.disabled=true; status.textContent=finderText("Requesting your location...");

@@ -15,23 +15,14 @@ window.CampusNavigationUi = {
         document.querySelector('.navigator-guide')?.addEventListener('toggle',resize);
         wide.addEventListener('change',layout);layout();
         // Delegate to the existing location and routing controls; do not duplicate GPS or routing.
-        const start=document.getElementById('navigator-start'),showRoute=document.getElementById('navigator-show-route');
-        const locate=document.getElementById('finder-locate'),pick=document.getElementById('finder-pick-location');
+        const showRoute=document.getElementById('navigator-show-route');
+        const pick=document.getElementById('finder-pick-location');
         const calculate=document.getElementById('walking-route-calculate'),room=document.getElementById('navigator-room');
         let editing=false;
         function syncPlanner() {
             const origin=window.CampusLocation?.get();
-            if(start) {
-                start.value=origin ? (origin.source==='manual' ? 'manual' : 'browser') : pick?.getAttribute('aria-pressed')==='true' ? 'manual' : '';
-                start.disabled=editing;
-            }
             if(showRoute)showRoute.disabled=editing || !select.value || !origin || !!calculate?.disabled;
         }
-        start?.addEventListener('change',()=>{
-            if(start.value==='browser')locate?.click();
-            else if(start.value==='manual' && pick?.getAttribute('aria-pressed')!=='true')pick?.click();
-            else if(!start.value)document.getElementById('finder-clear-location')?.click();
-        });
         showRoute?.addEventListener('click',()=>{if(room?.reportValidity()!==false)calculate?.click();});
         window.addEventListener('campus:location',syncPlanner);
         map.getContainer().addEventListener('campus:destination',()=>queueMicrotask(syncPlanner));

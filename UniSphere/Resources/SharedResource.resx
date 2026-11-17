@@ -1145,4 +1145,12 @@
 <data name="The password must contain a lowercase letter." xml:space="preserve"><value>The password must contain a lowercase letter.</value></data>
 <data name="The password must contain an uppercase letter." xml:space="preserve"><value>The password must contain an uppercase letter.</value></data>
 <data name="Something went wrong. Please try again." xml:space="preserve"><value>Something went wrong. Please try again.</value></data>
+<data name="Live location requires HTTPS. Open this page using a secure link." xml:space="preserve"><value>Live location requires HTTPS. Open this page using a secure link.</value></data>
+<data name="This browser does not support live location." xml:space="preserve"><value>This browser does not support live location.</value></data>
+<data name="Location permission was denied. Allow location access and choose Use My Location to try again." xml:space="preserve"><value>Location permission was denied. Allow location access and choose Use My Location to try again.</value></data>
+<data name="Live location is unavailable. Waiting for GPS updates. Keep this page open or choose Use My Location to retry." xml:space="preserve"><value>Live location is unavailable. Waiting for GPS updates. Keep this page open or choose Use My Location to retry.</value></data>
+<data name="Location accuracy is low (about {0} m). Route progress waits for a more accurate location." xml:space="preserve"><value>Location accuracy is low (about {0} m). Route progress waits for a more accurate location.</value></data>
+<data name="Live location is active. Accuracy is about {0} m." xml:space="preserve"><value>Live location is active. Accuracy is about {0} m.</value></data>
+<data name="Live location is active." xml:space="preserve"><value>Live location is active.</value></data>
+<data name="Live location is paused while this page is hidden. Return to this page to resume." xml:space="preserve"><value>Live location is paused while this page is hidden. Return to this page to resume.</value></data>
 </root>

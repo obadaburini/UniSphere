@@ -40,6 +40,7 @@ public class CampusDirectory(ApplicationDbContext context)
             "building-s" => "/images/campus/user-supplied/law-media-building.png",
             "qasasbeh" => "/images/campus/qasasbeh-building.png",
             "building-tah" => "/images/campus/dentistry-building.png",
+            "building-ta" or "zarqa-t" => "/images/campus/user-supplied/allied-sciences-building.jpeg",
             "zu-library" => "/images/campus/library-building.png",
             "zu-bookshop" => "/images/campus/user-supplied/bookshop.png",
             "zu-quds-hall" => "/images/campus/user-supplied/al-quds-hall.jpeg",

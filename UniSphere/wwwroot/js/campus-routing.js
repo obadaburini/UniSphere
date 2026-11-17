@@ -82,12 +82,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 element.dispatchEvent(new CustomEvent("campus:route", { detail: meters === null ? null : { distance, eta, remainingMeters: meters } }));
             }
             const offRouteMeters = 30, arrivalMeters = 15, maxAccuracyMeters = 40;
-            let navigation = null, watcher = null, watchGeneration = 0;
-            function stopTracking() {
-                watchGeneration++;
-                if (watcher !== null) navigator.geolocation.clearWatch(watcher);
-                watcher = null;
-            }
+            let navigation = null;
             function renderProgress() {
                 const n = navigation;
                 // The first GPS fix often repeats the origin; keep the introduction playing.
@@ -141,35 +136,13 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 if (nearest.along - n.progress >= 2) n.progress = nearest.along;
                 // Require proximity to the end AND progress near the end (important for loops).
                 n.completed = n.total - nearest.along <= arrivalMeters && map.distance(point, n.points.at(-1)) <= arrivalMeters;
-                if (n.completed) { n.progress = n.total; stopTracking(); }
+                if (n.completed) { n.progress = n.total; }
                 voice?.update(n.progress,n.completed);
                 renderProgress();
                 metrics(); retry = false; controls();
                 panel.dataset.navigationState = n.completed ? "arrived" : "navigating";
                 const message = n.completed ? routeText("You have arrived") : routeText("Follow the blue walking route.");
                 if (status.textContent !== message) status.textContent = message;
-            }
-            function startTracking() {
-                if (!navigator.geolocation?.watchPosition || !window.isSecureContext) {
-                    status.textContent += routeText(" Live navigation requires browser location access over HTTPS.");
-                    retry = true; controls();
-                    return;
-                }
-                const token = ++watchGeneration;
-                const failed = error => {
-                    if (token !== watchGeneration || !navigation) return;
-                    status.textContent = error?.code === 1 ? routeText("Location permission was denied. Allow location access and choose Recalculate Route to resume navigation.") :
-                        routeText("Live location is unavailable. Route progress is paused until GPS updates resume.");
-                    if (error?.code === 1) stopTracking();
-                    retry = true; controls();
-                };
-                try {
-                    watcher = navigator.geolocation.watchPosition(position => {
-                        if (token !== watchGeneration || !navigation) return;
-                        const { latitude, longitude, accuracy } = position.coords;
-                        window.CampusLocation?.set({ latitude, longitude, accuracy }, "tracking");
-                    }, failed, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-                } catch { failed(); }
             }
             function sameLocation(location = window.CampusLocation?.get()) {
                 return location && Number.isFinite(destination?.latitude) && Number.isFinite(destination?.longitude) && map.distance([location.latitude, location.longitude], [destination.latitude, destination.longitude]) < 1;
@@ -185,7 +158,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 hideLoading();
                 element.classList.remove("has-route");
                 clearTimeout(timer); timer = null; lastKey = null; busy = false; retry = false;
-                stopTracking(); navigation = null; if(!keepVoice)voice?.stop();
+                navigation = null; if(!keepVoice)voice?.stop();
                 calculate.textContent = routeText("Recalculate Route");
                 delete panel.dataset.navigationState;
                 document.getElementById("walking-route-steps")?.replaceChildren();
@@ -243,7 +216,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                     const show = (mode) => {
                         preferredMode = mode;
                         const selected = mode === "stepFree" && result.stepFreeRoute ? result.stepFreeRoute : result;
-                        stopTracking(); finishRouteReveal(); overlay.clearLayers();
+                        finishRouteReveal(); overlay.clearLayers();
                         retry = false; displayRoute(selected, location); controls();
                         if (accessibility) accessibility.textContent = routeText(selected.includesStairs ? "Includes stairs" : "Step-free") +
                             (!result.stepFreeAvailable ? " — " + routeText("No step-free route is available to this destination.") : "");
@@ -261,7 +234,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                     }
                     // Keep a step-free preference during GPS rerouting; never silently switch to stairs.
                     if (preferredMode === "stepFree" && !result.stepFreeAvailable) {
-                        stopTracking(); voice?.stop(); navigation = null; overlay.clearLayers(); metrics();
+                        voice?.stop(); navigation = null; overlay.clearLayers(); metrics();
                         if (accessibility) accessibility.textContent = routeText("No step-free route is available to this destination.");
                         status.textContent = routeText("Choose a route to continue."); retry = true;
                     } else show(preferredMode === "stepFree" && result.stepFreeAvailable ? "stepFree" : "fastest");
@@ -320,7 +293,7 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 const instructions = document.getElementById("walking-route-steps");
                 instructions?.replaceChildren();
                 for (const step of result.steps || []) { const item = document.createElement("li"); item.textContent = voice.describe(step); instructions?.append(item); }
-                if (location.source !== "manual") startTracking();
+                if (location.source !== "manual") window.CampusLocation?.startTracking();
             }
             window.addEventListener("campus:location", event => {
                 if (event.detail.location?.source === "tracking") {
@@ -328,6 +301,13 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
                 }
                 if (event.detail.location) schedule();
                 else clear(event.detail.message || routeText("Set your starting location."));
+            });
+            window.addEventListener("campus:location-status", event => {
+                if (!navigation || navigation.completed || !["error", "paused"].includes(event.detail.state)) return;
+                status.textContent = routeText(event.detail.message, ...event.detail.args);
+                retry = true;
+                controls();
+                element.dispatchEvent(new CustomEvent("campus:routing-status", { detail: status.textContent }));
             });
             element.addEventListener("campus:destination", event => {
                 if (destination?.key && destination.key === event.detail?.key) { if (retry) schedule(); return; }
@@ -348,9 +328,9 @@ const routeText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g, 
             });
             calculate.addEventListener("click", () => schedule(true, false, true));
             clearButton.addEventListener("click", () => { if (destination?.isSecurityOffice) element.dispatchEvent(new CustomEvent("campus:clear-office")); clear(routeText("Route cleared. Select a destination or update your location to start again.")); });
-            const suspend = () => { finishRouteReveal(); voice?.stop(); stopTracking(); if (busy) clear(routeText("Navigation paused. Update your location to resume.")); };
+            const suspend = () => { finishRouteReveal(); voice?.stop(); if (busy) clear(routeText("Navigation paused. Update your location to resume.")); };
             window.addEventListener("pagehide", suspend);
-            window.addEventListener("pageshow", event => { if (event.persisted && navigation && !navigation.completed) { voice?.begin(navigation.points,navigation.lengths,true,navigation.steps); if(window.CampusLocation?.get()?.source !== "manual") startTracking(); } });
+            window.addEventListener("pageshow", event => { if (event.persisted && navigation && !navigation.completed) { voice?.begin(navigation.points,navigation.lengths,true,navigation.steps); if(window.CampusLocation?.get()?.source !== "manual") window.CampusLocation?.startTracking(); } });
             map.on("unload", suspend);
             controls();
         }

@@ -29,33 +29,39 @@
     if (satelliteOnly) fitBuildings();
     const reset = document.getElementById("campus-map-reset");
     if (reset) { reset.hidden = false; reset.addEventListener("click", fitBuildings); }
+    status.textContent = text("Select a building marker to view its details or rooms.");
     const locate = document.getElementById("campus-locate");
     let userMarker, accuracyCircle;
-    if (locate && navigator.geolocation && window.isSecureContext) {
+    function showLocation(point) {
+        if (userMarker) userMarker.setLatLng([point.latitude, point.longitude]);
+        else userMarker = L.circleMarker([point.latitude, point.longitude], { radius: 8, color: "#ffffff", weight: 3, fillColor: "#176b87", fillOpacity: 1 }).addTo(map).bindPopup(text("Your approximate location"));
+        if (accuracyCircle) map.removeLayer(accuracyCircle);
+        accuracyCircle = null;
+        if (Number.isFinite(point.accuracy) && point.accuracy >= 0) accuracyCircle = L.circle([point.latitude, point.longitude], { radius: point.accuracy, color: "#176b87", weight: 1, fillOpacity: 0.08 }).addTo(map);
+        if (point.source === "browser") map.setView([point.latitude, point.longitude], 17);
+    }
+    if (locate && window.CampusLocation) {
         locate.hidden = false;
         locate.addEventListener("click", () => {
-            locate.disabled = true; status.textContent = text("Requesting your location...");
-            window.CampusLocation?.clear(status.textContent);
-            const failed = error => {
-                locate.disabled = false;
-                status.textContent = error.code === 1 ? text("Location permission was denied. You can still explore the campus map.") : error.code === 3 ? text("The location request timed out. Please try again.") : text("Your location is unavailable. You can still explore the campus map.");
-                window.CampusLocation?.clear(status.textContent);
-            };
-            try {
-                navigator.geolocation.getCurrentPosition(position => {
-                    locate.disabled = false;
-                    const { latitude, longitude, accuracy } = position.coords;
-                    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) { failed({ code: 2 }); return; }
-                    if (userMarker) map.removeLayer(userMarker);
-                    if (accuracyCircle) map.removeLayer(accuracyCircle);
-                    userMarker = L.circleMarker([latitude, longitude], { radius: 8, color: "#ffffff", weight: 3, fillColor: "#176b87", fillOpacity: 1 }).addTo(map).bindPopup(text("Your approximate location"));
-                    if (Number.isFinite(accuracy) && accuracy >= 0) accuracyCircle = L.circle([latitude, longitude], { radius: accuracy, color: "#176b87", weight: 1, fillOpacity: 0.08 }).addTo(map);
-                    map.setView([latitude, longitude], 17);
-                    window.CampusLocation?.set({ latitude, longitude }, "browser");
-                    status.textContent = text("Your approximate location is shown. It is not continuously tracked.");
-                }, failed, { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 });
-            } catch { failed({ code: 2 }); }
+            window.CampusLocation.clear();
+            window.CampusLocation.startTracking();
         });
+        window.addEventListener("campus:location", event => {
+            if (event.detail.location) showLocation(event.detail.location);
+            else {
+                if (userMarker) map.removeLayer(userMarker);
+                if (accuracyCircle) map.removeLayer(accuracyCircle);
+                userMarker = accuracyCircle = null;
+            }
+        });
+        window.addEventListener("campus:location-status", event => {
+            locate.disabled = event.detail.state === "requesting";
+            if (event.detail.message) status.textContent = text(event.detail.message, ...event.detail.args);
+        });
+        const saved = window.CampusLocation.get();
+        if (saved) {
+            showLocation(saved);
+            if (saved.source !== "manual") window.CampusLocation.startTracking();
+        }
     }
-    status.textContent = text("Select a building marker to view its details or rooms.");
 })();

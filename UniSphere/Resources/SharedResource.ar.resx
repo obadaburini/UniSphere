@@ -1146,4 +1146,12 @@
 <data name="The password must contain a lowercase letter." xml:space="preserve"><value>يجب أن تحتوي كلمة المرور على حرف إنجليزي صغير.</value></data>
 <data name="The password must contain an uppercase letter." xml:space="preserve"><value>يجب أن تحتوي كلمة المرور على حرف إنجليزي كبير.</value></data>
 <data name="Something went wrong. Please try again." xml:space="preserve"><value>حدث خطأ. حاول مرة أخرى.</value></data>
+<data name="Live location requires HTTPS. Open this page using a secure link." xml:space="preserve"><value>تتطلب متابعة الموقع اتصال HTTPS. افتح الصفحة عبر رابط آمن.</value></data>
+<data name="This browser does not support live location." xml:space="preserve"><value>هذا المتصفح لا يدعم متابعة الموقع.</value></data>
+<data name="Location permission was denied. Allow location access and choose Use My Location to try again." xml:space="preserve"><value>تم رفض إذن الموقع. اسمح بالوصول إلى الموقع واختر «استخدم موقعي» للمحاولة مجددًا.</value></data>
+<data name="Live location is unavailable. Waiting for GPS updates. Keep this page open or choose Use My Location to retry." xml:space="preserve"><value>متابعة الموقع غير متاحة حاليًا. ننتظر تحديثات GPS. أبقِ الصفحة مفتوحة أو اختر «استخدم موقعي» للمحاولة مجددًا.</value></data>
+<data name="Location accuracy is low (about {0} m). Route progress waits for a more accurate location." xml:space="preserve"><value>دقة الموقع منخفضة (نحو {0} متر). يتوقف تقدم المسار مؤقتًا حتى تصل قراءة أدق.</value></data>
+<data name="Live location is active. Accuracy is about {0} m." xml:space="preserve"><value>متابعة الموقع فعالة. دقة القراءة نحو {0} متر.</value></data>
+<data name="Live location is active." xml:space="preserve"><value>متابعة الموقع فعالة.</value></data>
+<data name="Live location is paused while this page is hidden. Return to this page to resume." xml:space="preserve"><value>تتوقف متابعة الموقع مؤقتًا عند إخفاء الصفحة. عد إلى الصفحة لاستئنافها.</value></data>
 </root>

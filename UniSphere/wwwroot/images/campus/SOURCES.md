@@ -1,5 +1,7 @@
 # Campus photographs
 
+Update 2026-11-17: `user-supplied/allied-sciences-building.jpeg` was copied unchanged from the user's attached `WhatsApp Image 2026-11-14 at 6.53.27 PM.jpeg`. The user assigned it to the existing Allied Sciences destination (`building-ta`, code `ت`). The shared building image resolver supplies it to directory cards and building details for students and administrators.
+
 Update 2026-11-04 (security cleanup): removed the unreferenced `journalism-law-building.png` in favor of the active `user-supplied/law-media-building.png`. Removed the unused `../auth/campus-background.png` and `../auth/campus-clean-background.png`; the current authentication background uses `zarqa-university-gate.jpg` through `auth-background.css`. Earlier provenance entries below describe historical assets retained in Git history.
 
 Update 2026-11-04: `user-supplied/student-affairs-building.png` is the unchanged photograph attached by the user for the new Deanship of Student Affairs Building (`zu-student-affairs`). The Arabic building sign identifies the destination. The shared image resolver uses this photograph for student and administrator views, with administrator uploads retaining priority. Directory thumbnails focus at center 48% to show the sign and entrance.

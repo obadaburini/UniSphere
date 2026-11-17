@@ -7,12 +7,13 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
     const whereTo = document.getElementById("finder-where-to"), room = document.getElementById("navigator-room"), roomResult = document.getElementById("navigator-room-result");
     const locate = document.getElementById("finder-locate"), pick = document.getElementById("finder-pick-location");
     const originNote = document.getElementById("navigator-origin-selected"), originCoordinates = document.getElementById("navigator-origin-coordinates");
+    const locationStatus = document.getElementById("navigator-location-status");
     const clearLocation = document.getElementById("finder-clear-location"), clearSelection = document.getElementById("finder-clear-selection");
     const center = [32.0590, 36.1559];
     const valid = b => b && Number.isFinite(b.latitude) && Number.isFinite(b.longitude) && Math.abs(b.latitude) <= 90 && Math.abs(b.longitude) <= 180;
     const markers = new Map(), buildings = new Map();
     let officeMarker, officeOption;
-    let map, selected, destination, userMarker, picking = false, locationRequest = 0;
+    let map, selected, destination, userMarker, picking = false, editing = false;
     const destinationSearch = window.CampusNavigationSearch?.initialize(b => select(b));
     function markerState(marker, active) {
         const node = marker?.getElement();
@@ -68,7 +69,7 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
         map.on("zoomend moveend resize", positionLabels);
         map.on("click", e => {
             if (!picking) return;
-            locationRequest++; locate.disabled = false;
+            locate.disabled = false;
             setOrigin({ latitude:e.latlng.lat, longitude:e.latlng.lng }, "manual");
         });
     } else { status.textContent = finderText("The map could not load. You can still select a destination and check floor guidance."); }
@@ -115,13 +116,39 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
         status.textContent = destination ? finderText("Calculating route...") : finderText("Starting location ready. Routing begins when a destination is selected.");
     }
     window.addEventListener("campus:location", e => {
-        if(e.detail.location) showOrigin(e.detail.location);
-        else { originCoordinates.textContent = ""; originNote.hidden = true; }
+        const point = e.detail.location;
+        if (point) {
+            showOrigin(point);
+            if (map && point.source === "browser") {
+                setPicking(false);
+                if (valid(destination)) map.fitBounds([[point.latitude, point.longitude], [destination.latitude, destination.longitude]], { padding:[45,45], maxZoom:18 });
+                else map.setView([point.latitude, point.longitude], 17);
+            }
+        } else {
+            if (userMarker) map?.removeLayer(userMarker);
+            userMarker = null;
+            clearLocation.hidden = true;
+            originCoordinates.textContent = "";
+            originNote.hidden = true;
+        }
+    });
+    window.addEventListener("campus:location-status", event => {
+        const { state, message, args } = event.detail;
+        locate.disabled = !map || editing || state === "requesting";
+        if (locationStatus) {
+            locationStatus.textContent = message ? finderText(message, ...args) : "";
+            locationStatus.hidden = !message;
+        }
     });
     element.addEventListener("campus:routing-status", e => { if (e.detail) showRouteStatus(e.detail); });
-    pick.addEventListener("click", () => { locationRequest++; locate.disabled=false; setPicking(!picking); status.textContent=picking ? finderText("Tap the map to set your starting location.") : finderText("Location selection cancelled."); });
-    clearLocation.addEventListener("click", () => { locationRequest++; setPicking(false); if(userMarker) map.removeLayer(userMarker); userMarker=null; clearLocation.hidden=true; locate.disabled=false; window.CampusLocation?.clear(); status.textContent=finderText("Your starting location has been cleared."); });
-    element.addEventListener("campus:path-editing", e => { locationRequest++; setPicking(false); pick.disabled=!!e.detail; locate.disabled=!!e.detail; });
+    pick.addEventListener("click", () => {
+        setPicking(!picking);
+        if (picking) window.CampusLocation?.stopTracking();
+        else if (["browser", "tracking"].includes(window.CampusLocation?.get()?.source)) window.CampusLocation.startTracking();
+        status.textContent = picking ? finderText("Tap the map to set your starting location.") : finderText("Location selection cancelled.");
+    });
+    clearLocation.addEventListener("click", () => { setPicking(false); if(userMarker) map.removeLayer(userMarker); userMarker=null; clearLocation.hidden=true; locate.disabled=false; window.CampusLocation?.clear(); status.textContent=finderText("Your starting location has been cleared."); });
+    element.addEventListener("campus:path-editing", e => { editing=!!e.detail; setPicking(false); pick.disabled=editing; locate.disabled=editing; });
     function select(b) {
         destinationSearch?.selected(b);
         if (officeMarker) { map?.removeLayer(officeMarker); officeMarker = null; }
@@ -198,13 +225,14 @@ const finderText = window.uiText || ((key, ...args) => key.replace(/\{(\d+)\}/g,
     if(map) {
         locate.addEventListener("click",()=> {
             clearLocation.click();
-            const token=++locationRequest; locate.disabled=true; status.textContent=finderText("Requesting your location...");
-            const failed=error=> { if(token!==locationRequest)return; locate.disabled=false; status.textContent=error?.code===1 ? finderText("Location permission was denied. You can set your starting point on the map instead.") : finderText("Location is unavailable. Try again or set your starting point on the map."); window.CampusLocation?.clear(status.textContent); };
-            if(!navigator.geolocation || !window.isSecureContext) {failed();return;}
-            try { navigator.geolocation.getCurrentPosition(p=> {if(token!==locationRequest)return; locate.disabled=false; const point={latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy}; if(!valid(point)){failed();return;} setOrigin(point,"browser");},failed,{enableHighAccuracy:true,timeout:15000,maximumAge:0}); } catch {failed();}
+            window.CampusLocation?.startTracking();
         });
     }
-    const saved=window.CampusLocation?.get(); if(saved) showOrigin(saved);
+    const saved=window.CampusLocation?.get();
+    if (saved) {
+        showOrigin(saved);
+        if (map && saved.source !== "manual") window.CampusLocation.startTracking();
+    }
     async function json(url) {const response=window.UniSphereFeedback ? await window.UniSphereFeedback.request(url,{}, {blocking:false,element,label:finderText("Loading campus destinations...")}) : await fetch(url);if(!response.ok)throw new Error("Unavailable");return response.json();}
     (async()=> {
         try {

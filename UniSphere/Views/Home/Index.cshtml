@@ -1,12 +1,17 @@
 @{
     ViewData["Title"] = T["Your Campus. Smarter."];
     ViewData["CampusHome"] = true;
+    var guest = UniSphere.Services.AuthenticationSessionPolicy.IsGuest(Context);
     var lostFoundArea = UniSphere.Constants.RoleNames.CanLostFound(User) ? "Admin" : "";
     var canAddItem = User.Identity?.IsAuthenticated != true || User.IsInRole("Student") || User.IsInRole("SuperAdmin");
 }
 <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
 @section Scripts {
     <script src="~/js/home-motion.js" asp-append-version="true"></script>
+    @if (guest)
+    {
+        <script src="~/js/home-guest.js" asp-append-version="true"></script>
+    }
 }
 <div class="home-page">
 <section class="home-hero" aria-labelledby="welcome-heading">
@@ -37,10 +42,10 @@
                 <div><h3 id="lost-service-heading">@T["Lost & Found"]</h3><p>@T["Browse items found at the university, or report your lost belongings."]</p></div>
             </div>
             <div class="home-service-actions">
-                <a class="home-service-button" asp-area="@lostFoundArea" asp-controller="LostAndFound" asp-action="Index"><i class="bi bi-search" aria-hidden="true"></i>@T["Browse lost items"]</a>
+                <a class="home-service-button" asp-area="@lostFoundArea" asp-controller="LostAndFound" asp-action="Index" aria-haspopup="@(guest ? "dialog" : null)"><i class="bi bi-search" aria-hidden="true"></i>@T["Browse lost items"]</a>
                 @if (canAddItem)
                 {
-                    <a class="home-service-button home-service-button-outline" asp-area="" asp-controller="LostAndFound" asp-action="Create"><i class="bi bi-plus-circle" aria-hidden="true"></i>@T["Add a report"]</a>
+                    <a class="home-service-button home-service-button-outline" asp-area="" asp-controller="LostAndFound" asp-action="Create" aria-haspopup="@(guest ? "dialog" : null)"><i class="bi bi-plus-circle" aria-hidden="true"></i>@T["Add a report"]</a>
                 }
                 else
                 {
@@ -54,8 +59,8 @@
                 <div><h3 id="maintenance-service-heading">@T["Maintenance"]</h3><p>@T["Report a fault or a problem in campus facilities, and follow the status of your reports."]</p></div>
             </div>
             <div class="home-service-actions">
-                <a class="home-service-button" asp-area="" asp-controller="Maintenance" asp-action="Create"><i class="bi bi-wrench-adjustable-circle" aria-hidden="true"></i>@T["Report a fault"]</a>
-                <a class="home-service-button home-service-button-outline" asp-area="" asp-controller="Maintenance" asp-action="Index"><i class="bi bi-list-ul" aria-hidden="true"></i>@T["My Reports"]</a>
+                <a class="home-service-button" asp-area="" asp-controller="Maintenance" asp-action="Create" aria-haspopup="@(guest ? "dialog" : null)"><i class="bi bi-wrench-adjustable-circle" aria-hidden="true"></i>@T["Report a fault"]</a>
+                <a class="home-service-button home-service-button-outline" asp-area="" asp-controller="Maintenance" asp-action="Index" aria-haspopup="@(guest ? "dialog" : null)"><i class="bi bi-list-ul" aria-hidden="true"></i>@T["My Reports"]</a>
             </div>
         </article>
     </div>
@@ -64,4 +69,16 @@
     <img src="~/images/campus/zarqa-campus-view.jpg" alt="@T["Zarqa University campus courtyard"]" width="1920" height="600" loading="lazy" />
     <div class="home-campus-banner-copy"><h2 id="campus-banner-heading">@T["Made for your university life"]</h2><p>@T["From reaching your classroom to finding your belongings and reporting facility issues, all your university services in one place."]</p></div>
 </section>
+@if (guest)
+{
+    <dialog id="guest-service-dialog" class="guest-service-dialog" aria-labelledby="guest-service-title" aria-describedby="guest-service-message">
+        <h2 id="guest-service-title"><i class="bi bi-lock" aria-hidden="true"></i> @T["Sign In Required"]</h2>
+        <p id="guest-service-message">@T["This service is available to registered users only. Please sign in or create an account to continue."]</p>
+        <div class="guest-service-dialog-actions">
+            <a class="btn btn-primary" asp-area="" asp-controller="Account" asp-action="Login">@T["Sign in"]</a>
+            <a class="btn btn-outline-primary" asp-area="" asp-controller="Account" asp-action="Register">@T["Create account"]</a>
+            <form method="dialog"><button type="submit" class="btn btn-outline-secondary" autofocus>@T["Cancel"]</button></form>
+        </div>
+    </dialog>
+}
 </div>

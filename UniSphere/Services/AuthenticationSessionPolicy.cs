@@ -34,7 +34,10 @@ public static class AuthenticationSessionPolicy
                 return Task.CompletedTask;
             }
 
-            context.Response.Redirect(context.Request.PathBase + "/Account/GuestSignInRequired");
+            // Preserve the service path without carrying arbitrary query parameters into auth pages.
+            var returnUrl = context.Request.PathBase.Add(context.Request.Path).Value;
+            context.Response.Redirect(context.Request.PathBase + "/Account/GuestSignInRequired" +
+                QueryString.Create("returnUrl", returnUrl));
             return Task.CompletedTask;
         }
 

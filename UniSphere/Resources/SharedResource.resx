@@ -1163,4 +1163,6 @@
 <data name="Camera unavailable. Choose a photo from your device instead." xml:space="preserve"><value>Camera unavailable. Choose a photo from your device instead.</value></data>
 <data name="Photo captured. Review it before submitting." xml:space="preserve"><value>Photo captured. Review it before submitting.</value></data>
 <data name="Remove a photo before capturing another." xml:space="preserve"><value>Remove a photo before capturing another.</value></data>
+<data name="Sign In Required" xml:space="preserve"><value>Sign In Required</value></data>
+<data name="This service is available to registered users only. Please sign in or create an account to continue." xml:space="preserve"><value>This service is available to registered users only. Please sign in or create an account to continue.</value></data>
 </root>

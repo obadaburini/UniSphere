@@ -6,7 +6,7 @@
     <h1 id="guest-sign-in-title" class="h3">@T["Sign-in required"]</h1>
     <p class="text-secondary">@T["Sign in to use this service. You can still explore the campus directory and map as a guest."]</p>
     <div class="action-toolbar d-flex flex-wrap gap-2">
-        <a class="btn btn-primary" asp-action="Login">@T["Sign in"]</a>
-        <a class="btn btn-outline-primary" asp-action="Register">@T["Create account"]</a>
+        <a class="btn btn-primary" asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]">@T["Sign in"]</a>
+        <a class="btn btn-outline-primary" asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]">@T["Create account"]</a>
     </div>
 </section>

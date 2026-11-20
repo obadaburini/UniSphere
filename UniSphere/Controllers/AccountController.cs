@@ -73,11 +73,15 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
     {
         if (User.Identity?.IsAuthenticated != true)
             AuthenticationSessionPolicy.StartGuest(HttpContext);
-        return RedirectToAction("Directory", "Campus");
+        return RedirectToAction("Index", "Home");
     }
 
     [AllowAnonymous, HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public IActionResult GuestSignInRequired() => View();
+    public IActionResult GuestSignInRequired(string? returnUrl = null)
+    {
+        ViewData["ReturnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
+        return View();
+    }
 
     [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("login")]
     public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)

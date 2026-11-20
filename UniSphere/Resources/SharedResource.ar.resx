@@ -1164,4 +1164,6 @@
 <data name="Camera unavailable. Choose a photo from your device instead." xml:space="preserve"><value>الكاميرا غير متاحة. اختر صورة من جهازك.</value></data>
 <data name="Photo captured. Review it before submitting." xml:space="preserve"><value>تم التقاط الصورة. راجعها قبل إرسال البلاغ.</value></data>
 <data name="Remove a photo before capturing another." xml:space="preserve"><value>أزل صورة قبل التقاط صورة أخرى.</value></data>
+<data name="Sign In Required" xml:space="preserve"><value>يلزم تسجيل الدخول</value></data>
+<data name="This service is available to registered users only. Please sign in or create an account to continue." xml:space="preserve"><value>هذه الخدمة متاحة للمستخدمين المسجلين فقط. سجّل الدخول أو أنشئ حسابًا للمتابعة.</value></data>
 </root>

@@ -11,6 +11,7 @@ using UniSphere.ViewModels.Account;
 
 namespace UniSphere.Controllers;
 
+[Authorize]
 public class AccountController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn,
     StudentAuthEmailService email, StudentEmailCooldown cooldown) : Controller
 {
@@ -66,6 +67,21 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
 
     [AllowAnonymous, HttpGet]
     public IActionResult Login(string? returnUrl = null) { ViewData["ReturnUrl"] = returnUrl; return View(); }
+
+    [AllowAnonymous, HttpPost, ValidateAntiForgeryToken]
+    public IActionResult Guest()
+    {
+        if (User.Identity?.IsAuthenticated != true)
+            AuthenticationSessionPolicy.StartGuest(HttpContext);
+        return RedirectToAction("Index", "Home");
+    }
+
+    [AllowAnonymous, HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult GuestSignInRequired(string? returnUrl = null)
+    {
+        ViewData["ReturnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
+        return View();
+    }
 
     [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("login")]
     public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)

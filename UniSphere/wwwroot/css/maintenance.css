@@ -86,3 +86,23 @@
 @media(prefers-reduced-motion:reduce) { .maintenance-table tbody tr { transition:none; } }
 .maintenance-submit-status:empty { display:none; }
 .maintenance-submit-status { margin:12px 0 0; }
+.maintenance-camera {
+    width:min(32rem,calc(100% - 2rem));
+    max-height:calc(100dvh - 2rem);
+    padding:1rem;
+    border:1px solid var(--border);
+    border-radius:14px;
+    background:var(--surface);
+    color:var(--text);
+}
+.maintenance-camera::backdrop { background:rgb(0 0 0 / .55); }
+.maintenance-camera video {
+    display:block;
+    width:100%;
+    max-height:55dvh;
+    border-radius:8px;
+    background:#111;
+    object-fit:contain;
+}
+#maintenance-camera-controls :is(button,[role="status"]) { margin-block-start:.4rem; }
+#maintenance-camera-controls button { min-height:44px; }

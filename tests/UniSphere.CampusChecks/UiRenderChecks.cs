@@ -102,9 +102,10 @@ internal static class UiRenderChecks
             renderedFiles.Add(fileName);
             await File.WriteAllTextAsync(System.IO.Path.Combine(output,
                 System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName + "-" + fileName), html);
-            var standalone = controller == "Account" && action is "Login" or "Register" or "ForgotPassword" or "ResendVerification" or "ResetPassword" or "AuthNotice" or "VerifyEmail" or "VerifyResetCode" or "AccessDenied";
+            var standalone = controller == "Account" && action is "Login" or "Register" or "ForgotPassword" or "ResendVerification" or "ResetPassword" or "AuthNotice" or "VerifyEmail" or "VerifyResetCode" or "AccessDenied" or "GuestSignInRequired";
             Check(standalone ? html.Contains("auth-workspace") && !html.Contains("site-header") : html.Contains("site-header"), "Shared layout renders: " + role + "/" + controller + "/" + action);
-            Check(System.Text.RegularExpressions.Regex.Matches(html, "<footer class=\"site-footer home-footer\"").Count == 1, "One shared footer: " + role + "/" + controller + "/" + action);
+            var expectedFooters = role == "Anonymous" && (standalone || controller is "Account" or "MicrosoftAccount") ? 0 : 1;
+            Check(System.Text.RegularExpressions.Regex.Matches(html, "<footer class=\"site-footer home-footer\"").Count == expectedFooters, "Shared footer matches auth state: " + role + "/" + controller + "/" + action);
             return html;
         }
         if (homeReferenceOnly)
@@ -312,7 +313,15 @@ internal static class UiRenderChecks
                 Check(blockedHtml.Contains("class=\"mb-3 verification-recovery\"") && blockedHtml.Contains("/Account/ResendVerification?identifier=202301895") && blockedText.Contains(localizer["Activate account"].Value), culture + " unverified " + page + " has localized prefilled activation action");
                 Check(blockedText.Contains(localizer[page == "Login" ? "Your account has not been verified yet." : "An account already exists for this Student ID, but it has not been verified yet."].Value) && (culture != "ar" || System.Text.RegularExpressions.Regex.IsMatch(blockedText, @"[\u0600-\u06ff]")), culture + " unverified " + page + " localized explanation renders");
                 if (page == "Login") Check(auth.Contains("name=\"Identifier\"") && decodedAuth.Contains(localizer["Student ID or Email"].Value) && !auth.Contains("student-email-suffix"), culture + " login accepts StudentId or email");
-                if (page == "Login") Check(System.Text.RegularExpressions.Regex.Matches(auth, "data-auth-switch").Count == 1 && auth.Contains("auth-welcome-ambient") && auth.Contains("auth-welcome-icon"), culture + " login keeps one registration CTA in the animated welcome panel");
+                if (page == "Login")
+                {
+                    Check(System.Text.RegularExpressions.Regex.Matches(auth, "data-auth-switch").Count == 2 &&
+                        auth.Contains("auth-mobile-switch") && auth.Contains("auth-welcome-switch") &&
+                        auth.Contains("auth-welcome-ambient") && auth.Contains("auth-welcome-icon"),
+                        culture + " login has registration links for mobile and desktop");
+                    Check(auth.Contains("action=\"/Account/Guest\"") && decodedAuth.Contains(localizer["Continue as guest"].Value),
+                        culture + " login offers localized guest entry");
+                }
                 else Check(auth.Contains("name=\"StudentId\"") && auth.Contains("name=\"Email\"") && !auth.Contains("student-email-suffix"), culture + " separate StudentId and email without suffix");
             }
             foreach (var (page, model) in new (string, object)[] {
@@ -340,6 +349,10 @@ internal static class UiRenderChecks
             }
             await Render("Anonymous", "Account", "AuthNotice", new UniSphere.ViewModels.Account.AuthNoticeViewModel("Password reset complete", "Your password has been reset successfully."), artifact: "ResetSuccess");
             await Render("Anonymous", "Account", "AccessDenied");
+            var guestNotice = await Render("Anonymous", "Account", "GuestSignInRequired");
+            Check(guestNotice.Contains("href=\"/Account/Login\"") && guestNotice.Contains("href=\"/Account/Register\"") &&
+                System.Net.WebUtility.HtmlDecode(guestNotice).Contains(localizer["Sign-in required"].Value),
+                culture + " guest notice offers localized sign-in and registration links");
             var failureHtml = await Render("Anonymous", "Account", "VerifyEmail", new UniSphere.ViewModels.Account.EmailOtpViewModel { Identifier = "student@example.invalid" }, artifact: "VerifyEmailDeliveryFailed", deliveryFailed: true);
             Check(System.Net.WebUtility.HtmlDecode(failureHtml).Contains(localizer["If the details match an eligible account, you will receive instructions to continue."].Value) && !failureHtml.Contains("alert-warning") && !failureHtml.Contains(">If an eligible account exists, a code was submitted"), culture + " OTP page renders localized neutral recovery guidance");
             var resetFailure = await Render("Anonymous", "Account", "VerifyResetCode", new UniSphere.ViewModels.Account.EmailOtpViewModel { Identifier = "student@example.invalid" }, deliveryFailed: true);

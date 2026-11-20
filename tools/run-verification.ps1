@@ -221,3 +221,6 @@ if ($env:GITHUB_STEP_SUMMARY) {
 }
 
 if ($script:hasFailure) { exit 1 }
+
+# GitHub Actions propagates the last native exit code unless the script exits explicitly.
+exit 0

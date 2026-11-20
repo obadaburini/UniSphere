@@ -20,13 +20,22 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 9.0.x
+          dotnet-version: 8.0.x
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
 
+      - name: Fetch audited Open Location Code decoder
+        run: |
+          mkdir -p artifacts
+          curl --fail --silent --show-error --location --retry 3 \
+            https://raw.githubusercontent.com/google/open-location-code/2afe39f1809d1e51786e585d426c968c598aa5f9/js/src/openlocationcode.js \
+            --output artifacts/openlocationcode.js
+
       - name: Run safe verification
         shell: pwsh
-        run: ./tools/run-verification.ps1
+        run: |
+          dotnet --version
+          ./tools/run-verification.ps1

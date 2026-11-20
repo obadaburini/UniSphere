@@ -37,6 +37,8 @@
     var accountUser = User.Identity?.IsAuthenticated == true ? await UserManager.GetUserAsync(User) : null;
     var accountDisplayName = string.IsNullOrWhiteSpace(accountUser?.FullName) ? User.Identity?.Name : accountUser.FullName;
     var standaloneAuth = ViewData["StandaloneAuth"] is true;
+    var guestMode = UniSphere.Services.AuthenticationSessionPolicy.IsGuest(Context);
+    var authenticationPage = standaloneAuth || currentController is "Account" or "MicrosoftAccount";
     var lostFoundNeedsReview = ViewData["LostFoundNeedsReview"] is true;
     var maintenanceNeedsReview = ViewData["MaintenanceNeedsReview"] is true;
 }
@@ -70,7 +72,10 @@
                         <li class="nav-item">
                             <a class="nav-link @(currentController == "Campus" && currentAction == "Map" && string.IsNullOrEmpty(currentArea) ? "active" : null)" asp-area="" asp-controller="Campus" asp-action="Map">@T["Start navigating"]</a>
                         </li>
+                        @if (!guestMode)
+                        {
 <li class="nav-item"><a class="nav-link @(currentController == "LostAndFound" ? "active" : null)" asp-area="@(UniSphere.Constants.RoleNames.CanLostFound(User) ? "Admin" : "")" asp-controller="LostAndFound" asp-action="Index">@T["Lost & Found"]@if (lostFoundNeedsReview) { <span class="nav-attention-dot" aria-hidden="true"></span><span class="visually-hidden">@T["Lost & Found reports need review"]</span> }</a></li>
+                        }
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item"><a class="nav-link @(currentController == "Maintenance" ? "active" : null)" asp-area="@(UniSphere.Constants.RoleNames.CanMaintenance(User) ? "Admin" : "")" asp-controller="Maintenance" asp-action="Index"><i class="bi bi-tools" aria-hidden="true"></i> @T["Maintenance"]@if (maintenanceNeedsReview) { <span class="nav-attention-dot" aria-hidden="true"></span><span class="visually-hidden">@T["Maintenance reports need review"]</span> }</a></li>
@@ -145,7 +150,10 @@
             @RenderBody()
         </main>
     </div>
-    <partial name="_SiteFooter" />
+    @if (User.Identity?.IsAuthenticated == true || (!authenticationPage && !guestMode))
+    {
+        <partial name="_SiteFooter" />
+    }
 
     <partial name="_DeleteConfirmation" />
     <partial name="_OperationFeedback" />

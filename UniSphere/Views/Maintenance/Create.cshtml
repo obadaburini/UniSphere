@@ -13,7 +13,23 @@
     </div>
     <div class="mb-3"><label asp-for="RoomNumber" class="form-label">@T["Room / Location"] <span class="text-secondary">@T["(optional)"]</span></label><input asp-for="RoomNumber" class="form-control" maxlength="100" aria-describedby="room-validation" /><span id="room-validation" asp-validation-for="RoomNumber" class="text-danger"></span></div>
     <div class="mb-4"><label asp-for="Description" class="form-label">@T["Issue description"]</label><textarea asp-for="Description" class="form-control" rows="5" maxlength="2000" aria-describedby="description-help description-validation"></textarea><p id="description-help" class="form-text">@T["Describe the issue clearly. Do not include passwords or private information."]</p><span id="description-validation" asp-validation-for="Description" class="text-danger"></span></div>
-    <div class="mb-4"><label asp-for="Photos" class="form-label">@T["Issue photos"]</label><input asp-for="Photos" type="file" multiple accept="image/jpeg,image/png,image/webp" class="form-control" data-val="false" aria-describedby="photos-help photos-validation" /><p id="photos-help" class="form-text">@T["Attach up to 3 photos, each no larger than 5 MB."] @T["Select photos again if the form is redisplayed."]</p><span id="photos-validation" asp-validation-for="Photos" class="text-danger"></span><p id="maintenance-photo-error" class="text-danger" role="alert" hidden>@T["Attach up to 3 photos, each no larger than 5 MB."]</p><div id="maintenance-previews" class="maintenance-gallery mt-3" data-remove-label="@T["Remove photo"]"></div></div>
+    <div class="mb-4"><label asp-for="Photos" class="form-label">@T["Choose a photo from your device"]</label><input asp-for="Photos" type="file" multiple accept="image/jpeg,image/png,image/webp" class="form-control" data-val="false" aria-describedby="photos-help photos-validation" /><p id="photos-help" class="form-text">@T["Attach up to 3 photos, each no larger than 5 MB."] @T["Select photos again if the form is redisplayed."]</p><span id="photos-validation" asp-validation-for="Photos" class="text-danger"></span><p id="maintenance-photo-error" class="text-danger" role="alert" hidden>@T["Attach up to 3 photos, each no larger than 5 MB."]</p><div id="maintenance-previews" class="maintenance-gallery mt-3" data-remove-label="@T["Remove photo"]" data-retake-label="@T["Retake photo"]"></div></div>
+    <div id="maintenance-camera-controls" class="mb-4" hidden
+         data-unavailable="@T["Camera unavailable. Choose a photo from your device instead."]"
+         data-received="@T["Photo captured. Review it before submitting."]"
+         data-limit="@T["Remove a photo before capturing another."]">
+        <button type="button" class="btn btn-outline-primary" data-open-camera><i class="bi bi-camera" aria-hidden="true"></i> @T["Take a photo with the camera"]</button>
+        <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" data-native-camera hidden />
+        <p class="form-text mb-0" data-camera-status role="status"></p>
+        <dialog class="maintenance-camera" aria-labelledby="maintenance-camera-title">
+            <h2 id="maintenance-camera-title" class="h5">@T["Camera preview"]</h2>
+            <video muted playsinline autoplay aria-hidden="true"></video>
+            <div class="action-toolbar d-flex flex-wrap gap-2 mt-3">
+                <button type="button" class="btn btn-primary" data-take-photo disabled>@T["Capture photo"]</button>
+                <button type="button" class="btn btn-outline-secondary" data-close-camera autofocus>@T["Cancel"]</button>
+            </div>
+        </dialog>
+    </div>
     <div id="maintenance-similar-warning" class="alert alert-warning" role="status" hidden="@(!Model.HasSimilar)">
         <p>@T["A similar maintenance issue may already be reported at this location."]</p><p>@T["You can check your own reports or continue if this is a different issue."] <a asp-action="Index">@T["My maintenance reports"]</a></p>
         <div class="form-check"><input asp-for="ConfirmSimilar" class="form-check-input" /><label asp-for="ConfirmSimilar" class="form-check-label">@T["Continue submitting a new report"]</label></div>

@@ -1,3 +1,12 @@
+document.querySelector('.mobile-plan-route')?.addEventListener('click', event => {
+    const planner = document.getElementById('navigator-planner');
+    if (!planner) return;
+    event.preventDefault();
+    planner.open = true;
+    planner.querySelector('summary')?.focus({ preventScroll: true });
+    planner.scrollIntoView({ block: 'start' });
+});
+
 window.CampusNavigationUi = {
     initialize(map) {
         const workspace=document.querySelector('.navigator-workspace'),button=document.getElementById('navigator-fullscreen');

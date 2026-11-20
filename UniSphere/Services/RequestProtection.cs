@@ -54,6 +54,11 @@ public static class RequestProtection
                 Ip(context) + ":" + context.Request.RouteValues["action"], 5, TimeSpan.FromMinutes(15)));
             options.OnRejected = async (context, cancellationToken) =>
             {
+                if (HttpMethods.IsPost(context.HttpContext.Request.Method) &&
+                    context.HttpContext.Request.Path.Equals("/Account/ForgotPassword", StringComparison.OrdinalIgnoreCase))
+                    context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
+                        .CreateLogger("UniSphere.PasswordRecovery").LogInformation("Password reset request stopped: endpoint rate limit.");
+
                 // A busy concurrency limiter cannot predict release; time windows provide RetryAfter.
                 var seconds = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter)
                     ? Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)) : 5;

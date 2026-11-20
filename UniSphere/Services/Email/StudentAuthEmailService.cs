@@ -21,17 +21,19 @@ public sealed class StudentAuthEmailService(ApplicationDbContext db, UserManager
 
     private async Task<bool> IssueAsync(ApplicationUser user, EmailOtpPurpose purpose, CancellationToken token)
     {
-        if (!Eligible(user, purpose) || !await users.HasPasswordAsync(user) || !await StudentAuthentication.RequiresConfirmationAsync(users, user)) return false;
+        if (!Eligible(user, purpose)) return Skip(purpose, "email-ineligible");
+        if (!await users.HasPasswordAsync(user)) return Skip(purpose, "no-local-password");
+        if (!await StudentAuthentication.RequiresConfirmationAsync(users, user)) return Skip(purpose, "account-type-ineligible");
         try
         {
             // The unique key and serializable range locks serialize resends across instances.
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
             await db.Users.FromSqlInterpolated($"SELECT * FROM [AspNetUsers] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {user.Id}").SingleAsync(token);
             await db.Entry(user).ReloadAsync(token);
-            if (!Eligible(user, purpose)) return false;
+            if (!Eligible(user, purpose)) return Skip(purpose, "email-ineligible");
             var now = DateTimeOffset.UtcNow;
             var challenge = await db.EmailOtpChallenges.SingleOrDefaultAsync(x => x.UserId == user.Id && x.Purpose == purpose, token);
-            if (challenge != null && challenge.CreatedAtUtc > now.AddMinutes(-1)) return false;
+            if (challenge != null && challenge.CreatedAtUtc > now.AddMinutes(-1)) return Skip(purpose, "issuance-cooldown");
             if (challenge == null)
             {
                 challenge = new EmailOtpChallenge { UserId = user.Id, Purpose = purpose };
@@ -74,6 +76,7 @@ public sealed class StudentAuthEmailService(ApplicationDbContext db, UserManager
                 && x.DeliveryState == OtpDeliveryState.Pending).ExecuteUpdateAsync(
                 updates => updates.SetProperty(x => x.DeliveryState, accepted ? OtpDeliveryState.Accepted : OtpDeliveryState.Failed), CancellationToken.None);
             await db.Entry(challenge).ReloadAsync(CancellationToken.None);
+            logger.LogInformation("Email code delivery result ({Purpose}, Accepted={Accepted}).", purpose, accepted);
             return accepted;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -81,6 +84,12 @@ public sealed class StudentAuthEmailService(ApplicationDbContext db, UserManager
             logger.LogWarning("Email code delivery failed ({FailureType}).", exception.GetType().Name);
             return false;
         }
+    }
+
+    private bool Skip(EmailOtpPurpose purpose, string reason)
+    {
+        logger.LogInformation("Email code issuance skipped ({Purpose}, Reason={Reason}).", purpose, reason);
+        return false;
     }
 
     public async Task<bool> VerifyEmailAsync(string email, string code, CancellationToken token = default)

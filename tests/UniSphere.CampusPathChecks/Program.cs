@@ -223,7 +223,8 @@ if (isolated != null)
     var searchHtml = await client.GetStringAsync("/Campus/Directory?search=Pharmacy");
     Check(searchHtml.Contains("buildingId=" + d.Id) && !searchHtml.Contains("buildingId=" + a.Id), "Directory retains English faculty alias search");
     Check(!httpDb.Model.GetEntityTypes().Any(e => e.GetTableName() == "Rooms"), "Student navigation works without a Rooms table");
-    Check(navigatorHtml.Contains("id=\"navigator-start\"") && navigatorHtml.Contains("id=\"navigator-fullscreen\"") &&
+    Check(navigatorHtml.Contains("id=\"finder-locate\"") && navigatorHtml.Contains("id=\"finder-pick-location\"") &&
+          navigatorHtml.Contains("href=\"#navigator-planner\"") && navigatorHtml.Contains("id=\"navigator-fullscreen\"") &&
           navigatorHtml.Contains("id=\"navigator-voice\""), "Starting point, fullscreen and voice controls rendered");
     foreach (var number in new[] { 0,99,100,199,200,299,300,399,400,499 })
     {

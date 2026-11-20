@@ -13,7 +13,7 @@ namespace UniSphere.Controllers;
 
 [Authorize]
 public class AccountController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn,
-    StudentAuthEmailService email, StudentEmailCooldown cooldown) : Controller
+    StudentAuthEmailService email, StudentEmailCooldown cooldown, ILogger<AccountController>? logger = null) : Controller
 {
     [AllowAnonymous, HttpGet]
     public IActionResult Register() => View();
@@ -141,8 +141,22 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
     }
     private async Task<ApplicationUser?> StudentAsync(string identifier)
     {
-        var user = await ResolveAsync(identifier);
+        var user = await ResolveAsync(NormalizeRecoveryIdentifier(identifier));
         return user != null && await StudentAuthentication.RequiresConfirmationAsync(users, user) ? user : null;
+    }
+
+    private static string NormalizeRecoveryIdentifier(string identifier)
+    {
+        var value = identifier.Trim();
+        // Arabic keyboards can enter either digit set. Leave email addresses and usernames untouched.
+        if (!value.All(c => c is >= '0' and <= '9' or >= '\u0660' and <= '\u0669' or >= '\u06f0' and <= '\u06f9'))
+            return value;
+        return new string(value.Select(c => c switch
+        {
+            >= '\u0660' and <= '\u0669' => (char)('0' + c - '\u0660'),
+            >= '\u06f0' and <= '\u06f9' => (char)('0' + c - '\u06f0'),
+            _ => c
+        }).ToArray());
     }
 
     [Authorize, HttpPost, ValidateAntiForgeryToken]
@@ -370,10 +384,19 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
     [AllowAnonymous, HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("student-email")]
     public async Task<IActionResult> ForgotPassword(StudentEmailViewModel model)
     {
-        if (!ModelState.IsValid) return View(model);
-        var user = await StudentAsync(model.Identifier);
-        if (cooldown.TryAcquire("PasswordReset:" + (user?.Id ?? users.NormalizeEmail(model.Identifier.Trim()))))
-            if (user != null) await email.SendResetAsync(user, HttpContext.RequestAborted);
+        if (!ModelState.IsValid)
+        {
+            logger?.LogInformation("Password reset request stopped: invalid form.");
+            return View(model);
+        }
+        var identifier = NormalizeRecoveryIdentifier(model.Identifier);
+        var user = await ResolveAsync(identifier);
+        if (!cooldown.TryAcquire("PasswordReset:" + (user?.Id ?? users.NormalizeEmail(identifier))))
+            logger?.LogInformation("Password reset request stopped: request cooldown.");
+        else if (user == null)
+            logger?.LogInformation("Password reset request stopped: no matching account.");
+        else
+            await email.SendResetAsync(user, HttpContext.RequestAborted);
         TempData["OtpIdentifier"] = model.Identifier.Trim();
         TempData["OtpRequested"] = true;
         return RedirectToAction(nameof(VerifyResetCode));

@@ -143,6 +143,23 @@ internal static class EmailAuthChecks
             var recovery = Recovery();
             Check(await recovery.ForgotPassword(new() { Identifier = id }) is RedirectToActionResult { ActionName: "VerifyResetCode" } && sender.Messages[^1].Recipient == address, "StudentId recovery sends reset OTP to stored email");
             var reset = Code();
+            var localizedId = new string(id.Select(c => (char)('\u0660' + c - '0')).ToArray());
+            var persianId = new string(id.Select(c => (char)('\u06f0' + c - '0')).ToArray());
+            var resetSendCount = sender.Messages.Count;
+            Check(await recovery.ForgotPassword(new() { Identifier = localizedId }) is RedirectToActionResult { ActionName: "VerifyResetCode" } &&
+                sender.Messages.Count == resetSendCount, "Arabic-digit student ID shares the same reset cooldown");
+            Check(await recovery.ForgotPassword(new() { Identifier = address.ToUpperInvariant() }) is RedirectToActionResult { ActionName: "VerifyResetCode" } &&
+                sender.Messages.Count == resetSendCount, "Email case cannot bypass the student reset cooldown");
+            foreach (var mobileId in new[] { localizedId, persianId })
+            {
+                await Age(EmailOtpPurpose.PasswordReset);
+                using var mobileCooldown = new StudentEmailCooldown();
+                var mobileRecovery = new AccountController(users, signIn, mail, mobileCooldown) { ControllerContext = Controller().ControllerContext, TempData = Controller().TempData };
+                Check(await mobileRecovery.ForgotPassword(new() { Identifier = " " + mobileId + " " }) is RedirectToActionResult { ActionName: "VerifyResetCode" } &&
+                    sender.Messages.Count == ++resetSendCount && sender.Messages[^1].Recipient == address,
+                    "Mobile-localized student ID sends to the same stored email");
+                reset = Code();
+            }
             Check(sender.Messages[^1].Subject == "UniSphere Password Reset Code" && !sender.Messages[^1].Plain.Contains("http") && !sender.Messages[^1].Html.Contains("href="), "Reset email contains the OTP without links");
             var unknown = Recovery();
             Check(await unknown.ForgotPassword(new() { Identifier = "unknown@example.invalid" }) is RedirectToActionResult { ActionName: "VerifyResetCode" }, "Unknown account has same neutral recovery redirect");
@@ -165,7 +182,7 @@ internal static class EmailAuthChecks
             await Age(EmailOtpPurpose.PasswordReset);
             using var emailRecoveryCooldown = new StudentEmailCooldown();
             var emailRecovery = new AccountController(users, signIn, mail, emailRecoveryCooldown) { ControllerContext = Controller().ControllerContext, TempData = Controller().TempData };
-            Check(await emailRecovery.ForgotPassword(new() { Identifier = address }) is RedirectToActionResult { ActionName: "VerifyResetCode" }, "Email-based recovery remains supported");
+            Check(await emailRecovery.ForgotPassword(new() { Identifier = " " + address.ToUpperInvariant() + " " }) is RedirectToActionResult { ActionName: "VerifyResetCode" } && sender.Messages[^1].Recipient == address, "Trimmed mixed-case email recovery uses the stored address");
             var culture = CultureInfo.CurrentUICulture;
             try {
                 CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ar");

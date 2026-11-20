@@ -133,8 +133,11 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
         model.Name = (model.Name?.Trim() ?? "");
         await ValidateBuilding(model);
         if (!ModelState.IsValid) return View("BuildingForm", model);
+        var previousImagePath = building.ImagePath;
         Apply(model, building);
         if (!await SaveWithImageAsync(model.ImageUpload, path => building.ImagePath = path)) return View("BuildingForm", model);
+        if (previousImagePath != building.ImagePath)
+            await images.DeleteUnreferencedImageAsync(context, previousImagePath);
         return RedirectToAction(nameof(BuildingDetails), new { id });
     }
 
@@ -194,7 +197,7 @@ public class CampusController(ApplicationDbContext context, ICampusImageStorage 
         }
         finally
         {
-            if (!saved && newPath != null) images.DeleteNewUpload(newPath);
+            if (!saved && newPath != null) await images.DeleteNewUploadAsync(newPath);
         }
     }
 

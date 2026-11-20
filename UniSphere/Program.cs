@@ -1,12 +1,31 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography.X509Certificates;
 using UniSphere.Data;
 using UniSphere.Models;
 using UniSphere.Services;
+using UniSphere.Services.Storage;
 using UniSphere;
 
 var builder = WebApplication.CreateBuilder(args);
+var onRender = builder.Configuration.GetValue<bool>("RENDER");
+var trustedProxyNetworks = builder.Configuration.GetSection("ReverseProxy:KnownNetworks").Get<string[]>() ?? [];
+if (trustedProxyNetworks.Length > 0)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.ForwardLimit = builder.Configuration.GetValue<int?>("ReverseProxy:ForwardLimit") ?? 1;
+        foreach (var cidr in trustedProxyNetworks)
+        {
+            var network = System.Net.IPNetwork.Parse(cidr);
+            options.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(network.BaseAddress, network.PrefixLength));
+        }
+    });
+}
 // Keep authentication request details out of logs, including OTPs and reset grants.
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 builder.Logging.AddFilter("Microsoft.AspNetCore.Mvc", LogLevel.Warning);
@@ -17,6 +36,17 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
+
+if (builder.Configuration.GetValue("DataProtection:PersistToSql", onRender))
+{
+    var protection = builder.Services.AddDataProtection().SetApplicationName("UniSphere")
+        .PersistKeysToDbContext<ApplicationDbContext>();
+    if (builder.Configuration["DataProtection:CertificatePath"] is { Length: > 0 } certificatePath)
+    {
+        protection.ProtectKeysWithCertificate(new X509Certificate2(certificatePath,
+            builder.Configuration["DataProtection:CertificatePassword"], X509KeyStorageFlags.EphemeralKeySet));
+    }
+}
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
@@ -39,7 +69,18 @@ builder.Services.AddUniversityMicrosoft(builder.Configuration);
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(24));
 builder.Services.Configure<UniSphere.Services.Email.EmailOptions>(builder.Configuration.GetSection("Email"));
 builder.Services.Configure<UniSphere.Services.Email.SmtpOptions>(builder.Configuration.GetSection("Smtp"));
-builder.Services.AddScoped<UniSphere.Services.Email.IEmailSender, UniSphere.Services.Email.SmtpEmailSender>();
+if (string.Equals(builder.Configuration["Email:Provider"], "Brevo", StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.Configure<UniSphere.Services.Email.BrevoOptions>(builder.Configuration.GetSection("Brevo"));
+    builder.Services.AddHttpClient<UniSphere.Services.Email.IEmailSender, UniSphere.Services.Email.BrevoEmailSender>(
+        client => client.Timeout = TimeSpan.FromSeconds(15))
+        .RedactLoggedHeaders(new[] { "api-key" })
+        .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+}
+else
+{
+    builder.Services.AddScoped<UniSphere.Services.Email.IEmailSender, UniSphere.Services.Email.SmtpEmailSender>();
+}
 builder.Services.AddScoped<UniSphere.Services.Email.StudentAuthEmailService>();
 builder.Services.AddSingleton<UniSphere.Services.Email.IEmailOtpGenerator, UniSphere.Services.Email.EmailOtpGenerator>();
 builder.Services.AddSingleton<StudentEmailCooldown>();
@@ -73,7 +114,18 @@ builder.Services.AddControllersWithViews(options => options.Filters.Add<Navigati
 builder.Services.Configure<UniSphere.Services.LostAndFound.UniversityCardReaderOptions>(builder.Configuration.GetSection("UniversityCardReader"));
 builder.Services.AddHttpClient<UniSphere.Services.LostAndFound.IUniversityCardReader, UniSphere.Services.LostAndFound.AzureUniversityCardReader>()
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
-builder.Services.AddSingleton<UniSphere.Services.Storage.IBlobStorageService, UniSphere.Services.Storage.BlobStorageService>();
+if (onRender)
+{
+    builder.Services.AddHttpClient("SupabaseStorage", client => client.Timeout = TimeSpan.FromSeconds(20))
+        .RedactLoggedHeaders(new[] { "apikey" })
+        .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+    builder.Services.AddSingleton<IBlobStorageService>(services => new SupabaseStorageService(
+        services.GetRequiredService<IHttpClientFactory>(), builder.Configuration));
+}
+else
+{
+    builder.Services.AddSingleton<IBlobStorageService, BlobStorageService>();
+}
 builder.Services.AddScoped<UniSphere.Services.LostAndFound.ILostAndFoundImageStorage, UniSphere.Services.LostAndFound.LostAndFoundImageStorage>();
 builder.Services.AddScoped<UniSphere.Services.LostAndFound.LostAndFoundWorkflow>();
 builder.Services.AddScoped<UniSphere.Services.LostAndFound.ImageCleanup>();
@@ -88,9 +140,15 @@ builder.Services.AddScoped<UniSphere.Services.CampusRoutingService>();
 builder.Services.AddScoped<UniSphere.Services.SecurityOfficeNavigation>();
 builder.Services.AddScoped<UniSphere.Services.CampusDeletionService>();
 builder.Services.AddScoped<UniSphere.Services.IOutdoorRoutingService, UniSphere.Services.EstimatedOutdoorRoutingService>();
-builder.Services.AddScoped<UniSphere.Services.ICampusImageStorage, UniSphere.Services.CampusImageStorage>();
+builder.Services.AddScoped<ICampusImageStorage>(services => new CampusImageStorage(
+    services.GetRequiredService<IWebHostEnvironment>(),
+    builder.Configuration.GetValue("CampusImages:UseBlobStorage", onRender)
+        ? services.GetRequiredService<IBlobStorageService>() : null,
+    services.GetRequiredService<ILogger<CampusImageStorage>>()));
 
 var app = builder.Build();
+if (trustedProxyNetworks.Length > 0)
+    app.UseForwardedHeaders();
 if (args.Contains("--seed-admin-only")) { await DbInitializer.InitializeAsync(app.Services, seedCampus: false, seedAdmin: true); return; }
 var devCleanup = args.FirstOrDefault(x => x.StartsWith("--cleanup-development-users-", StringComparison.Ordinal));
 if (devCleanup != null)
@@ -116,7 +174,9 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+// Render redirects public HTTP at its edge and forwards to the container over HTTP.
+if (!onRender)
+    app.UseHttpsRedirection();
 app.Use(async (context, next) =>
 {
     if (context.Request.Path.StartsWithSegments("/Account"))
@@ -142,6 +202,8 @@ app.MapControllerRoute(
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
+
+app.MapGet("/uploads/campus/buildings/{filename}", CampusImageStorage.ReadBlobAsync);
 
 await DbInitializer.InitializeAsync(app.Services);
 

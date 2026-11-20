@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using UniSphere.Models;
 using UniSphere.Models.Campus;
 
 namespace UniSphere.Data;
 
-public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
+public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionKeyContext
 {
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<UniSphere.Models.Maintenance.MaintenanceReportPhoto> MaintenanceReportPhotos => Set<UniSphere.Models.Maintenance.MaintenanceReportPhoto>();
     public DbSet<UniSphere.Models.Maintenance.MaintenanceReportNote> MaintenanceReportNotes => Set<UniSphere.Models.Maintenance.MaintenanceReportNote>();
     public DbSet<UniSphere.Models.Maintenance.MaintenanceStatusHistory> MaintenanceStatusHistory => Set<UniSphere.Models.Maintenance.MaintenanceStatusHistory>();

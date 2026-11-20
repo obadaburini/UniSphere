@@ -5,7 +5,7 @@ using UniSphere.Models.Campus;
 namespace UniSphere.Services;
 
 public record CampusDeleteResult(string Kind, int Id, string Name, string? BlockReason);
-public class CampusDeletionService(ApplicationDbContext db)
+public class CampusDeletionService(ApplicationDbContext db, ICampusImageStorage? images = null)
 {
     private Task<object?> Find(string kind, int id) => kind switch
     {
@@ -42,8 +42,11 @@ public class CampusDeletionService(ApplicationDbContext db)
         };
         if (seed != null && !await db.CampusSeedExclusions.AnyAsync(e => e.Key == seed)) db.CampusSeedExclusions.Add(new() { Key = seed });
         db.Remove(entity);
-        try { await db.SaveChangesAsync(); return null; }
+        try { await db.SaveChangesAsync(); }
         catch (DbUpdateException) { db.ChangeTracker.Clear(); return "The record could not be deleted because its dependencies changed. Refresh and remove dependent records first."; }
+        if (entity is Building building && images != null)
+            await images.DeleteUnreferencedImageAsync(db, building.ImagePath);
+        return null;
     }
     private async Task<string?> SeedKey(int buildingId, string? key)
     {

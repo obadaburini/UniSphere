@@ -1,3 +1,12 @@
+document.querySelector('.mobile-plan-route')?.addEventListener('click', event => {
+    const planner = document.getElementById('navigator-planner');
+    if (!planner) return;
+    event.preventDefault();
+    planner.open = true;
+    planner.querySelector('summary')?.focus({ preventScroll: true });
+    planner.scrollIntoView({ block: 'start' });
+});
+
 window.CampusNavigationUi = {
     initialize(map) {
         const workspace=document.querySelector('.navigator-workspace'),button=document.getElementById('navigator-fullscreen');
@@ -11,11 +20,6 @@ window.CampusNavigationUi = {
             resize();
         }
         summary?.addEventListener('click',event=>{if(wide.matches)event.preventDefault();});
-        document.querySelector('.mobile-plan-route')?.addEventListener('click', () => {
-            if (!planner) return;
-            planner.open = true;
-            summary?.focus({ preventScroll: true });
-        });
         planner?.addEventListener('toggle',()=>{if(wide.matches && !planner.open)planner.open=true;resize();});
         document.querySelector('.navigator-guide')?.addEventListener('toggle',resize);
         wide.addEventListener('change',layout);layout();

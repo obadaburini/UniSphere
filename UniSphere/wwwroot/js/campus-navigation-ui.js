@@ -11,6 +11,11 @@ window.CampusNavigationUi = {
             resize();
         }
         summary?.addEventListener('click',event=>{if(wide.matches)event.preventDefault();});
+        document.querySelector('.mobile-plan-route')?.addEventListener('click', () => {
+            if (!planner) return;
+            planner.open = true;
+            summary?.focus({ preventScroll: true });
+        });
         planner?.addEventListener('toggle',()=>{if(wide.matches && !planner.open)planner.open=true;resize();});
         document.querySelector('.navigator-guide')?.addEventListener('toggle',resize);
         wide.addEventListener('change',layout);layout();

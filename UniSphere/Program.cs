@@ -61,8 +61,9 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
     options.Events.OnRedirectToLogin = context =>
     {
-        if (context.Request.Path.StartsWithSegments("/Admin/LostAndFound/CardImage")) context.Response.StatusCode = 404;
-        else context.Response.Redirect(context.RedirectUri);
+        if (!context.Request.Path.StartsWithSegments("/Admin/LostAndFound/CardImage"))
+            return AuthenticationSessionPolicy.RedirectToLoginAsync(context);
+        context.Response.StatusCode = 404;
         return Task.CompletedTask;
     };
 });

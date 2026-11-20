@@ -41,6 +41,10 @@
 
                     <button type="submit" class="btn btn-primary w-100"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> @T["Sign in"]</button>
                 </form>
+                <form asp-action="Guest" method="post" class="mt-3">
+                    <button type="submit" class="btn btn-outline-primary auth-guest-button w-100"><i class="bi bi-compass" aria-hidden="true"></i> @T["Continue as guest"]</button>
+                </form>
+                <p class="auth-mobile-switch text-center mt-3 mb-0"><a asp-action="Register" asp-route-returnUrl="@ViewData["ReturnUrl"]" data-auth-switch>@T["Create a student account"]</a></p>
                 <div class="login-links">
                 <details class="auth-provider"><summary>@T["Sign in with Microsoft (Preview)"]</summary>
                 <form asp-controller="MicrosoftAccount" asp-action="MicrosoftLogin" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" class="mt-3">

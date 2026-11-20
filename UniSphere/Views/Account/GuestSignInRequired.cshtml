@@ -1,0 +1,12 @@
+@{
+    ViewData["Title"] = T["Sign-in required"];
+    ViewData["StandaloneAuth"] = true;
+}
+<section class="card form-page p-4 my-4" aria-labelledby="guest-sign-in-title">
+    <h1 id="guest-sign-in-title" class="h3">@T["Sign-in required"]</h1>
+    <p class="text-secondary">@T["Sign in to use this service. You can still explore the campus directory and map as a guest."]</p>
+    <div class="action-toolbar d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" asp-action="Login">@T["Sign in"]</a>
+        <a class="btn btn-outline-primary" asp-action="Register">@T["Create account"]</a>
+    </div>
+</section>

@@ -1153,4 +1153,14 @@
 <data name="Live location is active. Accuracy is about {0} m." xml:space="preserve"><value>Live location is active. Accuracy is about {0} m.</value></data>
 <data name="Live location is active." xml:space="preserve"><value>Live location is active.</value></data>
 <data name="Live location is paused while this page is hidden. Return to this page to resume." xml:space="preserve"><value>Live location is paused while this page is hidden. Return to this page to resume.</value></data>
+<data name="Continue as guest" xml:space="preserve"><value>Continue as guest</value></data>
+<data name="Sign-in required" xml:space="preserve"><value>Sign-in required</value></data>
+<data name="Sign in to use this service. You can still explore the campus directory and map as a guest." xml:space="preserve"><value>Sign in to use this service. You can still explore the campus directory and map as a guest.</value></data>
+<data name="Choose a photo from your device" xml:space="preserve"><value>Choose a photo from your device</value></data>
+<data name="Take a photo with the camera" xml:space="preserve"><value>Take a photo with the camera</value></data>
+<data name="Camera preview" xml:space="preserve"><value>Camera preview</value></data>
+<data name="Retake photo" xml:space="preserve"><value>Retake photo</value></data>
+<data name="Camera unavailable. Choose a photo from your device instead." xml:space="preserve"><value>Camera unavailable. Choose a photo from your device instead.</value></data>
+<data name="Photo captured. Review it before submitting." xml:space="preserve"><value>Photo captured. Review it before submitting.</value></data>
+<data name="Remove a photo before capturing another." xml:space="preserve"><value>Remove a photo before capturing another.</value></data>
 </root>

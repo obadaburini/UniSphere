@@ -15,8 +15,7 @@ body:has(:is(input:not([type]), input[type="search"], input[type="text"], input[
     visibility: hidden;
 }
 .mobile-service-nav {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
     position: fixed;
     z-index: 1025;
     inset: auto 0 0;
@@ -29,6 +28,8 @@ body:has(:is(input:not([type]), input[type="search"], input[type="text"], input[
 }
 .mobile-service-nav a {
     display: flex;
+    flex: 1 1 0;
+    min-width: 0;
     align-items: center;
     justify-content: center;
     flex-direction: column;

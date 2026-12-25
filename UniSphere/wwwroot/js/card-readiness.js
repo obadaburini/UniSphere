@@ -35,13 +35,13 @@ window.CardReadiness = (() => {
                 }
                 const cornerMotion = corners && previousCorners ? Math.max(...corners.map((p, i) => Math.hypot(p.x - previousCorners[i].x, p.y - previousCorners[i].y))) : Infinity;
                 previousCorners = corners;
-                const stable = hadPrevious && motion < 9 && cornerMotion < .012;
+                const stable = hadPrevious && motion < 12 && cornerMotion < .025;
                 steadyFrames = stable ? steadyFrames + 1 : 0;
                 let message = 'Card ready';
                 if (!corners) message = 'Searching for card';
                 else if (brightness < 45 || brightness > 240 || clipped / gray.length > .65) message = 'Improve lighting and avoid glare';
-                else if (sharpness / Math.max(1, samples) < 7 || fields.some((sum, i) => sum / Math.max(1, fieldCounts[i]) < 3)) message = 'Image too blurry; adjust focus';
-                else if (steadyFrames < 3) message = 'Hold steady';
+                else if (sharpness / Math.max(1, samples) < 5 || fields.some((sum, i) => sum / Math.max(1, fieldCounts[i]) < 2)) message = 'Image too blurry; adjust focus';
+                else if (steadyFrames < 2) message = 'Hold steady';
                 return { ready: message === 'Card ready', message };
             }
         };

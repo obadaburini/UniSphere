@@ -43,14 +43,11 @@
         cornerLayer.querySelector('polygon').setAttribute('points', corners ? smoothed.map(p => `${p.x},${p.y}`).join(' ') : '');
         return points.every(p => p.x >= 0 && p.y >= 0 && p.x <= bounds.width && p.y <= bounds.height);
     }
-    // Translate the visible guide back to the camera's original pixels (object-fit: cover).
     function sourceRect() {
-        if (!cardMode) return [0, 0, video.videoWidth, video.videoHeight];
-        const bounds = stage.getBoundingClientRect(), frame = guide.getBoundingClientRect();
-        const scale = Math.max(bounds.width / video.videoWidth, bounds.height / video.videoHeight);
-        const offsetX = (video.videoWidth * scale - bounds.width) / 2;
-        const offsetY = (video.videoHeight * scale - bounds.height) / 2;
-        return [(frame.left - bounds.left + offsetX) / scale, (frame.top - bounds.top + offsetY) / scale, frame.width / scale, frame.height / scale];
+        if (!detected) return [0, 0, video.videoWidth, video.videoHeight];
+        const xs = detected.map(p => p.x * video.videoWidth), ys = detected.map(p => p.y * video.videoHeight);
+        const left = Math.max(0, Math.min(...xs)), top = Math.max(0, Math.min(...ys));
+        return [left, top, Math.min(video.videoWidth - left, Math.max(...xs) - left), Math.min(video.videoHeight - top, Math.max(...ys) - top)];
     }
     async function assess() {
         if (!dialog.open || !cardMode || !stream || video.readyState < 2 || detecting || capturing) return;
@@ -59,13 +56,14 @@
             const candidate = await window.CardProcessor.detect(video);
             if (token !== generation || !stream || capturing) return;
             detected = candidate?.corners || null;
-            const visible = moveCorners(detected);
-            sampleContext.drawImage(video, ...sourceRect(), 0, 0, sample.width, sample.height);
-            const result = detector.analyze(sampleContext.getImageData(0, 0, sample.width, sample.height), visible ? detected : null);
+            moveCorners(detected);
+            const sampleRect = sourceRect();
+            sampleContext.drawImage(video, ...sampleRect, 0, 0, sample.width, sample.height);
+            const result = detector.analyze(sampleContext.getImageData(0, 0, sample.width, sample.height), detected);
             guide.dataset.ready = String(result.ready);
             cornerLayer.dataset.ready = String(result.ready);
             if (status.textContent !== text(result.message)) status.textContent = text(result.message);
-            if (result.ready) { await new Promise(resolve => setTimeout(resolve, 200)); if(token===generation && stream && !capturing) capturePhoto(); }
+            if (result.ready && token===generation && stream && !capturing) capturePhoto();
         } catch { if(token===generation) { clearInterval(timer); status.textContent = text('Card processing is unavailable. Try another photo.'); } }
         finally { detecting = false; }
     }

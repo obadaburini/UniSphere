@@ -1,106 +1,127 @@
 # UniSphere
 
-A bilingual campus services platform for Zarqa University, built with ASP.NET Core MVC. The current application combines student accounts, a campus directory and navigator, and Lost & Found workflows with dedicated administration tools.
+**Your campus, closer to you.**
 
-## Overview
+A bilingual campus services platform developed as a Computer Science graduation project at Zarqa University. UniSphere brings campus discovery, pedestrian navigation, found-property reporting and facility maintenance into one responsive web application.
 
-UniSphere is an active graduation project. Razor views render the interface, controllers handle requests, and application services implement authentication, campus routing, storage, and university-card reading. Entity Framework Core stores application and Identity data in SQL Server.
+![UniSphere student home page](docs/screenshots/student-home.jpg)
+
+## Features
+
+| Module | What it provides |
+| --- | --- |
+| Campus Directory | Search buildings, colleges, services and room or section codes; browse bilingual details and photographs. |
+| Campus Navigator | Interactive Leaflet map, current or manually selected location, walking and step-free routes, estimated distance and duration, and optional voice guidance. |
+| Lost & Found | Submit found-item reports with images, search the feed, and review university-card details with optional OCR. |
+| Maintenance | Submit facility problems with photos, track status and history, and receive in-app notifications. |
+| Accounts | Student registration, email verification, sign-in, profile management and password recovery. |
+| Administration | Role-based dashboards and management of campus data, routes, found-property reports, maintenance cases and administrative accounts. |
+
+Arabic and English, RTL/LTR layouts, responsive mobile and desktop pages, and light/dark themes are supported.
 
 ## Screenshots
 
-Real local captures of the current application. These public pages and empty registration form contain no private account data. The capture database was isolated from the normal application database; its routing graph was not populated.
+Real screenshots from the documented isolated local run on 7 December 2026. Accounts and reports are synthetic; the route uses a test graph. These are interface demonstrations, not proof of live hosting or cloud-service acceptance.
 
 | Campus Directory | Campus Navigator |
 | --- | --- |
-| ![Campus buildings and directory](docs/screenshots/campus-directory.png) | ![Campus map and navigation controls](docs/screenshots/campus-navigator.png) |
+| ![Campus directory](docs/screenshots/campus-directory.jpg) | ![Campus walking route](docs/screenshots/campus-route.jpg) |
+| **Student registration** | **Lost & Found** |
+| ![Registration form](docs/screenshots/student-registration.jpg) | ![Found-property feed](docs/screenshots/found-items.jpg) |
+| **Maintenance reports** | **Administration dashboard** |
+| ![Maintenance reports](docs/screenshots/maintenance-list.jpg) | ![Admin dashboard](docs/screenshots/admin-dashboard.jpg) |
 
-![Student registration and account activation entry](docs/screenshots/register.png)
+[Maintenance submission form](docs/screenshots/maintenance-form.jpg) · [All screenshots](docs/screenshots/)
 
-## Current modules
-
-- **Accounts:** student registration, email verification, sign-in, activation of existing unverified accounts, password recovery, and role-based administration.
-- **Campus Directory:** searchable buildings and services with photographs and bilingual information.
-- **Campus Navigator:** Leaflet map, building entrances, room guidance, and walking routes over the saved campus node/edge graph. Administrators can maintain paths. A straight-line fallback is an estimate, not a verified walking route.
-- **Lost & Found:** reporting and managing lost/found items, university-card reading, image storage, and administrative review.
-- **Administration:** SuperAdmin, CampusAdmin, and LostFoundAdmin permissions alongside student access.
-
-The interface supports Arabic/English, RTL/LTR layouts, responsive pages, and light/dark themes.
-
-## Authentication
-
-Email verification and password recovery use separate six-digit OTP purposes. Codes expire after ten minutes, are stored as hashes, and are limited to five failed attempts. Resending is subject to cooldown and request limits. Password recovery grants are separate from email verification; successful verification must not be treated as a general password-reset permission. Outbound delivery requires working SMTP configuration.
-
-## Technology and structure
+## Technology stack
 
 | Area | Implementation |
 | --- | --- |
-| Server | C#, ASP.NET Core MVC, .NET 8 |
-| Data | EF Core SQL Server, ASP.NET Core Identity, migrations |
-| Interface | Razor, Bootstrap, JavaScript, bilingual resources |
-| Maps | Leaflet and application campus graph/path services |
-| Uploads | Azure Blob Storage with Azure Identity |
-| Card reading | Azure Document Intelligence HTTP integration, ImageSharp |
-| Email | Configurable SMTP sender |
+| Backend | C#, ASP.NET Core MVC, .NET 8 |
+| Database | Microsoft SQL Server, Entity Framework Core, migrations |
+| Authentication | ASP.NET Core Identity, role-based authorization, email OTP |
+| Frontend | Razor, HTML, CSS, JavaScript, Bootstrap |
+| Maps and routing | Leaflet, Esri imagery, Dijkstra shortest-path algorithm |
+| Email | Configurable SMTP; Gmail SMTP selected in the latest reviewed local release configuration |
+| Image storage | Azure Blob Storage for local development; FileSystem in the reviewed SmarterASP.NET release package |
+| Card reading | Optional Azure AI Document Intelligence, ImageSharp and OpenCV.js |
+| Deployment | IIS / ASP.NET Core Module, SmarterASP.NET release target |
+
+## How navigation works
+
+Campus paths are represented as a graph of nodes and weighted edges. Dijkstra finds the lowest-distance reachable route. A step-free alternative excludes edges marked as stairs. Distance and time are estimates, and real-world accessibility depends on accurate campus data. Browser geolocation and speech synthesis support navigation when available.
+
+## Accounts and storage
+
+Email verification and recovery use separate, time-limited, hashed OTP challenges, with attempt and resend limits. Verification proves control of the registered mailbox, not university enrollment. Microsoft university sign-in is optional. The latest local account-release review also documents sign-in and recovery using student ID, recognized university-address aliases, or registered email; reset codes are sent to the actual registered mailbox. Some of those changes may still need to be pushed from the local source tree.
+
+| Environment | Upload provider |
+| --- | --- |
+| Local development | Azure Blob Storage (default development fallback, unless overridden) |
+| Reviewed SmarterASP.NET release | FileSystem, with private objects under `App_Data/Images` |
+
+SQL Server holds relational data and file references. The local release configuration uses Gmail SMTP for account emails. Azure AI Document Intelligence is independent of image storage and is used only when configured. Earlier Supabase/Brevo options are not the selected release configuration. The reviewed release package and GitHub source are not necessarily identical; live provider overrides and delivery need separate verification.
+
+## Repository structure
 
 ```text
 UniSphere/
-  Controllers/       HTTP actions and access control
-  Data/              EF Core context and persistence configuration
+  Controllers/       HTTP endpoints and access control
+  Data/              EF Core context, configuration and migrations
   Models/            Application entities
-  Services/          Email, OTP, campus paths, storage, and card reading
-  Views/             Razor UI
+  Services/          Business logic, routing, storage and authentication
+  Views/             Razor pages
   Resources/         Localized strings
-  Data/Migrations/   SQL Server migration history
-  wwwroot/           Styles, scripts, and campus photographs
-tests/               Executable application checks
-docs/                Module documentation and screenshots
+  wwwroot/           CSS, JavaScript and public assets
+tests/               Automated application checks
+tools/               Verification scripts
+docs/                Technical documentation and screenshots
 ```
 
 ## Getting started
 
-Install a .NET SDK that supports the .NET 8 target, SQL Server or SQL Server LocalDB, and the repository's local EF tool. Run commands from the solution root:
+Install the .NET 8 SDK and SQL Server or SQL Server LocalDB. Use a disposable local database and run from the solution root:
 
 ```powershell
 dotnet restore UniSphere.sln
 dotnet tool restore
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "YOUR_LOCAL_SQL_SERVER_CONNECTION" --project UniSphere
-dotnet user-secrets set "AdminSeed:Password" "YOUR_NEW_STRONG_PASSWORD" --project UniSphere
-dotnet user-secrets set "AdminSeed:FullName" "Local Administrator" --project UniSphere
 dotnet ef database update --project UniSphere
 dotnet run --project UniSphere --launch-profile https
 ```
 
-Use a disposable local database for experiments. Review pending migrations before applying them to an existing database. The HTTPS launch profile uses `https://localhost:7261`; trust the local development certificate if needed. Never commit database passwords, SMTP passwords, OCR keys, or Azure tokens.
+The local HTTPS launch profile uses `https://localhost:7261`. Review migrations before using an existing database. Configure only the services you need using User Secrets or environment variables. Never commit credentials, database backups, private images or API keys.
 
-## Configuration
-
-Configure secrets through user-secrets or environment variables; use double underscores for environment-variable nesting.
-
-| Setting | Purpose |
+| Configuration | Purpose |
 | --- | --- |
-| `ConnectionStrings:DefaultConnection` | SQL Server application/Identity database |
-| `AdminSeed:Password`, `AdminSeed:FullName` | Initial administrator setup |
-| `AdminSeed:Email` | Optional lookup of an existing administrator during reconciliation; it does not select a new administrator address |
-| `Email:Provider`, `Email:FromAddress`, `Email:FromName` | Sender selection and identity |
-| `Smtp:Host`, `Port`, `Username`, `Password`, `EnableSsl` | SMTP connection; keys belong under `Smtp` |
-| `BlobStorage:ServiceUri`, `BlobStorage:ContainerName` | Blob service and private image container |
-| `AzureBlobStorage:AccountName`, `AzureBlobStorage:ContainerName` | Supported storage configuration fallback |
-| `UniversityCardReader:Endpoint`, `ApiKey`, `ModelId` | Document Intelligence card-reading configuration |
+| `ConnectionStrings:DefaultConnection` | SQL Server database |
+| `AdminSeed:Password`, `AdminSeed:FullName` | Authorized local administrator bootstrap |
+| `Email:Provider`, `Email:FromAddress`, `Email:FromName` | Sender settings |
+| `Smtp:Host`, `Smtp:Port`, `Smtp:Username`, `Smtp:Password`, `Smtp:EnableSsl` | SMTP connection |
+| `BlobStorage:ServiceUri`, `BlobStorage:ContainerName` | Azure development storage |
+| `UniversityCardReader:Endpoint`, `UniversityCardReader:ApiKey`, `UniversityCardReader:ModelId` | Optional card analysis |
+| `ImageStorage:Provider` | Provider selection in the reviewed local release version |
 
-Blob access uses `DefaultAzureCredential`; configure a suitable local Azure identity and storage permissions. Launch profiles may select Azure CLI credentials. Missing cloud configuration prevents the corresponding upload/card-reading features from working; the screenshots do not demonstrate live cloud operations.
+Azure development storage uses `DefaultAzureCredential`; configure the appropriate identity and permissions. For FileSystem deployments, preserve and back up uploaded files and verify host write permissions.
 
-See [email setup](docs/EMAIL_AUTH_SETUP.md), [campus navigation](docs/CampusNavigation.md), and [Lost & Found storage](docs/LostAndFoundBlobStorage.md). Module documents can describe earlier stages; source code defines the current behavior.
-
-## Validation and status
-
-Run the safe, repeatable verification entry point from the repository root:
+## Verification
 
 ```powershell
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File tools\run-verification.ps1
 ```
 
-The runner builds all solution projects in Debug (including every executable check project), runs database-free .NET and Node checks, attempts a Release build, and reports each result as PASS, FAIL, SKIPPED, or BLOCKED. `dotnet test` alone is not a test result for these console executables. Release is reported as BLOCKED when no valid vendor-issued ImageSharp license is configured; the licensing check is not disabled. See [ImageSharp license setup](docs/IMAGESHARP_LICENSE_SETUP.md).
+The verification runner builds the solution and runs executable checks. Use `-Browser` for browser fixtures and `-Database` only with isolated LocalDB test databases. A valid ImageSharp license is required for a Release build. Do not run database tests on a shared or production database. The December 2026 technical review records local checks and existing account test logs; these are not live operational acceptance.
 
-Add `-Browser` to run the selected Chrome/Chromium fixture checks. Add `-Database` only on a machine with SQL Server LocalDB to run the separate integration suites; these suites create uniquely named disposable databases and run their own test migrations. The runner sets their connection server to LocalDB, ignores any configured shared check connection, and never invokes the application host. Do not point test modes at production or shared development databases. Database checks are not part of CI by default.
+## Further reading
 
-The GitHub Actions workflow runs the safe verification entry point. Its summary distinguishes an unavailable-license Release build from a successful Release build. Authenticated cloud behavior, actual Azure permissions, real email delivery, and production deployment behavior require separately authorized environment checks; public screenshots do not establish production readiness.
+- [Campus navigation](docs/CampusNavigation.md)
+- [Database ERD](docs/DatabaseERD.md)
+- [Email configuration](docs/EMAIL_AUTH_SETUP.md)
+- [ImageSharp licensing](docs/IMAGESHARP_LICENSE_SETUP.md)
+- [Lost & Found storage background](docs/LostAndFoundBlobStorage.md)
+
+Some module documents describe earlier development stages. The actual source and environment configuration determine runtime behavior.
+
+## Project context
+
+Developed by a five-person Computer Science graduation project team at Zarqa University. The active code branch is `develop`.

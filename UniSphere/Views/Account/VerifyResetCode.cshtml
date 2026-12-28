@@ -1,0 +1,18 @@
+@model UniSphere.ViewModels.Account.EmailOtpViewModel
+@{
+    ViewData["HasBackLink"] = true;
+    Layout = "_AuthLayout";
+    ViewData["Title"] = T["Verify Reset Code"];
+}
+<h1 class="h2 mb-3">@T["Verify Reset Code"]</h1>
+<p class="text-secondary">@T["If the details match an eligible account, you will receive instructions to continue."]</p>
+<p class="text-secondary">@T["Enter the 6-digit code. It expires in 10 minutes."]</p>
+<form asp-action="VerifyResetCode" method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <partial name="_RecoveryIdentifier" model="Model" />
+    <partial name="_OtpInput" model="Model" />
+    <button class="btn btn-primary w-100" type="submit"><i class="bi bi-check-circle" aria-hidden="true"></i> @T["Verify Code"]</button>
+    <button class="btn btn-outline-secondary w-100 mt-3" type="submit" asp-action="ForgotPassword" formnovalidate><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> @T["Send New Code"]</button>
+</form>
+<p class="text-center mt-4"><a class="back-link" asp-action="Login"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to Sign In"]</a></p>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> <script src="~/js/account-otp.js" asp-append-version="true"></script> }

@@ -1,0 +1,42 @@
+{
+  "source": "../schema.json",
+  "renderer": "@viz-js/viz@3.31.0 (Graphviz 16.1.0)",
+  "diagrams": [
+    {
+      "name": "overview",
+      "tables": 25,
+      "attributes": 47,
+      "relationships": 26
+    },
+    {
+      "name": "full",
+      "tables": 25,
+      "attributes": 173,
+      "relationships": 26
+    },
+    {
+      "name": "identity",
+      "tables": 8,
+      "attributes": 51,
+      "relationships": 7
+    },
+    {
+      "name": "campus",
+      "tables": 9,
+      "attributes": 48,
+      "relationships": 8
+    },
+    {
+      "name": "lost-and-found",
+      "tables": 3,
+      "attributes": 40,
+      "relationships": 2
+    },
+    {
+      "name": "maintenance",
+      "tables": 7,
+      "attributes": 74,
+      "relationships": 9
+    }
+  ]
+}

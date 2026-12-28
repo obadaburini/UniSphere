@@ -1,0 +1,1927 @@
+{
+  "date": "2026-11-04",
+  "source": "Current EF Core design-time model; approved by user. Live database was not verified.",
+  "tableCount": 25,
+  "foreignKeyCount": 26,
+  "tables": [
+    {
+      "schema": "dbo",
+      "name": "AspNetRoleClaims",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "ClaimType",
+          "type": "nvarchar(max)",
+          "nullable": true
+        },
+        {
+          "name": "ClaimValue",
+          "type": "nvarchar(max)",
+          "nullable": true
+        },
+        {
+          "name": "RoleId",
+          "type": "nvarchar(450)",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "IX_AspNetRoleClaims_RoleId",
+          "columns": [
+            "RoleId"
+          ],
+          "unique": false,
+          "filter": null
+        }
+      ],
+      "checks": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "RoleId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "AspNetRoles",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Cascade",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "AspNetRoles",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "nvarchar(450)",
+          "nullable": false
+        },
+        {
+          "name": "ConcurrencyStamp",
+          "type": "nvarchar(max)",
+          "nullable": true
+        },
+        {
+          "name": "Name",
+          "type": "nvarchar(256)",
+          "nullable": true
+        },
+        {
+          "name": "NormalizedName",
+          "type": "nvarchar(256)",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "RoleNameIndex",
+          "columns": [
+            "NormalizedName"
+          ],
+          "unique": true,
+          "filter": "[NormalizedName] IS NOT NULL"
+        }
+      ],
+      "checks": [],
+      "foreignKeys": []
+    },
+    {
+      "schema": "dbo",
+      "name": "AspNetUserClaims",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "ClaimType",
+          "type": "nvarchar(max)",
+          "nullable": true
+        },
+        {
+          "name": "ClaimValue",
+          "type": "nvarchar(max)",
+          "nullable": true
+        },
+        {
+          "name": "UserId",
+          "type": "nvarchar(450)",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "IX_AspNetUserClaims_UserId",
+          "columns": [
+            "UserId"
+          ],
+          "unique": false,
+          "filter": null
+        }
+      ],
+      "checks": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "UserId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "AspNetUsers",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Cascade",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "AspNetUserLogins",
+      "columns": [
+        {
+          "name": "LoginProvider",
+          "type": "nvarchar(450)",
+          "nullable": false
+        },
+        {
+          "name": "ProviderKey",
+          "type": "nvarchar(450)",
+          "nullable": false
+        },
+        {
+          "name": "ProviderDisplayName",
+          "type": "nvarchar(max)",
+          "nullable": true
+        },
+        {
+          "name": "UserId",
+          "type": "nvarchar(450)",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "LoginProvider",
+        "ProviderKey"
+      ],
+      "indexes": [
+        {
+          "name": "IX_AspNetUserLogins_UserId",
+          "columns": [
+            "UserId"
+          ],
+          "unique": false,
+          "filter": null
+        }
+      ],
+      "checks": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "UserId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "AspNetUsers",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Cascade",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "AspNetUserRoles",
+      "columns": [
+        {
+          "name": "UserId",
+          "type": "nvarchar(450)",
+          "nullable": false
+        },
+        {
+          "name": "RoleId",
+          "type": "nvarchar(450)",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "UserId",
+        "RoleId"
+      ],
+      "indexes": [
+        {
+          "name": "IX_AspNetUserRoles_RoleId",
+          "columns": [
+            "RoleId"
+          ],
+          "unique": false,
+          "filter": null
+        }
+      ],
+      "checks": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "RoleId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "AspNetRoles",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Cascade",
+          "unique": false
+        },
+        {
+          "columns": [
+            "UserId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "AspNetUsers",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Cascade",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "AspNetUsers",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "nvarchar(450)",
+          "nullable": false
+        },
+        {
+          "name": "AccessFailedCount",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "ConcurrencyStamp",
+          "type": "nvarchar(max)",
+          "nullable": true
+        },
+        {
+          "name": "Email",
+          "type": "nvarchar(256)",
+          "nullable": true
+        },
+        {
+          "name": "EmailConfirmed",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "FullName",
+          "type": "nvarchar(max)",
+          "nullable": false
+        },
+        {
+          "name": "LockoutEnabled",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "LockoutEnd",
+          "type": "datetimeoffset",
+          "nullable": true
+        },
+        {
+          "name": "NormalizedEmail",
+          "type": "nvarchar(256)",
+          "nullable": true
+        },
+        {
+          "name": "NormalizedUserName",
+          "type": "nvarchar(256)",
+          "nullable": true
+        },
+        {
+          "name": "PasswordHash",
+          "type": "nvarchar(max)",
+          "nullable": true
+        },
+        {
+          "name": "PhoneNumber",
+          "type": "nvarchar(max)",
+          "nullable": true
+        },
+        {
+          "name": "PhoneNumberConfirmed",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "SecurityStamp",
+          "type": "nvarchar(max)",
+          "nullable": true
+        },
+        {
+          "name": "StudentId",
+          "type": "nvarchar(64)",
+          "nullable": true
+        },
+        {
+          "name": "TwoFactorEnabled",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "UserName",
+          "type": "nvarchar(256)",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "EmailIndex",
+          "columns": [
+            "NormalizedEmail"
+          ],
+          "unique": false,
+          "filter": null
+        },
+        {
+          "name": "UserNameIndex",
+          "columns": [
+            "NormalizedUserName"
+          ],
+          "unique": true,
+          "filter": "[NormalizedUserName] IS NOT NULL"
+        },
+        {
+          "name": "IX_AspNetUsers_StudentId",
+          "columns": [
+            "StudentId"
+          ],
+          "unique": true,
+          "filter": "[StudentId] IS NOT NULL"
+        }
+      ],
+      "checks": [],
+      "foreignKeys": []
+    },
+    {
+      "schema": "dbo",
+      "name": "AspNetUserTokens",
+      "columns": [
+        {
+          "name": "UserId",
+          "type": "nvarchar(450)",
+          "nullable": false
+        },
+        {
+          "name": "LoginProvider",
+          "type": "nvarchar(450)",
+          "nullable": false
+        },
+        {
+          "name": "Name",
+          "type": "nvarchar(450)",
+          "nullable": false
+        },
+        {
+          "name": "Value",
+          "type": "nvarchar(max)",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "UserId",
+        "LoginProvider",
+        "Name"
+      ],
+      "indexes": [],
+      "checks": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "UserId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "AspNetUsers",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Cascade",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "BuildingAliases",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "BuildingId",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "IsActive",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "Name",
+          "type": "nvarchar(150)",
+          "nullable": false
+        },
+        {
+          "name": "SeedKey",
+          "type": "nvarchar(80)",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "IX_BuildingAliases_BuildingId_Name",
+          "columns": [
+            "BuildingId",
+            "Name"
+          ],
+          "unique": true,
+          "filter": null
+        },
+        {
+          "name": "IX_BuildingAliases_BuildingId_SeedKey",
+          "columns": [
+            "BuildingId",
+            "SeedKey"
+          ],
+          "unique": true,
+          "filter": "[SeedKey] IS NOT NULL"
+        }
+      ],
+      "checks": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "BuildingId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "Buildings",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Restrict",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "BuildingCodes",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "BuildingId",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "IsActive",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "SeedKey",
+          "type": "nvarchar(80)",
+          "nullable": true
+        },
+        {
+          "name": "Value",
+          "type": "nvarchar(30)",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "IX_BuildingCodes_Value",
+          "columns": [
+            "Value"
+          ],
+          "unique": true,
+          "filter": null
+        },
+        {
+          "name": "IX_BuildingCodes_BuildingId_SeedKey",
+          "columns": [
+            "BuildingId",
+            "SeedKey"
+          ],
+          "unique": true,
+          "filter": "[SeedKey] IS NOT NULL"
+        }
+      ],
+      "checks": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "BuildingId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "Buildings",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Restrict",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "BuildingContents",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "BuildingId",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "IsActive",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "Name",
+          "type": "nvarchar(150)",
+          "nullable": false
+        },
+        {
+          "name": "SeedKey",
+          "type": "nvarchar(80)",
+          "nullable": true
+        },
+        {
+          "name": "Type",
+          "type": "int",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "IX_BuildingContents_BuildingId_Name",
+          "columns": [
+            "BuildingId",
+            "Name"
+          ],
+          "unique": true,
+          "filter": null
+        },
+        {
+          "name": "IX_BuildingContents_BuildingId_SeedKey",
+          "columns": [
+            "BuildingId",
+            "SeedKey"
+          ],
+          "unique": true,
+          "filter": "[SeedKey] IS NOT NULL"
+        }
+      ],
+      "checks": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "BuildingId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "Buildings",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Restrict",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "Buildings",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "Category",
+          "type": "nvarchar(40)",
+          "nullable": false
+        },
+        {
+          "name": "Code",
+          "type": "nvarchar(30)",
+          "nullable": false
+        },
+        {
+          "name": "CreatedAt",
+          "type": "datetime2",
+          "nullable": false
+        },
+        {
+          "name": "Description",
+          "type": "nvarchar(2000)",
+          "nullable": false
+        },
+        {
+          "name": "ImagePath",
+          "type": "nvarchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "IsActive",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "Latitude",
+          "type": "float",
+          "nullable": true
+        },
+        {
+          "name": "Longitude",
+          "type": "float",
+          "nullable": true
+        },
+        {
+          "name": "Name",
+          "type": "nvarchar(150)",
+          "nullable": false
+        },
+        {
+          "name": "OfficialNameConfirmed",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "ReferenceKey",
+          "type": "nvarchar(60)",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "IX_Buildings_Code",
+          "columns": [
+            "Code"
+          ],
+          "unique": true,
+          "filter": null
+        },
+        {
+          "name": "IX_Buildings_ReferenceKey",
+          "columns": [
+            "ReferenceKey"
+          ],
+          "unique": true,
+          "filter": "[ReferenceKey] IS NOT NULL"
+        }
+      ],
+      "checks": [
+        {
+          "name": "CK_Building_Coordinates",
+          "sql": "([Latitude] IS NULL AND [Longitude] IS NULL) OR ([Latitude] IS NOT NULL AND [Longitude] IS NOT NULL AND [Latitude] BETWEEN -90 AND 90 AND [Longitude] BETWEEN -180 AND 180)"
+        }
+      ],
+      "foreignKeys": []
+    },
+    {
+      "schema": "dbo",
+      "name": "CampusEdges",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "CreatedAt",
+          "type": "datetime2",
+          "nullable": false
+        },
+        {
+          "name": "DistanceMeters",
+          "type": "float",
+          "nullable": false
+        },
+        {
+          "name": "EndNodeId",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "IsActive",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "IsStairs",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "StartNodeId",
+          "type": "int",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "IX_CampusEdges_EndNodeId",
+          "columns": [
+            "EndNodeId"
+          ],
+          "unique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_CampusEdges_StartNodeId_EndNodeId",
+          "columns": [
+            "StartNodeId",
+            "EndNodeId"
+          ],
+          "unique": true,
+          "filter": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "CK_CampusEdges_Distance",
+          "sql": "[DistanceMeters] > 0"
+        },
+        {
+          "name": "CK_CampusEdges_NodeOrder",
+          "sql": "[StartNodeId] < [EndNodeId]"
+        }
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "EndNodeId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "CampusNodes",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Restrict",
+          "unique": false
+        },
+        {
+          "columns": [
+            "StartNodeId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "CampusNodes",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Restrict",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "CampusEntrances",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "BuildingId",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "CampusNodeId",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "IsActive",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "Name",
+          "type": "nvarchar(150)",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "IX_CampusEntrances_BuildingId",
+          "columns": [
+            "BuildingId"
+          ],
+          "unique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_CampusEntrances_CampusNodeId",
+          "columns": [
+            "CampusNodeId"
+          ],
+          "unique": false,
+          "filter": null
+        }
+      ],
+      "checks": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "BuildingId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "Buildings",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Cascade",
+          "unique": false
+        },
+        {
+          "columns": [
+            "CampusNodeId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "CampusNodes",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Restrict",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "CampusEntranceSections",
+      "columns": [
+        {
+          "name": "CampusEntranceId",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "Code",
+          "type": "nvarchar(30)",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "CampusEntranceId",
+        "Code"
+      ],
+      "indexes": [],
+      "checks": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "CampusEntranceId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "CampusEntrances",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Cascade",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "CampusNodes",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "CreatedAt",
+          "type": "datetime2",
+          "nullable": false
+        },
+        {
+          "name": "IsActive",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "Latitude",
+          "type": "float",
+          "nullable": false
+        },
+        {
+          "name": "Longitude",
+          "type": "float",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [],
+      "checks": [
+        {
+          "name": "CK_CampusNodes_Coordinates",
+          "sql": "[Latitude] BETWEEN -90 AND 90 AND [Longitude] BETWEEN -180 AND 180"
+        }
+      ],
+      "foreignKeys": []
+    },
+    {
+      "schema": "dbo",
+      "name": "CampusSeedExclusions",
+      "columns": [
+        {
+          "name": "Key",
+          "type": "nvarchar(160)",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "Key"
+      ],
+      "indexes": [],
+      "checks": [],
+      "foreignKeys": []
+    },
+    {
+      "schema": "dbo",
+      "name": "EmailOtpChallenges",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "CodeHash",
+          "type": "nvarchar(512)",
+          "nullable": false
+        },
+        {
+          "name": "CreatedAtUtc",
+          "type": "datetimeoffset",
+          "nullable": false
+        },
+        {
+          "name": "DeliveryState",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "ExpiresAtUtc",
+          "type": "datetimeoffset",
+          "nullable": false
+        },
+        {
+          "name": "FailedAttemptCount",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "Purpose",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "ResetGrantExpiresAtUtc",
+          "type": "datetimeoffset",
+          "nullable": true
+        },
+        {
+          "name": "ResetGrantHash",
+          "type": "nvarchar(64)",
+          "nullable": true
+        },
+        {
+          "name": "UsedAtUtc",
+          "type": "datetimeoffset",
+          "nullable": true
+        },
+        {
+          "name": "UserId",
+          "type": "nvarchar(450)",
+          "nullable": false
+        },
+        {
+          "name": "Version",
+          "type": "rowversion",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "IX_EmailOtpChallenges_UserId_Purpose",
+          "columns": [
+            "UserId",
+            "Purpose"
+          ],
+          "unique": true,
+          "filter": null
+        }
+      ],
+      "checks": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "UserId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "AspNetUsers",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Cascade",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "ImageCleanupJobs",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "Attempts",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "DeletionClaimed",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "ImagePath",
+          "type": "nvarchar(250)",
+          "nullable": false
+        },
+        {
+          "name": "NotBeforeUtc",
+          "type": "datetimeoffset",
+          "nullable": false
+        },
+        {
+          "name": "UploadCompleted",
+          "type": "bit",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [],
+      "checks": [],
+      "foreignKeys": []
+    },
+    {
+      "schema": "dbo",
+      "name": "LostAndFoundItems",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "CardOwnerFaculty",
+          "type": "nvarchar(200)",
+          "nullable": true
+        },
+        {
+          "name": "CardOwnerMajor",
+          "type": "nvarchar(200)",
+          "nullable": true
+        },
+        {
+          "name": "CardOwnerName",
+          "type": "nvarchar(200)",
+          "nullable": true
+        },
+        {
+          "name": "CardOwnerUniversityNumber",
+          "type": "nvarchar(9)",
+          "nullable": true
+        },
+        {
+          "name": "CreatedAt",
+          "type": "datetime2",
+          "nullable": false
+        },
+        {
+          "name": "Description",
+          "type": "nvarchar(2000)",
+          "nullable": true
+        },
+        {
+          "name": "FoundLocation",
+          "type": "nvarchar(200)",
+          "nullable": false
+        },
+        {
+          "name": "ImagePath",
+          "type": "nvarchar(160)",
+          "nullable": false
+        },
+        {
+          "name": "IsUniversityCard",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "RowVersion",
+          "type": "rowversion",
+          "nullable": false
+        },
+        {
+          "name": "SecurityOfficeId",
+          "type": "int",
+          "nullable": true
+        },
+        {
+          "name": "Status",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "StudentUniversityNumber",
+          "type": "nvarchar(254)",
+          "nullable": false
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "datetime2",
+          "nullable": true
+        },
+        {
+          "name": "UserId",
+          "type": "nvarchar(450)",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "IX_LostAndFoundItems_CardOwnerUniversityNumber",
+          "columns": [
+            "CardOwnerUniversityNumber"
+          ],
+          "unique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_LostAndFoundItems_SecurityOfficeId",
+          "columns": [
+            "SecurityOfficeId"
+          ],
+          "unique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_LostAndFoundItems_StudentUniversityNumber",
+          "columns": [
+            "StudentUniversityNumber"
+          ],
+          "unique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_LostAndFoundItems_UserId_Status",
+          "columns": [
+            "UserId",
+            "Status"
+          ],
+          "unique": false,
+          "filter": null
+        }
+      ],
+      "checks": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "SecurityOfficeId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "SecurityOffices",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Restrict",
+          "unique": false
+        },
+        {
+          "columns": [
+            "UserId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "AspNetUsers",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Restrict",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "MaintenanceNotifications",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "CreatedAtUtc",
+          "type": "datetime2",
+          "nullable": false
+        },
+        {
+          "name": "EventId",
+          "type": "uniqueidentifier",
+          "nullable": false
+        },
+        {
+          "name": "Kind",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "ReadAtUtc",
+          "type": "datetime2",
+          "nullable": true
+        },
+        {
+          "name": "RecipientUserId",
+          "type": "nvarchar(450)",
+          "nullable": false
+        },
+        {
+          "name": "ReportId",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "Status",
+          "type": "int",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "IX_MaintenanceNotifications_ReportId",
+          "columns": [
+            "ReportId"
+          ],
+          "unique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_MaintenanceNotifications_RecipientUserId_EventId",
+          "columns": [
+            "RecipientUserId",
+            "EventId"
+          ],
+          "unique": true,
+          "filter": null
+        },
+        {
+          "name": "IX_MaintenanceNotifications_RecipientUserId_ReadAtUtc_CreatedAtUtc",
+          "columns": [
+            "RecipientUserId",
+            "ReadAtUtc",
+            "CreatedAtUtc"
+          ],
+          "unique": false,
+          "filter": null
+        }
+      ],
+      "checks": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "RecipientUserId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "AspNetUsers",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Restrict",
+          "unique": false
+        },
+        {
+          "columns": [
+            "ReportId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "MaintenanceReports",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Restrict",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "MaintenanceReportNotes",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "AuthorUserId",
+          "type": "nvarchar(450)",
+          "nullable": false
+        },
+        {
+          "name": "Content",
+          "type": "nvarchar(2000)",
+          "nullable": false
+        },
+        {
+          "name": "CreatedAtUtc",
+          "type": "datetime2",
+          "nullable": false
+        },
+        {
+          "name": "IsPublic",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "ReportId",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "RequestId",
+          "type": "uniqueidentifier",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "IX_MaintenanceReportNotes_AuthorUserId",
+          "columns": [
+            "AuthorUserId"
+          ],
+          "unique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_MaintenanceReportNotes_ReportId_AuthorUserId_RequestId",
+          "columns": [
+            "ReportId",
+            "AuthorUserId",
+            "RequestId"
+          ],
+          "unique": true,
+          "filter": null
+        }
+      ],
+      "checks": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "AuthorUserId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "AspNetUsers",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Restrict",
+          "unique": false
+        },
+        {
+          "columns": [
+            "ReportId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "MaintenanceReports",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Restrict",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "MaintenanceReportPhotos",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "CleanupClaimed",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "CreatedAtUtc",
+          "type": "datetime2",
+          "nullable": false
+        },
+        {
+          "name": "ReportId",
+          "type": "int",
+          "nullable": true
+        },
+        {
+          "name": "RowVersion",
+          "type": "rowversion",
+          "nullable": false
+        },
+        {
+          "name": "SizeBytes",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "StorageKey",
+          "type": "nvarchar(100)",
+          "nullable": false
+        },
+        {
+          "name": "UploadCompleted",
+          "type": "bit",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "IX_MaintenanceReportPhotos_StorageKey",
+          "columns": [
+            "StorageKey"
+          ],
+          "unique": true,
+          "filter": null
+        },
+        {
+          "name": "IX_MaintenanceReportPhotos_ReportId_CreatedAtUtc",
+          "columns": [
+            "ReportId",
+            "CreatedAtUtc"
+          ],
+          "unique": false,
+          "filter": null
+        }
+      ],
+      "checks": [],
+      "foreignKeys": [
+        {
+          "columns": [
+            "ReportId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "MaintenanceReports",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Restrict",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "MaintenanceReports",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "BuildingId",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "Category",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "CreatedAtUtc",
+          "type": "datetime2",
+          "nullable": false
+        },
+        {
+          "name": "Description",
+          "type": "nvarchar(2000)",
+          "nullable": false
+        },
+        {
+          "name": "Floor",
+          "type": "nvarchar(60)",
+          "nullable": true
+        },
+        {
+          "name": "LocationKey",
+          "type": "nvarchar(250)",
+          "nullable": true
+        },
+        {
+          "name": "LocationType",
+          "type": "int",
+          "nullable": true
+        },
+        {
+          "name": "ReporterUserId",
+          "type": "nvarchar(450)",
+          "nullable": false
+        },
+        {
+          "name": "ResolvedAtUtc",
+          "type": "datetime2",
+          "nullable": true
+        },
+        {
+          "name": "RoomNumber",
+          "type": "nvarchar(100)",
+          "nullable": true
+        },
+        {
+          "name": "RowVersion",
+          "type": "rowversion",
+          "nullable": false
+        },
+        {
+          "name": "Section",
+          "type": "nvarchar(30)",
+          "nullable": true
+        },
+        {
+          "name": "Status",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "SubmissionId",
+          "type": "uniqueidentifier",
+          "nullable": true
+        },
+        {
+          "name": "UpdatedAtUtc",
+          "type": "datetime2",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "IX_MaintenanceReports_BuildingId",
+          "columns": [
+            "BuildingId"
+          ],
+          "unique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_MaintenanceReports_ReporterUserId_SubmissionId",
+          "columns": [
+            "ReporterUserId",
+            "SubmissionId"
+          ],
+          "unique": true,
+          "filter": "[SubmissionId] IS NOT NULL"
+        },
+        {
+          "name": "IX_MaintenanceReports_Category_CreatedAtUtc_Id",
+          "columns": [
+            "Category",
+            "CreatedAtUtc",
+            "Id"
+          ],
+          "unique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_MaintenanceReports_ReporterUserId_CreatedAtUtc_Id",
+          "columns": [
+            "ReporterUserId",
+            "CreatedAtUtc",
+            "Id"
+          ],
+          "unique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_MaintenanceReports_Status_CreatedAtUtc_Id",
+          "columns": [
+            "Status",
+            "CreatedAtUtc",
+            "Id"
+          ],
+          "unique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_MaintenanceReports_BuildingId_Category_LocationKey_Status",
+          "columns": [
+            "BuildingId",
+            "Category",
+            "LocationKey",
+            "Status"
+          ],
+          "unique": false,
+          "filter": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "CK_MaintenanceReports_Category",
+          "sql": "[Category] IN (1,2,3,4,5,6)"
+        },
+        {
+          "name": "CK_MaintenanceReports_LocationType",
+          "sql": "[LocationType] IS NULL OR [LocationType] IN (1,2,3,4,5,6)"
+        },
+        {
+          "name": "CK_MaintenanceReports_Resolution",
+          "sql": "([Status] = 2 AND [ResolvedAtUtc] IS NOT NULL) OR ([Status] <> 2 AND [ResolvedAtUtc] IS NULL)"
+        },
+        {
+          "name": "CK_MaintenanceReports_Status",
+          "sql": "[Status] IN (0,1,2)"
+        }
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "BuildingId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "Buildings",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Restrict",
+          "unique": false
+        },
+        {
+          "columns": [
+            "ReporterUserId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "AspNetUsers",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Restrict",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "MaintenanceStatusHistory",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "ChangedAtUtc",
+          "type": "datetime2",
+          "nullable": false
+        },
+        {
+          "name": "ChangedByUserId",
+          "type": "nvarchar(450)",
+          "nullable": false
+        },
+        {
+          "name": "NewStatus",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "PreviousStatus",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "ReportId",
+          "type": "int",
+          "nullable": false
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "IX_MaintenanceStatusHistory_ChangedByUserId",
+          "columns": [
+            "ChangedByUserId"
+          ],
+          "unique": false,
+          "filter": null
+        },
+        {
+          "name": "IX_MaintenanceStatusHistory_ReportId_ChangedAtUtc",
+          "columns": [
+            "ReportId",
+            "ChangedAtUtc"
+          ],
+          "unique": false,
+          "filter": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "CK_MaintenanceHistory_Status",
+          "sql": "[PreviousStatus] IN (0,1,2) AND [NewStatus] IN (0,1,2) AND [PreviousStatus] <> [NewStatus]"
+        }
+      ],
+      "foreignKeys": [
+        {
+          "columns": [
+            "ChangedByUserId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "AspNetUsers",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Restrict",
+          "unique": false
+        },
+        {
+          "columns": [
+            "ReportId"
+          ],
+          "targetSchema": "dbo",
+          "targetTable": "MaintenanceReports",
+          "targetColumns": [
+            "Id"
+          ],
+          "deleteBehavior": "Restrict",
+          "unique": false
+        }
+      ]
+    },
+    {
+      "schema": "dbo",
+      "name": "SecurityOffices",
+      "columns": [
+        {
+          "name": "Id",
+          "type": "int",
+          "nullable": false
+        },
+        {
+          "name": "Faculty",
+          "type": "nvarchar(150)",
+          "nullable": true
+        },
+        {
+          "name": "IsActive",
+          "type": "bit",
+          "nullable": false
+        },
+        {
+          "name": "Latitude",
+          "type": "float",
+          "nullable": true
+        },
+        {
+          "name": "Longitude",
+          "type": "float",
+          "nullable": true
+        },
+        {
+          "name": "Name",
+          "type": "nvarchar(120)",
+          "nullable": false
+        },
+        {
+          "name": "RoomCode",
+          "type": "nvarchar(60)",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ],
+      "indexes": [
+        {
+          "name": "IX_SecurityOffices_Name",
+          "columns": [
+            "Name"
+          ],
+          "unique": true,
+          "filter": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "CK_SecurityOffices_Location",
+          "sql": "([Latitude] IS NULL AND [Longitude] IS NULL AND [IsActive] = 0) OR ([Latitude] IS NOT NULL AND [Longitude] IS NOT NULL AND [Latitude] BETWEEN -90 AND 90 AND [Longitude] BETWEEN -180 AND 180)"
+        }
+      ],
+      "foreignKeys": []
+    }
+  ]
+}

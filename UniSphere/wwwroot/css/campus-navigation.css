@@ -1,0 +1,52 @@
+.service-card { height: 100%; overflow-wrap: anywhere; }
+.action-toolbar { flex-wrap: wrap; }
+#campus-finder-map { isolation: isolate; }
+#campus-map .leaflet-control-layers, #campus-finder-map .leaflet-control-layers { background: #fff; color: #15364b; border: 1px solid #b8d4de; border-radius: .6rem; box-shadow: 0 2px 12px #1233; font: 14px/1.5 system-ui, sans-serif; }
+#campus-map .leaflet-control-layers label, #campus-finder-map .leaflet-control-layers label { display: flex; align-items: center; gap: .4rem; min-height: 36px; margin: 0; cursor: pointer; }
+#campus-map .leaflet-control-layers input, #campus-finder-map .leaflet-control-layers input { accent-color: #176b87; }
+#campus-map .leaflet-bottom.leaflet-right, #campus-finder-map .leaflet-bottom.leaflet-right { max-width: calc(100% - 130px); }
+.campus-building-marker { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 1px 2px #15364b); }
+.campus-walking-path { filter: drop-shadow(0 0 2px #fff); }
+.editing-walking-paths { cursor: crosshair; }
+.walking-route-start { width: auto; max-width: 100%; }
+.campus-route-line { filter: drop-shadow(0 1px 2px #15364b); }
+#campus-finder-map.picking-location { cursor: crosshair; }
+.coming-soon-badge { display: inline-block; color: #65512c; background: #fff4d8; border-radius: 2rem; padding: .3rem .7rem; font-size: .75rem; font-weight: 700; }
+
+/* Campus-only presentation; other application pages retain their layout. */
+.campus-page { --campus-border: #dce7eb; color: #183c4a; }
+.campus-page .page-heading, .campus-page .directory-hero { padding: 1.25rem 0; margin-bottom: 1rem; }
+.campus-page h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -.035em; }
+.campus-page .page-heading p { max-width: 65ch; margin-bottom: .75rem; }
+.campus-page .service-card, .campus-page .location-card { padding: 1.15rem; border: 1px solid var(--campus-border); border-radius: 14px; box-shadow: none; }
+.campus-page .service-card h2 { font-size: 1.35rem; margin: .4rem 0; }
+.campus-page .detail-card .card-body { padding: 1.25rem !important; }
+.campus-page .directory-search { padding: 1rem; }
+.campus-page .directory-map-section { margin-block: 1.5rem; }
+.campus-page .campus-map { min-height: 330px; }
+.campus-detail-link { font-size: .875rem; text-underline-offset: .2rem; }
+.campus-destination-actions { gap: .35rem .7rem; }
+.campus-page-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.campus-page-heading h1 { margin: 0; }
+.campus-page > nav[aria-label="Campus navigation"] { gap: .4rem; margin-bottom: 1rem !important; }
+.campus-page > nav[aria-label="Campus navigation"] .btn { font-size: .875rem; padding: .45rem .7rem; border-color: transparent; }
+.campus-recenter { position: absolute; top: 12px; right: 12px; z-index: 500; box-shadow: 0 2px 8px #1233; }
+.campus-route-panel { padding-top: 1rem; border-top: 1px solid var(--campus-border); }
+.campus-route-panel h2 { margin-top: .3rem; overflow-wrap: anywhere; }
+.campus-route-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; background: #f1f7fb; border-radius: 12px; padding: .8rem; margin-block: 1rem; }
+.campus-route-metrics dt { color: #526775; font-size: .75rem; font-weight: 500; }
+.campus-route-metrics dd { font-size: 1.55rem; font-weight: 700; margin: .2rem 0 0; letter-spacing: -.03em; }
+.campus-route-note { color: #526775; font-size: .75rem; margin: .75rem 0; }
+.campus-route-panel[data-navigation-state="off-route"] #walking-route-status { color: #9a3412; background: #fff1e7; border-radius: 8px; padding: .65rem; }
+.campus-route-panel[data-navigation-state="arrived"] #walking-route-status { color: #166534; font-weight: 700; }
+.campus-admin-panel summary { cursor: pointer; padding-block: .35rem; }
+.campus-selection-body { padding-top: .75rem; }
+.campus-selection-body h2 { font-size: 1rem; }
+.campus-admin-panel { margin-top: 1rem; border-top: 1px solid var(--campus-border); padding-top: 1rem; }
+.campus-admin-badge { background: #e8eff5; border-radius: 5px; font-size: .7rem; padding: .2rem .4rem; margin-left: .4rem; }
+.campus-admin-panel .action-toolbar { gap: .4rem; }
+.campus-admin-panel .small { overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+    .campus-route-metrics { margin-block: .65rem; padding: .65rem .8rem; }
+}
+

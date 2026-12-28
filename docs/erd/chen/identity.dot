@@ -1,0 +1,34 @@
+graph Chen {
+graph [layout=dot, rankdir=LR, nodesep="0.6", ranksep="0.75", splines=polyline, pack=true, bgcolor="white", pad="0.5", outputorder=edgesfirst, fontname="Arial", fontsize=24, labelloc=t, label="UniSphere | Chen ERD | identity\nAll attributes of the displayed tables\nEF Core model | 2026-11-04 | Not verified against a live database"];
+node [fontname="Arial", fontsize=12, style=filled, penwidth=1.1];
+edge [fontname="Arial", fontsize=11, color="#9aa2ad", penwidth=1.1, len=1.5];
+"AspNetRoleClaims" [shape=box, label="AspNetRoleClaims", width=9.2, height=3.0555555555555554, fixedsize=true, fillcolor=white, color=white];
+"AspNetRoles" [shape=box, label="AspNetRoles", width=9.2, height=3.0555555555555554, fixedsize=true, fillcolor=white, color=white];
+"AspNetUserClaims" [shape=box, label="AspNetUserClaims", width=9.2, height=3.0555555555555554, fixedsize=true, fillcolor=white, color=white];
+"AspNetUserLogins" [shape=box, label="AspNetUserLogins", width=9.2, height=3.0555555555555554, fixedsize=true, fillcolor=white, color=white];
+"AspNetUserRoles" [shape=box, label="AspNetUserRoles", width=9.2, height=3.0555555555555554, fixedsize=true, fillcolor=white, color=white];
+"AspNetUsers" [shape=box, label="AspNetUsers", width=9.2, height=6.388888888888889, fixedsize=true, fillcolor=white, color=white];
+"AspNetUserTokens" [shape=box, label="AspNetUserTokens", width=9.2, height=3.0555555555555554, fixedsize=true, fillcolor=white, color=white];
+"EmailOtpChallenges" [shape=box, label="EmailOtpChallenges", width=9.2, height=4.722222222222222, fixedsize=true, fillcolor=white, color=white];
+"relation_0" [shape=diamond, label="Role\nId", fillcolor="#242629", color="#242629", fontcolor=white, fontsize=11, margin="0.08,0.06", tooltip="AspNetRoleClaims.RoleId -> AspNetRoles.Id | Cascade"];
+"AspNetRoles":e -- "relation_0":w [taillabel="1", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_0":e -- "AspNetRoleClaims":w [headlabel="0..N", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_1" [shape=diamond, label="User\nId", fillcolor="#242629", color="#242629", fontcolor=white, fontsize=11, margin="0.08,0.06", tooltip="AspNetUserClaims.UserId -> AspNetUsers.Id | Cascade"];
+"AspNetUsers":e -- "relation_1":w [taillabel="1", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_1":e -- "AspNetUserClaims":w [headlabel="0..N", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_2" [shape=diamond, label="User\nId", fillcolor="#242629", color="#242629", fontcolor=white, fontsize=11, margin="0.08,0.06", tooltip="AspNetUserLogins.UserId -> AspNetUsers.Id | Cascade"];
+"AspNetUsers":e -- "relation_2":w [taillabel="1", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_2":e -- "AspNetUserLogins":w [headlabel="0..N", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_3" [shape=diamond, label="Role\nId", fillcolor="#242629", color="#242629", fontcolor=white, fontsize=11, margin="0.08,0.06", tooltip="AspNetUserRoles.RoleId -> AspNetRoles.Id | Cascade"];
+"AspNetRoles":e -- "relation_3":w [taillabel="1", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_3":e -- "AspNetUserRoles":w [headlabel="0..N", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_4" [shape=diamond, label="User\nId", fillcolor="#242629", color="#242629", fontcolor=white, fontsize=11, margin="0.08,0.06", tooltip="AspNetUserRoles.UserId -> AspNetUsers.Id | Cascade"];
+"AspNetUsers":e -- "relation_4":w [taillabel="1", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_4":e -- "AspNetUserRoles":w [headlabel="0..N", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_5" [shape=diamond, label="User\nId", fillcolor="#242629", color="#242629", fontcolor=white, fontsize=11, margin="0.08,0.06", tooltip="AspNetUserTokens.UserId -> AspNetUsers.Id | Cascade"];
+"AspNetUsers":e -- "relation_5":w [taillabel="1", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_5":e -- "AspNetUserTokens":w [headlabel="0..N", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_6" [shape=diamond, label="User\nId", fillcolor="#242629", color="#242629", fontcolor=white, fontsize=11, margin="0.08,0.06", tooltip="EmailOtpChallenges.UserId -> AspNetUsers.Id | Cascade"];
+"AspNetUsers":e -- "relation_6":w [taillabel="1", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_6":e -- "EmailOtpChallenges":w [headlabel="0..N", labeldistance=2.2, color="#697280", penwidth=1.5];
+}

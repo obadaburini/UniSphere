@@ -1,0 +1,6 @@
+﻿@if (ViewData["VerificationIdentifier"] is string identifier)
+{
+    <div class="mb-3 verification-recovery">
+        <a asp-action="ResendVerification" asp-route-identifier="@identifier" class="btn btn-primary w-100"><i class="bi bi-envelope-check" aria-hidden="true"></i> @T["Activate account"]</a>
+    </div>
+}

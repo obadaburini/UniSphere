@@ -1,0 +1,102 @@
+@model UniSphere.ViewModels.Account.ProfileViewModel
+@{
+    ViewData["Title"] = T["My Profile"];
+}
+<link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
+
+<section class="profile-page" aria-labelledby="profile-heading">
+    <header class="profile-heading">
+        <h1 id="profile-heading">@T["My Profile"]</h1>
+        <p>@T["Manage your profile details and account password."]</p>
+    </header>
+
+    <div class="profile-shell">
+        <aside class="profile-identity" aria-label="@T["Account identity"]">
+            <span class="profile-avatar" role="img" aria-label="@Model.FullName">
+                <img src="~/images/default-avatar.svg" alt="" width="128" height="128" data-default-avatar />
+                @if (Model.ProfileImageUrl != null) { <img src="@Model.ProfileImageUrl" alt="" data-profile-photo /> }
+            </span>
+            <div class="profile-identity-copy"><strong>@Model.FullName</strong><small dir="ltr">@Model.Email</small></div>
+            <nav class="profile-section-nav" aria-label="@T["Account"]">
+                @if (ViewData["CanChangePassword"] is true)
+                {
+                    <button type="button" data-bs-toggle="modal" data-bs-target="#change-password-modal" id="open-change-password"><i class="bi bi-shield-lock" aria-hidden="true"></i>@T["Change password"]</button>
+                }
+            </nav>
+        </aside>
+
+        <div class="profile-main">
+        <form asp-action="Profile" method="post" enctype="multipart/form-data" class="profile-form" data-profile-form>
+            <header class="profile-form-heading"><span class="profile-section-icon"><i class="bi bi-person-vcard" aria-hidden="true"></i></span><div><h2 id="profile-details-title">@T["Personal information"]</h2><p>@T["Update your photo and name. Your student ID and email stay linked to your account."]</p></div></header>
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            <fieldset class="profile-photo-controls">
+                <legend>@T["Profile photo"]</legend>
+                <div class="profile-upload">
+                    <input asp-for="ProfilePhoto" type="file" accept="image/jpeg,image/png,image/webp" class="profile-upload-input" aria-describedby="profile-photo-help profile-file-name" />
+                    <label asp-for="ProfilePhoto" class="btn btn-outline-primary"><i class="bi bi-upload" aria-hidden="true"></i>@T["Change photo"]</label>
+                    <span id="profile-file-name" class="profile-file-name" dir="auto" aria-live="polite"></span>
+                </div>
+                <small id="profile-photo-help">@T["Choose a JPG, PNG, or WebP image up to 5 MB."]</small>
+                <span asp-validation-for="ProfilePhoto" class="text-danger"></span>
+                <input asp-for="RemoveProfilePhoto" type="hidden" />
+                <button type="button" class="btn btn-outline-danger" data-remove-profile-photo hidden="@(Model.ProfileImageUrl == null)">@T["Remove photo"]</button>
+            </fieldset>
+
+            <div class="profile-field profile-field-editable">
+                <label asp-for="FullName">@T["Full name"]</label>
+                <div class="profile-input-wrap">
+                    <input asp-for="FullName" class="form-control" autocomplete="name" />
+                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                </div>
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+
+            <div class="profile-account-fields">
+            <div class="profile-field">
+                <span class="profile-label">@T["Student ID"]</span>
+                <strong><bdi>@(string.IsNullOrWhiteSpace(Model.StudentId) ? T["Not applicable"] : Model.StudentId)</bdi></strong>
+            </div>
+
+            <div class="profile-field">
+                <span class="profile-label">@T["Email"]</span>
+                <strong><bdi dir="ltr">@Model.Email</bdi></strong>
+                @if (ViewData["CanChangeEmail"] is true)
+                {
+                    <a asp-action="ChangeEmail" class="profile-email-link">@T["Change email"] <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                }
+            </div>
+            </div>
+
+            <footer class="profile-form-footer">
+            <button type="submit" class="btn btn-primary profile-save">
+                <i class="bi bi-check2" aria-hidden="true"></i>
+                @T["Save Changes"]
+            </button>
+            </footer>
+        </form></div>
+    </div>
+    @if (ViewData["CanChangePassword"] is true)
+    {
+        <p id="password-success" class="profile-password-success" role="status" hidden></p>
+        <div class="modal fade password-modal" id="change-password-modal" tabindex="-1" aria-labelledby="change-password-title" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+                <header class="modal-header"><h2 id="change-password-title" class="modal-title fs-5"><i class="bi bi-shield-check" aria-hidden="true"></i> @T["Change password"]</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button></header>
+                <form asp-action="ChangePassword" method="post" id="change-password-form">
+                    <div class="modal-body">
+                        <div id="password-errors" role="alert" tabindex="-1" hidden="@(ViewData["PasswordErrors"] is not string[])" data-password-errors>
+                            @if(ViewData["PasswordErrors"] is string[] errors){ @foreach(var error in errors){<p>@error</p>} }
+                        </div>
+                        @foreach(var field in new[]{(Name:"CurrentPassword",Label:"Current password",Autocomplete:"current-password",Max:512),(Name:"NewPassword",Label:"New password",Autocomplete:"new-password",Max:100),(Name:"ConfirmNewPassword",Label:"Confirm new password",Autocomplete:"new-password",Max:100)})
+                        {
+                            <div class="password-modal-field"><label for="@field.Name" class="form-label">@T[field.Label]</label><div class="input-group"><input id="@field.Name" name="@field.Name" type="password" class="form-control" autocomplete="@field.Autocomplete" maxlength="@field.Max" aria-describedby="@(field.Name == "CurrentPassword" ? null : "password-requirements")" dir="ltr" required /><button type="button" class="btn btn-outline-secondary" data-password-toggle="@field.Name" aria-controls="@field.Name" aria-pressed="false" aria-label="@T["Show password"]" title="@T["Show password"]"><i class="bi bi-eye" aria-hidden="true"></i></button></div></div>
+                        }
+                        <small id="password-requirements">@T["Use at least 6 characters with uppercase, lowercase, and a digit."]</small>
+                    </div>
+                    <footer class="modal-footer"><button type="submit" class="btn btn-primary" id="save-password">@T["Save password"]</button><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@T["Cancel"]</button></footer>
+                </form>
+            </div></div>
+        </div>
+    }
+</section>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /><script src="~/js/profile-photo.js" asp-append-version="true"></script><script src="~/js/account-password.js" asp-append-version="true"></script><script src="~/js/profile-password.js" asp-append-version="true"></script> }

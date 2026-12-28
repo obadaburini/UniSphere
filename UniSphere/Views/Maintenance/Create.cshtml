@@ -1,0 +1,42 @@
+@model MaintenanceCreateViewModel
+@{ ViewData["Title"] = T["Report an Issue"]; }
+<link rel="stylesheet" href="~/css/maintenance.css" asp-append-version="true" />
+<header class="page-heading mt-3"><h1>@T["Report an Issue"]</h1><p>@T["Tell us what needs attention and where to find it."]</p></header>
+<form asp-action="Create" method="post" enctype="multipart/form-data" class="card p-4 form-page maintenance-form" id="maintenance-create" data-maintenance-create="true" data-similar-url="@Url.Action("Similar")">
+    <input asp-for="SubmissionId" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="mb-3"><label asp-for="Category" class="form-label">@T["Issue Type"]</label><select asp-for="Category" class="form-select" aria-describedby="category-validation"><option value="">@T["Select an issue type"]</option>@foreach(var category in Enum.GetValues<MaintenanceCategory>()) { <option value="@((int)category)">@T[MaintenanceLabels.Category(category)]</option> }</select><span id="category-validation" asp-validation-for="Category" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="BuildingId" class="form-label">@T["Building"]</label><select asp-for="BuildingId" asp-items="Model.Buildings" class="form-select" aria-describedby="building-validation"><option value="">@T["Select a building"]</option></select><span id="building-validation" asp-validation-for="BuildingId" class="text-danger"></span>@if(Model.Buildings.Count == 0) { <p class="form-text">@T["No buildings are currently available for maintenance reports."]</p> }</div>
+    <div class="row g-3 mb-3">
+        <div class="col-12"><label asp-for="Floor" class="form-label">@T["Floor"]</label><input asp-for="Floor" class="form-control" maxlength="60" aria-describedby="floor-help floor-validation" /><p id="floor-help" class="form-text">@T["Optional. Enter the floor as shown in the building."]</p><span id="floor-validation" asp-validation-for="Floor" class="text-danger"></span></div>
+        <div class="col-12"><label asp-for="LocationType" class="form-label">@T["Location type"]</label><select asp-for="LocationType" class="form-select"><option value="">@T["Not specified"]</option>@foreach(var type in Enum.GetValues<MaintenanceLocationType>()) { <option value="@((int)type)">@T[type.ToString()]</option> }</select><span asp-validation-for="LocationType" class="text-danger"></span></div>
+    </div>
+    <div class="mb-3"><label asp-for="RoomNumber" class="form-label">@T["Room / Location"] <span class="text-secondary">@T["(optional)"]</span></label><input asp-for="RoomNumber" class="form-control" maxlength="100" aria-describedby="room-validation" /><span id="room-validation" asp-validation-for="RoomNumber" class="text-danger"></span></div>
+    <div class="mb-4"><label asp-for="Description" class="form-label">@T["Issue description"]</label><textarea asp-for="Description" class="form-control" rows="5" maxlength="2000" aria-describedby="description-help description-validation"></textarea><p id="description-help" class="form-text">@T["Describe the issue clearly. Do not include passwords or private information."]</p><span id="description-validation" asp-validation-for="Description" class="text-danger"></span></div>
+    <div class="maintenance-attachments">
+    <div class="mb-4 maintenance-file-picker"><label asp-for="Photos" class="form-label">@T["Choose a photo from your device"]</label><input asp-for="Photos" type="file" multiple accept="image/jpeg,image/png,image/webp" class="form-control" data-val="false" aria-describedby="photos-help photos-validation" /><p id="photos-help" class="form-text">@T["Attach up to 3 photos, each no larger than 5 MB."] @T["Select photos again if the form is redisplayed."]</p><span id="photos-validation" asp-validation-for="Photos" class="text-danger"></span><p id="maintenance-photo-error" class="text-danger" role="alert" hidden>@T["Attach up to 3 photos, each no larger than 5 MB."]</p><div id="maintenance-previews" class="maintenance-gallery mt-3" data-remove-label="@T["Remove photo"]" data-retake-label="@T["Retake photo"]"></div></div>
+    <div id="maintenance-camera-controls" class="mb-4" hidden
+         data-unavailable="@T["Camera unavailable. Choose a photo from your device instead."]"
+         data-received="@T["Photo captured. Review it before submitting."]"
+         data-limit="@T["Remove a photo before capturing another."]">
+        <button type="button" class="btn btn-outline-primary" data-open-camera><i class="bi bi-camera" aria-hidden="true"></i> @T["Take a photo with the camera"]</button>
+        <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" data-native-camera hidden />
+        <p class="form-text mb-0" data-camera-status role="status"></p>
+        <dialog class="maintenance-camera" aria-labelledby="maintenance-camera-title">
+            <h2 id="maintenance-camera-title" class="h5">@T["Camera preview"]</h2>
+            <video muted playsinline autoplay aria-hidden="true"></video>
+            <div class="action-toolbar d-flex flex-wrap gap-2 mt-3">
+                <button type="button" class="btn btn-primary" data-take-photo disabled>@T["Capture photo"]</button>
+                <button type="button" class="btn btn-outline-secondary" data-close-camera autofocus>@T["Cancel"]</button>
+            </div>
+        </dialog>
+    </div>
+    </div>
+    <div id="maintenance-similar-warning" class="alert alert-warning" role="status" hidden="@(!Model.HasSimilar)">
+        <p>@T["A similar maintenance issue may already be reported at this location."]</p><p>@T["You can check your own reports or continue if this is a different issue."] <a asp-action="Index">@T["My maintenance reports"]</a></p>
+        <div class="form-check"><input asp-for="ConfirmSimilar" class="form-check-input" /><label asp-for="ConfirmSimilar" class="form-check-label">@T["Continue submitting a new report"]</label></div>
+    </div>
+    <div class="action-toolbar"><button type="submit" class="btn btn-primary" disabled="@(Model.Buildings.Count == 0)"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @T["Submit maintenance report"]</button><a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-x-lg" aria-hidden="true"></i> @T["Cancel"]</a></div>
+    <p class="maintenance-submit-status" data-processing-status role="status" aria-live="polite"></p>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /><script src="~/js/maintenance.js" asp-append-version="true"></script> }

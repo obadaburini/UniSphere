@@ -1,0 +1,22 @@
+@model BuildingDetailsViewModel
+@{ var b = Model.Building; ViewData["Title"] = b.Name; }
+<div class="campus-page">
+<nav aria-label="@T["Breadcrumb"]"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-area="" asp-controller="Home" asp-action="Index">@T["Home"]</a></li><li class="breadcrumb-item"><a asp-action="Index">@T["Campus"]</a></li><li class="breadcrumb-item active" aria-current="page">@T[b.Name]</li></ol></nav>
+<partial name="_CampusNav" /><partial name="_BuildingOverview" model="Model" />
+@if (b.Contents.Any(c => c.IsActive))
+{
+    <section class="card detail-card mb-4"><div class="card-body">
+        <h2 class="h5">@T["Faculties / Services"]</h2>
+        <ul dir="auto">
+        @foreach (var content in b.Contents.Where(c => c.IsActive))
+        {
+            var academic = content.Type is UniSphere.Models.Campus.BuildingContentType.Faculty or UniSphere.Models.Campus.BuildingContentType.College;
+            var icon = academic ? UniSphere.Services.CampusMarkerIcons.ResolveCollege(content.Name).IconClass : "bi-building";
+            <li><i class="bi @icon" aria-hidden="true"></i> @T[content.Name]</li>
+        }
+        </ul>
+    </div></section>
+}
+<section class="card detail-card"><div class="card-body p-4"><h2 class="h4 mb-3">@T["Building location"]</h2><partial name="_Map" model="Model.Map" /></div></section>
+</div>
+@section Scripts { <partial name="_MapScripts" /> }

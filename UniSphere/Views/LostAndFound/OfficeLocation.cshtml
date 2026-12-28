@@ -1,0 +1,14 @@
+@model UniSphere.ViewModels.LostAndFound.SecurityOfficeDetails
+@{ ViewData["HasBackLink"] = true; ViewData["Title"] = T["View Office Location"]; }
+<link rel="stylesheet" href="~/css/security-offices.css" asp-append-version="true" />
+<a asp-action="Details" asp-route-id="@Model.ReportId" data-site-back class="back-link mb-3"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to report"]</a>
+<header class="page-heading"><h1>@T["Security office"]</h1><p dir="auto">@Model.Name</p></header>
+<section class="card p-3 p-md-4">
+    @if (!string.IsNullOrWhiteSpace(Model.Faculty)) { <p dir="auto">@T["Faculty / College"]: @Model.Faculty</p> }
+    @if (!string.IsNullOrWhiteSpace(Model.RoomCode)) { <p dir="auto">@T["Room code"]: @Model.RoomCode</p> }
+    <div id="security-office-location" class="security-office-map" aria-label="@T["Security office"]: @Model.Name"
+         data-latitude="@Model.Latitude?.ToString("R", System.Globalization.CultureInfo.InvariantCulture)"
+         data-longitude="@Model.Longitude?.ToString("R", System.Globalization.CultureInfo.InvariantCulture)" data-office-name="@Model.Name"></div>
+    <p id="office-map-status" class="form-text mb-0" role="status">@T["This map shows only the office selected for this report."]</p>
+</section>
+@section Scripts { <partial name="~/Views/LostAndFound/_OfficeMapScripts.cshtml" /> }

@@ -1,8 +1,84 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = T["Your Campus. Smarter."];
+    ViewData["CampusHome"] = true;
+    var guest = UniSphere.Services.AuthenticationSessionPolicy.IsGuest(Context);
+    var lostFoundArea = UniSphere.Constants.RoleNames.CanLostFound(User) ? "Admin" : "";
+    var canAddItem = User.Identity?.IsAuthenticated != true || User.IsInRole("Student") || User.IsInRole("SuperAdmin");
 }
-
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
+@section Scripts {
+    <script src="~/js/home-motion.js" asp-append-version="true"></script>
+    @if (guest)
+    {
+        <script src="~/js/home-guest.js" asp-append-version="true"></script>
+    }
+}
+<div class="home-page">
+<section class="home-hero" aria-labelledby="welcome-heading">
+<img class="home-hero-photo" src="~/images/campus/zarqa-university-gate.jpg" alt="@T["The main entrance to Zarqa University"]" width="1080" height="624" fetchpriority="high" />
+<div class="home-hero-copy">
+<h1 id="welcome-heading">@T["Your campus, closer to you."]</h1>
+<p>@T["University services in one place."]</p>
+</div>
+</section>
+<section id="services" class="home-services" aria-labelledby="services-heading" tabindex="-1">
+    <div class="home-section-heading">
+        <i class="bi bi-layers" aria-hidden="true"></i><h2 id="services-heading">@T["Your university services"]</h2>
+    </div>
+    <div class="home-service-grid">
+        <article class="home-service home-service-campus" aria-labelledby="campus-service-heading">
+            <div class="home-service-content">
+                <svg class="home-service-art" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 36 22-9 32 11 24-9v52l-24 9-32-11-22 9zM30 27v52m32-41v52"/><path d="M74 19c0 10-13 22-13 22S48 29 48 19a13 13 0 1 1 26 0Z"/><circle cx="61" cy="19" r="4"/><path d="m38 70 4-6 8-3 5-8" stroke-dasharray="2 6"/></svg>
+                <div><h3 id="campus-service-heading">@T["Campus Directory"]</h3><p>@T["Find campus buildings, faculties and facilities, and start navigating easily."]</p></div>
+            </div>
+            <div class="home-service-actions">
+                <a class="home-service-button" asp-area="" asp-controller="Campus" asp-action="Directory"><i class="bi bi-map" aria-hidden="true"></i>@T["Campus Directory"]</a>
+                <a class="home-service-button home-service-button-outline" asp-area="" asp-controller="Campus" asp-action="Map"><i class="bi bi-send" aria-hidden="true"></i>@T["Start navigating"]</a>
+            </div>
+        </article>
+        <article class="home-service home-service-lost" aria-labelledby="lost-service-heading">
+            <div class="home-service-content">
+                <svg class="home-service-art" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M63 43 59 21H12L5 69h26M28 21v-5a10 10 0 0 1 20 0v5"/><rect x="33" y="46" width="57" height="36" rx="5"/><circle cx="48" cy="59" r="4"/><path d="M41 72a7 7 0 0 1 14 0m8-16h17m-17 8h17m-17 8h11"/></svg>
+                <div><h3 id="lost-service-heading">@T["Lost & Found"]</h3><p>@T["Browse items found at the university, or report your lost belongings."]</p></div>
+            </div>
+            <div class="home-service-actions">
+                <a class="home-service-button" asp-area="@lostFoundArea" asp-controller="LostAndFound" asp-action="Index" aria-haspopup="@(guest ? "dialog" : null)"><i class="bi bi-search" aria-hidden="true"></i>@T["Browse lost items"]</a>
+                @if (canAddItem)
+                {
+                    <a class="home-service-button home-service-button-outline" asp-area="" asp-controller="LostAndFound" asp-action="Create" aria-haspopup="@(guest ? "dialog" : null)"><i class="bi bi-plus-circle" aria-hidden="true"></i>@T["Add a report"]</a>
+                }
+                else
+                {
+                    <span class="home-service-button home-service-button-outline home-service-unavailable" aria-disabled="true" title="@T["Adding reports is available to student accounts."]">@T["Add a report"]<span class="visually-hidden"> — @T["Adding reports is available to student accounts."]</span></span>
+                }
+            </div>
+        </article>
+        <article class="home-service home-service-maintenance" aria-labelledby="maintenance-service-heading">
+            <div class="home-service-content">
+                <svg class="home-service-art" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M43 10a20 20 0 0 0-23 25L6 53a6 6 0 0 0 9 9l18-16A20 20 0 0 0 58 22L46 34l-10-3-3-10Z"/><path d="M81 58c0 11-14 24-14 24S53 69 53 58a14 14 0 1 1 28 0Z"/><circle cx="67" cy="58" r="4"/><path d="M48 78c-10 2-16 5-16 8 0 5 14 8 31 8s29-3 29-8c0-3-5-6-13-7"/></svg>
+                <div><h3 id="maintenance-service-heading">@T["Maintenance"]</h3><p>@T["Report a fault or a problem in campus facilities, and follow the status of your reports."]</p></div>
+            </div>
+            <div class="home-service-actions">
+                <a class="home-service-button" asp-area="" asp-controller="Maintenance" asp-action="Create" aria-haspopup="@(guest ? "dialog" : null)"><i class="bi bi-wrench-adjustable-circle" aria-hidden="true"></i>@T["Report a fault"]</a>
+                <a class="home-service-button home-service-button-outline" asp-area="" asp-controller="Maintenance" asp-action="Index" aria-haspopup="@(guest ? "dialog" : null)"><i class="bi bi-list-ul" aria-hidden="true"></i>@T["My Reports"]</a>
+            </div>
+        </article>
+    </div>
+</section>
+<section class="home-campus-banner" aria-labelledby="campus-banner-heading">
+    <img src="~/images/campus/zarqa-campus-view.jpg" alt="@T["Zarqa University campus courtyard"]" width="1920" height="600" loading="lazy" />
+    <div class="home-campus-banner-copy"><h2 id="campus-banner-heading">@T["Made for your university life"]</h2><p>@T["From reaching your classroom to finding your belongings and reporting facility issues, all your university services in one place."]</p></div>
+</section>
+@if (guest)
+{
+    <dialog id="guest-service-dialog" class="guest-service-dialog" aria-labelledby="guest-service-title" aria-describedby="guest-service-message">
+        <h2 id="guest-service-title"><i class="bi bi-lock" aria-hidden="true"></i> @T["Sign In Required"]</h2>
+        <p id="guest-service-message">@T["This service is available to registered users only. Please sign in or create an account to continue."]</p>
+        <div class="guest-service-dialog-actions">
+            <a class="btn btn-primary" asp-area="" asp-controller="Account" asp-action="Login">@T["Sign in"]</a>
+            <a class="btn btn-outline-primary" asp-area="" asp-controller="Account" asp-action="Register">@T["Create account"]</a>
+            <form method="dialog"><button type="submit" class="btn btn-outline-secondary" autofocus>@T["Cancel"]</button></form>
+        </div>
+    </dialog>
+}
 </div>

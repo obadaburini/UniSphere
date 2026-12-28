@@ -1,0 +1,21 @@
+@model UniSphere.ViewModels.Account.EmailOtpViewModel
+<link rel="stylesheet" href="~/css/account-otp.css" asp-append-version="true" />
+<div class="mb-4 otp-field" data-otp-field data-success-text="@T["Code verified successfully"]" data-pending-text="@T["Verifying code..."]">
+    <label asp-for="Code" class="form-label" id="otp-label">@T["Verification code"]</label>
+    <input asp-for="Code" class="form-control otp-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" dir="ltr" aria-describedby="otp-error" />
+    <div class="otp-digits" role="group" aria-labelledby="otp-label" dir="ltr">
+        @for (var index = 0; index < 6; index++)
+        {
+            <input type="text" class="otp-digit" id="otp-digit-@index" inputmode="numeric" maxlength="1" autocomplete="@(index == 0 ? "one-time-code" : "off")" aria-label="@T["Verification code"] @(index + 1) / 6" aria-describedby="otp-error" />
+        }
+        <div class="otp-result" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path class="otp-check" d="M13 24l8 8 15-16" />
+                <path class="otp-cross" d="M16 16l16 16" />
+                <path class="otp-cross" d="M32 16L16 32" />
+            </svg>
+        </div>
+    </div>
+    <p class="otp-status" data-otp-status role="status" aria-live="polite" aria-atomic="true"></p>
+    <span asp-validation-for="Code" class="text-danger" id="otp-error" aria-live="polite"></span>
+</div>

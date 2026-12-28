@@ -1,0 +1,25 @@
+@model UniSphere.ViewModels.Account.ChangeEmailViewModel
+@{ ViewData["Title"] = T["Change email"]; }
+<link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
+<section class="profile-page" aria-labelledby="email-heading">
+    <a asp-action="Profile" class="profile-back">@T["My Profile"]</a>
+    <div class="profile-email-panel">
+        <h1 id="email-heading" class="h4">@T["Change email"]</h1>
+        <p>@T["Enter your new email and current password. We will send a confirmation link to your new address."]</p>
+        <form asp-action="ChangeEmail" method="post" class="profile-email-form">
+            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+            <div class="profile-field">
+                <label asp-for="NewEmail">@T["New email address"]</label>
+                <input asp-for="NewEmail" type="email" class="form-control" dir="ltr" autocomplete="email" required />
+                <span asp-validation-for="NewEmail" class="text-danger"></span>
+            </div>
+            <div class="profile-field">
+                <label asp-for="CurrentPassword">@T["Current password"]</label>
+                <input asp-for="CurrentPassword" type="password" class="form-control" dir="ltr" autocomplete="current-password" required />
+                <span asp-validation-for="CurrentPassword" class="text-danger"></span>
+            </div>
+            <footer class="profile-form-footer"><button type="submit" class="btn btn-primary profile-save">@T["Send confirmation link"]</button></footer>
+        </form>
+    </div>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

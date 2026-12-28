@@ -1,0 +1,18 @@
+To: help@sixlabors.com
+Subject: Community license eligibility confirmation - private UniSphere graduation project
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Hello Six Labors team,
+
+We would like confirmation of the appropriate licensing route for UniSphere, a private graduation project developed by a student team at Zarqa University.
+
+The GitHub repository is private and accessible only to team members. We are not presenting it as open-source or source-available, and we do not assume that educational use automatically qualifies for a Community license. No Six Labors license has been issued to us so far.
+
+The ASP.NET Core application directly references SixLabors.ImageSharp 3.2.0 in assembly UniSphere. We have kept license validation enabled and need a legitimately issued key before a Release build can succeed.
+
+Could you please confirm whether this private educational project may qualify for a Community license, which applicant category is appropriate, and what information you require about the student team versus the university as licensee? Please also clarify whether later university production use would require a separate eligibility review, and which license and fees would apply if Community eligibility is not granted.
+
+We can supply the responsible applicant's details and any further project-use information required through your official application process. We do not consider eligibility or approval guaranteed.
+
+Thank you.

@@ -1,0 +1,45 @@
+@inject Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource> T
+@model UniSphere.ViewModels.LostAndFound.SecurityOfficeForm
+@{ ViewData["Title"] = T["Manage Security Offices"]; }
+<link rel="stylesheet" href="~/css/security-offices.css" asp-append-version="true" />
+<div class="office-setup">
+    <header class="admin-page-header">
+        <div><span class="eyebrow">@T["Lost & Found"] · @T["Admin"]</span><h1>@T["Manage Security Offices"]</h1><p>@T["Manage the security offices that receive found items."]</p></div>
+    </header>
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+    <div class="office-setup-grid">
+        <section class="admin-panel office-setup-add" aria-labelledby="office-add-heading">
+            <div class="admin-panel-heading"><span class="admin-icon"><i class="bi bi-plus-lg" aria-hidden="true"></i></span><div><h2 id="office-add-heading">@T[Model.Id.HasValue ? "Edit security office" : "Add security office"]</h2><p>@T["Use the office name students will recognize."]</p></div></div>
+            <form asp-action="@(Model.Id.HasValue ? "EditOffice" : "AddOffice")" asp-route-id="@Model.Id" method="post">
+                <partial name="_OfficeFields" model="Model" />
+                <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary" type="submit"><i class="bi bi-floppy" aria-hidden="true"></i> @T[Model.Id.HasValue ? "Save Changes" : "Add security office"]</button>@if (Model.Id.HasValue) { <a asp-action="Setup" class="btn btn-outline-secondary">@T["Cancel"]</a> }</div>
+            </form>
+        </section>
+        <section class="admin-panel office-setup-list" aria-labelledby="office-list-heading">
+            <div class="office-list-heading"><h2 id="office-list-heading">@T["Security offices"]</h2><span class="badge status-badge">@Model.Offices.Count</span></div>
+            <p class="office-setup-note"><i class="bi bi-info-circle" aria-hidden="true"></i><span>@T["Offices referenced by any report, including delivered reports, cannot be deleted."]</span></p>
+            @if (Model.Offices.Count == 0)
+            {
+                <div class="empty-state office-empty"><i class="bi bi-building" aria-hidden="true"></i><h3 class="h6">@T["No security offices have been added yet."]</h3><p>@T["Add an office using the form to get started."]</p></div>
+            }
+            else
+            {
+                <ul class="office-list">
+                    @foreach (var office in Model.Offices)
+                    {
+                        <li><div class="office-list-details"><strong class="office-list-name" dir="auto">@office.Name</strong><span class="badge status-badge">@T[office.IsActive ? "Active" : "Inactive"]</span>
+                            @if (!string.IsNullOrWhiteSpace(office.Faculty)) { <p dir="auto">@T["Faculty / College"]: @office.Faculty</p> }
+                            @if (!string.IsNullOrWhiteSpace(office.RoomCode)) { <p dir="auto">@T["Room code"]: @office.RoomCode</p> }
+                            @if (!UniSphere.Services.LostAndFound.SecurityOfficePresentation.HasLocation(office.Latitude, office.Longitude)) { <p>@T["Set the office location before activating it."]</p> }
+                        </div><div class="office-list-actions">
+                            <a asp-action="EditOffice" asp-route-id="@office.Id" class="btn btn-outline-primary btn-sm" aria-label="@T["Edit security office"]: @office.Name">@T["Edit"]</a>
+                            <form asp-action="SetOfficeActive" asp-route-id="@office.Id" method="post"><input type="hidden" name="isActive" value="@((!office.IsActive).ToString().ToLowerInvariant())" /><button type="submit" class="btn btn-outline-secondary btn-sm" aria-label="@T[office.IsActive ? "Deactivate" : "Activate"]: @office.Name">@T[office.IsActive ? "Deactivate" : "Activate"]</button></form>
+                            <form asp-action="DeleteOffice" asp-route-id="@office.Id" method="post" data-confirm-deletion><button type="submit" class="btn btn-outline-danger btn-sm" aria-label="@T["Delete security office {0}", office.Name]"><i class="bi bi-trash" aria-hidden="true"></i> @T["Delete"]</button></form>
+                        </div></li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /><partial name="~/Views/LostAndFound/_OfficeMapScripts.cshtml" /> }

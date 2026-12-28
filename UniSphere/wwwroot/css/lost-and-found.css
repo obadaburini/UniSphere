@@ -1,0 +1,39 @@
+/* Scoped to LostAndFound; colors, type and buttons come from the shared theme. */
+.lf-form { max-width: 780px; }
+.lf-card { overflow: hidden; border-color: var(--us-border); }
+.lf-media { height: 144px; width: 100%; object-fit: cover; background: #f5fafc; }
+.lf-card > .lf-media, .lf-card > .lf-private { height: 144px; min-height: 144px; flex-shrink: 0; }
+.lf-card > .lf-private { padding: 1rem; }
+.lf-card-owner, .lf-card-facts { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr); gap: .2rem .5rem; font-size: .8rem; line-height: 1.35rem; margin: 0 0 .75rem; }
+.lf-card-owner { height: 4.45rem; grid-template-rows: repeat(3, 1.35rem); }
+.lf-card-facts { height: 2.9rem; grid-template-rows: repeat(2, 1.35rem); }
+.lf-card-owner dt, .lf-card-facts dt { color: #627d98; font-weight: 500; }
+.lf-card-owner dd, .lf-card-facts dd { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin: 0; }
+.lf-card-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.lf-card-actions .btn { width:100%; min-height:44px; padding:8px; font-size:.78rem; white-space:normal; gap:6px; }
+.lf-card-actions-admin { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(44px,auto)); }
+.lf-card-actions-admin .lf-card-delete { grid-column: 2; grid-row: 2; }
+.lf-private { min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1.5rem; background: #f5fafc; color: #486078; }
+.lf-private .bi { color: #176b87; }
+.lf-type { background: #e7f3f7; color: #10546b; }
+.lf-owner { background: #f5fafc; border-radius: .7rem; padding: 1rem; }
+.lf-owner dt { color: #627d98; font-size: .8rem; font-weight: 500; }
+.lf-owner dd { margin-bottom: .6rem; font-weight: 600; }
+.lf-owner dd:last-child { margin-bottom: 0; }
+.lf-description { white-space: pre-wrap; }
+.lf-upload { position: relative; border: 2px dashed var(--us-border); border-radius: var(--us-radius); padding: 1.5rem; text-align: center; background: #f5fafc; }
+.lf-upload:hover { border-color: #176b87; }
+.lf-upload:focus-within { outline: 3px solid #176b87; outline-offset: 3px; }
+.lf-upload-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.lf-upload-input.input-validation-error { opacity: .01; }
+.lf-form [hidden] { display: none !important; }
+.lf-detail-image { display:block; width:auto; height:auto; max-width:100%; max-height:320px; object-fit:contain; margin-inline:auto; border-radius:12px; }
+.card > .lf-detail-edit { align-self:flex-start; flex:0 0 auto; width:auto; min-height:36px; padding:.4rem .75rem; font-size:.875rem; line-height:1.4; }
+.lf-detail-media { display:grid; place-items:center; width:100%; max-width:560px; min-height:100px; padding:16px; margin:12px auto 24px; background:var(--surface-2); border:1px solid var(--border); border-radius:16px; }
+.lf-admin-details { max-width:960px; }
+.lf-admin-details dd,.lf-contact { overflow-wrap:anywhere; }
+.lf-contact { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-top:18px; padding-top:16px; border-top:1px solid var(--border); }
+.lf-contact strong { display:block; margin-top:4px; }
+.lf-sort-note { color:var(--text-muted); font-size:.9rem; }
+.lf-take-photo { min-height:44px; }
+@media(max-width:575px) { .lf-form.card,.lf-admin-details.card{padding:18px!important}.lf-detail-image{max-height:240px}.lf-detail-media{padding:10px}.lf-contact{align-items:stretch;flex-direction:column}.lf-card-actions .btn{min-height:44px;white-space:normal}.lf-card-actions-admin{grid-template-rows:repeat(2,minmax(44px,auto))}.lf-upload{padding:18px}.lf-card-owner{grid-template-columns:5rem minmax(0,1fr)} }

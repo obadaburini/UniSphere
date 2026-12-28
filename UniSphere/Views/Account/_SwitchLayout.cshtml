@@ -1,0 +1,62 @@
+@{
+    Layout = "/Views/Shared/_Layout.cshtml";
+    ViewData["StandaloneAuth"] = true;
+    ViewData["AuthBackground"] = true;
+    var register = ViewContext.RouteData.Values["action"]?.ToString() == "Register";
+    var returnUrl = ViewData["ReturnUrl"] as string ?? Context.Request.Query["returnUrl"].ToString();
+}
+<link rel="stylesheet" href="~/css/auth-switch.css" asp-append-version="true" />
+<div class="auth-switch-card" id="auth-switch-card" data-auth-mode="@(register ? "register" : "login")">
+    <div class="auth-switch-content" id="auth-switch-content">
+        <section class="auth-switch-form" aria-label="@ViewData["Title"]">
+            <a class="auth-brand auth-switch-brand" asp-area="" asp-controller="Home" asp-action="Index"><span class="brand-mark">U</span><span>UniSphere</span></a>
+            <div class="auth-switch-fields">@RenderBody()</div>
+        </section>
+        <aside class="auth-switch-welcome" aria-label="@T["Zarqa University"]">
+            <div class="auth-welcome-ambient" aria-hidden="true">
+                <svg class="auth-flow-lines" viewBox="0 0 440 790" preserveAspectRatio="none">
+                    <defs>
+                        <linearGradient id="auth-line-gradient" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0" stop-color="#57b5f5" stop-opacity="0" />
+                            <stop offset=".28" stop-color="#57b5f5" stop-opacity=".42" />
+                            <stop offset=".7" stop-color="#9bd8ff" stop-opacity=".32" />
+                            <stop offset="1" stop-color="#9bd8ff" stop-opacity="0" />
+                        </linearGradient>
+                    </defs>
+                    <path class="auth-flow-path auth-flow-path-one" d="M-35 175 C80 95 135 245 245 180 S385 105 475 170" />
+                    <path class="auth-flow-path auth-flow-path-two" d="M-40 430 C75 350 145 500 260 430 S390 350 480 425" />
+                    <path class="auth-flow-path auth-flow-path-three" d="M-30 675 C90 585 155 735 270 660 S395 580 480 650" />
+                    <g class="auth-flow-nodes">
+                        <circle cx="120" cy="202" r="3"/><circle cx="320" cy="140" r="2.5"/>
+                        <circle cx="105" cy="398" r="2.5"/><circle cx="335" cy="382" r="3"/>
+                        <circle cx="150" cy="690" r="3"/><circle cx="365" cy="607" r="2.5"/>
+                    </g>
+                </svg>
+                <span class="auth-pointer-glow"></span>
+                <span class="auth-flow-light auth-flow-light-one"></span>
+                <span class="auth-flow-light auth-flow-light-two"></span>
+                <span class="auth-flow-light auth-flow-light-three"></span>
+            </div>
+            <div class="auth-welcome-inner">
+                @if (register) { <img class="auth-signup-illustration" src="~/images/signup-illustration.svg" alt="@T["Join UniSphere with your student account"]" width="400" height="300" /> }
+                else {
+                <div class="auth-welcome-icon">
+                    <img src="~/images/zarqa-university-logo.png" alt="@T["Zarqa University"]" width="300" height="100" />
+                </div>
+                }
+                <h2>@T["Your Campus. Smarter."]</h2>
+                <p class="auth-welcome-lead">@T["Your guide to an easier university life."]</p>
+                <span class="auth-welcome-divider" aria-hidden="true"></span>
+                <p class="auth-welcome-prompt">@T[register ? "Already have an account?" : "Don't have an account?"]</p>
+                <a class="auth-welcome-switch" asp-action="@(register ? "Login" : "Register")" asp-route-returnUrl="@returnUrl" data-auth-switch>@T[register ? "Sign in" : "Create a student account"]</a>
+                <span class="auth-welcome-university">@T["Zarqa University"]</span>
+            </div>
+        </aside>
+    </div>
+    <div class="auth-switch-curtain" aria-hidden="true"></div>
+</div>
+<p id="auth-switch-status" class="visually-hidden" role="status" aria-live="polite"></p>
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+    <script src="~/js/auth-switch.js" asp-append-version="true"></script>
+}

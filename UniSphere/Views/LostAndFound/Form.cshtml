@@ -1,0 +1,52 @@
+@model UniSphere.ViewModels.LostAndFound.LostAndFoundForm
+@{ ViewData["Title"] = Model.Id == null ? T["Report a found item"].Value : T["Edit found item"].Value; }
+<link rel="stylesheet" href="~/css/lost-and-found.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/feature-motion.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/lost-found-camera.css" asp-append-version="true" />
+<span class="eyebrow">@T["Lost & Found"]</span>
+<h1>@ViewData["Title"]</h1>
+<p>@T["Report an item you found and select the security office receiving it."]</p>
+<form asp-action="@(Model.Id == null ? "Create" : "Edit")" asp-route-id="@Model.Id" data-report-create="@((Model.Id == null).ToString().ToLowerInvariant())" method="post" enctype="multipart/form-data" class="card shadow-sm p-4 lf-form" data-report-form>
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+    @if (Model.Id != null) { <input asp-for="RowVersion" type="hidden" /> }
+    <fieldset class="mb-4 pb-3 border-bottom">
+        <legend class="fs-5 fw-semibold">@T["Is this item a university ID card?"]</legend>
+        <div class="form-check form-check-inline"><input asp-for="IsUniversityCard" type="radio" value="true" id="card-yes" required class="form-check-input" /><label for="card-yes" class="form-check-label">@T["Yes"]</label></div>
+        <div class="form-check form-check-inline"><input asp-for="IsUniversityCard" type="radio" value="false" id="card-no" required class="form-check-input" /><label for="card-no" class="form-check-label">@T["No"]</label></div>
+        <span asp-validation-for="IsUniversityCard" class="text-danger"></span>
+        <p class="form-text mb-0">@T["Card images and the card owner's university number are visible to administrators only."]</p>
+    </fieldset>
+    <div class="mb-4">
+        <label asp-for="Image" class="form-label fw-semibold">@T["Choose image"] @(Model.Id == null ? T["(required)"].Value : T["replacement"].Value)</label>
+        <div class="lf-upload">
+            <input asp-for="Image" type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif" required="@(Model.Id == null && !Model.ReviewReady)" class="lf-upload-input" aria-describedby="image-help image-filename" data-image-input />
+            <div aria-hidden="true"><i class="bi bi-upload fs-2 d-block text-primary mb-2"></i><span class="btn btn-outline-primary">@T["Choose image"]</span><span class="d-block text-secondary small mt-2">@T["JPG, PNG, WebP; HEIC/HEIF where supported · up to 5 MB"]</span></div>
+        </div>
+        <button type="button" class="btn btn-outline-primary lf-take-photo mt-2" data-camera-open><i class="bi bi-camera" aria-hidden="true"></i> @T["Take Photo"]</button>
+        <input type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif" capture="environment" data-camera-fallback hidden />
+        <img data-selected-photo class="lf-selected-photo" alt="@T["Selected image preview"]" hidden />
+        <p data-camera-notice class="small text-secondary" role="status"></p>
+        <p id="image-filename" data-file-name class="small text-secondary mt-2 mb-1" aria-live="polite">@T["No image selected"]</p>
+        <span asp-validation-for="Image" class="text-danger"></span>
+        <p id="image-help" class="form-text">@T["A new image is required when changing the card answer. Existing card photos are never made public."]</p>
+        <p data-card-hint class="alert alert-info mb-0" hidden><i class="bi bi-person-vcard me-2" aria-hidden="true"></i>@T["Your image will be analyzed before the report is saved. Use a clear image of the full university card."]</p>
+    </div>
+    <section class="mb-4"><h2 class="h5">@T["Submitted By"]</h2>
+        <p>@Model.UploaderName <span dir="ltr">@Model.UploaderEmail</span></p>
+        <p>@T["Uploader Student Number"]: <span dir="ltr">@Model.StudentUniversityNumber</span></p>
+    </section>
+    <div class="mb-3"><label asp-for="FoundLocation" class="form-label">@T["Found location"]</label><input asp-for="FoundLocation" class="form-control" required maxlength="200" /><span asp-validation-for="FoundLocation" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="SecurityOfficeId" class="form-label">@T["Security office"]</label><select asp-for="SecurityOfficeId" asp-items="Model.Offices" class="form-select" required="@(!Model.Id.HasValue || Model.SecurityOfficeId.HasValue)"><option value="">@T["Select a security office"]</option></select><span asp-validation-for="SecurityOfficeId" class="text-danger"></span>
+    @if (Model.Offices.Count == 0) { <p class="text-danger">@T["No active security offices are available. An administrator must configure an office before you can submit a found item."]</p> }</div>
+    <div class="mb-3"><label asp-for="Description" class="form-label">@T["Description (optional)"]</label><textarea asp-for="Description" maxlength="2000" class="form-control" rows="3"></textarea></div>
+    <div class="d-flex flex-wrap gap-2"><button type="submit" disabled="@(Model.Offices.Count == 0 && !Model.Id.HasValue)" class="btn btn-primary" data-office-unavailable="@((Model.Offices.Count == 0 && !Model.Id.HasValue).ToString().ToLowerInvariant())" data-submit-report><span class="spinner-border spinner-border-sm" aria-hidden="true" data-submit-spinner hidden></span><i class="bi bi-floppy" aria-hidden="true"></i><span data-submit-text>@T["Save report"]</span></button> <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-x-lg" aria-hidden="true"></i> @T["Cancel"]</a></div>
+    <p class="small text-secondary mt-3 mb-0" data-processing-status role="status" aria-live="polite"></p>
+</form>
+<partial name="~/Views/LostAndFound/_CameraCapture.cshtml" />
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" /> <script src="~/js/report-success.js" asp-append-version="true"></script>
+    <script src="~/js/lost-and-found.js" asp-append-version="true"></script>
+    <script src="~/js/card-readiness.js" asp-append-version="true"></script>
+    <script src="~/js/card-processor.js" asp-append-version="true"></script>
+    <script src="~/js/lost-found-camera.js" asp-append-version="true"></script>
+}

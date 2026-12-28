@@ -1,0 +1,14 @@
+graph Chen {
+graph [layout=dot, rankdir=LR, nodesep="0.6", ranksep="0.75", splines=polyline, pack=true, bgcolor="white", pad="0.5", outputorder=edgesfirst, fontname="Arial", fontsize=24, labelloc=t, label="UniSphere | Chen ERD | lost-and-found\nAll attributes of the displayed tables\nEF Core model | 2026-11-04 | Not verified against a live database"];
+node [fontname="Arial", fontsize=12, style=filled, penwidth=1.1];
+edge [fontname="Arial", fontsize=11, color="#9aa2ad", penwidth=1.1, len=1.5];
+"AspNetUsers" [shape=box, label="AspNetUsers", width=9.2, height=6.388888888888889, fixedsize=true, fillcolor=white, color=white];
+"LostAndFoundItems" [shape=box, label="LostAndFoundItems", width=9.2, height=6.388888888888889, fixedsize=true, fillcolor=white, color=white];
+"SecurityOffices" [shape=box, label="SecurityOffices", width=9.2, height=4.722222222222222, fixedsize=true, fillcolor=white, color=white];
+"relation_0" [shape=diamond, label="Security\nOffice\nId", fillcolor="#242629", color="#242629", fontcolor=white, fontsize=11, margin="0.08,0.06", tooltip="LostAndFoundItems.SecurityOfficeId -> SecurityOffices.Id | Restrict"];
+"SecurityOffices":e -- "relation_0":w [taillabel="0..1", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_0":e -- "LostAndFoundItems":w [headlabel="0..N", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_1" [shape=diamond, label="User\nId", fillcolor="#242629", color="#242629", fontcolor=white, fontsize=11, margin="0.08,0.06", tooltip="LostAndFoundItems.UserId -> AspNetUsers.Id | Restrict"];
+"AspNetUsers":e -- "relation_1":w [taillabel="1", labeldistance=2.2, color="#697280", penwidth=1.5];
+"relation_1":e -- "LostAndFoundItems":w [headlabel="0..N", labeldistance=2.2, color="#697280", penwidth=1.5];
+}

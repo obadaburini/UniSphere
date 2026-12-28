@@ -1,0 +1,17 @@
+<section id="campus-walking-route" class="campus-route-panel" hidden data-walking-speed="1.4"
+         data-route-url="@Url.Action("Route", "CampusRouting", new { area = "" })" aria-label="@T["Walking navigation"]">
+    <span class="small text-secondary">@T["Route progress"]</span>
+    <h2 id="walking-route-destination" class="visually-hidden" dir="auto">@T["Choose a destination"]</h2>
+    <div id="walking-route-options" class="action-toolbar mb-2" aria-label="@T["Route choices"]"></div><p id="walking-route-accessibility" class="small" role="status"></p>
+    <dl class="campus-route-metrics" aria-live="polite" aria-atomic="true">
+        <div><dt>@T["Remaining"]</dt><dd id="walking-route-distance">—</dd></div>
+        <div><dt>@T["Estimated time"]</dt><dd id="walking-route-time">—</dd></div>
+    </dl>
+    <p id="walking-route-status" class="small" role="status">@T["Choose a destination and set your starting location."]</p>
+    <ol id="walking-route-steps" class="small" aria-label="@T["Walking directions"]"></ol>
+    <div class="action-toolbar">
+        <button id="walking-route-calculate" type="button" class="btn btn-sm btn-primary" hidden disabled>@T["Recalculate Route"]</button>
+        <button id="walking-route-clear" type="button" class="btn btn-sm btn-outline-secondary" hidden>@T["Clear Route"]</button>
+    </div>
+    <p class="campus-route-note">@T["Walking estimates end at the campus path near your building."]</p>
+</section>

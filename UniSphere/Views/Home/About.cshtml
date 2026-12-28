@@ -1,0 +1,6 @@
+@{ ViewData["Title"] = T["About the Project"]; }
+<section class="project-about" aria-labelledby="about-project-title">
+    <header><span class="project-about-mark" aria-hidden="true"><i class="bi bi-mortarboard"></i></span><h1 id="about-project-title">@T["About the Project"]</h1><p>@T["UniSphere brings university services together in one place."]</p></header>
+    <section aria-labelledby="about-team-title"><h2 id="about-team-title">@T["Project team"]</h2><div class="project-team-grid">@foreach(var member in ProjectTeam.Members){<article class="project-member"><i class="bi bi-person-badge" aria-hidden="true"></i><h3>@member.Name</h3><p>@T["Student ID"] <bdi dir="ltr">@member.StudentId</bdi></p></article>}</div></section>
+    <section class="project-supervisor" aria-labelledby="about-supervisor-title"><i class="bi bi-award" aria-hidden="true"></i><div><h2 id="about-supervisor-title">@T["Supervised by"]</h2><p><bdi dir="ltr">@ProjectTeam.Supervisor</bdi></p><span>@T["Graduation Project"] · @T["Zarqa University"]</span></div></section>
+</section>

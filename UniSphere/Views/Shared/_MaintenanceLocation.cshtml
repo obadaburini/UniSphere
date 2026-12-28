@@ -1,0 +1,5 @@
+@model UniSphere.ViewModels.Maintenance.MaintenanceDetailsViewModel
+<dl class="maintenance-facts mt-3">
+    <dt>@T["Floor"]</dt><dd dir="auto">@(Model.Floor ?? T["Not specified"].Value)</dd>
+    <dt>@T["Location type"]</dt><dd>@(Model.LocationType.HasValue ? T[Model.LocationType.Value.ToString()].Value : T["Not specified"].Value)</dd>
+</dl>

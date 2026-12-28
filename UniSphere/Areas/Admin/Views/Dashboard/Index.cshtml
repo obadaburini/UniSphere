@@ -1,0 +1,61 @@
+﻿@model AdminDashboardViewModel
+@using System.Globalization
+@inject Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource> T
+@{
+    ViewData["Title"] = T["Admin Dashboard"].Value;
+    var maximum = Math.Max(1, Model.ReportDays.Select(d => d.Maintenance + d.LostFound).DefaultIfEmpty().Max());
+    string N(int value) => value.ToString("N0", CultureInfo.CurrentCulture);
+    string Tone(string value) => value switch { "Resolved" or "Delivered" => "green", "InProgress" => "blue", "Pending" => "amber", _ => "purple" };
+    string Stamp(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc).ToString("O", CultureInfo.InvariantCulture);
+    string Status(string value) => T[value == "InProgress" ? "In progress" : value].Value;
+}
+<link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+<div class="admin-dashboard dashboard-reference dashboard-v2">
+<header class="dash-hero"><h1>@T["Admin Dashboard"]</h1></header>
+<section class="dash-kpis" aria-label="@T["Administration statistics"]">
+@foreach(var metric in new[]{
+    (Label:"Registered users",Count:Model.Users,Icon:"people-fill",Color:"amber",Controller:"Users",Action:"Index",Area:"Admin",Note:"Manage administrators"),
+    (Label:"Active buildings",Count:Model.ActiveBuildings,Icon:"buildings-fill",Color:"blue",Controller:"Campus",Action:"Index",Area:"Admin",Note:"Campus Directory"),
+    (Label:"Lost & Found",Count:Model.LostFoundReports,Icon:"box-seam-fill",Color:"purple",Controller:"LostAndFound",Action:"Index",Area:"Admin",Note:"Manage reports"),
+    (Label:"Maintenance Reports",Count:Model.MaintenanceReports,Icon:"tools",Color:"green",Controller:"Maintenance",Action:"Index",Area:"Admin",Note:"Manage reports")}){
+    <a asp-area="@metric.Area" asp-controller="@metric.Controller" asp-action="@metric.Action" class="dash-kpi dash-tone-@metric.Color" data-dash-enter><i class="bi bi-@metric.Icon dash-kpi-icon" aria-hidden="true"></i><span>@T[metric.Label]</span><strong>@N(metric.Count)</strong></a>
+}
+</section>
+<div class="dash-grid" id="dashboard-statistics">
+<section class="dash-panel dash-quick" aria-labelledby="dash-quick-title" data-dash-enter>
+    <header class="dash-panel-heading"><h2 id="dash-quick-title"><i class="bi bi-layers" aria-hidden="true"></i>@T["Quick actions"]</h2></header>
+    <div class="dash-action-grid"><a asp-controller="Campus" asp-action="Index" class="dash-tone-blue"><i class="bi bi-buildings" aria-hidden="true"></i>@T["Campus Management"]</a><a asp-controller="Users" asp-action="Index" class="dash-tone-purple"><i class="bi bi-people" aria-hidden="true"></i>@T["Manage administrators"]</a><a asp-controller="Maintenance" asp-action="Index" class="dash-tone-green"><i class="bi bi-tools" aria-hidden="true"></i>@T["Manage reports"]</a><a asp-area="" asp-controller="Campus" asp-action="Map" asp-route-manageRoutes="true" asp-fragment="campus-path-editor" class="dash-tone-purple"><i class="bi bi-signpost-split" aria-hidden="true"></i>@T["Manage Routes"]</a></div>
+</section>
+<section class="dash-panel dash-week" aria-labelledby="dash-week-title" data-dash-enter>
+    <header class="dash-panel-heading"><h2 id="dash-week-title">@T["Reports in the last 7 days"]</h2><span class="dash-caption">UTC</span></header>
+
+    @if(Model.RecentReportsCount == 0){<p class="dash-empty" role="status">@T["No reports were submitted in this period."]</p>}
+    else {<div class="dash-week-chart" aria-hidden="true">@foreach(var day in Model.ReportDays){
+        var height = 100d * (day.Maintenance + day.LostFound) / maximum;
+        var maintenanceShare = 100d * day.Maintenance / Math.Max(1, day.Maintenance + day.LostFound);
+        <div class="dash-day"><b>@N(day.Maintenance + day.LostFound)</b><div class="dash-day-track"><div class="dash-day-stack" data-chart-bar style="height:@(height.ToString("0.###",CultureInfo.InvariantCulture))%"><span class="dash-stack-maintenance" style="height:@(maintenanceShare.ToString("0.###",CultureInfo.InvariantCulture))%"></span><span class="dash-stack-lost"></span></div></div><span>@day.DateUtc.ToString("ddd",CultureInfo.CurrentCulture)</span><small>@day.DateUtc.ToString("dd/MM",CultureInfo.CurrentCulture)</small></div>
+    }</div>}
+    <table class="visually-hidden"><caption>@T["Reports in the last 7 days"] (UTC)</caption><thead><tr><th>@T["Date"]</th><th>@T["Maintenance"]</th><th>@T["Lost & Found"]</th></tr></thead><tbody>@foreach(var day in Model.ReportDays){<tr><th scope="row">@day.DateUtc.ToString("yyyy-MM-dd")</th><td>@day.Maintenance</td><td>@day.LostFound</td></tr>}</tbody></table>
+</section>
+<section class="dash-panel dash-status" aria-labelledby="dash-status-title" data-dash-enter>
+    <header class="dash-panel-heading"><h2 id="dash-status-title">@T["Report status"]</h2><span class="dash-caption">@T["Maintenance"]</span></header>
+    <div class="dash-status-grid">@foreach(var state in new[]{(Name:"Pending",Count:Model.PendingMaintenance,Icon:"hourglass-split",Color:"amber"),(Name:"InProgress",Count:Model.InProgressMaintenance,Icon:"arrow-repeat",Color:"blue"),(Name:"Resolved",Count:Model.ResolvedMaintenance,Icon:"check-circle-fill",Color:"green")}){
+        <a asp-controller="Maintenance" asp-action="Index" asp-route-status="@state.Name" class="dash-state dash-tone-@state.Color"><i class="bi bi-@state.Icon" aria-hidden="true"></i><span>@Status(state.Name)</span><strong>@N(state.Count)</strong></a>
+    }</div>
+</section>
+
+<section class="dash-panel dash-notifications" aria-labelledby="dash-maintenance-title" data-dash-enter>
+    <header class="dash-panel-heading"><h2 id="dash-maintenance-title"><i class="bi bi-tools" aria-hidden="true"></i>@T["Latest maintenance reports"]</h2></header>
+    @if(Model.LatestMaintenance.Count == 0){<p class="dash-empty" role="status">@T["No maintenance reports yet."]</p>}
+    else { <ul class="dash-activity-list">@foreach(var report in Model.LatestMaintenance){<li><a class="dash-maintenance-link" asp-area="Admin" asp-controller="Maintenance" asp-action="Details" asp-route-id="@report.Id"><span class="dash-report-title"><i class="bi bi-tools" aria-hidden="true"></i><span><strong>@T[report.Title]</strong><small>@T["Maintenance"] · #@report.Id</small></span></span><span class="dash-badge dash-tone-@Tone(report.Status)">@Status(report.Status)</span><time datetime="@Stamp(report.CreatedAtUtc)" data-dashboard-time>@report.CreatedAtUtc.ToString("dd/MM HH:mm") UTC</time><i class="bi bi-eye dash-row-eye" aria-hidden="true"></i></a></li>}</ul> }
+</section>
+<section class="dash-panel dash-latest" aria-labelledby="dash-latest-title" data-dash-enter>
+    <header class="dash-panel-heading"><h2 id="dash-latest-title"><i class="bi bi-box-seam" aria-hidden="true"></i>@T["Latest lost and found reports"]</h2></header>
+    @if(Model.LatestLostFound.Count == 0){<p class="dash-empty" role="status">@T["No lost and found reports yet."]</p>}
+    else { <ul class="dash-activity-list">@foreach(var report in Model.LatestLostFound){<li><a asp-area="Admin" asp-controller="LostAndFound" asp-action="Details" asp-route-id="@report.Id"><span class="dash-report-title"><i class="bi bi-box-seam" aria-hidden="true"></i><span><strong>@report.Title</strong><small>@T[report.Type] · #@report.Id</small></span></span><span class="dash-badge dash-tone-@Tone(report.Status)">@Status(report.Status)</span><time datetime="@Stamp(report.CreatedAtUtc)" data-dashboard-time>@report.CreatedAtUtc.ToString("dd/MM HH:mm") UTC</time><i class="bi bi-eye dash-row-eye" aria-hidden="true"></i></a></li>}</ul> }
+</section>
+
+</div>
+
+</div>
+@section Scripts { <script src="~/js/dashboard-motion.js" asp-append-version="true"></script> }

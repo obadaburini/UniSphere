@@ -1,49 +1,189 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+@using System.Globalization
+@inject Microsoft.AspNetCore.Identity.UserManager<UniSphere.Models.ApplicationUser> UserManager
+<!DOCTYPE html>
+<html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" dir="@(CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "rtl" : "ltr")">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="~/js/theme-init.js" asp-append-version="true"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>@ViewData["Title"] - UniSphere</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/1.11.3/bootstrap-icons.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/campus-icons.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/operation-feedback.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/UniSphere.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ui.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/campus-navigation.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/campus-experience.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/responsive.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/header.css" asp-append-version="true" />
+    @if (ViewContext.RouteData.Values["area"]?.ToString() == "Admin")
+    {
+        <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    }
+    <link rel="stylesheet" href="~/css/motion.css" asp-append-version="true" />
+    @if (ViewData["AuthBackground"] is true)
+    {
+        <link rel="stylesheet" href="~/css/auth-background.css" asp-append-version="true" />
+    }
+    <link rel="stylesheet" href="~/css/palette.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site-chrome.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/mobile-experience.css" asp-append-version="true" media="(max-width: 767px)" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">UniSphere</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
+    var accountUser = User.Identity?.IsAuthenticated == true ? await UserManager.GetUserAsync(User) : null;
+    var accountDisplayName = string.IsNullOrWhiteSpace(accountUser?.FullName) ? User.Identity?.Name : accountUser.FullName;
+    var standaloneAuth = ViewData["StandaloneAuth"] is true;
+    var guestMode = UniSphere.Services.AuthenticationSessionPolicy.IsGuest(Context);
+    var authenticationPage = standaloneAuth || currentController is "Account" or "MicrosoftAccount";
+    var mobileNavigation = !authenticationPage && string.IsNullOrEmpty(currentArea) && (guestMode || User.Identity?.IsAuthenticated == true);
+    var lostFoundNeedsReview = ViewData["LostFoundNeedsReview"] is true;
+    var maintenanceNeedsReview = ViewData["MaintenanceNeedsReview"] is true;
+}
+<body data-request-method="@Context.Request.Method" data-unsaved-warning="@T["You have unsaved changes. Leave this page?"]" id="page-top" class="d-flex flex-column min-vh-100 @(currentArea == "Admin" ? "admin-workspace" : null) @(standaloneAuth ? "auth-workspace" : null) @(ViewData["AuthBackground"] is true ? "auth-photo-workspace" : null) @(ViewData["CampusHome"] is true ? "campus-home" : null) @(currentController is "Maintenance" or "MaintenanceNotifications" ? "service-maintenance" : currentController == "LostAndFound" ? "service-lost" : null)">
+    <a href="#main-content" class="skip-link">@T["Skip to content"]</a>
+    @if (standaloneAuth)
+    {
+        <div class="container auth-utilities"><partial name="_PreferencesControls" /></div>
+    }
+    else
+    {
+    <header class="site-header">
+        <nav class="navbar navbar-expand-xl navbar-light" aria-label="@T["Main navigation"]">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center gap-2" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark">U</span>
+                    <span class="brand-wordmark">UniSphere<small>@T["Zarqa University"]</small></span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="@T["Toggle navigation"]">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                <div id="navbarSupportedContent" class="navbar-collapse collapse">
+                    <ul class="navbar-nav me-auto ms-lg-4 primary-nav">
+                        <li class="nav-item @(mobileNavigation ? "d-none d-md-block" : null)">
+                            <a class="nav-link @(currentController == "Home" && string.IsNullOrEmpty(currentArea) ? "active" : null)" asp-area="" asp-controller="Home" asp-action="Index">@T["Home"]</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                            <a class="nav-link @(currentController == "Campus" && currentAction != "Map" && string.IsNullOrEmpty(currentArea) ? "active" : null)" asp-area="" asp-controller="Campus" asp-action="Directory">@T["Campus Directory"]</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Campus" && currentAction == "Map" && string.IsNullOrEmpty(currentArea) ? "active" : null)" asp-area="" asp-controller="Campus" asp-action="Map">@T["Start navigating"]</a>
+                        </li>
+                        @if (!guestMode)
+                        {
+<li class="nav-item"><a class="nav-link @(currentController == "LostAndFound" ? "active" : null)" asp-area="@(UniSphere.Constants.RoleNames.CanLostFound(User) ? "Admin" : "")" asp-controller="LostAndFound" asp-action="Index">@T["Lost & Found"]@if (lostFoundNeedsReview) { <span class="nav-attention-dot" aria-hidden="true"></span><span class="visually-hidden">@T["Lost & Found reports need review"]</span> }</a></li>
+                        }
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item"><a class="nav-link @(currentController == "Maintenance" ? "active" : null)" asp-area="@(UniSphere.Constants.RoleNames.CanMaintenance(User) ? "Admin" : "")" asp-controller="Maintenance" asp-action="Index"><i class="bi bi-tools" aria-hidden="true"></i> @T["Maintenance"]@if (maintenanceNeedsReview) { <span class="nav-attention-dot" aria-hidden="true"></span><span class="visually-hidden">@T["Maintenance reports need review"]</span> }</a></li>
+                        }
+                    </ul>
+                    <span class="header-section-divider" aria-hidden="true"></span>
+                    <partial name="_PreferencesControls" />
+                    <ul class="navbar-nav align-items-lg-center gap-lg-1 auth-nav">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            @if (UniSphere.Constants.RoleNames.IsAdmin(User))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link admin-nav-link @(currentArea == "Admin" ? "active" : null)" asp-area="Admin" asp-controller="@(User.IsInRole("SuperAdmin") ? "Dashboard" : User.IsInRole("CampusAdmin") ? "Campus" : User.IsInRole("MaintenanceAdmin") ? "Maintenance" : "LostAndFound")" asp-action="Index"><i class="bi bi-speedometer2" aria-hidden="true"></i> @T["Admin"]</a>
+                                </li>
+                            }
+
+                            <li class="nav-item dropdown account-menu">
+                                <button id="account-toggle" class="nav-link account-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-haspopup="true" aria-controls="account-card" aria-label="@T["Open account menu"]">
+                                    <partial name="_AccountAvatar" model="accountUser" />
+                                </button>
+                                <ul id="account-card" class="dropdown-menu dropdown-menu-end account-card" aria-labelledby="account-toggle">
+                                    <li class="account-summary"><partial name="_AccountAvatar" model="accountUser" /><div><small>@T["Signed in as"]</small><strong>@accountDisplayName</strong><span class="account-email" dir="ltr">@(accountUser?.Email ?? User.Identity?.Name)</span></div></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a asp-area="" asp-controller="Account" asp-action="Profile" class="dropdown-item"><i class="bi bi-person-circle" aria-hidden="true"></i> @T["My Profile"]</a></li>
+                                    <li><form asp-area="" asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="dropdown-item account-logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> @T["Sign out"]</button></form></li>
+                                </ul>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login">@T["Login"]</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="btn btn-primary btn-sm w-100" asp-area="" asp-controller="Account" asp-action="Register"><i class="bi bi-plus-lg" aria-hidden="true"></i> @T["Create account"]</a>
+                            </li>
+                        }
                     </ul>
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+    }
+    <div class="container flex-grow-1">
+        <main id="main-content" role="main" class="site-main" tabindex="-1">
+            @if (ViewData["HasBackLink"] is not true && !standaloneAuth && !(currentController == "Home" && currentAction == "Index"))
+            {
+                var backController = "Home";
+                var backAction = "Index";
+                var backArea = "";
+                if (currentArea == "Admin" && currentController != "Dashboard")
+                {
+                    if (currentController == "CampusDelete") { backArea = "Admin"; backController = "Campus"; }
+                    else if (currentAction != "Index") { backArea = "Admin"; backController = currentController; }
+                    else if (User.IsInRole("SuperAdmin")) { backArea = "Admin"; backController = "Dashboard"; }
+                }
+                else if (currentController == "Campus" && currentAction != "Directory") { backController = "Campus"; backAction = "Directory"; }
+                else if ((currentController is "LostAndFound" or "Maintenance") && currentAction != "Index") { backController = currentController; }
+                else if (currentController == "MaintenanceNotifications") { backController = "Maintenance"; }
+                <partial name="_BackLink" model='@((Url.Action(backAction, backController, new { area = backArea }), "Back"))' />
+            }
+
+            @if (TempData["SuccessMessage"] is string successMessage)
+            {
+                <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert"><i class="bi bi-check-circle me-2" aria-hidden="true"></i>@T[successMessage]<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T["Close"]"></button></div>
+            }
+            @if (TempData["ErrorMessage"] is string errorMessage)
+            {
+                <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert"><i class="bi bi-x-circle me-2" aria-hidden="true"></i>@T[errorMessage]<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T["Close"]"></button></div>
+            }
             @RenderBody()
         </main>
     </div>
+    @if (User.Identity?.IsAuthenticated == true || (!authenticationPage && !guestMode))
+    {
+        <partial name="_SiteFooter" />
+    }
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - UniSphere - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
+    @if (mobileNavigation)
+    {
+        <nav class="mobile-service-nav d-md-none" aria-label="@T["Your university services"]">
+            <a asp-area="" asp-controller="Home" asp-action="Index" aria-current="@(currentController == "Home" ? "page" : null)"><i class="bi bi-house" aria-hidden="true"></i><span>@T["Home"]</span></a>
+            <a asp-area="" asp-controller="Campus" asp-action="Map" aria-current="@(currentController == "Campus" && currentAction == "Map" ? "page" : null)"><i class="bi bi-compass" aria-hidden="true"></i><span>@T["Start navigating"]</span></a>
+            @if (!guestMode)
+            {
+                <a asp-area="@(UniSphere.Constants.RoleNames.CanLostFound(User) ? "Admin" : "")" asp-controller="LostAndFound" asp-action="Index" aria-current="@(currentController == "LostAndFound" ? "page" : null)"><i class="bi bi-box-seam" aria-hidden="true"></i><span>@T["Lost & Found"]</span></a>
+            }
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-area="@(UniSphere.Constants.RoleNames.CanMaintenance(User) ? "Admin" : "")" asp-controller="Maintenance" asp-action="Index" aria-current="@(currentController == "Maintenance" ? "page" : null)"><i class="bi bi-wrench" aria-hidden="true"></i><span>@T["Maintenance"]</span></a>
+            }
+        </nav>
+    }
+    <partial name="_DeleteConfirmation" />
+    <partial name="_OperationFeedback" />
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script id="ui-translations" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.GetAllStrings(true).ToDictionary(item => item.Name, item => item.Value)))</script>
+    <script src="~/js/preferences.js" asp-append-version="true"></script>
+    <script src="~/js/operation-feedback.js" asp-append-version="true"></script>
+    <script src="~/js/header.js" asp-append-version="true"></script>
+    
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/site-navigation.js" asp-append-version="true"></script>
+    <script src="~/js/home-footer-motion.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

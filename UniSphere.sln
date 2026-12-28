@@ -1,9 +1,19 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-VisualStudioVersion = 17.14.36518.9 d17.14
+VisualStudioVersion = 17.14.36518.9
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UniSphere", "UniSphere\UniSphere.csproj", "{1358D10C-9D2A-44D8-AA91-5930A324E3A3}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UniSphere.LostAndFoundChecks", "tests\UniSphere.LostAndFoundChecks\UniSphere.LostAndFoundChecks.csproj", "{03E2506C-C9E2-40A8-A91B-777F12D53159}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UniSphere.CampusChecks", "tests\UniSphere.CampusChecks\UniSphere.CampusChecks.csproj", "{4DBC493B-32A9-4B02-9A7B-A9DAFC84156A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UniSphere.CampusPathChecks", "tests\UniSphere.CampusPathChecks\UniSphere.CampusPathChecks.csproj", "{FB3E86B9-3DE7-479F-AF67-216FF658978F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UniSphere.MicrosoftAuthChecks", "tests\UniSphere.MicrosoftAuthChecks\UniSphere.MicrosoftAuthChecks.csproj", "{EA12B3BA-634C-44F7-9F3A-EFCBF895BCA1}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -15,9 +25,31 @@ Global
 		{1358D10C-9D2A-44D8-AA91-5930A324E3A3}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{1358D10C-9D2A-44D8-AA91-5930A324E3A3}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{1358D10C-9D2A-44D8-AA91-5930A324E3A3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{03E2506C-C9E2-40A8-A91B-777F12D53159}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{03E2506C-C9E2-40A8-A91B-777F12D53159}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{03E2506C-C9E2-40A8-A91B-777F12D53159}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{03E2506C-C9E2-40A8-A91B-777F12D53159}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4DBC493B-32A9-4B02-9A7B-A9DAFC84156A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4DBC493B-32A9-4B02-9A7B-A9DAFC84156A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4DBC493B-32A9-4B02-9A7B-A9DAFC84156A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4DBC493B-32A9-4B02-9A7B-A9DAFC84156A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FB3E86B9-3DE7-479F-AF67-216FF658978F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FB3E86B9-3DE7-479F-AF67-216FF658978F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EA12B3BA-634C-44F7-9F3A-EFCBF895BCA1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EA12B3BA-634C-44F7-9F3A-EFCBF895BCA1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FB3E86B9-3DE7-479F-AF67-216FF658978F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FB3E86B9-3DE7-479F-AF67-216FF658978F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EA12B3BA-634C-44F7-9F3A-EFCBF895BCA1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EA12B3BA-634C-44F7-9F3A-EFCBF895BCA1}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{03E2506C-C9E2-40A8-A91B-777F12D53159} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{4DBC493B-32A9-4B02-9A7B-A9DAFC84156A} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{FB3E86B9-3DE7-479F-AF67-216FF658978F} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{EA12B3BA-634C-44F7-9F3A-EFCBF895BCA1} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {6EE7738A-812A-4EBB-BE77-E429DFF73C49}

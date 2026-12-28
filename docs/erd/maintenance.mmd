@@ -1,0 +1,108 @@
+---
+title: UniSphere maintenance - EF Core model - 2026-11-04
+config:
+  theme: neutral
+  er:
+    entityPadding: 12
+    nodeSpacing: 35
+    rankSpacing: 60
+---
+erDiagram
+    direction LR
+    AspNetUsers {
+        nvarchar(450) Id PK
+        int AccessFailedCount
+        nvarchar(max) ConcurrencyStamp "NULL"
+        nvarchar(256) Email "NULL"
+        bit EmailConfirmed
+        nvarchar(max) FullName
+        bit LockoutEnabled
+        datetimeoffset LockoutEnd "NULL"
+        nvarchar(256) NormalizedEmail "NULL"
+        nvarchar(256) NormalizedUserName UK "NULL"
+        nvarchar(max) PasswordHash "NULL"
+        nvarchar(max) PhoneNumber "NULL"
+        bit PhoneNumberConfirmed
+        nvarchar(max) SecurityStamp "NULL"
+        nvarchar(64) StudentId UK "NULL"
+        bit TwoFactorEnabled
+        nvarchar(256) UserName "NULL"
+    }
+    Buildings {
+        int Id PK
+        nvarchar(40) Category
+        nvarchar(30) Code UK
+        datetime2 CreatedAt
+        nvarchar(2000) Description
+        nvarchar(500) ImagePath "NULL"
+        bit IsActive
+        float Latitude "NULL"
+        float Longitude "NULL"
+        nvarchar(150) Name
+        bit OfficialNameConfirmed
+        nvarchar(60) ReferenceKey UK "NULL"
+    }
+    MaintenanceNotifications {
+        bigint Id PK
+        datetime2 CreatedAtUtc
+        uniqueidentifier EventId
+        int Kind
+        datetime2 ReadAtUtc "NULL"
+        nvarchar(450) RecipientUserId FK
+        int ReportId FK
+        int Status "NULL"
+    }
+    MaintenanceReportNotes {
+        int Id PK
+        nvarchar(450) AuthorUserId FK
+        nvarchar(2000) Content
+        datetime2 CreatedAtUtc
+        bit IsPublic
+        int ReportId FK
+        uniqueidentifier RequestId
+    }
+    MaintenanceReportPhotos {
+        int Id PK
+        bit CleanupClaimed
+        datetime2 CreatedAtUtc
+        int ReportId FK "NULL"
+        rowversion RowVersion
+        bigint SizeBytes
+        nvarchar(100) StorageKey UK
+        bit UploadCompleted
+    }
+    MaintenanceReports {
+        int Id PK
+        int BuildingId FK
+        int Category
+        datetime2 CreatedAtUtc
+        nvarchar(2000) Description
+        nvarchar(60) Floor "NULL"
+        nvarchar(250) LocationKey "NULL"
+        int LocationType "NULL"
+        nvarchar(450) ReporterUserId FK
+        datetime2 ResolvedAtUtc "NULL"
+        nvarchar(100) RoomNumber "NULL"
+        rowversion RowVersion
+        nvarchar(30) Section "NULL"
+        int Status
+        uniqueidentifier SubmissionId "NULL"
+        datetime2 UpdatedAtUtc "NULL"
+    }
+    MaintenanceStatusHistory {
+        int Id PK
+        datetime2 ChangedAtUtc
+        nvarchar(450) ChangedByUserId FK
+        int NewStatus
+        int PreviousStatus
+        int ReportId FK
+    }
+    AspNetUsers ||..o{ MaintenanceNotifications : "RecipientUserId"
+    MaintenanceReports ||..o{ MaintenanceNotifications : "ReportId"
+    AspNetUsers ||..o{ MaintenanceReportNotes : "AuthorUserId"
+    MaintenanceReports ||..o{ MaintenanceReportNotes : "ReportId"
+    MaintenanceReports |o..o{ MaintenanceReportPhotos : "ReportId"
+    Buildings ||..o{ MaintenanceReports : "BuildingId"
+    AspNetUsers ||..o{ MaintenanceReports : "ReporterUserId"
+    AspNetUsers ||..o{ MaintenanceStatusHistory : "ChangedByUserId"
+    MaintenanceReports ||..o{ MaintenanceStatusHistory : "ReportId"

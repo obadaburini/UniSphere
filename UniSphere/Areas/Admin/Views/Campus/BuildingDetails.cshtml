@@ -1,0 +1,68 @@
+@model BuildingDetailsViewModel
+@using UniSphere.Services
+@{ ViewData["HasBackLink"] = true; var b = Model.Building; var name = T[AdminCampusPresentation.DisplayName(b)].Value; var plusCode = AdminCampusPresentation.PlusCode(b); ViewData["Title"] = name; var sectionsAvailable = ViewBag.EntranceSectionsAvailable is not false; }
+<div class="admin-campus">
+<a asp-action="Index" data-site-back class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to Buildings"]</a>
+<section class="campus-surface campus-details-summary">
+    <h1>@name</h1>
+    <div class="campus-badges"><span class="campus-category">@T[b.Category]</span><span class="badge @(b.IsActive ? "bg-success" : "bg-secondary")">@T[b.IsActive ? "Active" : "Inactive"]</span></div>
+    @if (!string.IsNullOrWhiteSpace(b.Description)) { <p class="text-muted mt-3">@b.Description</p> }
+    <dl class="campus-metadata campus-details-metadata">
+        <div><dt>@T["Primary building code"]</dt><dd><bdi>@b.Code</bdi></dd></div>
+        @if (plusCode != null) { <div><dt>@T["Plus Code"]</dt><dd><bdi>@plusCode</bdi></dd></div> }
+        <div><dt>@T["Coordinates"]</dt><dd><bdi>@(b.Latitude?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? T["Not set"].Value), @(b.Longitude?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? T["Not set"].Value)</bdi></dd></div>
+        <div><dt>@T["Created"]</dt><dd><bdi>@b.CreatedAt.ToString("yyyy-MM-dd") UTC</bdi></dd></div>
+    </dl>
+    <div class="action-toolbar"><a asp-action="EditBuilding" asp-route-id="@b.Id" class="btn btn-primary"><i class="bi bi-pencil" aria-hidden="true"></i> @T["Edit Building"]</a><a asp-controller="CampusDirectory" asp-action="Index" asp-route-buildingId="@b.Id" class="btn btn-outline-primary">@T["Manage Codes / Faculties / Aliases"]</a><form asp-action="SetBuildingActive" asp-route-id="@b.Id" method="post"><input type="hidden" name="isActive" value="@((!b.IsActive).ToString())" /><button class="btn @(b.IsActive ? "btn-outline-danger" : "btn-outline-success")">@T[b.IsActive ? "Deactivate" : "Activate"]</button></form></div>
+</section>
+@if (!b.IsActive) { <p class="alert alert-info">@T["This building is hidden from student Campus pages."]</p> }
+@if (CampusDirectory.BuildingImage(b) is string imagePath) { <img src="@Url.Content(imagePath)" alt="@name" class="campus-upload-preview mb-3" /> }
+<section class="campus-surface" id="campus-entrances" data-paths-url="@Url.Action("List", "CampusPaths", new { area = "" })"><h2>@T["Building entrances"]</h2>
+<p>@T["Select an existing walking node on the map for the entrance. Draw a path to the entrance first if needed."]</p>
+@if (!sectionsAvailable) { <p class="alert alert-info" role="status">@T[CampusEntranceSchema.AdminMessage]</p> }
+@if (TempData["EntranceError"] is string error) { <p class="alert alert-danger" role="alert">@T[error]</p> }
+<form asp-action="SaveEntrance" asp-route-buildingId="@b.Id" method="post" id="entrance-form">
+    <input type="hidden" name="Id" id="entrance-id" value="0" />
+    <label for="entrance-name" class="form-label">@T["Entrance name"]</label>
+    <input name="Name" id="entrance-name" maxlength="150" class="form-control" />
+    <fieldset class="mt-3" aria-describedby="entrance-sections-help" disabled="@(!sectionsAvailable)">
+        <legend class="h6">@T["Sections served by this entrance"]</legend>
+        <p id="entrance-sections-help" class="form-text">@T["Select only verified sections. Unassigned entrances are excluded when a specific section is requested in a multi-section building."]</p>
+        @foreach (var code in NavigatorRoomInput.CodesFor(b))
+        {
+            <label class="form-check form-check-inline"><input class="form-check-input entrance-section" type="checkbox" name="SectionCodes" value="@code" /><bdi>@code</bdi></label>
+        }
+    </fieldset>
+    <label for="entrance-node" class="form-label">@T["Walking node"]</label>
+    <select name="CampusNodeId" id="entrance-node" class="form-select" required>
+        <option value="">@T["Select a walking node"]</option>
+        @foreach (var node in (IEnumerable<UniSphere.Models.Campus.CampusNode>)ViewBag.EntranceNodes)
+        { <option value="@node.Id">@node.Id (@node.Latitude, @node.Longitude)</option> }
+    </select>
+    <label class="form-check mt-2"><input name="IsActive" id="entrance-active" type="checkbox" value="true" checked class="form-check-input" />@T["Active"]</label>
+    <input name="IsActive" type="hidden" value="false" />
+    <div class="action-toolbar mt-2"><button class="btn btn-primary"><i class="bi bi-floppy" aria-hidden="true"></i> @T["Save entrance"]</button><button type="button" id="entrance-new" class="btn btn-outline-secondary"><i class="bi bi-plus-lg" aria-hidden="true"></i> @T["Add entrance"]</button></div>
+</form>
+<ul class="list-unstyled mt-3">
+@foreach (var entrance in (IEnumerable<UniSphere.Models.Campus.CampusEntrance>)ViewBag.Entrances)
+{
+    <li class="mb-2">
+        <span dir="auto">@(string.IsNullOrWhiteSpace(entrance.Name) ? T["Unnamed Entrance"].Value : entrance.Name)</span> — @T[entrance.IsActive ? "Active" : "Inactive"]
+        <span>@T["Sections"]: <bdi>@(!sectionsAvailable ? T["Unavailable until database update"].Value : entrance.Sections.Count == 0 ? T["Unassigned / general"].Value : string.Join(" / ", entrance.Sections.Select(s => s.Code)))</bdi></span>
+        <button type="button" class="btn btn-sm btn-outline-primary entrance-edit" data-id="@entrance.Id" data-name="@entrance.Name" data-node="@entrance.CampusNodeId" data-sections="@System.Text.Json.JsonSerializer.Serialize(entrance.Sections.Select(s => s.Code))" data-active="@entrance.IsActive.ToString().ToLowerInvariant()"><i class="bi bi-pencil" aria-hidden="true"></i> @T["Edit"]</button>
+        <form asp-action="DeleteEntrance" asp-route-buildingId="@b.Id" asp-route-id="@entrance.Id" method="post" class="d-inline" data-confirm-deletion><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash" aria-hidden="true"></i> @T["Delete entrance"]</button></form>
+    </li>
+}
+</ul>
+<script id="campus-entrance-nodes" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(((IEnumerable<UniSphere.Models.Campus.CampusNode>)ViewBag.EntranceNodes).Select(n => new { n.Id, n.Latitude, n.Longitude })))</script>
+</section>
+<section class="campus-surface"><h2>@T["Map location"]</h2>
+
+    <div id="campus-map" class="campus-map" data-satellite-only="true" aria-label="@T["Campus building map"]"></div>
+    <p id="campus-map-status" role="status" class="form-text">@T["Loading map..."]</p>
+    <script id="campus-map-data" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new[] { new { Name = name, b.Code, b.Description, b.Latitude, b.Longitude, buildingUrl = Url.Action("BuildingDetails", new { id = b.Id }) } }))</script>
+
+</section>
+<section class="campus-surface"><h2>@T["Danger Zone"]</h2><p class="text-muted">@T["Delete this building only when no dependent Campus data remains."]</p><a asp-controller="CampusDelete" asp-action="Confirm" asp-route-kind="Building" asp-route-id="@b.Id" class="btn btn-outline-danger"><i class="bi bi-trash" aria-hidden="true"></i> @T["Delete Building"]</a></section>
+</div>
+@section Scripts { <script src="~/js/campus-entrances.js" asp-append-version="true"></script><partial name="~/Areas/Admin/Views/Campus/_AdminMapScripts.cshtml" /> }

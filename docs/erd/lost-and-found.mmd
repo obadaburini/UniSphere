@@ -1,0 +1,59 @@
+---
+title: UniSphere lost-and-found - EF Core model - 2026-11-04
+config:
+  theme: neutral
+  er:
+    entityPadding: 12
+    nodeSpacing: 35
+    rankSpacing: 60
+---
+erDiagram
+    direction LR
+    AspNetUsers {
+        nvarchar(450) Id PK
+        int AccessFailedCount
+        nvarchar(max) ConcurrencyStamp "NULL"
+        nvarchar(256) Email "NULL"
+        bit EmailConfirmed
+        nvarchar(max) FullName
+        bit LockoutEnabled
+        datetimeoffset LockoutEnd "NULL"
+        nvarchar(256) NormalizedEmail "NULL"
+        nvarchar(256) NormalizedUserName UK "NULL"
+        nvarchar(max) PasswordHash "NULL"
+        nvarchar(max) PhoneNumber "NULL"
+        bit PhoneNumberConfirmed
+        nvarchar(max) SecurityStamp "NULL"
+        nvarchar(64) StudentId UK "NULL"
+        bit TwoFactorEnabled
+        nvarchar(256) UserName "NULL"
+    }
+    LostAndFoundItems {
+        int Id PK
+        nvarchar(200) CardOwnerFaculty "NULL"
+        nvarchar(200) CardOwnerMajor "NULL"
+        nvarchar(200) CardOwnerName "NULL"
+        nvarchar(9) CardOwnerUniversityNumber "NULL"
+        datetime2 CreatedAt
+        nvarchar(2000) Description "NULL"
+        nvarchar(200) FoundLocation
+        nvarchar(160) ImagePath
+        bit IsUniversityCard
+        rowversion RowVersion
+        int SecurityOfficeId FK "NULL"
+        int Status
+        nvarchar(254) StudentUniversityNumber
+        datetime2 UpdatedAt "NULL"
+        nvarchar(450) UserId FK
+    }
+    SecurityOffices {
+        int Id PK
+        nvarchar(150) Faculty "NULL"
+        bit IsActive
+        float Latitude "NULL"
+        float Longitude "NULL"
+        nvarchar(120) Name UK
+        nvarchar(60) RoomCode "NULL"
+    }
+    SecurityOffices |o..o{ LostAndFoundItems : "SecurityOfficeId"
+    AspNetUsers ||..o{ LostAndFoundItems : "UserId"

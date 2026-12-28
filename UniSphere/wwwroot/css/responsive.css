@@ -1,0 +1,17 @@
+/* Shared layout safety: retain page composition, maps and photo aspect ratios. */
+.site-main,.site-main>.row,.row>*,.card,.card-body,fieldset,.input-group { min-width:0; }
+.site-main img:not(.leaflet-tile):not(.leaflet-marker-icon):not(.leaflet-marker-shadow) { max-width:100%; }
+.site-main :is(input,select,textarea) { max-width:100%; }
+.site-main :is(dd,.detail-value,.validation-summary-errors,.field-validation-error) { overflow-wrap:anywhere; }
+.section-title-row,.page-heading,.action-toolbar { flex-wrap:wrap; }
+.table-responsive { max-width:100%; overscroll-behavior-inline:contain; }
+.table-responsive:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
+@media(max-width:575px) {
+    .site-main .btn,.preferences-controls button { min-height:44px; }
+    .site-main .btn { white-space:normal; }
+    .section-title-row { align-items:stretch; gap:14px; }
+    .site-main .card-body { overflow-wrap:anywhere; }
+    .site-main :is(.form-control,.form-select) { font-size:1rem; }
+    .site-main .input-group>.form-control { min-width:0; }
+    .workspace-links { flex-wrap:wrap; }
+}

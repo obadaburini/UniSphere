@@ -1,0 +1,19 @@
+@{
+    Layout = "/Views/Shared/_Layout.cshtml";
+    ViewData["StandaloneAuth"] = true;
+    ViewData["AuthBackground"] = true;
+}
+<link rel="stylesheet" href="~/css/auth-entry.css" asp-append-version="true" />
+<div class="auth-reference-card">
+    <section class="auth-image-panel" aria-label="@T["Zarqa University"]">
+        <img src="~/images/campus/zarqa-university-gate.jpg" alt="@T["The main entrance to Zarqa University"]" width="1080" height="624" fetchpriority="high" />
+        <div class="auth-image-caption"><h2>@T["Your guide to an easier university life."]</h2><p>@T["Explore university services in one place."]</p></div>
+    </section>
+    <section class="auth-entry-form" aria-label="@ViewData["Title"]">
+        <a class="auth-brand auth-entry-brand" asp-area="" asp-controller="Home" asp-action="Index"><span>UniSphere</span><i class="bi bi-mortarboard-fill" aria-hidden="true"></i></a>
+        <div class="auth-entry-fields">@RenderBody()</div>
+    </section>
+</div>
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

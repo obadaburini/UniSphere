@@ -1,0 +1,78 @@
+@model UniSphere.Models.LostAndFound.LostAndFoundItem
+@inject Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource> T
+@{ ViewData["HasBackLink"] = true;
+    ViewData["Title"] = T["Found item #{0}", Model.Id].Value;
+    var uploaderNumber = UniSphere.Services.StudentEmail.StudentNumber(Model.User);
+    var email = UniSphere.Services.LostAndFound.UniversityCardContact.Email(Model.CardOwnerUniversityNumber);
+    var greeting = string.IsNullOrWhiteSpace(Model.CardOwnerName) ? T["Hello,"].Value : T["Hello {0},", Model.CardOwnerName].Value;
+    var message = greeting + "\n" + T["Your university card has been found and is registered in the UniSphere Lost & Found system."].Value
+        + "\n" + T["Please contact the responsible office to arrange collection."].Value + "\n" + T["Thank you."].Value;
+}
+<link rel="stylesheet" href="~/css/lost-and-found.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/security-offices.css" asp-append-version="true" />
+<header class="admin-page-header">
+    <div><a asp-action="Index" data-site-back class="back-link mb-2"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to reports"]</a><h1>@ViewData["Title"]</h1>
+    <div class="d-flex flex-wrap gap-2"><span class="badge rounded-pill lf-type">@(Model.IsUniversityCard ? T["University ID Card"] : T["Found Item"])</span><span class="badge rounded-pill bg-light text-dark border">@T[Model.Status.ToString()]</span></div></div>
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary"><i class="bi bi-pencil" aria-hidden="true"></i> @T["Edit"]</a>
+</header>
+<div class="admin-panel">
+    <div class="admin-details-grid">
+        <section aria-label="@T["Item image"]">
+            <div class="lf-detail-media">
+                @if (Model.IsUniversityCard) { <img src="@Url.Action("CardImage", new { id = Model.Id })" alt="@T["Found university ID card (Admin only)"]" class="lf-detail-image" /> }
+                else { <img src="@Url.Action("Image", new { id = Model.Id })" alt="@T["Found item"]" class="lf-detail-image" /> }
+            </div>
+        </section>
+        <div>
+            <section class="mb-4 pb-3 border-bottom" aria-labelledby="submitted-by-heading">
+                <h2 id="submitted-by-heading">@T["Submitted By"]</h2>
+                <dl class="admin-detail-facts">
+                    <dt>@T["Full name"]</dt><dd>@(string.IsNullOrWhiteSpace(Model.User?.FullName) ? "—" : Model.User.FullName)</dd>
+                    <dt>@T["Uploader Student Number"]</dt><dd><span dir="ltr">@(uploaderNumber ?? "—")</span></dd>
+                    @if (!string.IsNullOrWhiteSpace(Model.User?.Email))
+                    {
+                        <dt>@T["Student university email"]</dt><dd><span dir="ltr">@Model.User.Email</span></dd>
+                    }
+                </dl>
+            </section>
+            @if (Model.IsUniversityCard)
+            {
+                <section class="mb-4"><h2>@T["Card Owner"]</h2><dl class="admin-detail-facts">
+                    <dt>@T["Name"]</dt><dd>@Model.CardOwnerName</dd>
+                    <dt>@T["Student Number"]</dt><dd>@Model.CardOwnerUniversityNumber</dd>
+                    <dt>@T["Major"]</dt><dd>@Model.CardOwnerMajor</dd>
+                    @if (!string.IsNullOrWhiteSpace(Model.CardOwnerFaculty)) { <dt>@T["Faculty"]</dt><dd>@Model.CardOwnerFaculty</dd> }
+                </dl></section>
+            }
+            <h2>@T["Report details"]</h2>
+            <dl class="admin-detail-facts">
+                <dt>@T["Found location"]</dt><dd>@Model.FoundLocation</dd>
+
+                <dt>@T["Description (optional)"]</dt><dd class="lf-description">@Model.Description</dd>
+                <dt>@T["Status"]</dt><dd>@T[Model.Status.ToString()]</dd>
+                <dt>@T["Created (UTC)"]</dt><dd>@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
+            </dl>
+        </div>
+    </div>
+    <partial name="~/Views/LostAndFound/_SecurityOfficeDetails.cshtml" model="@(new UniSphere.ViewModels.LostAndFound.SecurityOfficeDetails(Model.Id, Model.SecurityOffice?.Name, Model.SecurityOffice?.RoomCode, Model.SecurityOffice?.Faculty, Model.SecurityOffice?.Latitude, Model.SecurityOffice?.Longitude))" />
+    @if (Model.IsUniversityCard && email != null)
+    {
+        <section class="admin-contact" data-card-contact aria-labelledby="contact-heading">
+            <h2 id="contact-heading">@T["Contact card owner"]</h2>
+            <div class="lf-contact"><span>@T["Student university email"] <strong dir="ltr">@email</strong></span><a href="@UniSphere.Services.LostAndFound.UniversityCardContact.TeamsUrl(Model.CardOwnerUniversityNumber, message)" target="_blank" rel="noopener noreferrer" class="btn btn-primary"><i class="bi bi-microsoft-teams" aria-hidden="true"></i> @T["Open in Microsoft Teams"]</a></div>
+            <label class="form-label" for="card-contact-message">@T["Prepared message"]</label>
+            <textarea id="card-contact-message" class="form-control mb-3" rows="5" readonly data-contact-message>@message</textarea>
+            <p class="small text-secondary">@T["If Teams does not insert the draft, copy this message and paste it into the conversation."]</p>
+            <button type="button" class="btn btn-outline-primary" data-copy-message data-copied="@T["Message copied."]" data-copy-failed="@T["Select and copy the message manually."]"><i class="bi bi-copy" aria-hidden="true"></i> @T["Copy Message"]</button>
+            <span class="small ms-2" role="status" aria-live="polite" data-copy-status></span>
+        </section>
+    }
+    @if (Model.Status == UniSphere.Models.LostAndFound.LostAndFoundStatus.Available)
+    {
+        <div class="admin-actions">
+            <form asp-action="Delivered" asp-route-id="@Model.Id" method="post"><button type="submit" class="btn btn-success"><i class="bi bi-check2" aria-hidden="true"></i> @T["Mark Delivered"]</button></form>
+        </div>
+    }
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="admin-danger-zone" data-confirm-deletion><p>@T["Delete this report and its image permanently?"]</p><button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash" aria-hidden="true"></i> @T["Delete report"]</button></form>
+</div>
+@section Scripts { <script src="~/js/admin-card-contact.js" asp-append-version="true"></script> }

@@ -1,0 +1,85 @@
+---
+title: UniSphere campus - EF Core model - 2026-11-04
+config:
+  theme: neutral
+  er:
+    entityPadding: 12
+    nodeSpacing: 35
+    rankSpacing: 60
+---
+erDiagram
+    direction LR
+    BuildingAliases {
+        int Id PK
+        int BuildingId FK
+        bit IsActive
+        nvarchar(150) Name
+        nvarchar(80) SeedKey "NULL"
+    }
+    BuildingCodes {
+        int Id PK
+        int BuildingId FK
+        bit IsActive
+        nvarchar(80) SeedKey "NULL"
+        nvarchar(30) Value UK
+    }
+    BuildingContents {
+        int Id PK
+        int BuildingId FK
+        bit IsActive
+        nvarchar(150) Name
+        nvarchar(80) SeedKey "NULL"
+        int Type
+    }
+    Buildings {
+        int Id PK
+        nvarchar(40) Category
+        nvarchar(30) Code UK
+        datetime2 CreatedAt
+        nvarchar(2000) Description
+        nvarchar(500) ImagePath "NULL"
+        bit IsActive
+        float Latitude "NULL"
+        float Longitude "NULL"
+        nvarchar(150) Name
+        bit OfficialNameConfirmed
+        nvarchar(60) ReferenceKey UK "NULL"
+    }
+    CampusEdges {
+        int Id PK
+        datetime2 CreatedAt
+        float DistanceMeters
+        int EndNodeId FK
+        bit IsActive
+        bit IsStairs
+        int StartNodeId FK
+    }
+    CampusEntrances {
+        int Id PK
+        int BuildingId FK
+        int CampusNodeId FK
+        bit IsActive
+        nvarchar(150) Name "NULL"
+    }
+    CampusEntranceSections {
+        int CampusEntranceId PK, FK
+        nvarchar(30) Code PK
+    }
+    CampusNodes {
+        int Id PK
+        datetime2 CreatedAt
+        bit IsActive
+        float Latitude
+        float Longitude
+    }
+    CampusSeedExclusions {
+        nvarchar(160) Key PK
+    }
+    Buildings ||..o{ BuildingAliases : "BuildingId"
+    Buildings ||..o{ BuildingCodes : "BuildingId"
+    Buildings ||..o{ BuildingContents : "BuildingId"
+    CampusNodes ||..o{ CampusEdges : "EndNodeId"
+    CampusNodes ||..o{ CampusEdges : "StartNodeId"
+    Buildings ||..o{ CampusEntrances : "BuildingId"
+    CampusNodes ||..o{ CampusEntrances : "CampusNodeId"
+    CampusEntrances ||--o{ CampusEntranceSections : "CampusEntranceId"

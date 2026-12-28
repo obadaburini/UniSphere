@@ -1,0 +1,18 @@
+@model UniSphere.ViewModels.LostAndFound.SecurityOfficeForm
+@inject Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource> T
+<div class="mb-3"><label asp-for="Name" class="form-label">@T["Office name"]</label><input asp-for="Name" class="form-control" required maxlength="120" /><span asp-validation-for="Name" class="text-danger"></span></div>
+<div class="row g-3 mb-3">
+    <div class="col-12 col-md-6"><label asp-for="RoomCode" class="form-label">@T["Room code"] <span class="text-secondary">@T["(optional)"]</span></label><input asp-for="RoomCode" class="form-control" maxlength="60" dir="auto" /><span asp-validation-for="RoomCode" class="text-danger"></span></div>
+    <div class="col-12 col-md-6"><label asp-for="Faculty" class="form-label">@T["Faculty / College"] <span class="text-secondary">@T["(optional)"]</span></label><input asp-for="Faculty" class="form-control" maxlength="150" dir="auto" /><span asp-validation-for="Faculty" class="text-danger"></span></div>
+</div>
+<fieldset class="mb-3">
+    <legend class="h6">@T["Exact office location"]</legend>
+    <p id="office-map-help" class="form-text">@T["Click the map to select the office. Click again to move the marker, or pan with the keyboard and use the map center."]</p>
+    <input asp-for="Latitude" type="hidden" value="@Model.Latitude?.ToString("R", System.Globalization.CultureInfo.InvariantCulture)" />
+    <input asp-for="Longitude" type="hidden" value="@Model.Longitude?.ToString("R", System.Globalization.CultureInfo.InvariantCulture)" />
+    <div id="security-office-picker" class="security-office-map" aria-label="@T["Exact office location"]" aria-describedby="office-map-help" data-select-location></div>
+    <p id="office-map-status" class="form-text" role="status">@T["Select the exact office location on the map."]</p>
+    <span asp-validation-for="Latitude" class="text-danger"></span><span asp-validation-for="Longitude" class="text-danger"></span>
+    <button type="button" class="btn btn-outline-secondary btn-sm" data-office-map-center>@T["Use map center"]</button>
+</fieldset>
+<div class="form-check mb-4"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label">@T["Active"]</label></div>

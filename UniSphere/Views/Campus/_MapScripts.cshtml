@@ -1,0 +1,14 @@
+<script src="~/lib/gsap/gsap.min.js" asp-append-version="true"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@if (!string.IsNullOrWhiteSpace(Configuration["GoogleMaps:ApiKey"]))
+{
+    <script src="~/js/campus-google-loader.js" asp-append-version="true"></script>
+    <script src="~/lib/googlemutant/Leaflet.GoogleMutant.js" asp-append-version="true"></script>
+    <script src="https://maps.googleapis.com/maps/api/js?key=@(Uri.EscapeDataString(Configuration["GoogleMaps:ApiKey"]!))&amp;loading=async&amp;callback=campusGoogleReady" async></script>
+}
+<script src="~/js/campus-location.js" asp-append-version="true"></script>
+<script id="campus-path-config" src="~/js/campus-paths.js" asp-append-version="true" data-is-admin="@(UniSphere.Constants.RoleNames.CanCampus(User).ToString().ToLowerInvariant())" data-list-url="@Url.Action("List", "CampusPaths", new { area = "" })"></script>
+<script src="~/js/campus-map-layers.js" asp-append-version="true"></script>
+<script src="~/js/campus-map.js" asp-append-version="true"></script>

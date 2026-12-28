@@ -1,0 +1,43 @@
+@model List<UniSphere.Models.LostAndFound.LostAndFoundItem>
+@{ ViewData["Title"] = T["Lost and Found management"].Value; }
+<link rel="stylesheet" href="~/css/lost-and-found.css" asp-append-version="true" />
+<div class="section-title-row admin-page-header"><div><span class="eyebrow">@T["Lost & Found"] · @T["Admin"]</span><h1>@T["Manage reports"]</h1><p>@T["Review found items, identify card owners, and record deliveries."]</p></div><a asp-action="Setup" class="btn btn-outline-primary"><i class="bi bi-building" aria-hidden="true"></i> @T["Manage Security Offices"]</a></div>
+<form method="get" asp-action="Index" class="card shadow-sm p-3 mb-4"><div class="row g-3 align-items-end">
+<div class="col-12 col-lg-6"><label for="search" class="form-label">@T["Search by item ID, reporting student number, or card-owner number"]</label><input id="search" name="search" value="@ViewData["Search"]" class="form-control" placeholder="@T["Enter an ID or university number"]" /></div>
+<div class="col-6 col-lg-2"><label for="report-type" class="form-label">@T["Item type"]</label><select id="report-type" name="type" class="form-select">@foreach (var option in new[] { ("all", "All"), ("cards", "University ID Cards"), ("items", "Other Found Items") }) { <option value="@option.Item1" selected="@((ViewData["Type"] as string ?? "all") == option.Item1)">@T[option.Item2]</option> }</select></div>
+<div class="col-6 col-lg-2"><label for="report-sort" class="form-label">@T["Date sorting"]</label><select id="report-sort" name="sort" class="form-select">@foreach (var option in new[] { ("newest", "Newest First"), ("oldest", "Oldest First") }) { <option value="@option.Item1" selected="@((ViewData["Sort"] as string ?? "newest") == option.Item1)">@T[option.Item2]</option> }</select></div>
+<div class="col-12 col-lg-2"><button type="submit" class="btn btn-primary w-100"><i class="bi bi-search" aria-hidden="true"></i> @T["Search"]</button></div></div></form>
+@if (Model.Count == 0) { <div class="empty-state"><i class="bi bi-search" aria-hidden="true"></i><h2 class="h5">@T["No reports found"]</h2><p class="text-secondary mb-0">@T["Try another search or return later for new reports."]</p><a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-x-lg" aria-hidden="true"></i> @T["Clear Filters"]</a></div> }
+@inject Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource> T
+
+<div class="row g-3">
+@foreach (var item in Model)
+{
+    <div class="col-12 col-md-6 col-xl-4"><article class="card shadow-sm h-100 lf-card" aria-labelledby="item-@item.Id">
+        <img src="@(item.IsUniversityCard ? Url.Action("CardImage", new { id = item.Id }) : Url.Action("Image", new { id = item.Id }))" alt="@(item.IsUniversityCard ? T["University ID card (Admin only)"].Value : T["Found Item"].Value) #@item.Id" class="lf-media" loading="lazy" />
+        <div class="card-body d-flex flex-column p-3">
+            <div class="d-flex flex-wrap gap-2 mb-2"><span class="badge rounded-pill lf-type">@(item.IsUniversityCard ? T["University ID Card"].Value : T["Found Item"].Value)</span><span class="badge rounded-pill status-badge" data-status="@item.Status">@T[item.Status.ToString()]</span></div>
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-2"><h2 class="h6 mb-0" id="item-@item.Id">@T["Item"] #@item.Id</h2><span class="small text-secondary">@item.CreatedAt.ToString("dd MMM yyyy")</span></div>
+            <p class="small mb-2"><span class="text-secondary">@T["Reported By"]</span> <strong>@item.StudentUniversityNumber</strong></p>
+            @if (item.IsUniversityCard)
+            {
+                <dl class="lf-card-owner"><dt>@T["Name"]</dt><dd>@item.CardOwnerName</dd><dt>@T["Major"]</dt><dd>@item.CardOwnerMajor</dd><dt>@T["Faculty"]</dt><dd>@item.CardOwnerFaculty</dd></dl>
+            }
+            else { <div class="lf-card-owner" aria-hidden="true"></div> }
+
+            <dl class="lf-card-facts"><dt>@T["Found location"]</dt><dd>@item.FoundLocation</dd><dt>@T["Security office"]</dt><dd class="mb-0">@(item.SecurityOffice?.Name ?? T["Not specified"].Value)</dd></dl>
+            <div class="lf-card-actions lf-card-actions-admin mt-auto pt-2 border-top">
+                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-eye" aria-hidden="true"></i> @T["Details"]</a>
+                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil" aria-hidden="true"></i> @T["Edit"]</a>
+                @if (item.Status == UniSphere.Models.LostAndFound.LostAndFoundStatus.Available)
+                {
+                    <form asp-action="Delivered" asp-route-id="@item.Id" method="post"><button type="submit" class="btn btn-outline-success btn-sm">@T["Mark as Delivered"]</button></form>
+                }
+                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="lf-card-delete" data-confirm-deletion><button type="submit" class="btn btn-outline-danger btn-sm" aria-label="@T["Delete"] @item.Id"><i class="bi bi-trash" aria-hidden="true"></i> @T["Delete"]</button></form>
+            </div>
+        </div>
+    </article></div>
+}
+</div>
+
+<partial name="_ListPagination" />

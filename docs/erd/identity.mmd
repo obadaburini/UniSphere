@@ -1,0 +1,85 @@
+---
+title: UniSphere identity - EF Core model - 2026-11-04
+config:
+  theme: neutral
+  er:
+    entityPadding: 12
+    nodeSpacing: 35
+    rankSpacing: 60
+---
+erDiagram
+    direction LR
+    AspNetRoleClaims {
+        int Id PK
+        nvarchar(max) ClaimType "NULL"
+        nvarchar(max) ClaimValue "NULL"
+        nvarchar(450) RoleId FK
+    }
+    AspNetRoles {
+        nvarchar(450) Id PK
+        nvarchar(max) ConcurrencyStamp "NULL"
+        nvarchar(256) Name "NULL"
+        nvarchar(256) NormalizedName UK "NULL"
+    }
+    AspNetUserClaims {
+        int Id PK
+        nvarchar(max) ClaimType "NULL"
+        nvarchar(max) ClaimValue "NULL"
+        nvarchar(450) UserId FK
+    }
+    AspNetUserLogins {
+        nvarchar(450) LoginProvider PK
+        nvarchar(450) ProviderKey PK
+        nvarchar(max) ProviderDisplayName "NULL"
+        nvarchar(450) UserId FK
+    }
+    AspNetUserRoles {
+        nvarchar(450) UserId PK, FK
+        nvarchar(450) RoleId PK, FK
+    }
+    AspNetUsers {
+        nvarchar(450) Id PK
+        int AccessFailedCount
+        nvarchar(max) ConcurrencyStamp "NULL"
+        nvarchar(256) Email "NULL"
+        bit EmailConfirmed
+        nvarchar(max) FullName
+        bit LockoutEnabled
+        datetimeoffset LockoutEnd "NULL"
+        nvarchar(256) NormalizedEmail "NULL"
+        nvarchar(256) NormalizedUserName UK "NULL"
+        nvarchar(max) PasswordHash "NULL"
+        nvarchar(max) PhoneNumber "NULL"
+        bit PhoneNumberConfirmed
+        nvarchar(max) SecurityStamp "NULL"
+        nvarchar(64) StudentId UK "NULL"
+        bit TwoFactorEnabled
+        nvarchar(256) UserName "NULL"
+    }
+    AspNetUserTokens {
+        nvarchar(450) UserId PK, FK
+        nvarchar(450) LoginProvider PK
+        nvarchar(450) Name PK
+        nvarchar(max) Value "NULL"
+    }
+    EmailOtpChallenges {
+        bigint Id PK
+        nvarchar(512) CodeHash
+        datetimeoffset CreatedAtUtc
+        int DeliveryState
+        datetimeoffset ExpiresAtUtc
+        int FailedAttemptCount
+        int Purpose
+        datetimeoffset ResetGrantExpiresAtUtc "NULL"
+        nvarchar(64) ResetGrantHash "NULL"
+        datetimeoffset UsedAtUtc "NULL"
+        nvarchar(450) UserId FK
+        rowversion Version
+    }
+    AspNetRoles ||..o{ AspNetRoleClaims : "RoleId"
+    AspNetUsers ||..o{ AspNetUserClaims : "UserId"
+    AspNetUsers ||..o{ AspNetUserLogins : "UserId"
+    AspNetRoles ||--o{ AspNetUserRoles : "RoleId"
+    AspNetUsers ||--o{ AspNetUserRoles : "UserId"
+    AspNetUsers ||--o{ AspNetUserTokens : "UserId"
+    AspNetUsers ||..o{ EmailOtpChallenges : "UserId"

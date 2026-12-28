@@ -1,0 +1,2 @@
+@model UniSphere.Services.CampusDestination
+@if (Model.BuildingId.HasValue) { <a asp-area="" asp-controller="Campus" asp-action="Map" asp-route-buildingId="@Model.BuildingId" class="btn btn-primary">@T["Navigate on Campus"] <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a> }

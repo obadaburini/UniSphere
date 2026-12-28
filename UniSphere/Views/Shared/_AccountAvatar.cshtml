@@ -1,0 +1,8 @@
+@model UniSphere.Models.ApplicationUser
+<span class="account-avatar" aria-hidden="true">
+    <img src="~/images/default-avatar.svg" alt="" width="128" height="128" class="account-default-avatar" />
+    @if (Model?.ProfileImagePath != null)
+    {
+        <img src="@Url.Action("ProfilePhoto", "Account", new { area = "", v = System.IO.Path.GetFileNameWithoutExtension(Model.ProfileImagePath) })" alt="" data-account-photo />
+    }
+</span>

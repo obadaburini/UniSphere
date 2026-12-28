@@ -1,0 +1,33 @@
+# Audit changes: operating and validating safely
+
+Run `powershell -ExecutionPolicy Bypass -File tools/run-audit-checks.ps1` from the repository. Add `-Browser` for the installed Chrome browser checks. The runner stops on the first failing native command. These projects are executable checks; `dotnet test` does not execute them. LocalDB is required. Tests use disposable uniquely named databases, synthetic images, fake OCR HTTP transports, and recording SMTP/blob services. Do not substitute a shared connection or run development migration/SMTP self-send modes.
+
+## Explicit administrator bootstrap
+
+Normal startup creates missing role definitions and retains existing campus seeding. It no longer creates, promotes, renames, confirms, or resets administrators. To provision a **new** administrator, securely configure `AdminSeed:Email`, `AdminSeed:FullName`, and `AdminSeed:Password`, then deliberately run `dotnet run --project UniSphere -- --seed-admin-only` against the intended database. This operation is for the operator; it was not executed against shared data during this audit.
+
+For any existing account, including a legacy administrator, review the user's immutable Identity `Id` and role assignments. Explicitly set `AdminSeed:ApprovedUserId` to that ID for an approved promotion, then run the same command. The ID selects the account; the email alone cannot authorize promotion. The command adds missing Admin/SuperAdmin assignments only and preserves existing password hashes, email, username, confirmation and other roles. Repeated approval of the same ID is idempotent. An existing-email collision without an approved ID fails closed. Remove provisioning secrets and approval configuration afterward. No automatic legacy-account migration runs at startup.
+
+## OTP delivery protocol
+
+Apply `AddOtpDeliveryState` before running the changed application. Existing challenges receive `LegacyAccepted` (0) and retain their previous expiry/attempt limits. New issuance commits a hashed challenge as `Pending` before calling SMTP, outside the SQL transaction. Provider acceptance conditionally changes only that issuance to `Accepted`; rejection/cancellation changes it to `Failed`. Pending and failed challenges cannot verify. Completion compares the original salted hash, so an out-of-order completion cannot overwrite a newer issuance. No plaintext OTP or email payload is queued.
+
+After a crash or uncertain send, the user requests a new code after the persisted one-minute issuance cooldown. This replaces the old challenge and any reset grant. There is no automatic resend of a plaintext code after restart. HTTP cooldown and IP limits still apply. SMTP acceptance does not prove inbox delivery. Public recovery responses and views use the same neutral guidance for eligible, missing, ineligible, throttled and failed-send outcomes. Request timing has not been equalized or claimed to be indistinguishable.
+
+## Image cleanup
+
+Apply `AddImageCleanupOutbox` before deployment. A storage key is reserved in an independent committed cleanup job **before** upload. Unassociated reservations become eligible after one hour. Final report association locks that reservation and removes it in the same transaction as the report change; if a worker has already removed it, the report write aborts. Replacement and deletion enqueue the previous key transactionally. A serializable worker locks a job, checks references, and only deletes unreferenced images. Missing blobs count as success; failures retain the job with bounded retry backoff. The minute worker processes at most 25 jobs per batch. Failed report writes accelerate their reservation for cleanup. A crash during external upload can leave a reservation until the grace period; it cannot lose cleanup intent.
+
+Follow-up correction: also review and apply AddImageCleanupClaims only after an approved maintenance window. The worker now commits an irreversible DeletionClaimed flag before external deletion; report association rejects claimed or unfinished reservations. UploadCompleted is set only after an acknowledged successful upload. A deletion begun before completion retains its claim so a later pass removes any late bytes. Storage deletion runs outside the SQL transaction. Unknown/canceled/crashed uploads retain tombstones for retry and operational review; they are not automatically declared complete after a guessed timeout. Legacy jobs receive UploadCompleted=false conservatively. Stop all old writers/workers and reconcile in-flight uploads before deployment; mixed old/new protocol instances are unsupported. Downgrading the claim columns loses safety state and requires a separate reviewed rollback plan. See AUDIT_FOLLOWUP_2026-10-28.md for the reproduced race and current checks.
+
+## OCR review drafts and diagnostics
+
+Current code uses a single-process bounded memory cache: twenty-minute absolute TTL, 50 MiB total image budget, random tokens bound to reporter and item, removal after successful confirmation. The deployment documentation does not establish a requirement for multiple replicas. This change keeps the current single-process deployment contract and adds no Redis or external service. Restart, eviction, expiry, or routing to another process loses the draft: the existing localized message directs the user to upload again. Sticky sessions do not make drafts durable. A future multi-replica requirement must provide a protected shared store before rollout.
+
+OCR logs include phase, category, elapsed milliseconds and an opaque trace ID. Categories distinguish configuration, authentication, network/HTTP, provider operation, provider timeout, user cancellation and response analysis. They exclude images, field values, URLs/credentials, provider bodies and exception messages. Request cancellation is propagated.
+
+## Dependency and release requirement
+
+ImageSharp 3.1.12 and transitive Pkcs 8.0.1 were flagged by NuGet advisories. The compatible updates are ImageSharp 3.2.0 and an explicit Pkcs 8.0.2 pin, retaining .NET 8. The general NU1902/NU1903 suppression is removed. Relevant upstream advisories: [ImageSharp](https://github.com/advisories/GHSA-jjfr-hcj7-qf5w), [Pkcs](https://github.com/advisories/GHSA-846f-f764-76mx). ImageSharp 3.2.0 warns that Release requires a valid Six Labors license. Supply an appropriate license through the vendor-supported configuration before release; no license bypass or vulnerability suppression is added.
+
+For the private graduation-project licensing path, current published costs and the issued-key environment configuration, see IMAGESHARP_LICENSE_SETUP.md. Release remains blocked until the owner obtains and supplies a valid vendor-issued license.

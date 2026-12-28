@@ -1,0 +1,110 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using UniSphere.Data;
+using UniSphere.Models;
+using UniSphere.Models.Campus;
+using UniSphere.Models.LostAndFound;
+using UniSphere.Services;
+using UniSphere.Services.Email;
+using UniSphere.Services.LostAndFound;
+
+var checks=0;
+void Check(bool ok,string label){if(!ok)throw new Exception(label);checks++;Console.WriteLine("PASS: "+label);}
+var database="UniSphereNavigationChecks_"+Guid.NewGuid().ToString("N");
+var builder=WebApplication.CreateBuilder(new WebApplicationOptions{ApplicationName=typeof(UniSphere.Controllers.AccountController).Assembly.GetName().Name,ContentRootPath=Path.Combine(Directory.GetCurrentDirectory(),"UniSphere"),EnvironmentName="Development"});
+builder.Logging.ClearProviders();
+builder.Services.AddUniSphereLocalization();builder.Services.AddControllersWithViews();builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
+builder.Services.AddDbContext<ApplicationDbContext>(o=>o.UseSqlServer(@"Server=(localdb)\MSSQLLocalDB;Database="+database+";Trusted_Connection=True;TrustServerCertificate=True"));
+builder.Services.AddIdentity<ApplicationUser,IdentityRole>(o=>{o.User.RequireUniqueEmail=true;o.Lockout.MaxFailedAccessAttempts=5;o.Lockout.DefaultLockoutTimeSpan=TimeSpan.FromHours(1);})
+ .AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders().AddSignInManager<StudentSignInManager>();
+builder.Services.ConfigureApplicationCookie(o=>{AuthenticationSessionPolicy.Configure(o);o.LoginPath="/Account/Login";o.Events.OnValidatePrincipal=StudentAuthentication.ValidateCookieAsync;});
+builder.Services.Configure<SecurityStampValidatorOptions>(o=>o.ValidationInterval=TimeSpan.Zero);
+builder.Services.AddScoped<StudentAuthEmailService>();builder.Services.AddSingleton<StudentEmailCooldown>();builder.Services.AddSingleton<IEmailSender,NoMail>();
+builder.Services.AddSingleton<ILostAndFoundImageStorage,NoImages>();builder.Services.AddSingleton<IUniversityCardReader,NoReader>();builder.Services.AddScoped<LostAndFoundWorkflow>();
+builder.Services.AddScoped<CampusDirectory>();builder.Services.AddScoped<CampusRoutingService>();builder.Services.AddScoped<SecurityOfficeNavigation>();
+await using var app=builder.Build();app.UseRouting();app.UseRequestLocalization();app.UseAuthentication();app.UseAuthorization();
+app.MapControllerRoute("areas","{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");app.MapControllerRoute("default","{controller=Home}/{action=Index}/{id?}");
+app.MapGet("/session-state",async(HttpContext http)=>{var auth=await http.AuthenticateAsync(IdentityConstants.ApplicationScheme);return Results.Json(new{auth.Properties!.IsPersistent,auth.Properties.ExpiresUtc});}).RequireAuthorization();
+app.Urls.Add("http://127.0.0.1:0");
+await using var scope=app.Services.CreateAsyncScope();var db=scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();bool created=false;
+try{
+ Check(database.StartsWith("UniSphereNavigationChecks_")&&Guid.TryParseExact(database[26..],"N",out _),"Disposable database guard");
+ await db.Database.EnsureCreatedAsync();created=true;
+ var users=scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();var roles=scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+ foreach(var role in new[]{"Student","LostFoundAdmin","CampusAdmin","SuperAdmin"})await roles.CreateAsync(new IdentityRole(role));
+ const string password="FixturePassword123!";
+ async Task<ApplicationUser> User(string name,string role,bool verified=true){var user=new ApplicationUser{FullName=name,UserName=name+"@example.invalid",Email=name+"@example.invalid",StudentId=role=="Student"?(verified?"202300001":"202300002"):null,EmailConfirmed=verified,LockoutEnabled=true};Check((await users.CreateAsync(user,password)).Succeeded,"Create isolated "+role);await users.AddToRoleAsync(user,role);return user;}
+ var student=await User("student","Student");var admin=await User("officeadmin","LostFoundAdmin");var unverified=await User("unverified","Student",false);var campusAdmin=await User("campusadmin","CampusAdmin");
+ var a=new CampusNode{Latitude=32.059,Longitude=36.1559};var b=new CampusNode{Latitude=32.059,Longitude=36.1563};var c=new CampusNode{Latitude=32.059,Longitude=36.1567};
+ db.AddRange(a,b,c);await db.SaveChangesAsync();
+ db.CampusEdges.AddRange(new CampusEdge{StartNodeId=a.Id,EndNodeId=b.Id,DistanceMeters=CampusPathService.DistanceMeters(a.Latitude,a.Longitude,b.Latitude,b.Longitude)},new CampusEdge{StartNodeId=b.Id,EndNodeId=c.Id,DistanceMeters=CampusPathService.DistanceMeters(b.Latitude,b.Longitude,c.Latitude,c.Longitude)});
+ var building=new Building{Name="Verified building",Code="Q",Latitude=b.Latitude,Longitude=b.Longitude};db.Add(building);await db.SaveChangesAsync();
+ var entrance=new CampusEntrance{BuildingId=building.Id,CampusNodeId=b.Id};db.Add(entrance);
+ var gate=new SecurityOffice{Name="Gate office",Latitude=c.Latitude+.00005,Longitude=c.Longitude,IsActive=true};
+ var indoor=new SecurityOffice{Name="Indoor office",Latitude=b.Latitude+.0001,Longitude=b.Longitude,RoomCode="Q101",Faculty="Computing",IsActive=true};
+ var unknown=new SecurityOffice{Name="Unverified access",Latitude=32.08,Longitude=36.18,IsActive=true};db.AddRange(gate,indoor,unknown);await db.SaveChangesAsync();
+ void Access(SecurityOffice office,string field,int id){var prefix="SecurityOfficeNavigation:AccessPoints:"+office.Id+":";builder.Configuration[prefix+"OfficeLatitude"]=office.Latitude!.Value.ToString("R",System.Globalization.CultureInfo.InvariantCulture);builder.Configuration[prefix+"OfficeLongitude"]=office.Longitude!.Value.ToString("R",System.Globalization.CultureInfo.InvariantCulture);builder.Configuration[prefix+field]=id.ToString();builder.Configuration[prefix+"VerifiedOutdoorAccess"]="true";}
+ Access(gate,"NodeId",c.Id);Access(indoor,"EntranceId",entrance.Id);
+ LostAndFoundItem Report(SecurityOffice office,LostAndFoundStatus status=LostAndFoundStatus.Available)=>new(){UserId=student.Id,SecurityOfficeId=office.Id,FoundLocation="Fixture",ImagePath="fixture.jpg",StudentUniversityNumber="202300001",CreatedAt=DateTime.UtcNow,Status=status};
+ var gateReport=Report(gate);var indoorReport=Report(indoor);var unknownReport=Report(unknown);var delivered=Report(gate,LostAndFoundStatus.Delivered);db.AddRange(gateReport,indoorReport,unknownReport,delivered);await db.SaveChangesAsync();
+ await app.StartAsync();var baseUri=new Uri(app.Urls.Single());
+ string Input(string html,string name){var tag=Regex.Match(html,"<input[^>]*name=\""+name+"\"[^>]*>").Value;return WebUtility.HtmlDecode(Regex.Match(tag,"value=\"([^\"]*)\"").Groups[1].Value);}
+ (HttpClient Client,CookieContainer Jar) Browser(CookieContainer? jar=null){jar??=new();return(new(new HttpClientHandler{AllowAutoRedirect=false,CookieContainer=jar}){BaseAddress=baseUri},jar);}
+ async Task<HttpResponseMessage> Login(HttpClient client,ApplicationUser user,bool remember,string culture="en"){client.DefaultRequestHeaders.AcceptLanguage.Clear();client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(culture);var html=await client.GetStringAsync("/Account/Login");Check(html.Contains("name=\"RememberMe\""),"RememberMe binding on "+culture);return await client.PostAsync("/Account/Login",new FormUrlEncodedContent(new Dictionary<string,string>{{"Identifier",user.Email!},{"Password",password},{"RememberMe",remember.ToString()},{"__RequestVerificationToken",Input(html,"__RequestVerificationToken")}}));}
+ foreach(var user in new[]{student,admin})foreach(var remember in new[]{false,true})foreach(var culture in new[]{"en","ar"}){
+  var browser=Browser();using var client=browser.Client;using var login=await Login(client,user,remember,culture);Check(login.StatusCode==HttpStatusCode.Redirect,"Real Identity login "+user.FullName+"/"+remember+"/"+culture);
+  var cookies=browser.Jar.GetCookies(baseUri).Cast<Cookie>().Where(x=>x.Name.StartsWith(".AspNetCore.Identity.Application")).ToArray();Check(cookies.Length>0,"Identity issues authentication cookie");
+  Check(cookies.All(x=>x.HttpOnly),"Authentication cookie is HttpOnly");
+  Check(cookies.All(x=>remember?x.Expires>DateTime.Now.AddDays(13):x.Expires==DateTime.MinValue),"Persistent expiry versus session cookie");
+  using var state=JsonDocument.Parse(await client.GetStringAsync("/session-state"));Check(state.RootElement.GetProperty("isPersistent").GetBoolean()==remember,"Authentication ticket persistence flag");
+  var expiry=state.RootElement.GetProperty("expiresUtc").GetDateTimeOffset();Check(expiry>DateTimeOffset.UtcNow.AddDays(13)&&expiry<DateTimeOffset.UtcNow.AddDays(15),"14 day protected ticket lifetime");
+  var restartedJar=new CookieContainer();foreach(var cookie in cookies.Where(x=>x.Expires!=DateTime.MinValue))restartedJar.Add(baseUri,new Cookie(cookie.Name,cookie.Value,cookie.Path){Expires=cookie.Expires,HttpOnly=true});
+  var restarted=Browser(restartedJar);using var restartedClient=restarted.Client;using var response=await restartedClient.GetAsync("/session-state");Check(response.StatusCode==(remember?HttpStatusCode.OK:HttpStatusCode.Redirect),"Fresh browser retains only persistent authentication");
+  var logoutPage=await client.GetStringAsync("/Account/Login");using var logout=await client.PostAsync("/Account/Logout",new FormUrlEncodedContent(new Dictionary<string,string>{{"__RequestVerificationToken",Input(logoutPage,"__RequestVerificationToken")}}));
+  using var afterLogout=await client.GetAsync("/session-state");Check(afterLogout.StatusCode==HttpStatusCode.Redirect,"Logout removes active authentication");
+ }
+ var secured=Browser();using var secureClient=secured.Client;using(var login=await Login(secureClient,student,true))Check(login.StatusCode==HttpStatusCode.Redirect,"Persistent student session before security stamp update");
+ await users.UpdateSecurityStampAsync(student);using(var response=await secureClient.GetAsync("/session-state"))Check(response.StatusCode==HttpStatusCode.Redirect,"Security stamp change invalidates persistent session");
+ var blocked=Browser();using var blockedClient=blocked.Client;using(var response=await Login(blockedClient,unverified,true))Check(response.StatusCode==HttpStatusCode.OK&&!blocked.Jar.GetCookies(baseUri).Cast<Cookie>().Any(x=>x.Name.StartsWith(".AspNetCore.Identity.Application")),"RememberMe never bypasses email verification");
+ var invalid=Browser();using var invalidClient=invalid.Client;var loginHtml=await invalidClient.GetStringAsync("/Account/Login");using(var response=await invalidClient.PostAsync("/Account/Login",new FormUrlEncodedContent(new Dictionary<string,string>{{"Identifier",student.Email!},{"Password","wrong"},{"RememberMe","true"},{"__RequestVerificationToken",Input(loginHtml,"__RequestVerificationToken")}})))Check(response.StatusCode==HttpStatusCode.OK&&!invalid.Jar.GetCookies(baseUri).Cast<Cookie>().Any(x=>x.Name.StartsWith(".AspNetCore.Identity.Application")),"Invalid credentials never issue persistent authentication");
+ var navigation=Browser();using var nav=navigation.Client;using(var login=await Login(nav,student,true))Check(login.StatusCode==HttpStatusCode.Redirect,"Student login for navigation");
+ async Task<JsonDocument> Json(string url){using var response=await nav.GetAsync(url);Check(response.StatusCode==HttpStatusCode.OK,"GET "+url);return JsonDocument.Parse(await response.Content.ReadAsStringAsync());}
+ foreach(var report in new[]{gateReport,indoorReport}){
+  var key="office-report-"+report.Id;
+  var details=await nav.GetStringAsync("/LostAndFound/Details/"+report.Id);Check(details.Contains("/Campus/Map?destination="+key)&&Regex.Matches(details,"href=\"/Campus/Map\\?destination=").Count==1,"One office navigation action");
+  Check(details.Contains("btn-outline-primary btn-sm lf-detail-edit"),"Owner retains compact secondary Edit action");
+  using var dest=await Json("/Campus/Destination?key="+key);var office=report==gateReport?gate:indoor;Check(dest.RootElement.GetProperty("latitude").GetDouble()==office.Latitude&&dest.RootElement.GetProperty("longitude").GetDouble()==office.Longitude,"Exact office coordinates resolved from report");
+  using var route=await Json($"/CampusRouting/Route?destination={key}&latitude={a.Latitude}&longitude={a.Longitude}");var r=route.RootElement;Check(r.GetProperty("destinationKey").GetString()==key,"Correct report-bound route destination");
+  Check(r.GetProperty("totalDistanceMeters").GetDouble()>0&&Math.Abs(r.GetProperty("segmentDistancesMeters").EnumerateArray().Sum(x=>x.GetDouble())-r.GetProperty("totalDistanceMeters").GetDouble())<.01,"Distance is the sum of routed path weights");
+  Check(r.GetProperty("steps").GetArrayLength()>0,"Existing route guidance is produced");
+  var last=r.GetProperty("points").EnumerateArray().Last();
+  Check(report==gateReport?last.GetProperty("latitude").GetDouble()==gate.Latitude:last.GetProperty("id").GetInt32()==b.Id,"Office route ends at exact verified outdoor destination or indoor entrance");
+  Check(report==gateReport?r.GetProperty("hasVerifiedOfficeConnector").GetBoolean():r.GetProperty("destinationEntranceId").GetInt32()==entrance.Id,"Reviewed access association is respected");
+ }
+ using(var dest=await Json("/Campus/Destination?key=office-report-"+unknownReport.Id))Check(!dest.RootElement.GetProperty("hasWalkingAccess").GetBoolean(),"Unverified office keeps location fallback without guessed access");
+ using(var response=await nav.GetAsync($"/CampusRouting/Route?destination=office-report-{unknownReport.Id}&latitude=32.059&longitude=36.1559"))Check(response.StatusCode==HttpStatusCode.BadRequest,"Unverified office cannot produce a fake route");
+ using(var response=await nav.GetAsync("/Campus/Destination?key=office-report-"+delivered.Id))Check(response.StatusCode==HttpStatusCode.NotFound,"Student cannot resolve a report outside existing visibility rules");
+ var anonymous=Browser();using var anon=anonymous.Client;using(var response=await anon.GetAsync("/Campus/Destination?key=office-report-"+gateReport.Id))Check(response.StatusCode==HttpStatusCode.NotFound,"Anonymous office resolution denied");
+ foreach(var endpoint in new[]{"/Campus/Markers","/Campus/Directory"}){var body=await nav.GetStringAsync(endpoint);Check(!body.Contains("Gate office")&&!body.Contains("Indoor office"),"Offices absent from default "+endpoint);}
+ using(var route=await Json($"/CampusRouting/Route?destination=building-{building.Id}&latitude=32.059&longitude=36.1559"))Check(route.RootElement.GetProperty("destinationEntranceId").GetInt32()==entrance.Id,"Existing building navigation unchanged");
+ Check(await db.SecurityOffices.CountAsync()==3&&await db.CampusNodes.CountAsync()==3&&await db.CampusEdges.CountAsync()==2,"Navigation never writes offices or persistent graph nodes/edges");
+ Console.WriteLine($"All {checks} persistent-cookie, edit and navigation integration checks passed. Browser restart simulated by fresh cookie containers; no Azure data changed.");
+}finally{await app.StopAsync();if(created&&db.Database.GetDbConnection().Database==database&&database.StartsWith("UniSphereNavigationChecks_"))await db.Database.EnsureDeletedAsync();}
+
+sealed class NoMail:IEmailSender{public Task<bool> SendAsync(string r,string s,string h,string p,CancellationToken t=default)=>throw new InvalidOperationException("No real emails in tests");}
+sealed class NoReader:IUniversityCardReader{public Task<UniversityCardReadResult> ReadAsync(byte[] b,string c,CancellationToken t)=>throw new InvalidOperationException();}
+sealed class NoImages:ILostAndFoundImageStorage{
+ public Task<ValidatedLostAndFoundImage> ValidateAsync(IFormFile f,CancellationToken t)=>throw new InvalidOperationException();public Task<string> SaveAsync(ValidatedLostAndFoundImage i,bool p,CancellationToken t)=>throw new InvalidOperationException();
+ public Task<byte[]?> ReadAsync(string p,CancellationToken t)=>Task.FromResult<byte[]?>(null);public Task<byte[]?> ReadPrivateAsync(string p,CancellationToken t)=>Task.FromResult<byte[]?>(null);
+ public Task<UniSphere.Services.Storage.StoredImage?> OpenReadAsync(string p,bool b,string? e,CancellationToken t)=>Task.FromResult<UniSphere.Services.Storage.StoredImage?>(null);public Task DeleteAsync(string p)=>Task.CompletedTask;public Task<bool> TryDeleteAsync(string p)=>Task.FromResult(true);
+}

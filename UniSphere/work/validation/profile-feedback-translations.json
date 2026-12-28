@@ -1,0 +1,19 @@
+﻿{
+"Profile photo":"الصورة الشخصية",
+"Change photo":"تغيير الصورة",
+"Remove photo":"حذف الصورة",
+"Photo preview. Save changes to keep it.":"هذه معاينة للصورة. احفظ التغييرات للاحتفاظ بها.",
+"Save changes to remove your photo.":"احفظ التغييرات لحذف الصورة الشخصية.",
+"Updating your profile...":"جارٍ تحديث ملفك الشخصي...",
+"Your profile could not be saved. Please try again.":"تعذر حفظ ملفك الشخصي. حاول مرة أخرى.",
+"Choose a new photo or remove the current photo, not both.":"اختر صورة جديدة أو احذف الصورة الحالية، وليس كليهما.",
+"The photo upload expired. Please choose the photo again.":"انتهت صلاحية رفع الصورة. اختر الصورة مجددًا.",
+"Loading...":"جارٍ التحميل...",
+"Please wait while the operation completes.":"يرجى الانتظار حتى تكتمل العملية.",
+"Hide loading":"إخفاء مؤشر التحميل",
+"Continue":"متابعة",
+"Saving your changes...":"جارٍ حفظ تغييراتك...",
+"Loading campus destinations...":"جارٍ تحميل مواقع الحرم الجامعي...",
+"Report submitted successfully!":"تم إرسال البلاغ بنجاح!",
+"Your report has been recorded. You can follow it in My Reports.":"تم تسجيل بلاغك ويمكنك متابعته من قائمة البلاغات."
+}

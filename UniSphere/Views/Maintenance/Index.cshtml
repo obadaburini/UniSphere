@@ -1,0 +1,31 @@
+@model MaintenanceListViewModel
+@{ ViewData["Title"] = T["Maintenance Reports"]; }
+<link rel="stylesheet" href="~/css/maintenance.css" asp-append-version="true" />
+<header class="section-title-row">
+    <div><span class="eyebrow">@T["My maintenance reports"]</span><h1>@T["Maintenance Reports"]</h1><p>@T["Report a facility issue and follow its progress."]</p></div>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> @T["Report an Issue"]</a>
+</header>
+<form asp-action="Index" method="get" class="maintenance-filter-bar">
+    <div class="maintenance-search-field">
+        <label for="maintenance-search" class="visually-hidden">@T["Search"]</label>
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="maintenance-search" name="search" value="@Model.Search" class="form-control" maxlength="150" placeholder="@T["Search maintenance reports"]" />
+    </div>
+    <div>
+        <label for="maintenance-status" class="visually-hidden">@T["Status"]</label>
+        <select id="maintenance-status" name="status" class="form-select">
+            <option value="">@T["All statuses"]</option>
+            @foreach (var status in Enum.GetValues<MaintenanceStatus>())
+            {
+                <option value="@((int)status)" selected="@(Model.StatusFilter == status)">@T[MaintenanceLabels.Status(status)]</option>
+            }
+        </select>
+    </div>
+    <button class="btn btn-outline-primary" type="submit"><i class="bi bi-funnel" aria-hidden="true"></i> @T["Filter"]</button>
+    @if (!string.IsNullOrWhiteSpace(Model.Search) || Model.StatusFilter.HasValue)
+    {
+        <a asp-action="Index" class="maintenance-clear">@T["Clear Filters"]</a>
+    }
+</form>
+<partial name="_MaintenanceReportList" model="Model" />
+<partial name="_MaintenancePagination" model="Model" />

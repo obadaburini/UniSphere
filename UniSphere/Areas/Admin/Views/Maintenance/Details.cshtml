@@ -1,0 +1,15 @@
+@model MaintenanceAdminDetailsViewModel
+@{ ViewData["Title"] = T["Maintenance report #{0}", Model.Report.Id]; }
+<link rel="stylesheet" href="~/css/maintenance.css" asp-append-version="true" />
+<header class="admin-page-header mt-3"><div><span class="eyebrow">@T["Administration"]</span><h1>@T["Maintenance report #{0}", Model.Report.Id]</h1></div></header>
+<div class="maintenance-admin-details"><partial name="_MaintenanceReportDetails" model="Model.Report" />
+<section class="admin-panel" aria-labelledby="maintenance-update-heading"><h2 id="maintenance-update-heading"><i class="bi bi-pencil" aria-hidden="true"></i> @T["Update maintenance status"]</h2>
+    <form asp-action="UpdateStatus" asp-route-id="@Model.Report.Id" method="post" class="mt-3">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <input asp-for="RowVersion" type="hidden" />
+        <span asp-validation-for="RowVersion" class="text-danger"></span>
+        <div class="mb-4"><label asp-for="Status" class="form-label">@T["Status"]</label><select asp-for="Status" class="form-select" aria-describedby="maintenance-status-validation">@foreach(var status in Enum.GetValues<MaintenanceStatus>()) { <option value="@((int)status)">@T[MaintenanceLabels.Status(status)]</option> }</select><span id="maintenance-status-validation" asp-validation-for="Status" class="text-danger"></span></div>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-floppy" aria-hidden="true"></i> @T["Save Changes"]</button>
+    </form>
+</section></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,53 @@
+/* Full-page campus backdrop; normal document scrolling, no separate image panel. */
+.auth-photo-workspace {
+    background-color:#14314b;
+    background-image:linear-gradient(rgba(16,44,72,.5),rgba(16,44,72,.54)),url("../images/campus/zarqa-university-gate.jpg");
+    background-size:cover,cover;
+    background-position:center;
+    background-repeat:no-repeat;
+}
+.auth-photo-workspace > .container.flex-grow-1 { display:flex; flex-direction:column; justify-content:center; }
+.auth-photo-workspace .site-main { width:100%; padding-block:20px 32px; }
+.auth-photo-workspace .account-layout {
+    --surface:rgba(17,42,66,.86); --surface-2:#26465f;
+    --text:#f5f9ff; --text-muted:#cfdeed; --border:rgba(205,226,246,.4);
+    --primary:#8acbff; --primary-hover:#c0e6ff; --danger:#ffb6c5; --danger-soft:#472535;
+    display:block; width:100%; max-width:490px; margin:0 auto;
+    color:var(--text); background:var(--surface);
+    border:1px solid var(--border); border-radius:24px;
+    box-shadow:0 14px 40px rgba(6,22,39,.24); overflow:hidden;
+}
+.auth-photo-workspace .account-intro { padding:24px 28px 0; background:transparent; }
+.auth-photo-workspace .auth-brand { color:var(--text); }
+.auth-photo-workspace .auth-brand small { color:var(--text-muted); }
+.auth-photo-workspace .auth-brand .brand-mark { width:54px; height:48px; border:0; background:transparent; color:#fff; font-size:2.8rem; }
+.auth-photo-workspace .auth-brand { font-size:1.8rem; }
+.auth-photo-workspace .auth-card h1,
+.auth-photo-workspace .auth-card .eyebrow,
+.auth-photo-workspace .auth-card h1 + p { text-align:center; }
+.auth-photo-workspace .account-form-side,
+.auth-photo-workspace .auth-card,
+.auth-photo-workspace .auth-card .card-body { background:transparent; }
+.auth-photo-workspace .account-form-side { padding:0; }
+.auth-photo-workspace .auth-card .card-body { padding:24px 28px 28px!important; }
+.auth-photo-workspace .auth-card h1 { font-size:clamp(1.35rem,2.3vw,1.65rem); color:var(--text); }
+.auth-photo-workspace .form-control {
+    background:rgba(222,238,255,.09); color:var(--text); border-color:var(--border);
+}
+.auth-photo-workspace .form-control:focus { background:rgba(222,238,255,.14); border-color:#8acbff; box-shadow:0 0 0 3px rgba(138,203,255,.2); }
+.auth-photo-workspace .form-control::placeholder { color:#bacdde; }
+.auth-photo-workspace .password-control .btn { background:#26465f!important; color:#f5f9ff!important; border-color:var(--border); }
+.auth-photo-workspace .form-check-input { background-color:rgba(222,238,255,.12); border-color:#b5cce0; }
+.auth-photo-workspace .form-check-input:checked { background-color:#1479ed; border-color:#1479ed; }
+.auth-photo-workspace .btn-primary { color:#fff; background:#1479ed; border-color:#1479ed; }
+.auth-photo-workspace .btn-primary:hover { color:#fff; background:#0867d4; border-color:#0867d4; }
+.auth-photo-workspace .back-link { color:var(--primary); }
+.auth-photo-workspace .auth-brand:focus-visible,
+.auth-photo-workspace .account-layout a:focus-visible,
+.auth-photo-workspace .account-layout button:focus-visible { outline:3px solid #b2dfff; outline-offset:3px; }
+@media(max-width:575px) {
+    .auth-photo-workspace .site-main { padding-block:12px 24px; }
+    .auth-photo-workspace .account-layout { border-radius:18px; }
+    .auth-photo-workspace .account-intro { padding:20px 20px 0; }
+    .auth-photo-workspace .auth-card .card-body { padding:20px!important; }
+}

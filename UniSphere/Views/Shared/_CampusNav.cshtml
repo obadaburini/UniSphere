@@ -1,0 +1,5 @@
+﻿@{ var action = ViewContext.RouteData.Values["action"]?.ToString(); }
+<nav class="campus-tabs" aria-label="@T["Campus navigation"]">
+<a asp-area="" asp-controller="Campus" asp-action="Directory" aria-current="@(action == "Directory" ? "page" : null)"><i class="bi bi-grid" aria-hidden="true"></i> @T["Campus Directory"]</a>
+<a asp-area="" asp-controller="Campus" asp-action="Map" aria-current="@(action == "Map" ? "page" : null)"><i class="bi bi-compass" aria-hidden="true"></i> @T["Campus Navigator"]</a>
+</nav>

@@ -1,0 +1,20 @@
+@model UniSphere.ViewModels.Account.AuthNoticeViewModel
+@{
+    ViewData["HasBackLink"] = true;
+    Layout = "_AuthLayout";
+    ViewData["Title"] = T[Model.Title];
+}
+<h1 class="h2 mb-3">@T[Model.Title]</h1>
+<p class="text-secondary mb-4" role="status">@T[Model.Message]</p>
+@if (Model.ShowResend || Model.ShowResetRequest)
+{
+    <p class="text-secondary small mb-4">@T["Didn't receive the email?"]
+        @if (Model.ShowResend) { <a asp-action="ResendVerification"><i class="bi bi-envelope" aria-hidden="true"></i> @T["Send New Verification Code"]</a> }
+        @if (Model.ShowResetRequest) { <a asp-action="ForgotPassword"><i class="bi bi-envelope" aria-hidden="true"></i> @T["Send Reset Code"]</a> }
+    </p>
+    <a class="back-link" asp-action="Login"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Back to Sign In"]</a>
+}
+else
+{
+    <a asp-action="Login" class="btn btn-primary w-100">@T["Sign in"]</a>
+}

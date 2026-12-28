@@ -1,0 +1,19 @@
+@model MaintenanceEditViewModel
+@{ ViewData["Title"] = T["Edit maintenance report"]; }
+<link rel="stylesheet" href="~/css/maintenance.css" asp-append-version="true" />
+<header class="page-heading mt-3"><h1>@T["Edit maintenance report"]</h1><p>@T["Update the issue details and location."]</p></header>
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="card p-4 form-page maintenance-form">
+    <input asp-for="Id" type="hidden" />
+    <input asp-for="RowVersion" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="mb-3"><label asp-for="Category" class="form-label">@T["Issue Type"]</label><select asp-for="Category" class="form-select"><option value="">@T["Select an issue type"]</option>@foreach(var category in Enum.GetValues<MaintenanceCategory>()) { <option value="@((int)category)">@T[MaintenanceLabels.Category(category)]</option> }</select><span asp-validation-for="Category" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="BuildingId" class="form-label">@T["Building"]</label><select asp-for="BuildingId" asp-items="Model.Buildings" class="form-select"><option value="">@T["Select a building"]</option></select><span asp-validation-for="BuildingId" class="text-danger"></span></div>
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-md-6"><label asp-for="Floor" class="form-label">@T["Floor"]</label><input asp-for="Floor" class="form-control" maxlength="60" /><span asp-validation-for="Floor" class="text-danger"></span></div>
+        <div class="col-12 col-md-6"><label asp-for="LocationType" class="form-label">@T["Location type"]</label><select asp-for="LocationType" class="form-select"><option value="">@T["Not specified"]</option>@foreach(var type in Enum.GetValues<MaintenanceLocationType>()) { <option value="@((int)type)">@T[type.ToString()]</option> }</select><span asp-validation-for="LocationType" class="text-danger"></span></div>
+    </div>
+    <div class="mb-3"><label asp-for="RoomNumber" class="form-label">@T["Room / Location"] <span class="text-secondary">@T["(optional)"]</span></label><input asp-for="RoomNumber" class="form-control" maxlength="100" /><span asp-validation-for="RoomNumber" class="text-danger"></span></div>
+    <div class="mb-4"><label asp-for="Description" class="form-label">@T["Issue description"]</label><textarea asp-for="Description" class="form-control" rows="5" maxlength="2000"></textarea><span asp-validation-for="Description" class="text-danger"></span></div>
+    <div class="action-toolbar"><button type="submit" class="btn btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> @T["Save changes"]</button><a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">@T["Cancel"]</a></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,20 @@
+@model BuildingDetailsViewModel
+@{ var b = Model.Building; }
+<section class="building-overview" aria-labelledby="building-title">
+    @if (UniSphere.Services.CampusDirectory.BuildingImage(b) is string imagePath)
+    {
+        <img src="@Url.Content(imagePath)" class="building-overview-image" alt="@T[b.Name]" />
+    }
+    <div class="building-overview-copy">
+        <span class="eyebrow">@T["Building"] · <bdi>@string.Join(" / ", b.DisplayCodes)</bdi></span>
+        <h1 id="building-title">@T[b.Name]</h1>
+        @if (!string.IsNullOrWhiteSpace(b.Description)) { <p>@b.Description</p> }
+        @if (!b.OfficialNameConfirmed) { <p class="small text-secondary">@T["Displayed by building code; official building name not configured."]</p> }
+        <partial name="_NavigatorAction" model="@(UniSphere.Services.CampusDirectory.FromBuilding(b))" />
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a asp-area="" asp-controller="Maintenance" asp-action="Create" asp-route-buildingId="@b.Id" class="btn btn-outline-secondary"><i class="bi bi-tools" aria-hidden="true"></i> @T["Report an Issue"]</a>
+        }
+        <p class="form-text mb-0">@T["Navigation ends at the building. Follow room signs inside; floor guidance is based on room numbering."]</p>
+    </div>
+</section>

@@ -1,0 +1,210 @@
+// Executed only by run-checks.cjs in a temporary project. No migrations or live database access.
+using System.ComponentModel.DataAnnotations;
+using System.Net;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using UniSphere.Data;
+using UniSphere.Models;
+using UniSphere.Models.LostAndFound;
+using UniSphere.Services;
+using UniSphere.Services.LostAndFound;
+using UniSphere.Services.Storage;
+using UniSphere.ViewModels.LostAndFound;
+
+var checks = 0;
+void Check(bool ok, string message) { if (!ok) throw new Exception(message); checks++; Console.WriteLine("PASS: " + message); }
+var name = "UniSphereOfficeChecks_" + Guid.NewGuid().ToString("N");
+var connection = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder {
+    DataSource = @"(localdb)\MSSQLLocalDB", InitialCatalog = name, IntegratedSecurity = true, TrustServerCertificate = true, ConnectTimeout = 10
+};
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions {
+    ApplicationName = typeof(UniSphere.Controllers.LostAndFoundController).Assembly.GetName().Name,
+    ContentRootPath = Path.Combine(Directory.GetCurrentDirectory(), "UniSphere"), EnvironmentName = "Development"
+});
+builder.Logging.ClearProviders();
+builder.Services.AddUniSphereLocalization();
+builder.Services.AddControllersWithViews().AddDataAnnotationsLocalization(o => o.DataAnnotationLocalizerProvider = (_, f) => f.Create(typeof(UniSphere.SharedResource)));
+builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
+builder.Services.AddAuthentication("OfficeFixture").AddScheme<AuthenticationSchemeOptions, FixtureAuth>("OfficeFixture", _ => { });
+builder.Services.AddAuthorization();
+builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(connection.ConnectionString));
+builder.Services.AddIdentityCore<ApplicationUser>().AddRoles<IdentityRole>().AddEntityFrameworkStores<ApplicationDbContext>();
+builder.Services.AddScoped<ILostAndFoundImageStorage, FixtureStorage>();
+builder.Services.AddSingleton<IUniversityCardReader, FixtureReader>();
+builder.Services.AddScoped<LostAndFoundWorkflow>();
+builder.Services.AddScoped<CampusDirectory>();
+await using var app = builder.Build();
+app.UseRouting(); app.UseRequestLocalization(); app.UseAuthentication(); app.UseAuthorization();
+app.MapControllerRoute("areas", "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
+app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
+app.Urls.Add("http://127.0.0.1:0");
+await using var scope = app.Services.CreateAsyncScope();
+var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+var created = false;
+try {
+    // Guarded disposable LocalDB schema from the current model: NEVER Database.Migrate().
+    Check(connection.InitialCatalog == name && name.StartsWith("UniSphereOfficeChecks_") && Guid.TryParseExact(name[22..], "N", out _), "Disposable database guard");
+    await db.Database.EnsureCreatedAsync();
+    created = true;
+    Check(!db.Database.HasPendingModelChanges(), "EF snapshot matches current model");
+    db.Users.Add(new ApplicationUser { Id = "student", UserName = "fixture", FullName = "Fixture Student", Email = "202301183@zu.edu.jo", StudentId = "202301183" });
+    await db.SaveChangesAsync();
+    await app.StartAsync();
+    using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = new() }) { BaseAddress = new Uri(app.Urls.Single()) };
+    string role = "LostFoundAdmin", language = "en";
+    async Task<HttpResponseMessage> Send(string url, HttpContent? body = null) {
+        using var request = new HttpRequestMessage(body == null ? HttpMethod.Get : HttpMethod.Post, url) { Content = body };
+        request.Headers.Add("X-Office-Role", role); request.Headers.Add("Accept-Language", language);
+        return await client.SendAsync(request);
+    }
+    async Task<string> Html(string url) {
+        using var response = await Send(url); Check(response.StatusCode == HttpStatusCode.OK, "GET " + url);
+        return await response.Content.ReadAsStringAsync();
+    }
+    string Input(string html, string field) {
+        var tag = Regex.Match(html, "<input[^>]*name=\"" + field + "\"[^>]*>").Value;
+        return WebUtility.HtmlDecode(Regex.Match(tag, "value=\"([^\"]*)\"").Groups[1].Value);
+    }
+    async Task<HttpResponseMessage> Post(string url, Dictionary<string,string> data, string from = "/Admin/LostAndFound/Setup") {
+        data["__RequestVerificationToken"] = Input(await Html(from), "__RequestVerificationToken");
+        return await Send(url, new FormUrlEncodedContent(data));
+    }
+    Dictionary<string,string> Office(string title = "East office") => new() { ["Name"] = title, ["Latitude"] = "32.059123456789", ["Longitude"] = "36.155987654321", ["IsActive"] = "true" };
+    foreach (var bad in new[] { "Name", "Latitude", "Longitude" }) {
+        var values = Office(); values.Remove(bad);
+        using var response = await Post("/Admin/LostAndFound/AddOffice", values);
+        Check(response.StatusCode == HttpStatusCode.OK && !await db.SecurityOffices.AnyAsync(), "Reject missing " + bad);
+    }
+    foreach (var bad in new[] { "NaN", "Infinity", "91" }) {
+        var values = Office(); values["Latitude"] = bad;
+        using var response = await Post("/Admin/LostAndFound/AddOffice", values);
+        Check(response.StatusCode == HttpStatusCode.OK && !await db.SecurityOffices.AnyAsync(), "Reject invalid latitude " + bad);
+    }
+    using (var response = await Post("/Admin/LostAndFound/AddOffice", Office())) Check(response.StatusCode == HttpStatusCode.Redirect, "Admin creates located office without optional fields");
+    var office = await db.SecurityOffices.AsNoTracking().SingleAsync();
+    Check(office.IsActive && office.RoomCode == null && office.Faculty == null && office.Latitude == 32.059123456789 && office.Longitude == 36.155987654321, "Exact coordinates and optional fields stored");
+    using (var duplicate = await Post("/Admin/LostAndFound/AddOffice", Office()))
+        Check(duplicate.StatusCode == HttpStatusCode.OK && await db.SecurityOffices.CountAsync() == 1, "Duplicate office name returns validation instead of an exception");
+    var edited = Office("Library office"); edited["RoomCode"] = "A-102"; edited["Faculty"] = "Engineering";
+    edited["Latitude"] = "32.059812345678"; edited["Longitude"] = "36.156112345678";
+    using (var response = await Post($"/Admin/LostAndFound/EditOffice/{office.Id}", edited, $"/Admin/LostAndFound/EditOffice/{office.Id}")) Check(response.StatusCode == HttpStatusCode.Redirect, "Admin edits office");
+    office = await db.SecurityOffices.AsNoTracking().SingleAsync();
+    Check(office.Name == "Library office" && office.RoomCode == "A-102" && office.Faculty == "Engineering", "Office edit preserves stable ID and details");
+    Check(office.Latitude == 32.059812345678 && office.Longitude == 36.156112345678, "Edited map position persists exactly");
+    using (var response = await Send("/Admin/LostAndFound/AddOffice", new FormUrlEncodedContent(Office("No token")))) Check(response.StatusCode == HttpStatusCode.BadRequest, "Office writes enforce antiforgery");
+    foreach (var denied in new[] { "Student", "CampusAdmin", "Admin" }) {
+        role = denied;
+        foreach (var url in new[] { "/Admin/LostAndFound/Setup", $"/Admin/LostAndFound/EditOffice/{office.Id}" }) {
+            using var response = await Send(url); Check(response.StatusCode == HttpStatusCode.Forbidden, denied + " cannot manage offices");
+        }
+        using var write = await Send($"/Admin/LostAndFound/SetOfficeActive/{office.Id}", new FormUrlEncodedContent(new Dictionary<string,string> { ["isActive"] = "false" }));
+        Check(write.StatusCode == HttpStatusCode.Forbidden, denied + " cannot change office activation");
+    }
+    role = "Student";
+    var form = await Html("/LostAndFound/Create");
+    Check(form.Contains("Library office") && form.Contains("Engineering") && form.Contains("A-102"), "Student selector identifies office, faculty and room");
+    Check(!Regex.IsMatch(form, "<option[^>]*selected[^>]*value=\"" + office.Id + "\""), "Office is not automatically assigned");
+    // Use the real workflow for successful submissions; only image bytes/storage/OCR are fixture services.
+    async Task<string?> Save(int? officeId, LostAndFoundItem? existing = null) {
+        using var requestScope = app.Services.CreateScope();
+        var workflow = requestScope.ServiceProvider.GetRequiredService<LostAndFoundWorkflow>();
+        var context = requestScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var item = existing == null ? new LostAndFoundItem { UserId = "student" } : await context.LostAndFoundItems.SingleAsync(x => x.Id == existing.Id);
+        var data = new LostAndFoundForm { IsUniversityCard = false, FoundLocation = "Library", SecurityOfficeId = officeId, RowVersion = item.RowVersion };
+        if (existing == null) data.Image = new FormFile(new MemoryStream([1,2,3]), 0, 3, "Image", "fixture.jpg");
+        return await workflow.SaveAsync(data, item, existing == null, default);
+    }
+    Check(await Save(null) == "Select a valid active security office.", "New found report requires office selection");
+    Check(await Save(999999) == "Select a valid active security office.", "Forged office ID rejected");
+    using (var submission = new MultipartFormDataContent()) {
+        submission.Add(new StringContent(Input(form, "__RequestVerificationToken")), "__RequestVerificationToken");
+        submission.Add(new StringContent("false"), "IsUniversityCard");
+        submission.Add(new StringContent("Library"), "FoundLocation");
+        submission.Add(new StringContent(office.Id.ToString()), "SecurityOfficeId");
+        submission.Add(new ByteArrayContent([1,2,3]), "Image", "fixture.jpg");
+        using var response = await Send("/LostAndFound/Create", submission);
+        Check(response.StatusCode == HttpStatusCode.Redirect && response.Headers.Location?.OriginalString.StartsWith("/LostAndFound/Details/") == true, "Student form submits and redirects to found-item details");
+    }
+    var report = await db.LostAndFoundItems.AsNoTracking().SingleAsync();
+    Check(report.SecurityOfficeId == office.Id && report.Status == LostAndFoundStatus.Available, "Selection stores relationship without changing delivery status");
+    var details = await Html($"/LostAndFound/Details/{report.Id}");
+    Check(details.Contains("Library office") && details.Contains("A-102") && details.Contains("Engineering") && details.Contains($"/LostAndFound/OfficeLocation/{report.Id}"), "Details show selected office and one location action");
+    Check(Regex.Matches(details, "href=\"/LostAndFound/OfficeLocation/").Count == 1, "Exactly one office location action");
+    var location = await Html($"/LostAndFound/OfficeLocation/{report.Id}");
+    Check(location.Contains("data-latitude=\"32.059812345678\"") && location.Contains("data-longitude=\"36.156112345678\"") && location.Contains($"/LostAndFound/Details/{report.Id}"), "Focused map has edited coordinates and return path");
+    Check(!location.Contains("campus-map-data") && !location.Contains("campus-path-config"), "Office map does not load permanent campus destinations");
+    using (var invalid = await Send("/LostAndFound/OfficeLocation/99999")) Check(invalid.StatusCode == HttpStatusCode.NotFound, "Location requires a visible report");
+    role = "LostFoundAdmin";
+    using (var response = await Post($"/Admin/LostAndFound/DeleteOffice/{office.Id}", new())) Check(response.StatusCode == HttpStatusCode.OK && await db.SecurityOffices.AnyAsync(x => x.Id == office.Id), "Referenced office cannot be deleted");
+    using (var response = await Post($"/Admin/LostAndFound/SetOfficeActive/{office.Id}", new() { ["isActive"] = "false" })) Check(response.StatusCode == HttpStatusCode.Redirect, "Admin deactivates office");
+    role = "Student";
+    form = await Html("/LostAndFound/Create");
+    Check(!form.Contains("Library office") && form.Contains("No active security offices") && Regex.IsMatch(form, "<button[^>]*type=\"submit\"[^>]*disabled"), "No active offices: selector empty and submission disabled");
+    Check(await Save(office.Id) == "Select a valid active security office.", "Inactive office rejected on server");
+    Check(await Save(office.Id, report) == null, "Historical inactive assignment can be retained during edit");
+    await Html($"/LostAndFound/OfficeLocation/{report.Id}");
+    db.LostAndFoundItems.Add(new LostAndFoundItem { UserId = "student", FoundLocation = "Legacy", ImagePath = "legacy.jpg", StudentUniversityNumber = "202301183", CreatedAt = DateTime.UtcNow });
+    await db.SaveChangesAsync();
+    var legacy = await db.LostAndFoundItems.AsNoTracking().SingleAsync(x => x.SecurityOfficeId == null);
+    Check((await Html($"/LostAndFound/Details/{legacy.Id}")).Contains("No security office was recorded"), "Historical report without office still renders");
+    Check(await Save(null, legacy) == null, "Historical unassigned report can still be edited");
+    role = "LostFoundAdmin";
+    using (var response = await Post($"/Admin/LostAndFound/SetOfficeActive/{office.Id}", new() { ["isActive"] = "true" })) Check(response.StatusCode == HttpStatusCode.Redirect, "Admin reactivates located office");
+    using (var response = await Post("/Admin/LostAndFound/AddOffice", Office("Unused office"))) Check(response.StatusCode == HttpStatusCode.Redirect, "Add unused office");
+    var unused = await db.SecurityOffices.AsNoTracking().SingleAsync(x => x.Name == "Unused office");
+    using (var response = await Post($"/Admin/LostAndFound/DeleteOffice/{unused.Id}", new())) Check(response.StatusCode == HttpStatusCode.Redirect && !await db.SecurityOffices.AnyAsync(x => x.Id == unused.Id), "Unused office safely deleted");
+    db.SecurityOffices.Add(new SecurityOffice { Name = "Legacy unlocated office" }); await db.SaveChangesAsync();
+    var unlocated = await db.SecurityOffices.AsNoTracking().SingleAsync(x => x.Name == "Legacy unlocated office");
+    using (var response = await Post($"/Admin/LostAndFound/SetOfficeActive/{unlocated.Id}", new() { ["isActive"] = "true" })) Check(response.StatusCode == HttpStatusCode.Redirect && !await db.SecurityOffices.AnyAsync(x => x.Id == unlocated.Id && x.IsActive), "Legacy office cannot activate without location");
+    foreach (var culture in new[] { "en", "ar" }) {
+        language = culture;
+        role = "LostFoundAdmin";
+        var setup = WebUtility.HtmlDecode(await Html("/Admin/LostAndFound/Setup"));
+        Check(setup.Contains(culture == "ar" ? "إدارة مكاتب الأمن" : "Manage Security Offices") && setup.Contains(culture == "ar" ? "dir=\"rtl\"" : "dir=\"ltr\""), "Office management localized: " + culture);
+        role = "Student";
+        details = WebUtility.HtmlDecode(await Html($"/LostAndFound/Details/{report.Id}"));
+        Check(details.Contains(culture == "ar" ? "عرض موقع المكتب" : "View Office Location"), "Office location action localized: " + culture);
+        foreach (var url in new[] { "/Campus/Directory", "/Campus/Map" }) Check(!(await Html(url)).Contains("Library office"), "Office excluded from " + url + "/" + culture);
+        Check((await Html($"/LostAndFound/OfficeLocation/{report.Id}")).Contains("theme-init.js"), "Focused map retains theme and preference shell: " + culture);
+    }
+    Console.WriteLine($"All {checks} security office integration checks passed. No migrations applied.");
+} finally {
+    await app.StopAsync();
+    if (created && db.Database.GetDbConnection().Database == name && name.StartsWith("UniSphereOfficeChecks_") && connection.DataSource == @"(localdb)\MSSQLLocalDB") await db.Database.EnsureDeletedAsync();
+}
+
+sealed class FixtureAuth(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder) {
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync() {
+        var identity = new ClaimsIdentity([new(ClaimTypes.NameIdentifier, "student"), new(ClaimTypes.Name, "fixture"), new(ClaimTypes.Role, Request.Headers["X-Office-Role"].ToString())], Scheme.Name);
+        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
+    }
+}
+sealed class FixtureReader : IUniversityCardReader {
+    public Task<UniversityCardReadResult> ReadAsync(byte[] bytes, string contentType, CancellationToken token) => Task.FromResult(new UniversityCardReadResult(false));
+}
+sealed class FixtureStorage(DbContextOptions<ApplicationDbContext> options) : ILostAndFoundImageStorage {
+    public Task<ValidatedLostAndFoundImage> ValidateAsync(IFormFile file, CancellationToken token) => Task.FromResult(new ValidatedLostAndFoundImage([1,2,3], ".jpg", "image/jpeg"));
+    public async Task<string> SaveAsync(ValidatedLostAndFoundImage image, bool isPrivate, CancellationToken token) {
+        var key = "fixture/" + Guid.NewGuid().ToString("N") + ".jpg";
+        // Independent reservation, matching real storage behavior before report association.
+        await using var reservation = new ApplicationDbContext(options);
+        reservation.ImageCleanupJobs.Add(new ImageCleanupJob { ImagePath = key, UploadCompleted = true, NotBeforeUtc = DateTimeOffset.UtcNow.AddHours(1) });
+        await reservation.SaveChangesAsync(token); return key;
+    }
+    public Task<byte[]?> ReadPrivateAsync(string path, CancellationToken token) => Task.FromResult<byte[]?>(null);
+    public Task<byte[]?> ReadAsync(string path, CancellationToken token) => Task.FromResult<byte[]?>(null);
+    public Task<StoredImage?> OpenReadAsync(string path, bool privateOnly, string? etag, CancellationToken token) => Task.FromResult<StoredImage?>(null);
+    public Task DeleteAsync(string path) => Task.CompletedTask;
+    public Task<bool> TryDeleteAsync(string path) => Task.FromResult(true);
+}

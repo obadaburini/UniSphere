@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using UniSphere.Models;
+using UniSphere.Services;
 
 namespace UniSphere.Controllers
 {
@@ -15,6 +16,11 @@ namespace UniSphere.Controllers
 
         public IActionResult Index()
         {
+            if (User.Identity?.IsAuthenticated != true && !AuthenticationSessionPolicy.IsGuest(HttpContext))
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
             return View();
         }
 
@@ -22,6 +28,10 @@ namespace UniSphere.Controllers
         {
             return View();
         }
+
+        public IActionResult About() => View();
+
+        public IActionResult LostFound() => RedirectToAction("Index", "LostAndFound", new { area = UniSphere.Constants.RoleNames.CanLostFound(User) ? "Admin" : "" });
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()

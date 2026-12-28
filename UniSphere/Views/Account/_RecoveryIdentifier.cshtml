@@ -1,0 +1,6 @@
+﻿@model UniSphere.ViewModels.Account.StudentEmailViewModel
+<div class="mb-3">
+    <label asp-for="Identifier" class="form-label">@T["Student ID or Email"]</label>
+    <input asp-for="Identifier" class="form-control" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" />
+    <span asp-validation-for="Identifier" class="text-danger"></span>
+</div>

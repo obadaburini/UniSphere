@@ -1,0 +1,29 @@
+@using UniSphere.ViewModels.Maintenance
+@using UniSphere.Models.Maintenance
+@model MaintenanceListViewModel
+@if (Model.Reports.Count == 0)
+{
+    <section class="empty-state"><i class="bi bi-tools" aria-hidden="true"></i><h2 class="h5">@T["No maintenance reports found"]</h2><p>@T[Model.ShowReporter ? "Try changing the filters to find maintenance reports." : "Your submitted maintenance reports will appear here."]</p></section>
+}
+else
+{
+    <div class="maintenance-table-wrap">
+        <table class="maintenance-table">
+            <thead><tr><th>@T["Report number"]</th><th>@T["Issue Type"]</th><th>@T["Location"]</th><th>@T["Status"]</th><th>@T["Created (UTC)"]</th>@if(Model.ShowReporter){<th>@T["Reported By"]</th>}<th><span class="visually-hidden">@T["Actions"]</span></th></tr></thead>
+            <tbody>
+            @foreach (var report in Model.Reports)
+            {
+                <tr>
+                    <td data-label="@T["Report number"]"><strong class="maintenance-report-number">#@report.Id</strong></td>
+                    <td data-label="@T["Issue Type"]"><span id="maintenance-@report.Id">@T[MaintenanceLabels.Category(report.Category)]</span></td>
+                    <td data-label="@T["Location"]"><strong>@T[report.BuildingName]</strong><small dir="auto">@(report.RoomNumber ?? T["Not specified"].Value)</small></td>
+                    <td data-label="@T["Status"]"><span class="badge status-badge maintenance-status" data-status="@report.Status">@T[MaintenanceLabels.Status(report.Status)]</span></td>
+                    <td data-label="@T["Created (UTC)"]"><bdi>@report.CreatedAtUtc.ToString("yyyy-MM-dd")</bdi></td>
+                    @if(Model.ShowReporter){<td data-label="@T["Reported By"]">@report.ReporterName</td>}
+                    <td class="maintenance-table-action"><a asp-action="Details" asp-route-id="@report.Id" class="btn btn-outline-primary btn-sm" aria-label="@T["View Details"] #@report.Id"><i class="bi bi-eye" aria-hidden="true"></i></a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

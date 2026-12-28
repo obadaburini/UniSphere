@@ -1,0 +1,59 @@
+@using UniSphere.ViewModels.Maintenance
+@using UniSphere.Models.Maintenance
+@model MaintenanceDetailsViewModel
+
+<article class="card maintenance-details" aria-label="@T["Maintenance report information"]">
+    <header class="maintenance-detail-heading">
+        <div>
+            <h2>@T[MaintenanceLabels.Category(Model.Category)]</h2>
+            <p><i class="bi bi-geo-alt" aria-hidden="true"></i> @T[Model.BuildingName]@if (!string.IsNullOrWhiteSpace(Model.RoomNumber)) { <span aria-hidden="true"> · </span><span dir="auto">@Model.RoomNumber</span> }</p>
+        </div>
+        <span class="badge status-badge maintenance-status" data-status="@Model.Status"><i class="bi @(Model.Status == MaintenanceStatus.Resolved ? "bi-check-circle" : "bi-clock-history")" aria-hidden="true"></i> @T[MaintenanceLabels.Status(Model.Status)]</span>
+    </header>
+
+    <div class="maintenance-detail-body @(Model.PhotoIds.Count == 0 ? "maintenance-detail-no-media" : "")">
+    @if (Model.PhotoIds.Count > 0)
+    {
+        <section class="maintenance-evidence" aria-labelledby="maintenance-photos-heading">
+            <div class="maintenance-section-heading"><h3 id="maintenance-photos-heading">@T["Issue photos"]</h3><span class="maintenance-photo-count"><bdi>@Model.PhotoIds.Count</bdi></span></div>
+            <div class="maintenance-evidence-grid @(Model.PhotoIds.Count == 1 ? "maintenance-evidence-single" : "")">
+                @for (var photoIndex = 0; photoIndex < Model.PhotoIds.Count; photoIndex++)
+                {
+                    var photoId = Model.PhotoIds[photoIndex];
+                    <a class="maintenance-evidence-image" asp-area="" asp-controller="Maintenance" asp-action="Photo" asp-route-id="@photoId" target="_blank" rel="noopener" aria-label="@T["Issue photos"] @(photoIndex + 1)">
+                        <img src="@Url.Action("Photo", "Maintenance", new { area = "", id = photoId })" alt="@T["Attached maintenance issue photo"] @(photoIndex + 1)" loading="@(photoIndex == 0 ? "eager" : "lazy")" width="720" height="540" />
+                        <span class="maintenance-evidence-open" aria-hidden="true"><i class="bi bi-arrows-angle-expand"></i></span>
+                    </a>
+                }
+            </div>
+        </section>
+    }
+
+    <section class="maintenance-metadata" aria-label="@T["Maintenance report information"]">
+        <dl class="maintenance-facts">
+            <div class="maintenance-description-fact"><dt>@T["Issue description"]</dt><dd class="maintenance-description" dir="auto">@Model.Description</dd></div>
+            <div><dt>@T["Building"]</dt><dd>@T[Model.BuildingName]</dd></div>
+            @if (!string.IsNullOrWhiteSpace(Model.RoomNumber)) { <div><dt>@T["Room / Location"]</dt><dd dir="auto">@Model.RoomNumber</dd></div> }
+            @if (!string.IsNullOrWhiteSpace(Model.Floor)) { <div><dt>@T["Floor"]</dt><dd dir="auto">@Model.Floor</dd></div> }
+            @if (Model.LocationType.HasValue) { <div><dt>@T["Location type"]</dt><dd>@T[Model.LocationType.Value.ToString()]</dd></div> }
+            <div><dt>@T["Created (UTC)"]</dt><dd><bdi>@Model.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</bdi></dd></div>
+            @if (Model.UpdatedAtUtc.HasValue) { <div><dt>@T["Updated (UTC)"]</dt><dd><bdi>@Model.UpdatedAtUtc.Value.ToString("yyyy-MM-dd HH:mm")</bdi></dd></div> }
+            @if (Model.ResolvedAtUtc.HasValue) { <div><dt>@T["Resolved (UTC)"]</dt><dd><bdi>@Model.ResolvedAtUtc.Value.ToString("yyyy-MM-dd HH:mm")</bdi></dd></div> }
+            @if (Model.ReporterName != null) { <div><dt>@T["Reported By"]</dt><dd>@Model.ReporterName</dd></div> }
+            @if (Model.ReporterEmail != null) { <div><dt>@T["Email"]</dt><dd><bdi>@Model.ReporterEmail</bdi></dd></div> }
+        </dl>
+    </section>
+    </div>
+</article>
+
+<section class="card maintenance-timeline-card" aria-labelledby="maintenance-timeline-heading">
+    <h2 id="maintenance-timeline-heading">@T["Report timeline"]</h2>
+    <ol class="maintenance-timeline">@foreach (var entry in Model.Timeline) {
+        <li><time><bdi>@entry.AtUtc.ToString("yyyy-MM-dd HH:mm") UTC</bdi></time>
+        @if (entry.Kind == "Submitted") { <h3 class="h6">@T["Report submitted"]</h3> }
+        else if (entry.Kind == "Status") { <h3 class="h6">@T["Status changed"]</h3><p>@T[MaintenanceLabels.Status(entry.PreviousStatus!.Value)] <i class="bi bi-arrow-left-right" aria-hidden="true"></i> @T[MaintenanceLabels.Status(entry.NewStatus!.Value)]</p> }
+        else { <h3 class="h6">@T[entry.IsPublic ? "Public note" : "Internal note"]</h3><p class="maintenance-description" dir="auto">@entry.Content</p> }
+        @if (entry.Author != null) { <span class="text-secondary" dir="auto">@entry.Author</span> }
+        </li>
+    }</ol>
+</section>

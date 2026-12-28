@@ -1,0 +1,40 @@
+.campus-page .directory-hero { position:relative; isolation:isolate; padding:30px 36px 14px; border-radius:24px; overflow:hidden; margin-bottom:26px; background:var(--surface-2); border-color:var(--border); }
+.directory-hero::before { content:""; position:absolute; inset:0; z-index:-2; background:url('../images/campus/zarqa-university-gate.jpg') 75% 45%/cover; }
+.directory-hero::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,rgba(var(--hero-rgb),.98),rgba(var(--hero-rgb),.9) 38%,rgba(var(--hero-rgb),.1)); }
+html[dir=rtl] .directory-hero::after { transform:scaleX(-1); }
+.directory-heading { padding:5px 0; max-width:760px; }
+.campus-page .directory-heading h1 { font-size:clamp(1.8rem,3vw,2.5rem); line-height:1.2; color:var(--text); margin:18px 0 10px; }
+.directory-heading p { color:var(--text); font-size:1rem; }
+.directory-search-bar { background:var(--surface); border-color:var(--border); max-width:650px; margin:16px 0; padding:7px 12px; box-shadow:var(--shadow); }
+.directory-hero .campus-tabs a { background:var(--surface); color:var(--text); }
+.directory-hero .campus-tabs a[aria-current=page] { background:#086ae4; color:white; }
+.directory-admin-link { display:inline-flex; align-items:center; gap:8px; min-height:40px; margin:10px 0 0; padding:8px 14px; border-radius:10px; background:var(--surface); color:var(--text); text-decoration:none; font-weight:600; }
+.directory-admin-link:hover { color:var(--primary); }
+.directory-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:24px; }
+.directory-card { --accent:var(--blue); --accent-soft:var(--blue-soft); background:var(--surface); border-color:var(--border); box-shadow:var(--shadow); border-radius:var(--radius-lg); }
+.directory-card:nth-child(4n+2) { --accent:var(--teal); --accent-soft:var(--teal-soft); }
+.directory-card:nth-child(4n+3) { --accent:var(--orange); --accent-soft:var(--orange-soft); }
+.directory-card:nth-child(4n) { --accent:var(--purple); --accent-soft:var(--purple-soft); }
+.directory-photo { aspect-ratio:2.05; background:var(--surface-2); }
+.directory-photo img[src$="/sports-hall.jpg"] { object-position:center 10%; }
+.directory-photo span { background:var(--surface); color:var(--text-muted); inset-inline-start:10px; inset-inline-end:auto; bottom:17px; font-size:.62rem; padding:3px 7px; }
+.directory-card-body { position:relative; background:var(--surface); margin-top:-12px; border-radius:18px 18px 0 0; padding:18px 16px 14px; }
+.directory-card-title { display:flex; gap:12px; align-items:start; }
+.directory-card-title>div { min-width:0; }
+.building-icon { width:44px; height:48px; flex-shrink:0; display:grid; place-items:center; font-size:1.8rem; color:var(--accent); background:var(--accent-soft); border-radius:12px; }
+.directory-card h2 { color:var(--text); font-size:1.07rem; line-height:1.5; margin:0 0 7px; }
+.building-code { display:inline-block; background:var(--accent-soft); color:var(--accent); padding:3px 8px; margin:0; font-size:.75rem; }
+.directory-card ul { color:var(--text); list-style:none; padding:0; margin:15px 0 22px; font-size:.9rem; line-height:1.8; }
+.directory-card li { display:flex; align-items:baseline; gap:8px; margin-bottom:3px; }
+.directory-card li i { color:var(--accent); }
+.directory-card .btn { color:var(--accent); border:1px solid transparent; background:var(--accent-soft); font-size:.82rem; display:flex; justify-content:space-between; gap:8px; align-items:center; }
+.directory-card .btn:hover { border-color:var(--accent); }
+@media(max-width:1199px) { .directory-grid{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media(max-width:900px) { .directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.directory-hero{padding:24px}.directory-hero::after{background:rgba(var(--hero-rgb),.86)} }
+@media(max-width:550px) { .directory-grid{grid-template-columns:minmax(0,1fr)}.directory-hero{padding:20px}.directory-search-bar{gap:6px}.directory-search-bar .btn{padding-inline:12px}.directory-card h2{font-size:1.2rem}.directory-card ul{font-size:.95rem} }
+
+.directory-card-actions { display:grid; gap:12px; margin-top:auto; }
+.directory-details { display:flex; align-items:center; justify-content:center; gap:8px; min-height:40px; color:var(--primary); font-size:.85rem; text-decoration:none; }
+.directory-details:hover { text-decoration:underline; }
+
+.directory-card[hidden], [data-directory-empty][hidden] { display:none !important; }

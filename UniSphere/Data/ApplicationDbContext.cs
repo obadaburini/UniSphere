@@ -8,6 +8,9 @@ namespace UniSphere.Data;
 
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionKeyContext
 {
+    public DbSet<Bus> Buses => Set<Bus>();
+    public DbSet<BusRoute> BusRoutes => Set<BusRoute>();
+    public DbSet<BusTrip> BusTrips => Set<BusTrip>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<UniSphere.Models.Maintenance.MaintenanceReportPhoto> MaintenanceReportPhotos => Set<UniSphere.Models.Maintenance.MaintenanceReportPhoto>();
     public DbSet<UniSphere.Models.Maintenance.MaintenanceReportNote> MaintenanceReportNotes => Set<UniSphere.Models.Maintenance.MaintenanceReportNote>();
@@ -35,6 +38,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IDataPro
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        TransportationSeed.Configure(builder);
         builder.Entity<ImageCleanupJob>().Property(x => x.ImagePath).HasMaxLength(250);
         builder.Entity<ImageCleanupJob>().Property(x => x.UploadCompleted).HasDefaultValue(false);
         builder.Entity<ApplicationUser>().Property(x => x.StudentId).HasMaxLength(64);

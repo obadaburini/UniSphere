@@ -26,11 +26,15 @@ internal static class TransportationMigrationChecks
             await migrator.MigrateAsync("20261017125238_AddStudentIdAndEmailOtpChallenges");
             var user = new ApplicationUser { Id = "preserved-user", UserName = "fixture", FullName = "Preserved fixture", EmailConfirmed = true };
             var building = new Building { Name = "Preserved campus", Code = "PRESERVE", Latitude = 32.06, Longitude = 36.15 };
-            var office = new SecurityOffice { Name = "Preserved office" };
-            db.AddRange(user, building, office); await db.SaveChangesAsync();
-            var item = new LostAndFoundItem { UserId = user.Id, SecurityOfficeId = office.Id, FoundLocation = "Library", ImagePath = "private/preserved.jpg" };
-            db.Add(item); await db.SaveChangesAsync();
+            db.Add(building);
+            await db.SaveChangesAsync();
+            // Insert against the historical schema, before profile and office extensions.
             await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO AspNetUsers (Id,FullName,EmailConfirmed,AccessFailedCount,LockoutEnabled,PhoneNumberConfirmed,TwoFactorEnabled)
+                    VALUES ('preserved-user','Preserved fixture',1,0,0,0,0);
+                INSERT INTO SecurityOffices (Name) VALUES ('Preserved office');
+                INSERT INTO LostAndFoundItems (UserId,SecurityOfficeId,FoundLocation,ImagePath,StudentUniversityNumber,CreatedAt,IsUniversityCard,Status)
+                    VALUES ('preserved-user',SCOPE_IDENTITY(),'Library','private/preserved.jpg','12345678',SYSUTCDATETIME(),0,0);
                 INSERT INTO Buses (BusNumber,PlateNumber,Capacity,Status) VALUES ('OLD','OLD-1',40,0);
                 INSERT INTO BusRoutes (Name,IsActive) VALUES ('OLD',1);
                 INSERT INTO Stations (Name,IsActive) VALUES ('OLD',1);
@@ -42,15 +46,37 @@ internal static class TransportationMigrationChecks
                 """);
             var beforeTables = await db.Database.SqlQueryRaw<string>("SELECT name AS Value FROM sys.tables ORDER BY name").ToListAsync();
             var beforeFks = await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sys.foreign_keys").SingleAsync();
-            await migrator.MigrateAsync(); db.ChangeTracker.Clear();
+            await migrator.MigrateAsync("20261020041050_RemoveTransportationModule"); db.ChangeTracker.Clear();
             var afterTables = await db.Database.SqlQueryRaw<string>("SELECT name AS Value FROM sys.tables ORDER BY name").ToListAsync();
             Check(beforeTables.Except(removed).SequenceEqual(afterTables), "Only obsolete tables disappeared from the database");
             Check(await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sys.foreign_keys").SingleAsync() == beforeFks - 6, "Exactly six obsolete foreign keys removed");
             Check(await db.Users.AnyAsync(u => u.Id == user.Id && u.EmailConfirmed), "Identity account and confirmation preserved");
-            Check(await db.LostAndFoundItems.AnyAsync(x => x.Id == item.Id && x.UserId == user.Id && x.ImagePath == item.ImagePath), "Lost & Found ownership and image data preserved");
-            Check(await db.Buildings.AnyAsync(x => x.Id == building.Id && x.Latitude == 32.06) && await db.SecurityOffices.AnyAsync(x => x.Id == office.Id), "Campus Directory and security office data preserved");
+            Check(await db.LostAndFoundItems.AnyAsync(x => x.UserId == user.Id && x.ImagePath == "private/preserved.jpg"), "Lost & Found ownership and image data preserved");
+            Check(await db.Buildings.AnyAsync(x => x.Id == building.Id && x.Latitude == 32.06) && await db.SecurityOffices.AnyAsync(x => x.Name == "Preserved office"), "Campus Directory and security office data preserved");
             Check(await db.CampusNodes.CountAsync() == 2 && await db.CampusEdges.AnyAsync(e => e.StartNodeId == 1 && e.EndNodeId == 2 && e.DistanceMeters == 111), "Campus walking graph and route length preserved");
-            Check(!db.Model.GetEntityTypes().Any(e => removed.Contains(e.GetTableName()!)), "EF model contains no obsolete transportation tables");
+            await migrator.MigrateAsync();
+            await migrator.MigrateAsync();
+            var trips = await db.BusTrips.Include(t => t.BusRoute).Include(t => t.Bus).OrderBy(t => t.Id).ToListAsync();
+            Check(await db.Buses.CountAsync() == 8 && await db.BusRoutes.CountAsync() == 8 && trips.Count == 8,
+                "Repeated migration preserves exactly eight buses, routes and trips");
+            string[] expected = ["07:00-07:45","07:15-08:00","07:30-08:20","08:00-08:40",
+                                 "07:00-07:35","06:45-07:30","06:30-07:40","07:10-08:10"];
+            Check(trips.Select(t => $"{t.Departure:HH:mm}-{t.Arrival:HH:mm}").SequenceEqual(expected),
+                "All demo times match");
+            Check(trips.All(t => t.Bus != null && t.BusRoute?.Latitude > 0 && t.BusRoute.Longitude > 0),
+                "Every trip has a bus and pickup coordinates");
+            var admin = typeof(UniSphere.Areas.Admin.Controllers.TransportationController);
+            var policy = admin.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true)
+                .Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>().Single();
+            var requirement = new Microsoft.AspNetCore.Authorization.Infrastructure.RolesAuthorizationRequirement(policy.Roles!.Split(','));
+            foreach (var role in new[] { "Student", "CampusAdmin", "MaintenanceAdmin", "TransportationAdmin", "SuperAdmin" })
+            {
+                var principal = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+                    [new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Role, role)], "test"));
+                var context = new Microsoft.AspNetCore.Authorization.AuthorizationHandlerContext([requirement], principal, null);
+                await requirement.HandleAsync(context);
+                Check(context.HasSucceeded == (role is "TransportationAdmin" or "SuperAdmin"), "Transport authorization for " + role);
+            }
             Check(!db.Database.HasPendingModelChanges() && !(await db.Database.GetPendingMigrationsAsync()).Any(), "Migration snapshot matches current model and no migrations pending");
             Console.WriteLine($"All {checks} transportation migration checks passed on an isolated database.");
         }

@@ -19,7 +19,7 @@ using UniSphere.Services;
 // This does not run controllers, authenticate users, or access the database.
 internal static class UiRenderChecks
 {
-    public static async Task RunAsync(bool homeOnly = false, bool profileOnly = false, bool campusSearchOnly = false, bool homeReferenceOnly = false)
+    public static async Task RunAsync(bool homeOnly = false, bool profileOnly = false, bool campusSearchOnly = false, bool homeReferenceOnly = false, bool transportOnly = false)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -107,6 +107,26 @@ internal static class UiRenderChecks
             var expectedFooters = role == "Anonymous" && (standalone || controller is "Account" or "MicrosoftAccount") ? 0 : 1;
             Check(System.Text.RegularExpressions.Regex.Matches(html, "<footer class=\"site-footer home-footer\"").Count == expectedFooters, "Shared footer matches auth state: " + role + "/" + controller + "/" + action);
             return html;
+        }
+        if (transportOnly)
+        {
+            var bus = new Bus { Id = 1, Number = "U-01", Capacity = 45 };
+            var route = new BusRoute { Id = 1, Arabic = "سحاب", English = "Sahab", PickupAr = "موقف سحاب",
+                PickupEn = "Sahab stop", Latitude = 31.871, Longitude = 36.005 };
+            var data = new TransportSchedule([bus], [route], [new BusTrip { Id = 1, Bus = bus, BusId = 1,
+                BusRoute = route, BusRouteId = 1, Departure = new(7,10), Arrival = new(8,10) }]);
+            foreach (var culture in new[] { "ar", "en" })
+            {
+                System.Globalization.CultureInfo.CurrentCulture = new(culture);
+                System.Globalization.CultureInfo.CurrentUICulture = new(culture);
+                var page = await Render("Student", "Transportation", "Index", data.Trips);
+                Check(page.Contains("07:10") && page.Contains("08:10") && page.Contains("31.871") &&
+                    !page.Contains("/Admin/Transportation"), "Student timetable and coordinates " + culture);
+                var panel = await Render("TransportationAdmin", "Transportation", "Index", data, "Admin");
+                Check(panel.Contains("SaveBus") && panel.Contains("SaveRoute") && panel.Contains("SaveTrip") &&
+                    panel.Contains("__RequestVerificationToken"), "Protected transport forms " + culture);
+            }
+            return;
         }
         if (homeReferenceOnly)
         {

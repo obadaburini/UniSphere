@@ -13,11 +13,11 @@ namespace UniSphere.Areas.Admin.Controllers;
 [Area("Admin"), Authorize(Roles = RoleNames.SuperAdmin), AutoValidateAntiforgeryToken]
 public class UsersController(UserManager<ApplicationUser> users, ApplicationDbContext db, IStringLocalizer<SharedResource> text) : Controller
 {
-    private static bool Allowed(string role) => role is RoleNames.CampusAdmin or RoleNames.LostFoundAdmin or RoleNames.MaintenanceAdmin;
+    private static bool Allowed(string role) => role is RoleNames.CampusAdmin or RoleNames.LostFoundAdmin or RoleNames.MaintenanceAdmin or RoleNames.TransportationAdmin;
     public async Task<IActionResult> Index()
     {
         var accounts = new Dictionary<string, AdminUserRow>();
-        foreach (var role in new[] { RoleNames.CampusAdmin, RoleNames.LostFoundAdmin, RoleNames.MaintenanceAdmin, RoleNames.Admin, RoleNames.SuperAdmin })
+        foreach (var role in new[] { RoleNames.CampusAdmin, RoleNames.LostFoundAdmin, RoleNames.MaintenanceAdmin, RoleNames.TransportationAdmin, RoleNames.Admin, RoleNames.SuperAdmin })
             foreach (var user in await users.GetUsersInRoleAsync(role))
                 accounts[user.Id] = new(user.Id, user.FullName, user.Email ?? "", role,
                     !await users.IsLockedOutAsync(user), role == RoleNames.SuperAdmin);
@@ -49,8 +49,8 @@ public class UsersController(UserManager<ApplicationUser> users, ApplicationDbCo
         var user = await users.FindByIdAsync(id);
         if (user == null) return NotFound();
         var roles = await users.GetRolesAsync(user);
-        if (roles.Contains(RoleNames.SuperAdmin) || !roles.Any(x => x is RoleNames.Admin or RoleNames.CampusAdmin or RoleNames.LostFoundAdmin or RoleNames.MaintenanceAdmin)) return Forbid();
-        var result = await users.RemoveFromRolesAsync(user, roles.Where(x => x is RoleNames.Admin or RoleNames.CampusAdmin or RoleNames.LostFoundAdmin or RoleNames.MaintenanceAdmin));
+        if (roles.Contains(RoleNames.SuperAdmin) || !roles.Any(x => x is RoleNames.Admin or RoleNames.CampusAdmin or RoleNames.LostFoundAdmin or RoleNames.MaintenanceAdmin or RoleNames.TransportationAdmin)) return Forbid();
+        var result = await users.RemoveFromRolesAsync(user, roles.Where(x => x is RoleNames.Admin or RoleNames.CampusAdmin or RoleNames.LostFoundAdmin or RoleNames.MaintenanceAdmin or RoleNames.TransportationAdmin));
         if (result.Succeeded) result = await users.AddToRoleAsync(user, responsibility);
         if (result.Succeeded) result = await users.SetLockoutEnabledAsync(user, true);
         if (result.Succeeded) result = await users.SetLockoutEndDateAsync(user, active ? null : DateTimeOffset.MaxValue);

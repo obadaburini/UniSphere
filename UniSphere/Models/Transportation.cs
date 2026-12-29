@@ -1,0 +1,35 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace UniSphere.Models;
+
+public class Bus
+{
+    public int Id { get; set; }
+    [Required, MaxLength(32)] public string Number { get; set; } = "";
+    [Range(1, 150)] public int Capacity { get; set; }
+}
+
+public class BusRoute
+{
+    public int Id { get; set; }
+    [Required, MaxLength(100)] public string Arabic { get; set; } = "";
+    [Required, MaxLength(100)] public string English { get; set; } = "";
+    [Required, MaxLength(150)] public string PickupAr { get; set; } = "";
+    [Required, MaxLength(150)] public string PickupEn { get; set; } = "";
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired, Range(-90, 90)] public double Latitude { get; set; }
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired, Range(-180, 180)] public double Longitude { get; set; }
+}
+
+public enum TripStatus { Scheduled, Delayed, Departed, Arrived, Cancelled }
+
+public class BusTrip
+{
+    public int Id { get; set; }
+    [Range(1, int.MaxValue)] public int BusId { get; set; }
+    [Range(1, int.MaxValue)] public int BusRouteId { get; set; }
+    public Bus? Bus { get; set; }
+    public BusRoute? BusRoute { get; set; }
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] public TimeOnly Departure { get; set; }
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] public TimeOnly Arrival { get; set; }
+    [EnumDataType(typeof(TripStatus))] public TripStatus Status { get; set; }
+}public record TransportSchedule(List<Bus> Buses, List<BusRoute> Routes, List<BusTrip> Trips);

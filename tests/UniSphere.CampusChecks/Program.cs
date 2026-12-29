@@ -21,6 +21,7 @@ using UniSphere.ViewModels.Campus;
 using AdminCampusController = UniSphere.Areas.Admin.Controllers.CampusController;
 using StudentCampusController = UniSphere.Controllers.CampusController;
 
+if (args.Contains("--ui-transport")) { await UiRenderChecks.RunAsync(transportOnly: true); return; }
 if (args.Contains("--ui-home-reference")) { await UiRenderChecks.RunAsync(homeReferenceOnly: true); return; }
 if (args.Contains("--ui-campus-search")) { await UiRenderChecks.RunAsync(campusSearchOnly: true); return; }
 if (args.Contains("--ui-profile")) { await UiRenderChecks.RunAsync(profileOnly: true); return; }

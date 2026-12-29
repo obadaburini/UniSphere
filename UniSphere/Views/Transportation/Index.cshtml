@@ -1,0 +1,51 @@
+@model List<BusTrip>
+@using System.Globalization
+@using UniSphere.Models
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string Label(string arabic, string english) => ar ? arabic : english;
+    ViewData["Title"] = Label("المواصلات", "Transportation");
+    string StatusText(TripStatus status) => ar ? status switch {
+        TripStatus.Scheduled => "مجدولة", TripStatus.Delayed => "متأخرة",
+        TripStatus.Departed => "انطلقت", TripStatus.Arrived => "وصلت", _ => "ملغاة"
+    } : status.ToString();
+}
+<link rel="stylesheet" href="~/css/transportation.css" asp-append-version="true" />
+<h1><i class="bi bi-bus-front"></i> @ViewData["Title"]</h1>
+<p class="alert alert-warning">@Label("بيانات تجريبية فقط. المواعيد ونقاط التجمع والإحداثيات لا تمثل خدمة النقل الفعلية.", "Demo only. Times, pickup points and coordinates do not represent actual transportation services.")</p>
+@if (UniSphere.Constants.RoleNames.CanTransport(User))
+{
+    <a class="btn btn-primary mb-3" asp-area="Admin" asp-controller="Transportation" asp-action="Index">@Label("إدارة النقل", "Manage transportation")</a>
+}
+<div class="bus-grid">
+    <section>
+        <label for="area-search" class="form-label">@Label("البحث حسب المنطقة", "Search by area")</label>
+        <input type="search" class="form-control mb-3" id="area-search" />
+        <p id="bus-empty" role="status" hidden>@Label("لا توجد رحلات مطابقة", "No matching trips")</p>
+        <div class="bus-list">
+        @foreach (var trip in Model)
+        {
+            var route = trip.BusRoute!;
+            <button type="button" class="bus-row" data-area="@route.Arabic @route.English @route.PickupAr @route.PickupEn"
+                    data-lat="@route.Latitude.ToString(CultureInfo.InvariantCulture)" data-lng="@route.Longitude.ToString(CultureInfo.InvariantCulture)"
+                    data-point="@(ar ? route.PickupAr : route.PickupEn)" aria-pressed="false">
+                <strong>@(ar ? route.Arabic : route.English)</strong>
+                <span class="badge bg-secondary">@StatusText(trip.Status)</span>
+                <span>@Label("الانطلاق", "Departure") <bdi>@trip.Departure.ToString("HH:mm", CultureInfo.InvariantCulture)</bdi></span>
+                <span>@Label("الوصول", "Arrival") <bdi>@trip.Arrival.ToString("HH:mm", CultureInfo.InvariantCulture)</bdi></span>
+                <small>@Label("باص", "Bus") <bdi>@trip.Bus!.Number</bdi></small>
+            </button>
+        }
+        </div>
+    </section>
+    <section id="pickup">
+        <h2 class="h5">@Label("نقطة التجمع", "Pickup point")</h2>
+        <p id="bus-point" aria-live="polite"></p>
+        <div id="bus-map" dir="ltr"></div>
+        <p id="bus-offline" hidden>@Label("تعذر تحميل الخريطة", "Map unavailable")</p>
+    </section>
+</div>
+@section Scripts {
+    <partial name="_Leaflet" />
+    <script src="~/js/transportation.js" asp-append-version="true"></script>
+}

@@ -7,6 +7,10 @@
 {
     <li class="nav-item"><a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="nav-link @(controller == "Dashboard" ? "active" : null)" aria-current="@(controller == "Dashboard" ? "page" : null)"><i class="bi bi-grid-1x2" aria-hidden="true"></i> @T["Overview"]</a></li>
 }
+@if (RoleNames.CanTransport(User))
+{
+    <li class="nav-item"><a asp-area="Admin" asp-controller="Transportation" asp-action="Index" class="nav-link @(controller == "Transportation" ? "active" : null)">@T["Transportation"]</a></li>
+}
 @if (RoleNames.CanCampus(User))
 {
     <li class="nav-item"><a asp-area="Admin" asp-controller="Campus" asp-action="Index" class="nav-link @(campus ? "active" : null)" aria-current="@(campus ? "page" : null)"><i class="bi bi-buildings" aria-hidden="true"></i> @T["Campus Management"]</a></li>

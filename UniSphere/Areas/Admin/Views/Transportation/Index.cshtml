@@ -1,0 +1,80 @@
+@model UniSphere.Models.TransportSchedule
+@using System.Globalization
+@using UniSphere.Models
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string Label(string arabic, string english) => ar ? arabic : english;
+    ViewData["Title"] = Label("المواصلات", "Transportation");
+    string StatusText(TripStatus status) => ar ? status switch {
+        TripStatus.Scheduled => "مجدولة", TripStatus.Delayed => "متأخرة",
+        TripStatus.Departed => "انطلقت", TripStatus.Arrived => "وصلت", _ => "ملغاة"
+    } : status.ToString();
+}
+<link rel="stylesheet" href="~/css/transportation.css" asp-append-version="true" />
+<h1><i class="bi bi-bus-front"></i> @ViewData["Title"]</h1>
+<p class="alert alert-warning">@Label("بيانات تجريبية فقط. المواعيد ونقاط التجمع والإحداثيات لا تمثل خدمة النقل الفعلية.", "Demo only. Times, pickup points and coordinates do not represent actual transportation services.")</p>
+<a asp-area="" asp-controller="Transportation" asp-action="Index" class="btn btn-outline-primary mb-3">@Label("عرض الجدول", "View schedule")</a>
+@if (TempData["TransportSaved"] is bool saved)
+{
+    <p role="status" class="alert @(saved ? "alert-success" : "alert-danger")">
+        @(saved ? Label("تم الحفظ", "Saved") : Label("تحقق من الحقول ورقم الباص الفريد ووقت الوصول بعد الانطلاق.", "Check the fields, unique bus number and arrival after departure."))
+    </p>
+}
+<h2 class="h4">@Label("الباصات", "Buses")</h2>
+@foreach (var item in Model.Buses.Prepend(new Bus()))
+{
+    <form method="post" asp-action="SaveBus" class="bus-editor">
+        <input type="hidden" name="Id" value="@item.Id" />
+        <label>@Label("الرقم", "Number")<input class="form-control" name="Number" required maxlength="32" value="@(item.Id == 0 ? "" : item.Number.ToString(CultureInfo.InvariantCulture))" /></label>
+        <label>@Label("السعة", "Capacity")<input class="form-control" name="Capacity" required type="number" min="1" max="150" value="@(item.Id == 0 ? "" : item.Capacity.ToString(CultureInfo.InvariantCulture))" /></label>
+        <button class="btn btn-primary">@(item.Id == 0 ? Label("إضافة", "Add") : Label("حفظ", "Save"))</button>
+    </form>
+}
+<h2 class="h4">@Label("الخطوط ونقاط التجمع", "Routes and pickup points")</h2>
+@foreach (var item in Model.Routes.Prepend(new BusRoute()))
+{
+    <form method="post" asp-action="SaveRoute" class="bus-editor">
+        <input type="hidden" name="Id" value="@item.Id" />
+        <label>@Label("اسم الخط بالعربية", "Arabic")<input class="form-control" name="Arabic" required maxlength="100" value="@(item.Id == 0 ? "" : item.Arabic)" /></label>
+        <label>@Label("اسم الخط بالإنجليزية", "English")<input class="form-control" name="English" required maxlength="100" value="@(item.Id == 0 ? "" : item.English)" /></label>
+        <label>@Label("نقطة التجمع بالعربية", "PickupAr")<input class="form-control" name="PickupAr" required maxlength="150" value="@(item.Id == 0 ? "" : item.PickupAr)" /></label>
+        <label>@Label("نقطة التجمع بالإنجليزية", "PickupEn")<input class="form-control" name="PickupEn" required maxlength="150" value="@(item.Id == 0 ? "" : item.PickupEn)" /></label>
+        <label>@Label("خط العرض", "Latitude")<input class="form-control" name="Latitude" required type="number" min="-90" max="90" step="any" value="@(item.Id == 0 ? "" : item.Latitude.ToString(CultureInfo.InvariantCulture))" /></label>
+        <label>@Label("خط الطول", "Longitude")<input class="form-control" name="Longitude" required type="number" min="-180" max="180" step="any" value="@(item.Id == 0 ? "" : item.Longitude.ToString(CultureInfo.InvariantCulture))" /></label>
+        <button class="btn btn-primary">@(item.Id == 0 ? Label("إضافة", "Add") : Label("حفظ", "Save"))</button>
+    </form>
+}
+<h2 class="h4">@Label("الرحلات", "Trips")</h2>
+@foreach (var item in Model.Trips.Prepend(new BusTrip()))
+{
+    <form method="post" asp-action="SaveTrip" class="bus-editor">
+        <input type="hidden" name="Id" value="@item.Id" />
+        <label>@Label("الباص", "Bus")
+            <select class="form-select" name="BusId" required>
+                @foreach (var bus in Model.Buses)
+                {
+                    <option value="@bus.Id" selected="@(item.BusId == bus.Id)">@bus.Number</option>
+                }
+            </select>
+        </label>
+        <label>@Label("الخط", "Route")
+            <select class="form-select" name="BusRouteId" required>
+                @foreach (var route in Model.Routes)
+                {
+                    <option value="@route.Id" selected="@(item.BusRouteId == route.Id)">@(ar ? route.Arabic : route.English)</option>
+                }
+            </select>
+        </label>
+        <label>@Label("الانطلاق", "Departure")<input class="form-control" name="Departure" required type="time" value="@(item.Id == 0 ? "" : item.Departure.ToString("HH:mm", CultureInfo.InvariantCulture))" /></label>
+        <label>@Label("الوصول", "Arrival")<input class="form-control" name="Arrival" required type="time" value="@(item.Id == 0 ? "" : item.Arrival.ToString("HH:mm", CultureInfo.InvariantCulture))" /></label>
+        <label>@Label("الحالة", "Status")
+            <select class="form-select" name="Status">
+                @foreach (var status in Enum.GetValues<TripStatus>())
+                {
+                    <option value="@status" selected="@(item.Status == status)">@StatusText(status)</option>
+                }
+            </select>
+        </label>
+        <button class="btn btn-primary">@(item.Id == 0 ? Label("إضافة", "Add") : Label("حفظ", "Save"))</button>
+    </form>
+}

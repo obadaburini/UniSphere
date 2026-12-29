@@ -255,6 +255,307 @@ namespace UniSphere.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("UniSphere.Models.Bus", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.ToTable("Buses");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Capacity = 45,
+                            Number = "U-01"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Capacity = 45,
+                            Number = "U-02"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Capacity = 45,
+                            Number = "U-03"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Capacity = 45,
+                            Number = "U-04"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Capacity = 45,
+                            Number = "U-05"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Capacity = 45,
+                            Number = "U-06"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Capacity = 45,
+                            Number = "U-07"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Capacity = 45,
+                            Number = "U-08"
+                        });
+                });
+
+            modelBuilder.Entity("UniSphere.Models.BusRoute", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Arabic")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("English")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<string>("PickupAr")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("PickupEn")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BusRoutes");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Arabic = "طبربور + الاستقلال",
+                            English = "Tabarbour + Al-Istiqlal",
+                            Latitude = 31.994,
+                            Longitude = 35.933999999999997,
+                            PickupAr = "موقف طبربور + الاستقلال",
+                            PickupEn = "Tabarbour + Al-Istiqlal stop"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Arabic = "رغدان",
+                            English = "Raghadan",
+                            Latitude = 31.951000000000001,
+                            Longitude = 35.945999999999998,
+                            PickupAr = "موقف رغدان",
+                            PickupEn = "Raghadan stop"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Arabic = "وزارة الداخلية",
+                            English = "Ministry of Interior",
+                            Latitude = 31.972000000000001,
+                            Longitude = 35.905000000000001,
+                            PickupAr = "موقف وزارة الداخلية",
+                            PickupEn = "Ministry of Interior stop"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Arabic = "الجامعة الأردنية",
+                            English = "University of Jordan",
+                            Latitude = 32.014000000000003,
+                            Longitude = 35.872999999999998,
+                            PickupAr = "موقف الجامعة الأردنية",
+                            PickupEn = "University of Jordan stop"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Arabic = "الزرقاء",
+                            English = "Zarqa",
+                            Latitude = 32.072000000000003,
+                            Longitude = 36.087000000000003,
+                            PickupAr = "موقف الزرقاء",
+                            PickupEn = "Zarqa stop"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Arabic = "المفرق",
+                            English = "Mafraq",
+                            Latitude = 32.341999999999999,
+                            Longitude = 36.204000000000001,
+                            PickupAr = "موقف المفرق",
+                            PickupEn = "Mafraq stop"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Arabic = "مخيم الزعتري",
+                            English = "Zaatari Camp",
+                            Latitude = 32.293999999999997,
+                            Longitude = 36.323,
+                            PickupAr = "موقف مخيم الزعتري",
+                            PickupEn = "Zaatari Camp stop"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Arabic = "سحاب",
+                            English = "Sahab",
+                            Latitude = 31.870999999999999,
+                            Longitude = 36.005000000000003,
+                            PickupAr = "موقف سحاب",
+                            PickupEn = "Sahab stop"
+                        });
+                });
+
+            modelBuilder.Entity("UniSphere.Models.BusTrip", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<TimeOnly>("Arrival")
+                        .HasColumnType("time");
+
+                    b.Property<int>("BusId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BusRouteId")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly>("Departure")
+                        .HasColumnType("time");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BusId");
+
+                    b.HasIndex("BusRouteId");
+
+                    b.ToTable("BusTrips");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Arrival = new TimeOnly(7, 45, 0),
+                            BusId = 1,
+                            BusRouteId = 1,
+                            Departure = new TimeOnly(7, 0, 0),
+                            Status = 0
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Arrival = new TimeOnly(8, 0, 0),
+                            BusId = 2,
+                            BusRouteId = 2,
+                            Departure = new TimeOnly(7, 15, 0),
+                            Status = 0
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Arrival = new TimeOnly(8, 20, 0),
+                            BusId = 3,
+                            BusRouteId = 3,
+                            Departure = new TimeOnly(7, 30, 0),
+                            Status = 0
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Arrival = new TimeOnly(8, 40, 0),
+                            BusId = 4,
+                            BusRouteId = 4,
+                            Departure = new TimeOnly(8, 0, 0),
+                            Status = 0
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Arrival = new TimeOnly(7, 35, 0),
+                            BusId = 5,
+                            BusRouteId = 5,
+                            Departure = new TimeOnly(7, 0, 0),
+                            Status = 0
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Arrival = new TimeOnly(7, 30, 0),
+                            BusId = 6,
+                            BusRouteId = 6,
+                            Departure = new TimeOnly(6, 45, 0),
+                            Status = 0
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Arrival = new TimeOnly(7, 40, 0),
+                            BusId = 7,
+                            BusRouteId = 7,
+                            Departure = new TimeOnly(6, 30, 0),
+                            Status = 0
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Arrival = new TimeOnly(8, 10, 0),
+                            BusId = 8,
+                            BusRouteId = 8,
+                            Departure = new TimeOnly(7, 10, 0),
+                            Status = 0
+                        });
+                });
+
             modelBuilder.Entity("UniSphere.Models.Campus.Building", b =>
                 {
                     b.Property<int>("Id")
@@ -1084,6 +1385,25 @@ namespace UniSphere.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("UniSphere.Models.BusTrip", b =>
+                {
+                    b.HasOne("UniSphere.Models.Bus", "Bus")
+                        .WithMany()
+                        .HasForeignKey("BusId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("UniSphere.Models.BusRoute", "BusRoute")
+                        .WithMany()
+                        .HasForeignKey("BusRouteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Bus");
+
+                    b.Navigation("BusRoute");
                 });
 
             modelBuilder.Entity("UniSphere.Models.Campus.BuildingAlias", b =>

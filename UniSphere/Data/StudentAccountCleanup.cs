@@ -24,7 +24,7 @@ public static class StudentAccountCleanup
             .OrderBy(u => u.Id).ToListAsync();
         var ids = candidates.Select(x => x.Id).ToArray();
         var admins = await db.Users.CountAsync(u => db.UserRoles.Any(ur => ur.UserId == u.Id && db.Roles.Any(r => r.Id == ur.RoleId
-            && (r.Name == RoleNames.Admin || r.Name == RoleNames.SuperAdmin || r.Name == RoleNames.CampusAdmin || r.Name == RoleNames.LostFoundAdmin || r.Name == RoleNames.MaintenanceAdmin))));
+            && (r.Name == RoleNames.Admin || r.Name == RoleNames.SuperAdmin || r.Name == RoleNames.CampusAdmin || r.Name == RoleNames.LostFoundAdmin || r.Name == RoleNames.MaintenanceAdmin || r.Name == RoleNames.TransportationAdmin))));
         var reports = await db.LostAndFoundItems.Where(x => ids.Contains(x.UserId)).ToListAsync();
         var claims = await db.UserClaims.CountAsync(x => ids.Contains(x.UserId));
         var logins = await db.UserLogins.CountAsync(x => ids.Contains(x.UserId));

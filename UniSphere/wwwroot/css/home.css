@@ -22,10 +22,11 @@ html[dir=ltr] :is(.home-campus-banner)::before,html[dir=ltr] :is(.home-campus-ba
 .home-section-heading::before,.home-section-heading::after{ content:""; height:1px; background:#bbcef1; flex:1; }
 .home-section-heading h2{ margin:0; font-size:29px; line-height:1.7; font-weight:800; white-space:nowrap; }
 .home-section-heading > i{ color:#0066ff; font-size:32px; }
-.home-service-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+.home-service-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
 .home-page .home-service{ --service-accent:#005fe9; --service-light:#e3edff; --service-top:#0578ff; display:flex; flex-direction:column; gap:18px; min-width:0; padding:16px 22px 22px; border:1px solid var(--border); border-radius:25px; background:linear-gradient(150deg,var(--surface) 25%,var(--service-light)); box-shadow:var(--shadow); transition:transform 250ms var(--motion-out),border-color 250ms ease-out; }
 .home-page .home-service-lost{ --service-accent:#007d78; --service-top:#13a99f; --service-light:#e5f3f3; }
 .home-page .home-service-maintenance{ --service-accent:#5840b1; --service-top:#a28add; --service-light:#ece7fc; }
+.home-service-transport .home-service-button{ grid-column:1/-1; }
 .home-service-content{ display:flex; align-items:flex-start; gap:16px; flex:1; }
 .home-service-content > div{ min-width:0; }
 .home-service-art{ flex:none; width:62px; height:62px; padding:12px; border-radius:16px; color:#fff; background:linear-gradient(155deg,var(--service-top),var(--service-accent)); }

@@ -17,3 +17,14 @@
     .bus-list { max-height:35vh; }
     #bus-map { height:36vh; }
 }
+#pickup { min-width:0; }
+#bus-shell.bus-expanded { position:fixed; inset:0; z-index:1150; border-radius:0; }
+#bus-shell.bus-expanded #bus-map { height:100dvh; }
+#bus-map .leaflet-control-layers { color:var(--text); background:var(--surface); }
+#bus-map .leaflet-control-layers label { display:flex; gap:.35rem; align-items:center; }
+#bus-map .leaflet-control-attribution { font-size:9px; max-width:65vw; }
+#bus-map .campus-building-label { font-size:18px; }
+@media(max-width:767px) {
+    #bus-map { min-height:350px; }
+    #bus-shell .campus-recenter { top:auto; bottom:48px; }
+}

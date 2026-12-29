@@ -10,6 +10,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IDataPro
 {
     public DbSet<Bus> Buses => Set<Bus>();
     public DbSet<BusRoute> BusRoutes => Set<BusRoute>();
+    public DbSet<BusStop> BusStops => Set<BusStop>();
     public DbSet<BusTrip> BusTrips => Set<BusTrip>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<UniSphere.Models.Maintenance.MaintenanceReportPhoto> MaintenanceReportPhotos => Set<UniSphere.Models.Maintenance.MaintenanceReportPhoto>();

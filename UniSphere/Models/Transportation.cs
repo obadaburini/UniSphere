@@ -9,11 +9,23 @@ public class Bus
     [Range(1, 150)] public int Capacity { get; set; }
 }
 
+public class BusStop
+{
+    public int Id { get; set; }
+    [Range(1, int.MaxValue)] public int BusRouteId { get; set; }
+    [Range(1, 999)] public int Sequence { get; set; }
+    [Required, MaxLength(100)] public string Arabic { get; set; } = "";
+    [Required, MaxLength(100)] public string English { get; set; } = "";
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired, Range(-90, 90)] public double Latitude { get; set; }
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired, Range(-180, 180)] public double Longitude { get; set; }
+}
+
 public class BusRoute
 {
     public int Id { get; set; }
     [Required, MaxLength(100)] public string Arabic { get; set; } = "";
     [Required, MaxLength(100)] public string English { get; set; } = "";
+    public List<BusStop> Stops { get; set; } = [];
     [Required, MaxLength(150)] public string PickupAr { get; set; } = "";
     [Required, MaxLength(150)] public string PickupEn { get; set; } = "";
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired, Range(-90, 90)] public double Latitude { get; set; }

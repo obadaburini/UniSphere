@@ -12,7 +12,7 @@ public class TransportationController(ApplicationDbContext db) : Controller
 {
     public async Task<IActionResult> Index() => View(new TransportSchedule(
         await db.Buses.OrderBy(x => x.Number).ToListAsync(),
-        await db.BusRoutes.OrderBy(x => x.English).ToListAsync(),
+        await db.BusRoutes.Include(r => r.Stops.OrderBy(s => s.Sequence)).OrderBy(x => x.English).ToListAsync(),
         await db.BusTrips.OrderBy(x => x.Departure).ToListAsync()));
 
     [HttpPost]
@@ -24,7 +24,16 @@ public class TransportationController(ApplicationDbContext db) : Controller
     }
 
     [HttpPost]
-    public Task<IActionResult> SaveRoute(BusRoute input) => Save(input, input.Id);
+    public Task<IActionResult> SaveRoute([Bind("Id,Arabic,English,PickupAr,PickupEn,Latitude,Longitude")] BusRoute input) => Save(input, input.Id);
+
+    [HttpPost]
+    public async Task<IActionResult> SaveStop(BusStop input)
+    {
+        if (!ModelState.IsValid || !await db.BusRoutes.AnyAsync(r => r.Id == input.BusRouteId) ||
+            await db.BusStops.AnyAsync(s => s.Id != input.Id && s.BusRouteId == input.BusRouteId && s.Sequence == input.Sequence))
+            return Invalid();
+        return await Save(input, input.Id);
+    }
 
     [HttpPost]
     public async Task<IActionResult> SaveTrip([Bind("Id,BusId,BusRouteId,Departure,Arrival,Status")] BusTrip input)

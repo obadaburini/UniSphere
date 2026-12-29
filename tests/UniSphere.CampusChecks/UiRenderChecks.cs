@@ -19,7 +19,7 @@ using UniSphere.Services;
 // This does not run controllers, authenticate users, or access the database.
 internal static class UiRenderChecks
 {
-    public static async Task RunAsync(bool homeOnly = false, bool profileOnly = false, bool campusSearchOnly = false, bool homeReferenceOnly = false, bool transportOnly = false)
+    public static async Task RunAsync(bool homeOnly = false, bool profileOnly = false, bool campusSearchOnly = false, bool homeReferenceOnly = false, bool transportOnly = false, List<BusTrip>? transportTrips = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -119,11 +119,15 @@ internal static class UiRenderChecks
             {
                 System.Globalization.CultureInfo.CurrentCulture = new(culture);
                 System.Globalization.CultureInfo.CurrentUICulture = new(culture);
-                var page = await Render("Student", "Transportation", "Index", data.Trips);
+                var home = await Render("Student", "Home", "Index");
+                Check(home.Contains("home-service-transport") && home.Contains("href=\"/Transportation\""), "Transport homepage link " + culture);
+                var page = await Render("Student", "Transportation", "Index", transportTrips ?? data.Trips);
+                Check(page.Contains("bus-direction") && page.Contains("data-gate") && page.Contains("mobile-service-nav")
+                    && page.Contains("nav-link active"), "Transportation controls and navigation " + culture);
                 Check(page.Contains("07:10") && page.Contains("08:10") && page.Contains("31.871") &&
                     !page.Contains("/Admin/Transportation"), "Student timetable and coordinates " + culture);
                 var panel = await Render("TransportationAdmin", "Transportation", "Index", data, "Admin");
-                Check(panel.Contains("SaveBus") && panel.Contains("SaveRoute") && panel.Contains("SaveTrip") &&
+                Check(panel.Contains("SaveStop") && panel.Contains("SaveBus") && panel.Contains("SaveRoute") && panel.Contains("SaveTrip") &&
                     panel.Contains("__RequestVerificationToken"), "Protected transport forms " + culture);
             }
             return;

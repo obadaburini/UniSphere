@@ -8,7 +8,9 @@
 <data name="Campus Navigator" xml:space="preserve"><value>التنقل في الحرم الجامعي</value></data>
 <data name="Lost &amp; Found" xml:space="preserve"><value>المفقودات والموجودات</value></data>
 <data name="Services" xml:space="preserve"><value>الخدمات</value></data>
-<data name="Transportation" xml:space="preserve"><value>المواصلات</value></data>
+<data name="Transportation" xml:space="preserve"><value>خدمة الباصات</value></data>
+<data name="Explore bus routes, pickup points and demo schedules." xml:space="preserve"><value>تصفّح خطوط الباصات ونقاط التجمع والمواعيد التجريبية.</value></data>
+<data name="View bus routes" xml:space="preserve"><value>عرض الخطوط</value></data>
 <data name="Routes" xml:space="preserve"><value>المسارات</value></data>
 <data name="Admin" xml:space="preserve"><value>الإدارة</value></data>
 <data name="Overview" xml:space="preserve"><value>نظرة عامة</value></data>

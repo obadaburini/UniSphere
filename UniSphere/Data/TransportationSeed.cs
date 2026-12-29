@@ -8,6 +8,22 @@ internal static class TransportationSeed
     internal static void Configure(ModelBuilder builder)
     {
         builder.Entity<Bus>().HasIndex(x => x.Number).IsUnique();
+        builder.Entity<BusRoute>().HasMany(r => r.Stops).WithOne().HasForeignKey(s => s.BusRouteId);
+        builder.Entity<BusStop>().HasIndex(s => new { s.BusRouteId, s.Sequence }).IsUnique();
+        void Stop(int id, double lat, double lng) => builder.Entity<BusStop>().HasData(new BusStop
+        {
+            Id = id, BusRouteId = id, Sequence = 1, Latitude = lat, Longitude = lng,
+            Arabic = $"محطة تجريبية {id}", English = $"Demo stop {id}"
+        });
+        Stop(1, 31.996337, 36.029449);
+        Stop(2, 31.996515, 36.029995);
+        Stop(3, 31.999513, 35.999929);
+        Stop(4, 31.993747, 35.991222);
+        Stop(5, 32.028677, 36.087218);
+        Stop(6, 32.172109, 36.224778);
+        Stop(7, 32.240668, 36.251561);
+        Stop(8, 31.953023, 36.085449);
+
         void Add(int id, string ar, string en, double lat, double lng, TimeOnly start, TimeOnly end)
         {
             builder.Entity<Bus>().HasData(new Bus { Id = id, Number = $"U-{id:00}", Capacity = 45 });

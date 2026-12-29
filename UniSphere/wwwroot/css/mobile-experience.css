@@ -44,6 +44,7 @@ body:has(:is(input:not([type]), input[type="search"], input[type="text"], input[
     text-decoration: none;
 }
 .mobile-service-nav i { font-size: 18px; }
+.mobile-service-nav span { max-width:100%; overflow-wrap:anywhere; }
 .mobile-service-nav a[aria-current="page"] {
     color: var(--primary);
     background: color-mix(in srgb, var(--primary) 12%, var(--surface));

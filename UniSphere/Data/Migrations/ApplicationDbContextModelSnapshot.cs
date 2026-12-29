@@ -450,6 +450,126 @@ namespace UniSphere.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("UniSphere.Models.BusStop", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Arabic")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("BusRouteId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("English")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BusRouteId", "Sequence")
+                        .IsUnique();
+
+                    b.ToTable("BusStops");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Arabic = "محطة تجريبية 1",
+                            BusRouteId = 1,
+                            English = "Demo stop 1",
+                            Latitude = 31.996337,
+                            Longitude = 36.029449,
+                            Sequence = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Arabic = "محطة تجريبية 2",
+                            BusRouteId = 2,
+                            English = "Demo stop 2",
+                            Latitude = 31.996514999999999,
+                            Longitude = 36.029995,
+                            Sequence = 1
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Arabic = "محطة تجريبية 3",
+                            BusRouteId = 3,
+                            English = "Demo stop 3",
+                            Latitude = 31.999513,
+                            Longitude = 35.999929000000002,
+                            Sequence = 1
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Arabic = "محطة تجريبية 4",
+                            BusRouteId = 4,
+                            English = "Demo stop 4",
+                            Latitude = 31.993746999999999,
+                            Longitude = 35.991222,
+                            Sequence = 1
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Arabic = "محطة تجريبية 5",
+                            BusRouteId = 5,
+                            English = "Demo stop 5",
+                            Latitude = 32.028677000000002,
+                            Longitude = 36.087218,
+                            Sequence = 1
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Arabic = "محطة تجريبية 6",
+                            BusRouteId = 6,
+                            English = "Demo stop 6",
+                            Latitude = 32.172108999999999,
+                            Longitude = 36.224778000000001,
+                            Sequence = 1
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Arabic = "محطة تجريبية 7",
+                            BusRouteId = 7,
+                            English = "Demo stop 7",
+                            Latitude = 32.240667999999999,
+                            Longitude = 36.251561000000002,
+                            Sequence = 1
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Arabic = "محطة تجريبية 8",
+                            BusRouteId = 8,
+                            English = "Demo stop 8",
+                            Latitude = 31.953023000000002,
+                            Longitude = 36.085448999999997,
+                            Sequence = 1
+                        });
+                });
+
             modelBuilder.Entity("UniSphere.Models.BusTrip", b =>
                 {
                     b.Property<int>("Id")
@@ -1387,6 +1507,15 @@ namespace UniSphere.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("UniSphere.Models.BusStop", b =>
+                {
+                    b.HasOne("UniSphere.Models.BusRoute", null)
+                        .WithMany("Stops")
+                        .HasForeignKey("BusRouteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("UniSphere.Models.BusTrip", b =>
                 {
                     b.HasOne("UniSphere.Models.Bus", "Bus")
@@ -1601,6 +1730,11 @@ namespace UniSphere.Data.Migrations
                     b.Navigation("ChangedBy");
 
                     b.Navigation("Report");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.BusRoute", b =>
+                {
+                    b.Navigation("Stops");
                 });
 
             modelBuilder.Entity("UniSphere.Models.Campus.Building", b =>

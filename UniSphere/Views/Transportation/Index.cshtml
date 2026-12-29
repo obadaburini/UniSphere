@@ -1,18 +1,30 @@
 @model List<BusTrip>
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@using Microsoft.Extensions.Configuration
+@using Microsoft.AspNetCore.Mvc.ViewFeatures
+@inject IFileVersionProvider Versions
 @using System.Globalization
 @using UniSphere.Models
 @{
     var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     string Label(string arabic, string english) => ar ? arabic : english;
-    ViewData["Title"] = Label("المواصلات", "Transportation");
+    ViewData["Title"] = T["Transportation"].Value;
+    // Campus Navigator's confirmed main-gate security office (walking node 142).
+    var entrance = Config.GetSection("SecurityOfficeNavigation:AccessPoints:2");
+    var gate = new {
+        lat = entrance.GetValue<double?>("OfficeLatitude"),
+        lng = entrance.GetValue<double?>("OfficeLongitude"),
+        ar = "البوابة الرئيسية لجامعة الزرقاء", en = "Zarqa University main gate"
+    };
     string StatusText(TripStatus status) => ar ? status switch {
         TripStatus.Scheduled => "مجدولة", TripStatus.Delayed => "متأخرة",
         TripStatus.Departed => "انطلقت", TripStatus.Arrived => "وصلت", _ => "ملغاة"
     } : status.ToString();
 }
+<link rel="stylesheet" href="~/css/navigator.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/transportation.css" asp-append-version="true" />
 <h1><i class="bi bi-bus-front"></i> @ViewData["Title"]</h1>
-<p class="alert alert-warning">@Label("بيانات تجريبية فقط. المواعيد ونقاط التجمع والإحداثيات لا تمثل خدمة النقل الفعلية.", "Demo only. Times, pickup points and coordinates do not represent actual transportation services.")</p>
+<p class="alert alert-warning">@Label("بيانات تجريبية فقط. المواعيد ونقاط التجمع والإحداثيات لا تمثل خدمة النقل الفعلية. لا يوجد تتبع مباشر.", "Demo only. Times, pickup points and coordinates do not represent actual transportation services. No live tracking.")</p>
 @if (UniSphere.Constants.RoleNames.CanTransport(User))
 {
     <a class="btn btn-primary mb-3" asp-area="Admin" asp-controller="Transportation" asp-action="Index">@Label("إدارة النقل", "Manage transportation")</a>
@@ -26,26 +38,44 @@
         @foreach (var trip in Model)
         {
             var route = trip.BusRoute!;
-            <button type="button" class="bus-row" data-area="@route.Arabic @route.English @route.PickupAr @route.PickupEn"
-                    data-lat="@route.Latitude.ToString(CultureInfo.InvariantCulture)" data-lng="@route.Longitude.ToString(CultureInfo.InvariantCulture)"
-                    data-point="@(ar ? route.PickupAr : route.PickupEn)" aria-pressed="false">
+            var points = new[] { new { lat = route.Latitude, lng = route.Longitude, ar = route.PickupAr, en = route.PickupEn } }
+                .Concat(route.Stops.Select(s => new { lat = s.Latitude, lng = s.Longitude, ar = s.Arabic, en = s.English }));
+            <button type="button" class="bus-row" data-nodes="@System.Text.Json.JsonSerializer.Serialize(points)" data-area="@route.Arabic @route.English @route.PickupAr @route.PickupEn"
+                    aria-pressed="false">
                 <strong>@(ar ? route.Arabic : route.English)</strong>
                 <span class="badge bg-secondary">@StatusText(trip.Status)</span>
-                <span>@Label("الانطلاق", "Departure") <bdi>@trip.Departure.ToString("HH:mm", CultureInfo.InvariantCulture)</bdi></span>
-                <span>@Label("الوصول", "Arrival") <bdi>@trip.Arrival.ToString("HH:mm", CultureInfo.InvariantCulture)</bdi></span>
-                <small>@Label("باص", "Bus") <bdi>@trip.Bus!.Number</bdi></small>
+                <span>@Label("الانطلاق", "Departure") <bdi data-return="@trip.Departure.AddHours(8).ToString("HH:mm", CultureInfo.InvariantCulture)">@trip.Departure.ToString("HH:mm", CultureInfo.InvariantCulture)</bdi></span>
+                <span>@Label("الوصول", "Arrival") <bdi data-return="@trip.Arrival.AddHours(8).ToString("HH:mm", CultureInfo.InvariantCulture)">@trip.Arrival.ToString("HH:mm", CultureInfo.InvariantCulture)</bdi></span>
+                <span>@((int)(trip.Arrival - trip.Departure).TotalMinutes) @Label("دقيقة","min")</span><small>@Label("باص", "Bus") <bdi>@trip.Bus!.Number</bdi></small>
             </button>
         }
         </div>
     </section>
-    <section id="pickup">
-        <h2 class="h5">@Label("نقطة التجمع", "Pickup point")</h2>
-        <p id="bus-point" aria-live="polite"></p>
-        <div id="bus-map" dir="ltr"></div>
-        <p id="bus-offline" hidden>@Label("تعذر تحميل الخريطة", "Map unavailable")</p>
+    <section id="pickup" class="campus-navigation-page">
+        <label for="bus-direction" class="form-label">@Label("الاتجاه", "Direction")</label>
+        <select id="bus-direction" class="form-select mb-2">
+            <option value="ToUniversity">@Label("إلى الجامعة", "To university")</option>
+            <option value="FromUniversity">@Label("من الجامعة", "From university")</option>
+        </select>
+        <small id="return-note" hidden>@Label("مواعيد العودة التجريبية بعد ٨ ساعات من مواعيد الذهاب.", "Demo return times are eight hours after outbound times.")</small>
+        <div aria-live="polite" class="mb-2">
+            <strong id="bus-point"></strong>
+            <span id="bus-distance"></span>
+            <div id="bus-source"></div>
+        </div>
+        <div class="navigator-map-shell" id="bus-shell">
+            <div class="navigator-map-tools">
+                <button id="bus-full" type="button" class="btn btn-light" aria-pressed="false"><i class="bi bi-arrows-fullscreen"></i> <span>@T["Full Screen"]</span></button>
+            </div>
+            <div id="bus-map" dir="ltr" data-gate="@System.Text.Json.JsonSerializer.Serialize(gate)"
+                 data-roads="@Versions.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/data/bus-roads.json"))"></div>
+            <button id="bus-center" type="button" class="btn btn-sm btn-light campus-recenter"><i class="bi bi-geo-alt"></i> @Label("توسيط المسار","Recenter route")</button>
+        </div>
+        <p id="bus-offline" role="status"></p>
     </section>
 </div>
 @section Scripts {
     <partial name="_Leaflet" />
+    <script src="~/js/campus-map-layers.js" asp-append-version="true"></script>
     <script src="~/js/transportation.js" asp-append-version="true"></script>
 }

@@ -4,7 +4,7 @@
 @{
     var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     string Label(string arabic, string english) => ar ? arabic : english;
-    ViewData["Title"] = Label("المواصلات", "Transportation");
+    ViewData["Title"] = Label("خدمة الباصات", "Transportation");
     string StatusText(TripStatus status) => ar ? status switch {
         TripStatus.Scheduled => "مجدولة", TripStatus.Delayed => "متأخرة",
         TripStatus.Departed => "انطلقت", TripStatus.Arrived => "وصلت", _ => "ملغاة"
@@ -17,7 +17,7 @@
 @if (TempData["TransportSaved"] is bool saved)
 {
     <p role="status" class="alert @(saved ? "alert-success" : "alert-danger")">
-        @(saved ? Label("تم الحفظ", "Saved") : Label("تحقق من الحقول ورقم الباص الفريد ووقت الوصول بعد الانطلاق.", "Check the fields, unique bus number and arrival after departure."))
+        @(saved ? Label("تم الحفظ", "Saved") : Label("تحقق من الحقول ورقم الباص وترتيب المحطة ووقت الوصول بعد الانطلاق.", "Check the fields, bus number, stop sequence and arrival after departure."))
     </p>
 }
 <h2 class="h4">@Label("الباصات", "Buses")</h2>
@@ -42,6 +42,28 @@
         <label>@Label("خط العرض", "Latitude")<input class="form-control" name="Latitude" required type="number" min="-90" max="90" step="any" value="@(item.Id == 0 ? "" : item.Latitude.ToString(CultureInfo.InvariantCulture))" /></label>
         <label>@Label("خط الطول", "Longitude")<input class="form-control" name="Longitude" required type="number" min="-180" max="180" step="any" value="@(item.Id == 0 ? "" : item.Longitude.ToString(CultureInfo.InvariantCulture))" /></label>
         <button class="btn btn-primary">@(item.Id == 0 ? Label("إضافة", "Add") : Label("حفظ", "Save"))</button>
+    </form>
+}
+<h2 class="h4">@Label("المحطات بالترتيب نحو الجامعة", "Stops in order toward campus")</h2>
+<p>@Label("استخدم ترتيبًا فريدًا لكل محطة على الخط. تعديل الإحداثيات يعرض مسارًا تقريبيًا.", "Use a unique sequence per route. Edited coordinates produce an approximate route.")</p>
+@foreach (var stop in Model.Routes.SelectMany(r => r.Stops).Prepend(new BusStop()))
+{
+    <form method="post" asp-action="SaveStop" class="bus-editor">
+        <input type="hidden" name="Id" value="@stop.Id" />
+        <label>@Label("الخط", "Route")
+            <select class="form-select" name="BusRouteId" required>
+                @foreach (var route in Model.Routes)
+                {
+                    <option value="@route.Id" selected="@(stop.BusRouteId == route.Id)">@(ar ? route.Arabic : route.English)</option>
+                }
+            </select>
+        </label>
+        <label>@Label("الترتيب","Sequence")<input class="form-control" name="Sequence" type="number" required min="1" max="999" value="@(stop.Id == 0 ? null : stop.Sequence.ToString())" /></label>
+        <label>@Label("المحطة بالعربية","Arabic name")<input class="form-control" name="Arabic" required maxlength="100" value="@stop.Arabic" /></label>
+        <label>@Label("المحطة بالإنجليزية","English name")<input class="form-control" name="English" required maxlength="100" value="@stop.English" /></label>
+        <label>@Label("خط العرض","Latitude")<input class="form-control" name="Latitude" type="number" min="-90" max="90" step="any" required value="@(stop.Id == 0 ? null : stop.Latitude.ToString(CultureInfo.InvariantCulture))" /></label>
+        <label>@Label("خط الطول","Longitude")<input class="form-control" name="Longitude" type="number" min="-180" max="180" step="any" required value="@(stop.Id == 0 ? null : stop.Longitude.ToString(CultureInfo.InvariantCulture))" /></label>
+        <button class="btn btn-primary">@(stop.Id == 0 ? Label("إضافة","Add") : Label("حفظ","Save"))</button>
     </form>
 }
 <h2 class="h4">@Label("الرحلات", "Trips")</h2>

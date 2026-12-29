@@ -1,44 +1,28 @@
 const assert = require("node:assert/strict");
-const element = (dataset = {}) => ({
-    dataset, value: "",
-    addEventListener(name, handler) { this[name] = handler; },
-    setAttribute(name, value) { this[name] = value; }
-});
-const rows = [
-    element({area:"الزرقاء Zarqa", point:"Zarqa stop", lat:"32.072", lng:"36.087"}),
-    element({area:"سحاب Sahab", point:"Sahab stop", lat:"31.871", lng:"36.005"})
-];
-const ids = {};
-global.document = {
-    querySelectorAll: () => rows,
-    getElementById: id => ids[id] ??= element(),
-    createElement: () => element()
-};
-let pin, center;
-global.window = global;
-global.L = {
-    map: () => ({ setView(coords) { center = coords; return this; } }),
-    tileLayer: () => ({ on() { return this; }, addTo() {} }),
-    marker(coords) {
-        pin = coords;
-        return { addTo() { return this; }, bindPopup() { return this; }, openPopup() { return this; }, remove() { pin = null; } };
+const busPath = require("../UniSphere/wwwroot/js/transportation.js");
+const { routes } = require("../UniSphere/wwwroot/data/bus-roads.json");
+
+assert.equal(Object.keys(routes).length, 8);
+for (const key of Object.keys(routes)) {
+    const nodes = JSON.parse(key).map(([lat, lng]) => ({ lat, lng }));
+    assert.deepEqual(nodes.at(-1), { lat: 32.060535265966244, lng: 36.15450793529995 });
+    for (const returning of [false, true]) {
+        const { stops, line, approximate } = busPath(nodes, routes, returning);
+        assert.equal(approximate, false);
+        assert.equal(stops.length, 3);
+        assert.equal(stops[0], nodes[returning ? 2 : 0]);
+        assert.equal(stops[2], nodes[returning ? 0 : 2]);
+        assert.deepEqual(line[0], [stops[0].lat, stops[0].lng]);
+        assert.deepEqual(line.at(-1), [stops[2].lat, stops[2].lng]);
+        assert.ok(line.length > 100);
+        assert.ok(line.some(([lat,lng]) => lat === nodes[1].lat && lng === nodes[1].lng));
+        for (const index of [0,1,2]) {
+            const changed = structuredClone(nodes);
+            changed[index].lat += 0.001;
+            assert.equal(busPath(changed, routes, returning).approximate, true);
+        }
+        assert.equal(busPath(nodes, {}, returning).line.length, 3);
+        assert.equal(busPath([nodes[0], nodes[2]], routes, returning).approximate, true);
     }
-};
-require("../UniSphere/wwwroot/js/transportation.js");
-assert.deepEqual(pin, [32.072,36.087]);
-rows[1].click();
-assert.deepEqual(pin, [31.871,36.005]);
-assert.deepEqual(center, pin);
-const search = ids["area-search"];
-for (const value of [" زرقاء ", "ZARQA"]) {
-    search.value = value;
-    search.input();
-    assert.equal(rows[0].hidden, false);
-    assert.equal(rows[1].hidden, true);
-    assert.deepEqual(pin, [32.072,36.087]);
 }
-search.value = "unknown";
-search.input();
-assert.equal(pin, null);
-assert.equal(ids["bus-empty"].hidden, false);
-console.log("PASS bilingual filtering, selection, Leaflet calls and empty state");
+console.log("PASS eight cached road routes in both directions, waypoint order and invalidation");

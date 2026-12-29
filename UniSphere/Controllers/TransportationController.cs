@@ -11,6 +11,6 @@ namespace UniSphere.Controllers;
 public class TransportationController(ApplicationDbContext db) : Controller
 {
     public async Task<IActionResult> Index() => View(await db.BusTrips.AsNoTracking()
-        .Include(t => t.Bus).Include(t => t.BusRoute)
+        .Include(t => t.Bus).Include(t => t.BusRoute)!.ThenInclude(r => r!.Stops.OrderBy(s => s.Sequence))
         .OrderBy(t => t.Departure).ThenBy(t => t.Id).ToListAsync());
 }

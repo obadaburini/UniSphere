@@ -56,7 +56,8 @@ internal static class TransportationMigrationChecks
             Check(await db.CampusNodes.CountAsync() == 2 && await db.CampusEdges.AnyAsync(e => e.StartNodeId == 1 && e.EndNodeId == 2 && e.DistanceMeters == 111), "Campus walking graph and route length preserved");
             await migrator.MigrateAsync();
             await migrator.MigrateAsync();
-            var trips = await db.BusTrips.Include(t => t.BusRoute).Include(t => t.Bus).OrderBy(t => t.Id).ToListAsync();
+            Check(await db.BusStops.CountAsync() == 8, "Exactly eight demo stops after repeat migration");
+            var trips = await db.BusTrips.Include(t => t.BusRoute)!.ThenInclude(r => r!.Stops).Include(t => t.Bus).OrderBy(t => t.Id).ToListAsync();
             Check(await db.Buses.CountAsync() == 8 && await db.BusRoutes.CountAsync() == 8 && trips.Count == 8,
                 "Repeated migration preserves exactly eight buses, routes and trips");
             string[] expected = ["07:00-07:45","07:15-08:00","07:30-08:20","08:00-08:40",
@@ -65,6 +66,16 @@ internal static class TransportationMigrationChecks
                 "All demo times match");
             Check(trips.All(t => t.Bus != null && t.BusRoute?.Latitude > 0 && t.BusRoute.Longitude > 0),
                 "Every trip has a bus and pickup coordinates");
+            Check(trips.All(t => t.BusRoute!.Stops.Single().Sequence == 1), "One intermediate stop per demo route");
+            await UiRenderChecks.RunAsync(transportOnly: true, transportTrips: trips);
+
+            // Exercise upgrade with an edited pickup and no matching geometry.
+            await migrator.MigrateAsync("20261229160625_CampusTransportation");
+            await db.Database.ExecuteSqlRawAsync("UPDATE BusRoutes SET Latitude=31.888 WHERE Id=1");
+            await migrator.MigrateAsync();
+            db.ChangeTracker.Clear();
+            Check(await db.BusStops.CountAsync() == 7 && !await db.BusStops.AnyAsync(s => s.BusRouteId == 1)
+                && await db.BusRoutes.AnyAsync(r => r.Id == 1 && r.Latitude == 31.888), "Preserve relocated pickup on upgrade");
             var admin = typeof(UniSphere.Areas.Admin.Controllers.TransportationController);
             var policy = admin.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true)
                 .Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>().Single();

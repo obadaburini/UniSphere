@@ -1165,4 +1165,6 @@
 <data name="Remove a photo before capturing another." xml:space="preserve"><value>Remove a photo before capturing another.</value></data>
 <data name="Sign In Required" xml:space="preserve"><value>Sign In Required</value></data>
 <data name="This service is available to registered users only. Please sign in or create an account to continue." xml:space="preserve"><value>This service is available to registered users only. Please sign in or create an account to continue.</value></data>
+<data name="Explore bus routes, pickup points and demo schedules." xml:space="preserve"><value>Explore bus routes, pickup points and demo schedules.</value></data>
+<data name="View bus routes" xml:space="preserve"><value>View bus routes</value></data>
 </root>

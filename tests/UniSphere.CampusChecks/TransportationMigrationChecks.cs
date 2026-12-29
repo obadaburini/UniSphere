@@ -69,6 +69,8 @@ internal static class TransportationMigrationChecks
             var trips = await db.BusTrips.Include(t => t.BusRoute)!.ThenInclude(r => r!.Stops).Include(t => t.Bus).OrderBy(t => t.Id).ToListAsync();
             Check(await db.Buses.CountAsync() == 8 && await db.BusRoutes.CountAsync() == 8 && trips.Count == 8,
                 "Repeated migration preserves exactly eight buses, routes and trips");
+            Check(await db.BusRouteAssignments.CountAsync() == 8 && await db.RouteDepartures.CountAsync() == 0,
+                "Route/bus assignments are backfilled from trips and route schedules remain independent");
             string[] expected = ["07:00-07:45","07:15-08:00","07:30-08:20","08:00-08:40",
                                  "07:00-07:35","06:45-07:30","06:30-07:40","07:10-08:10"];
             Check(trips.Select(t => $"{t.Departure:HH:mm}-{t.Arrival:HH:mm}").SequenceEqual(expected),
@@ -109,21 +111,81 @@ internal static class TransportationMigrationChecks
             Check(Saved() && bus.Capacity == 34, "Admin adds a bus");
             await controller.SaveBus(new Bus { Number = "CHECK", Capacity = 42 });
             Check(!Saved(), "Reject duplicate bus number");
+            await controller.CreateRoute(new BusRoute { Arabic = "بدون موقع", English = "No location", PickupAr = "موقف", PickupEn = "Stop" });
+            Check(!Saved() && await db.BusRoutes.CountAsync() == 8, "Reject a route without primary pickup coordinates");
+            await controller.CreateRoute(new BusRoute { Arabic = "موقع افتراضي", English = "Default location", PickupAr = "موقف", PickupEn = "Stop",
+                Latitude = 0, Longitude = 0 });
+            Check(!Saved() && await db.BusRoutes.CountAsync() == 8, "Reject default primary pickup coordinates");
             var route = new BusRoute { Arabic = "اختبار", English = "Test", PickupAr = "موقف", PickupEn = "Stop",
                 Latitude = 32, Longitude = 36 };
-            await controller.SaveRoute(route);
-            Check(Saved() && route.Id > 0, "Admin adds a pickup");
-            var stop = new BusStop { BusRouteId = route.Id, Sequence = 1, Arabic = "محطة", English = "Station",
+            await controller.CreateRoute(route);
+            Check(Saved() && route.Id > 0, "Admin creates a route with its primary pickup");
+            await controller.SaveRouteInfo(new BusRoute { Id = route.Id, Arabic = "اختبار معدل", English = "Updated test",
+                PickupAr = "موقف معدل", PickupEn = "Updated stop", Latitude = 32.2, Longitude = 36.2 });
+            db.ChangeTracker.Clear();
+            route = await db.BusRoutes.SingleAsync(r => r.Id == route.Id);
+            Check(Saved() && route.Arabic == "اختبار معدل" && route.PickupAr == "موقف معدل" &&
+                route.Latitude == 32.2 && route.Longitude == 36.2, "Update primary pickup names and coordinates");
+            await controller.SaveRouteInfo(new BusRoute { Id = route.Id, Arabic = "اختبار", English = "Test",
+                PickupAr = "موقف", PickupEn = "Stop", Latitude = 0, Longitude = 0 });
+            Check(!Saved() && await db.BusRoutes.AnyAsync(r => r.Id == route.Id && r.Latitude == 32.2),
+                "Reject default primary pickup coordinates when updating");
+            var stop = new BusStop { BusRouteId = route.Id, Arabic = "محطة", English = "Station",
+                Latitude = 32.01, Longitude = 36.02 };
+            await controller.SavePickupPoint(stop);
+            Check(Saved() && stop.Id > 0 && stop.Sequence == 1, "Admin adds an additional pickup point");
+            await controller.SavePickupPoint(new BusStop { Id = stop.Id, BusRouteId = route.Id, Arabic = "محطة معدلة",
+                English = "Updated station", Latitude = 32.03, Longitude = 36.04 });
+            Check(Saved() && await db.BusStops.AnyAsync(s => s.Id == stop.Id && s.Arabic == "محطة معدلة" &&
+                s.Latitude == 32.03 && s.Longitude == 36.04), "Admin edits an additional pickup point");
+            await controller.SavePickupPoint(new BusStop { BusRouteId = route.Id, Arabic = "إحداثي خاطئ", English = "Invalid",
+                Latitude = 91, Longitude = 36 });
+            Check(!Saved() && await db.BusStops.CountAsync(s => s.BusRouteId == route.Id) == 1,
+                "Reject invalid additional-pickup coordinates on the server");
+            await controller.DeletePickupPoint(stop.Id);
+            Check(Saved() && !await db.BusStops.AnyAsync(s => s.Id == stop.Id), "Admin deletes an additional pickup point");
+            stop = new BusStop { BusRouteId = route.Id, Sequence = 1, Arabic = "محطة", English = "Station",
                 Latitude = 32.01, Longitude = 36.02 };
             await controller.SaveStop(stop);
-            Check(Saved() && stop.Id > 0, "Admin adds a stop");
+            Check(Saved() && stop.Id > 0, "Admin adds a stop through the legacy stop form");
+            await controller.AddBusToRoute(route.Id, "CHECK");
+            var assignment = await db.BusRouteAssignments.SingleAsync(a => a.BusRouteId == route.Id && a.BusId == bus.Id);
+            Check(Saved() && assignment.IsManual, "Assign an existing bus to a route manually");
+            await controller.AddBusToRoute(route.Id, "CHECK");
+            Check(!Saved() && await db.BusRouteAssignments.CountAsync(a => a.BusRouteId == route.Id) == 1, "Reject duplicate bus assignment");
             await controller.SaveStop(new BusStop { BusRouteId = route.Id, Sequence = 1, Arabic = "ثانية", English = "Second" });
             Check(!Saved(), "Reject duplicate stop sequence");
+            await controller.SaveStop(new BusStop { BusRouteId = route.Id, Sequence = 2, Arabic = "خاطئة", English = "Invalid",
+                Latitude = -91, Longitude = 36 });
+            Check(!Saved(), "Reject invalid stop coordinates on the server");
             var invalid = new BusStop { BusRouteId = route.Id, Sequence = 2, Arabic = "محطة", English = "Test",
                 Latitude = 91, Longitude = -181 };
             var errors = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
             System.ComponentModel.DataAnnotations.Validator.TryValidateObject(invalid, new(invalid), errors, true);
             Check(errors.Count == 2, "Reject invalid latitude and longitude");
+            await controller.SaveOperatingDays(route.Id, RouteOperatingDays.MondayWednesday);
+            db.ChangeTracker.Clear();
+            Check(Saved() && (await db.BusRoutes.SingleAsync(r => r.Id == route.Id)).OperatingDays == RouteOperatingDays.MondayWednesday,
+                "Save and reload Monday-Wednesday operating days");
+            await controller.SaveOperatingDays(route.Id, RouteOperatingDays.SundayTuesdayThursday);
+            db.ChangeTracker.Clear();
+            Check(Saved() && (await db.BusRoutes.SingleAsync(r => r.Id == route.Id)).OperatingDays == RouteOperatingDays.SundayTuesdayThursday,
+                "Save and reload Sunday-Tuesday-Thursday operating days independently");
+            var routeDeparture = new RouteDeparture { BusRouteId = route.Id, DepartureTime = new(8, 0), TargetLectureTime = new(9, 0) };
+            await controller.SaveDeparture(routeDeparture);
+            Check(Saved() && routeDeparture.Id > 0 && await db.RouteDepartures.AnyAsync(d => d.Id == routeDeparture.Id && d.BusRouteId == route.Id), "Save route-level departure and lecture time");
+            routeDeparture.DepartureTime = new(8, 15);
+            await controller.SaveDeparture(routeDeparture);
+            Check(Saved() && await db.RouteDepartures.AnyAsync(d => d.Id == routeDeparture.Id && d.DepartureTime == new TimeOnly(8, 15)), "Edit route-level departure time");
+            var secondDeparture = new RouteDeparture { BusRouteId = route.Id, DepartureTime = new(8, 30), TargetLectureTime = new(9, 30) };
+            await controller.SaveDeparture(secondDeparture);
+            db.ChangeTracker.Clear();
+            var savedDepartures = await db.RouteDepartures.Where(d => d.BusRouteId == route.Id).OrderBy(d => d.DepartureTime).ToListAsync();
+            Check(Saved() && savedDepartures.Count == 2 && savedDepartures[0].DepartureTime == new TimeOnly(8, 15) &&
+                savedDepartures[0].TargetLectureTime == new TimeOnly(9, 0) && savedDepartures[1].DepartureTime == new TimeOnly(8, 30) &&
+                savedDepartures[1].TargetLectureTime == new TimeOnly(9, 30), "Multiple route departures and target lecture times save and reload");
+            Check(typeof(RouteDeparture).GetProperty("BusId") == null && typeof(RouteDeparture).GetProperty("BusStopId") == null,
+                "Route-level departure entries have no bus or pickup-point association");
             var scheduled = new BusTrip { BusId = bus.Id, BusRouteId = route.Id, Departure = new(7, 10), Arrival = new(7, 5) };
             await controller.SaveTrip(scheduled);
             Check(!Saved(), "Reject arrival before departure");
@@ -135,6 +197,83 @@ internal static class TransportationMigrationChecks
             await controller.SaveTrip(scheduled);
             Check(Saved() && await db.BusTrips.AnyAsync(t => t.Id == scheduled.Id && t.Status == TripStatus.Departed),
                 "Update in-transit status without writing simulation coordinates");
+            await controller.RemoveBusFromRoute(assignment.Id);
+            Check(Saved() && !await db.BusRouteAssignments.AnyAsync(a => a.Id == assignment.Id) && await db.BusTrips.AnyAsync(t => t.Id == scheduled.Id),
+                "Remove route assignment without deleting historical trips");
+            var linkedTrip = new BusTrip { BusId = bus.Id, BusRouteId = route.Id, Departure = new(10, 0), Arrival = new(11, 0) };
+            await controller.SaveTrip(linkedTrip);
+            Check(Saved() && await db.BusRouteAssignments.AnyAsync(a => a.BusId == bus.Id && a.BusRouteId == route.Id && !a.IsManual),
+                "Trip creation adds a trip-derived route/bus assignment");
+            await controller.SaveTrip(new BusTrip { Id = scheduled.Id, BusId = bus.Id, BusRouteId = route.Id,
+                Departure = new(7, 10), Arrival = new(8, 15), Status = TripStatus.Departed });
+            Check(Saved() && await db.BusTrips.CountAsync(t => t.BusId == bus.Id && t.BusRouteId == route.Id) == 2,
+                "Two trips share one current route/bus assignment");
+            await controller.SaveBus(new Bus { Number = "SECOND", Capacity = 30 });
+            var secondBus = await db.Buses.SingleAsync(b => b.Number == "SECOND");
+            var secondRoute = new BusRoute { Arabic = "وجهة", English = "Destination", PickupAr = "موقف وجهة",
+                PickupEn = "Destination stop", Latitude = 32.3, Longitude = 36.3 };
+            await controller.CreateRoute(secondRoute);
+            Check(Saved() && secondRoute.Id > 0, "Create a second route for reassignment checks");
+            await controller.SaveTrip(new BusTrip { Id = scheduled.Id, BusId = secondBus.Id, BusRouteId = secondRoute.Id,
+                Departure = new(7, 10), Arrival = new(8, 15), Status = TripStatus.Departed });
+            Check(Saved() && await db.BusRouteAssignments.AnyAsync(a => a.BusId == bus.Id && a.BusRouteId == route.Id && !a.IsManual),
+                "Moving one of two trips retains their shared derived assignment");
+            await controller.SaveTrip(new BusTrip { Id = linkedTrip.Id, BusId = secondBus.Id, BusRouteId = secondRoute.Id,
+                Departure = new(10, 0), Arrival = new(11, 0), Status = TripStatus.Scheduled });
+            Check(Saved() && !await db.BusRouteAssignments.AnyAsync(a => a.BusId == bus.Id && a.BusRouteId == route.Id) &&
+                await db.BusTrips.AnyAsync(t => t.Id == scheduled.Id) && await db.BusTrips.AnyAsync(t => t.Id == linkedTrip.Id),
+                "Moving the last trip removes only its derived old assignment and preserves trip history");
+            await controller.AddBusToRoute(route.Id, "CHECK");
+            var manuallyAssigned = await db.BusRouteAssignments.SingleAsync(a => a.BusId == bus.Id && a.BusRouteId == route.Id);
+            var manualTrip = new BusTrip { BusId = bus.Id, BusRouteId = route.Id, Departure = new(12, 0), Arrival = new(13, 0) };
+            await controller.SaveTrip(manualTrip);
+            await controller.SaveTrip(new BusTrip { Id = manualTrip.Id, BusId = secondBus.Id, BusRouteId = secondRoute.Id,
+                Departure = new(12, 0), Arrival = new(13, 0), Status = TripStatus.Scheduled });
+            Check(Saved() && manuallyAssigned.IsManual &&
+                await db.BusRouteAssignments.AnyAsync(a => a.Id == manuallyAssigned.Id && a.IsManual),
+                "Manual route/bus assignment survives trip reassignment");
+            await controller.DeleteDeparture(routeDeparture.Id);
+            Check(Saved() && !await db.RouteDepartures.AnyAsync(d => d.Id == routeDeparture.Id), "Delete a route-level departure");
+            var tripForeignKeys = db.Model.FindEntityType(typeof(BusTrip))!.GetForeignKeys();
+            Check(tripForeignKeys.Where(f => f.Properties.Any(p => p.Name == nameof(BusTrip.BusId) ||
+                    p.Name == nameof(BusTrip.BusRouteId))).All(f => f.DeleteBehavior == DeleteBehavior.Restrict),
+                "BusTrip parent relationships use Restrict");
+            var historicalTripIds = await db.BusTrips.Select(t => t.Id).ToArrayAsync();
+            await db.Database.ExecuteSqlRawAsync("DELETE FROM [BusRouteAssignments] WHERE [BusId] = {0}", secondBus.Id);
+            var busDeleteBlocked = false;
+            try { await db.Database.ExecuteSqlRawAsync("DELETE FROM [Buses] WHERE [Id] = {0}", secondBus.Id); }
+            catch (Microsoft.Data.SqlClient.SqlException) { busDeleteBlocked = true; }
+            Check(busDeleteBlocked && await db.Buses.AnyAsync(b => b.Id == secondBus.Id) &&
+                historicalTripIds.All(id => db.BusTrips.Any(t => t.Id == id)),
+                "Deleting a bus is restricted without deleting historical trips");
+            var routeDeleteBlocked = false;
+            try { await db.Database.ExecuteSqlRawAsync("DELETE FROM [BusRoutes] WHERE [Id] = {0}", secondRoute.Id); }
+            catch (Microsoft.Data.SqlClient.SqlException) { routeDeleteBlocked = true; }
+            Check(routeDeleteBlocked && await db.BusRoutes.AnyAsync(r => r.Id == secondRoute.Id) &&
+                historicalTripIds.All(id => db.BusTrips.Any(t => t.Id == id)),
+                "Deleting a route is restricted without deleting historical trips");
+            var countsBeforeRollback = new
+            {
+                Routes = await db.BusRoutes.CountAsync(), Buses = await db.Buses.CountAsync(),
+                Trips = await db.BusTrips.CountAsync(), Stops = await db.BusStops.CountAsync(),
+                Assignments = await db.BusRouteAssignments.CountAsync()
+            };
+            await migrator.MigrateAsync("20261229182437_RouteManagementEnhancements");
+            db.ChangeTracker.Clear();
+            Check(await db.BusRoutes.CountAsync() == countsBeforeRollback.Routes &&
+                await db.Buses.CountAsync() == countsBeforeRollback.Buses &&
+                await db.BusTrips.CountAsync() == countsBeforeRollback.Trips &&
+                await db.BusStops.CountAsync() == countsBeforeRollback.Stops &&
+                await db.BusRouteAssignments.CountAsync() == countsBeforeRollback.Assignments,
+                "Rolling back FixRoutePickupPointManagement preserves routes, buses, trips, stops and assignments");
+            await migrator.MigrateAsync();
+            db.ChangeTracker.Clear();
+            Check(await db.BusRoutes.CountAsync() == countsBeforeRollback.Routes &&
+                await db.Buses.CountAsync() == countsBeforeRollback.Buses &&
+                await db.BusTrips.CountAsync() == countsBeforeRollback.Trips &&
+                await db.BusStops.CountAsync() == countsBeforeRollback.Stops &&
+                await db.BusRouteAssignments.CountAsync() == countsBeforeRollback.Assignments,
+                "Reapplying FixRoutePickupPointManagement preserves transportation data");
             Check(!db.Database.HasPendingModelChanges() && !(await db.Database.GetPendingMigrationsAsync()).Any(), "Migration snapshot matches current model and no migrations pending");
             Console.WriteLine($"All {checks} transportation migration checks passed on an isolated database.");
         }

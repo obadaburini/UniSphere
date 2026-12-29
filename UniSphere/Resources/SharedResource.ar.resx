@@ -1168,4 +1168,61 @@
 <data name="Remove a photo before capturing another." xml:space="preserve"><value>أزل صورة قبل التقاط صورة أخرى.</value></data>
 <data name="Sign In Required" xml:space="preserve"><value>يلزم تسجيل الدخول</value></data>
 <data name="This service is available to registered users only. Please sign in or create an account to continue." xml:space="preserve"><value>هذه الخدمة متاحة للمستخدمين المسجلين فقط. سجّل الدخول أو أنشئ حسابًا للمتابعة.</value></data>
+<data name="Select a location on the map." xml:space="preserve"><value>حدد الموقع على الخريطة.</value></data>
+<data name="Assign bus" xml:space="preserve"><value>تخصيص باص</value></data>
+<data name="Pickup point map" xml:space="preserve"><value>خريطة نقاط التجمع</value></data>
+<data name="Sunday · Tuesday · Thursday" xml:space="preserve"><value>الأحد · الثلاثاء · الخميس</value></data>
+<data name="Choose a point on the map to set its location. Coordinates are captured automatically." xml:space="preserve"><value>اختر موقعًا على الخريطة لتحديد موقع نقطة التجمع تلقائيًا.</value></data>
+<data name="Bus number" xml:space="preserve"><value>رقم الباص</value></data>
+<data name="English route name" xml:space="preserve"><value>اسم المسار بالإنجليزية</value></data>
+<data name="Route name in Arabic" xml:space="preserve"><value>اسم المسار بالعربية</value></data>
+<data name="No buses are assigned to this route." xml:space="preserve"><value>لا توجد باصات مخصصة لهذا المسار.</value></data>
+<data name="Monday · Wednesday" xml:space="preserve"><value>الاثنين · الأربعاء</value></data>
+<data name="Route information" xml:space="preserve"><value>معلومات المسار</value></data>
+<data name="Changes saved." xml:space="preserve"><value>تم حفظ التغييرات.</value></data>
+<data name="Pickup point name" xml:space="preserve"><value>اسم نقطة التجمع</value></data>
+<data name="Pickup points" xml:space="preserve"><value>نقاط توقف</value></data>
+<data name="Delete this pickup point?" xml:space="preserve"><value>هل تريد حذف نقطة التجمع؟</value></data>
+<data name="Delete this departure?" xml:space="preserve"><value>هل تريد حذف موعد الانطلاق؟</value></data>
+<data name="Add departure" xml:space="preserve"><value>إضافة موعد</value></data>
+<data name="Pickup name in Arabic" xml:space="preserve"><value>اسم نقطة التجمع بالعربية</value></data>
+<data name="No routes have been added yet." xml:space="preserve"><value>لا توجد مسارات بعد.</value></data>
+<data name="Save operating days" xml:space="preserve"><value>حفظ أيام التشغيل</value></data>
+<data name="Arabic route name" xml:space="preserve"><value>اسم المسار بالعربية</value></data>
+<data name="Details and edit" xml:space="preserve"><value>التفاصيل والتعديل</value></data>
+<data name="No pickup points yet. Click the map to add one." xml:space="preserve"><value>لا توجد نقاط تجمع. انقر على الخريطة لإضافة نقطة.</value></data>
+<data name="All routes" xml:space="preserve"><value>كل المسارات</value></data>
+<data name="Departure time means leaving the route’s first pickup point. The lecture time is an informational target." xml:space="preserve"><value>وقت الانطلاق هو مغادرة أول نقطة تجمع على المسار. وقت المحاضرة للتوضيح فقط.</value></data>
+<data name="Pickup name in English" xml:space="preserve"><value>اسم نقطة التجمع بالإنجليزية</value></data>
+<data name="Save pickup point" xml:space="preserve"><value>حفظ نقطة التجمع</value></data>
+<data name="Saved pickup points" xml:space="preserve"><value>نقاط التجمع المحفوظة</value></data>
+<data name="Route schedule" xml:space="preserve"><value>جدول المسار</value></data>
+<data name="New point" xml:space="preserve"><value>نقطة جديدة</value></data>
+<data name="Target lecture time" xml:space="preserve"><value>وقت المحاضرة المستهدف</value></data>
+<data name="Check the entered values and try again." xml:space="preserve"><value>تحقق من البيانات وحاول مرة أخرى.</value></data>
+<data name="Bus routes" xml:space="preserve"><value>المسارات</value></data>
+<data name="First pickup departure" xml:space="preserve"><value>الانطلاق من أول نقطة</value></data>
+<data name="Save" xml:space="preserve"><value>حفظ</value></data>
+<data name="Delete pickup point" xml:space="preserve"><value>حذف نقطة التجمع</value></data>
+<data name="buses" xml:space="preserve"><value>باصات</value></data>
+<data name="No route departures have been set." xml:space="preserve"><value>لم تتم إضافة مواعيد لهذا المسار.</value></data>
+<data name="Save route" xml:space="preserve"><value>حفظ المسار</value></data>
+<data name="Manage route" xml:space="preserve"><value>إدارة المسار</value></data>
+<data name="Route name in English" xml:space="preserve"><value>اسم المسار بالإنجليزية</value></data>
+<data name="Pickup point" xml:space="preserve"><value>نقطة تجمع</value></data>
+<data name="Update this route, its pickup points, assigned buses and route-level schedule." xml:space="preserve"><value>عدّل المسار ونقاط التجمع والباصات والجدول العام للمسار.</value></data>
+<data name="Remove" xml:space="preserve"><value>إزالة</value></data>
+<data name="Add route" xml:space="preserve"><value>إضافة مسار</value></data>
+<data name="Assigned buses" xml:space="preserve"><value>الباصات المخصصة</value></data>
+<data name="Remove this bus from the route? Its trip history will be kept." xml:space="preserve"><value>هل تريد إزالة الباص من المسار؟ ستبقى رحلاته السابقة محفوظة.</value></data>
+<data name="Primary pickup point" xml:space="preserve"><value>نقطة الالتقاط الأساسية</value></data>
+<data name="Edit location" xml:space="preserve"><value>تعديل الموقع</value></data>
+<data name="Choose primary pickup on map" xml:space="preserve"><value>حدد موقع نقطة الالتقاط الأساسية على الخريطة</value></data>
+<data name="Primary pickup name in Arabic" xml:space="preserve"><value>اسم نقطة الالتقاط الأساسية بالعربية</value></data>
+<data name="Choose the primary pickup location on the map." xml:space="preserve"><value>اختر موقع نقطة الالتقاط الأساسية من الخريطة.</value></data>
+<data name="Primary pickup name in English" xml:space="preserve"><value>اسم نقطة الالتقاط الأساسية بالإنجليزية</value></data>
+<data name="All pickup points" xml:space="preserve"><value>جميع نقاط الالتقاط</value></data>
+<data name="PrimaryPickupRequired" xml:space="preserve"><value>أدخل اسمي نقطة الالتقاط الأساسية وحدد موقعها على الخريطة.</value></data>
+<data name="Primary pickup selection map" xml:space="preserve"><value>خريطة اختيار نقطة الالتقاط الأساسية</value></data>
+<data name="DuplicateBusAssignment" xml:space="preserve"><value>هذا الباص مخصص للمسار بالفعل.</value></data>
 </root>

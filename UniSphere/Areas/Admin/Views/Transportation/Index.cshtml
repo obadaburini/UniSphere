@@ -3,7 +3,7 @@
 @using UniSphere.Models
 @{
     var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-    string Label(string arabic, string english) => ar ? arabic : english;
+    string Label(string arabic, string english) => T[english].ResourceNotFound ? arabic : T[english].Value;
     ViewData["Title"] = Label("خدمة الباصات", "Transportation");
     string StatusText(TripStatus status) => ar ? status switch {
         TripStatus.Scheduled => "مجدولة", TripStatus.Delayed => "متأخرة",
@@ -11,6 +11,7 @@
     } : status == TripStatus.Departed ? "In Transit" : status.ToString();
 }
 <link rel="stylesheet" href="~/css/transportation.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/transportation-admin.css" asp-append-version="true" />
 <h1><i class="bi bi-bus-front"></i> @ViewData["Title"]</h1>
 <p class="alert alert-warning">@Label("بيانات تجريبية فقط. المواعيد ونقاط التجمع والإحداثيات لا تمثل خدمة النقل الفعلية.", "Demo only. Times, pickup points and coordinates do not represent actual transportation services.")</p>
 <a asp-area="" asp-controller="Transportation" asp-action="Index" class="btn btn-outline-primary mb-3">@Label("عرض الجدول", "View schedule")</a>
@@ -32,22 +33,36 @@
     </form>
 }
 </details>
-<details class="bus-section" id="routes" open="@(ViewBag.Section == "routes")">
-<summary>@Label("الخطوط ونقاط التجمع", "Routes and pickup points") <span class="badge bg-secondary">@Model.Routes.Count</span></summary>
-@foreach (var item in Model.Routes.Prepend(new BusRoute()))
+<section class="bus-section" id="routes">
+<h2>@Label("المسارات", "Bus routes") <span class="badge bg-secondary">@Model.Routes.Count</span></h2>
+<form method="post" asp-action="CreateRoute" class="transport-create-route-form">
+    <div class="transport-form-grid">
+        <label>@Label("Arabic route name", "Arabic route name")<input class="form-control" name="Arabic" required maxlength="100" /></label>
+        <label>@Label("English route name", "English route name")<input class="form-control" name="English" required maxlength="100" /></label>
+        <label>@Label("Primary pickup name in Arabic", "Primary pickup name in Arabic")<input class="form-control" name="PickupAr" required maxlength="150" /></label>
+        <label>@Label("Primary pickup name in English", "Primary pickup name in English")<input class="form-control" name="PickupEn" required maxlength="150" /></label>
+    </div>
+    <input type="hidden" name="Latitude" id="new-route-latitude" required />
+    <input type="hidden" name="Longitude" id="new-route-longitude" required />
+    <div class="transport-create-map-wrap"><div id="route-create-map" class="route-create-map" role="application" aria-label="@Label("Primary pickup selection map", "Primary pickup selection map")"></div>
+        <p id="route-create-map-status" class="transport-hint" aria-live="polite">@Label("Choose the primary pickup location on the map.", "Choose the primary pickup location on the map.")</p></div>
+    <button class="btn btn-primary" id="create-route-submit" disabled><i class="bi bi-plus-lg" aria-hidden="true"></i> @Label("Add route", "Add route")</button>
+</form>
+<div class="transport-route-grid">
+@foreach (var route in Model.Routes)
 {
-    <form method="post" asp-action="SaveRoute" class="bus-editor">
-        <input type="hidden" name="Id" value="@item.Id" />
-        <label>@Label("اسم الخط بالعربية", "Arabic")<input class="form-control" name="Arabic" required maxlength="100" value="@(item.Id == 0 ? "" : item.Arabic)" /></label>
-        <label>@Label("اسم الخط بالإنجليزية", "English")<input class="form-control" name="English" required maxlength="100" value="@(item.Id == 0 ? "" : item.English)" /></label>
-        <label>@Label("نقطة التجمع بالعربية", "Pickup in Arabic")<input class="form-control" name="PickupAr" required maxlength="150" value="@(item.Id == 0 ? "" : item.PickupAr)" /></label>
-        <label>@Label("نقطة التجمع بالإنجليزية", "Pickup in English")<input class="form-control" name="PickupEn" required maxlength="150" value="@(item.Id == 0 ? "" : item.PickupEn)" /></label>
-        <label>@Label("خط العرض", "Latitude")<input class="form-control" name="Latitude" required type="number" min="-90" max="90" step="any" value="@(item.Id == 0 ? "" : item.Latitude.ToString(CultureInfo.InvariantCulture))" /></label>
-        <label>@Label("خط الطول", "Longitude")<input class="form-control" name="Longitude" required type="number" min="-180" max="180" step="any" value="@(item.Id == 0 ? "" : item.Longitude.ToString(CultureInfo.InvariantCulture))" /></label>
-        <button class="btn btn-primary">@(item.Id == 0 ? Label("إضافة", "Add") : Label("حفظ", "Save"))</button>
-    </form>
+    <article class="transport-route-card">
+        <h3>@(ar ? route.Arabic : route.English)</h3>
+        <p><i class="bi bi-bus-front" aria-hidden="true"></i> @route.BusAssignments.Count @Label("باصات", "buses")</p>
+        <p><i class="bi bi-geo-alt" aria-hidden="true"></i> @(route.Stops.Count + 1) @Label("نقاط توقف", "pickup points")</p>
+        <a class="btn btn-primary" asp-action="EditRoute" asp-route-id="@route.Id">@Label("التفاصيل والتعديل", "Details and edit")</a>
+    </article>
 }
-</details>
+@if (Model.Routes.Count == 0) { <p class="transport-empty">@Label("لا توجد مسارات بعد.", "No routes have been added yet.")</p> }
+</div>
+</section>
+<partial name="_Leaflet" />
+<script src="~/js/transportation-admin.js" asp-append-version="true" defer></script>
 <details class="bus-section" id="stops" open="@(ViewBag.Section == "stops")">
 <summary>@Label("المحطات بالترتيب نحو الجامعة", "Stops in order toward campus") <span class="badge bg-secondary">@Model.Routes.Sum(r => r.Stops.Count)</span></summary>
 <p>@Label("استخدم ترتيبًا فريدًا لكل محطة على الخط. تعديل الإحداثيات يعرض مسارًا تقريبيًا.", "Use a unique sequence per route. Edited coordinates produce an approximate route.")</p>

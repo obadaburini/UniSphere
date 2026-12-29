@@ -8,6 +8,13 @@ internal static class TransportationSeed
     internal static void Configure(ModelBuilder builder)
     {
         builder.Entity<Bus>().HasIndex(x => x.Number).IsUnique();
+        builder.Entity<BusRouteAssignment>().HasOne(x => x.BusRoute).WithMany(x => x.BusAssignments).HasForeignKey(x => x.BusRouteId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<BusRouteAssignment>().HasOne(x => x.Bus).WithMany(x => x.RouteAssignments).HasForeignKey(x => x.BusId).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<BusRouteAssignment>().HasIndex(x => new { x.BusRouteId, x.BusId }).IsUnique();
+        builder.Entity<BusTrip>().HasOne(x => x.Bus).WithMany().HasForeignKey(x => x.BusId).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<BusTrip>().HasOne(x => x.BusRoute).WithMany().HasForeignKey(x => x.BusRouteId).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<RouteDeparture>().HasOne(x => x.BusRoute).WithMany(x => x.Departures).HasForeignKey(x => x.BusRouteId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<RouteDeparture>().HasIndex(x => new { x.BusRouteId, x.DepartureTime });
         builder.Entity<BusRoute>().HasMany(r => r.Stops).WithOne().HasForeignKey(s => s.BusRouteId);
         builder.Entity<BusStop>().HasIndex(s => new { s.BusRouteId, s.Sequence }).IsUnique();
         void Stop(int id, double lat, double lng) => builder.Entity<BusStop>().HasData(new BusStop

@@ -7,6 +7,7 @@ public class Bus
     public int Id { get; set; }
     [Required, MaxLength(32)] public string Number { get; set; } = "";
     [Range(1, 150)] public int Capacity { get; set; }
+    public List<BusRouteAssignment> RouteAssignments { get; set; } = [];
 }
 
 public class BusStop
@@ -30,6 +31,30 @@ public class BusRoute
     [Required, MaxLength(150)] public string PickupEn { get; set; } = "";
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired, Range(-90, 90)] public double Latitude { get; set; }
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired, Range(-180, 180)] public double Longitude { get; set; }
+    public List<BusRouteAssignment> BusAssignments { get; set; } = [];
+    public RouteOperatingDays OperatingDays { get; set; } = RouteOperatingDays.SundayTuesdayThursday;
+    public List<RouteDeparture> Departures { get; set; } = [];
+}
+
+public enum RouteOperatingDays { SundayTuesdayThursday, MondayWednesday }
+
+public class BusRouteAssignment
+{
+    public int Id { get; set; }
+    public int BusRouteId { get; set; }
+    public BusRoute? BusRoute { get; set; }
+    public int BusId { get; set; }
+    public Bus? Bus { get; set; }
+    public bool IsManual { get; set; }
+}
+
+public class RouteDeparture
+{
+    public int Id { get; set; }
+    public int BusRouteId { get; set; }
+    public BusRoute? BusRoute { get; set; }
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] public TimeOnly DepartureTime { get; set; }
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] public TimeOnly TargetLectureTime { get; set; }
 }
 
 public enum TripStatus { Scheduled, Delayed, Departed, Arrived, Cancelled }

@@ -36,20 +36,26 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
             return response.result.value;
         };
         const publicRoot = path.resolve(root,"UniSphere/wwwroot");
+        let local;
         const server = require("node:http").createServer((req,res)=>{
             const url = new URL(req.url,"http://localhost").pathname;
-            const page = /^\/(ar|en)-Student-(Home|Transportation)-Index\.html$/.test(url);
-            const file = page ? path.join(os.tmpdir(),"unisphere-ui-render",url) : path.resolve(publicRoot,"."+url);
+            const page = /^\/(ar|en)-Student-(Home|Transportation)-Index\.html$/.test(url) ||
+                /^\/(ar|en)-TransportationAdmin-AdminTransportation-(Index|EditRoute)\.html$/.test(url);
+            const file = page ? path.join(os.tmpdir(),"unisphere-ui-render",url.slice(1)) : path.resolve(publicRoot,"."+url);
             if ((!page && !file.startsWith(publicRoot+path.sep)) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
                 res.writeHead(404).end(); return;
             }
             const mime = {".html":"text/html; charset=utf-8",".js":"text/javascript",".css":"text/css",".json":"application/json"};
             res.setHeader("Content-Type",mime[path.extname(file)] || "application/octet-stream");
+            if (page) {
+                res.end(fs.readFileSync(file,"utf8").replaceAll("http://127.0.0.1:5188/",local+"/"));
+                return;
+            }
             fs.createReadStream(file).pipe(res);
         });
         await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
         server.unref();
-        const local="http://127.0.0.1:"+server.address().port;
+        local="http://127.0.0.1:"+server.address().port;
         for (const [lang,width,theme] of [["ar",375,"dark"],["en",1440,"light"],["en",360,"light"],["ar",1280,"dark"],["en",1200,"dark"],["ar",1200,"light"]]){
             await call("Emulation.setDeviceMetricsOverride",{width,height:850,deviceScaleFactor:1,mobile:width<768});
             for (const page of ["Home","Transportation"]){
@@ -166,6 +172,68 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
                 })()`);
                 check(playback === "ok", "next trip, favorite, animation, ETA, pause, resume, reset and cleanup: " + playback);
                 check(await evaluate('!!document.querySelector("#bus-map img[src*=openstreetmap]")'),"street layer");
+            }
+        }
+        for (const [lang,width,theme] of [["ar",390,"dark"],["ar",768,"light"],["ar",1440,"dark"],
+            ["en",390,"light"],["en",768,"dark"],["en",1440,"light"]]) {
+            await call("Emulation.setDeviceMetricsOverride",{width,height:850,deviceScaleFactor:1,mobile:width<768});
+            for (const page of ["Index","EditRoute"]) {
+                const url=local+"/"+lang+"-TransportationAdmin-AdminTransportation-"+page+".html";
+                const mapSelector=page==="Index"?"#route-create-map":"#route-pickup-map";
+                await call("Page.navigate",{url});
+                for(let i=0;i<100;i++){
+                    await delay(150);
+                    if(await evaluate(`location.href===${JSON.stringify(url)} && !!document.querySelector(${JSON.stringify(mapSelector+".leaflet-container")})`)) break;
+                }
+                await evaluate('document.documentElement.dataset.theme="'+theme+'"');
+                const layout=await evaluate(`(() => [document.documentElement.dir,document.documentElement.scrollWidth,
+                    document.documentElement.clientWidth,getComputedStyle(document.documentElement).getPropertyValue("--text-muted").trim()])()`);
+                check(layout[1]===layout[2],"admin route UI has no overflow at "+width+"px ("+lang+")");
+                check(layout[0]===(lang==="ar"?"rtl":"ltr") && layout[3].length>0,
+                    "admin route UI has localized direction and theme tokens ("+lang+", "+theme+")");
+                if (page==="Index") {
+                    const selected=await evaluate(`(() => {
+                        const map=document.getElementById("route-create-map"), rect=map.getBoundingClientRect();
+                        map.dispatchEvent(new MouseEvent("click",{bubbles:true,clientX:rect.left+rect.width/2,
+                            clientY:rect.top+rect.height/2}));
+                        return [document.getElementById("new-route-latitude").value,
+                            document.getElementById("new-route-longitude").value,
+                            document.getElementById("create-route-submit").disabled,
+                            map.querySelectorAll(".leaflet-overlay-pane path").length];
+                    })()`);
+                    check(selected[0]!=="" && selected[1]!=="" && !selected[2] && selected[3]===1,
+                        "create-route map click selects and marks the primary pickup ("+lang+")");
+                    continue;
+                }
+                const editor=await evaluate(`(() => {
+                    const map=document.getElementById("route-pickup-map"), rect=map.getBoundingClientRect();
+                    map.dispatchEvent(new MouseEvent("click",{bubbles:true,clientX:rect.left+rect.width/2,
+                        clientY:rect.top+rect.height/2}));
+                    const current=[document.getElementById("primary-pickup-latitude").value,
+                        document.getElementById("primary-pickup-longitude").value];
+                    document.querySelector("[data-edit-stop='11']").click();
+                    document.getElementById("pickup-primary-select").click();
+                    const primaryRetained=current[0]===document.getElementById("primary-pickup-latitude").value &&
+                        current[1]===document.getElementById("primary-pickup-longitude").value;
+                    document.querySelector("[data-edit-stop='11']").click();
+                    const bounds=map.getBoundingClientRect();
+                    map.dispatchEvent(new MouseEvent("click",{bubbles:true,clientX:bounds.left+bounds.width*.7,
+                        clientY:bounds.top+bounds.height*.65}));
+                    const row=document.querySelector('[data-stop-id="11"] .transport-stop-select span');
+                    const deleteId=document.querySelector('[data-stop-id="11"] form input[name="id"]')?.value;
+                    const markerCount=map.querySelectorAll(".leaflet-marker-icon").length;
+                    return [primaryRetained,Number(document.getElementById("pickup-latitude").value),
+                        Number(document.getElementById("pickup-longitude").value),row?.textContent,
+                        deleteId,markerCount,map.querySelectorAll(".leaflet-overlay-pane path").length,
+                        document.querySelector("#primary-pickup-summary").textContent,
+                        current[0],current[1]];
+                })()`);
+                check(editor[0] && editor[1] !== 0 && editor[2] !== 0 &&
+                    editor[3].includes(editor[1].toFixed(5)) && editor[3].includes(editor[2].toFixed(5)),
+                    "primary selection retains its position and moving an extra marker syncs its list ("+lang+")");
+                check(editor[4]==="11" && editor[5]===1 && editor[6]===1 &&
+                    editor[7].includes(Number(editor[8]).toFixed(5)) && editor[7].includes(Number(editor[9]).toFixed(5)),
+                    "primary marker is distinct and stop deletion targets the matching list item ("+lang+")");
             }
         }
         server.close();

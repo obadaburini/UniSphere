@@ -353,6 +353,9 @@ namespace UniSphere.Data.Migrations
                     b.Property<double>("Longitude")
                         .HasColumnType("float");
 
+                    b.Property<int>("OperatingDays")
+                        .HasColumnType("int");
+
                     b.Property<string>("PickupAr")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -375,6 +378,7 @@ namespace UniSphere.Data.Migrations
                             English = "Tabarbour + Al-Istiqlal",
                             Latitude = 31.994,
                             Longitude = 35.933999999999997,
+                            OperatingDays = 0,
                             PickupAr = "موقف طبربور + الاستقلال",
                             PickupEn = "Tabarbour + Al-Istiqlal stop"
                         },
@@ -385,6 +389,7 @@ namespace UniSphere.Data.Migrations
                             English = "Raghadan",
                             Latitude = 31.951000000000001,
                             Longitude = 35.945999999999998,
+                            OperatingDays = 0,
                             PickupAr = "موقف رغدان",
                             PickupEn = "Raghadan stop"
                         },
@@ -395,6 +400,7 @@ namespace UniSphere.Data.Migrations
                             English = "Ministry of Interior",
                             Latitude = 31.972000000000001,
                             Longitude = 35.905000000000001,
+                            OperatingDays = 0,
                             PickupAr = "موقف وزارة الداخلية",
                             PickupEn = "Ministry of Interior stop"
                         },
@@ -405,6 +411,7 @@ namespace UniSphere.Data.Migrations
                             English = "University of Jordan",
                             Latitude = 32.014000000000003,
                             Longitude = 35.872999999999998,
+                            OperatingDays = 0,
                             PickupAr = "موقف الجامعة الأردنية",
                             PickupEn = "University of Jordan stop"
                         },
@@ -415,6 +422,7 @@ namespace UniSphere.Data.Migrations
                             English = "Zarqa",
                             Latitude = 32.072000000000003,
                             Longitude = 36.087000000000003,
+                            OperatingDays = 0,
                             PickupAr = "موقف الزرقاء",
                             PickupEn = "Zarqa stop"
                         },
@@ -425,6 +433,7 @@ namespace UniSphere.Data.Migrations
                             English = "Mafraq",
                             Latitude = 32.341999999999999,
                             Longitude = 36.204000000000001,
+                            OperatingDays = 0,
                             PickupAr = "موقف المفرق",
                             PickupEn = "Mafraq stop"
                         },
@@ -435,6 +444,7 @@ namespace UniSphere.Data.Migrations
                             English = "Zaatari Camp",
                             Latitude = 32.293999999999997,
                             Longitude = 36.323,
+                            OperatingDays = 0,
                             PickupAr = "موقف مخيم الزعتري",
                             PickupEn = "Zaatari Camp stop"
                         },
@@ -445,9 +455,37 @@ namespace UniSphere.Data.Migrations
                             English = "Sahab",
                             Latitude = 31.870999999999999,
                             Longitude = 36.005000000000003,
+                            OperatingDays = 0,
                             PickupAr = "موقف سحاب",
                             PickupEn = "Sahab stop"
                         });
+                });
+
+            modelBuilder.Entity("UniSphere.Models.BusRouteAssignment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BusId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BusRouteId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsManual")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BusId");
+
+                    b.HasIndex("BusRouteId", "BusId")
+                        .IsUnique();
+
+                    b.ToTable("BusRouteAssignments");
                 });
 
             modelBuilder.Entity("UniSphere.Models.BusStop", b =>
@@ -1456,6 +1494,30 @@ namespace UniSphere.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("UniSphere.Models.RouteDeparture", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BusRouteId")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly>("DepartureTime")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly>("TargetLectureTime")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BusRouteId", "DepartureTime");
+
+                    b.ToTable("RouteDepartures");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -1507,6 +1569,25 @@ namespace UniSphere.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("UniSphere.Models.BusRouteAssignment", b =>
+                {
+                    b.HasOne("UniSphere.Models.Bus", "Bus")
+                        .WithMany("RouteAssignments")
+                        .HasForeignKey("BusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("UniSphere.Models.BusRoute", "BusRoute")
+                        .WithMany("BusAssignments")
+                        .HasForeignKey("BusRouteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Bus");
+
+                    b.Navigation("BusRoute");
+                });
+
             modelBuilder.Entity("UniSphere.Models.BusStop", b =>
                 {
                     b.HasOne("UniSphere.Models.BusRoute", null)
@@ -1521,13 +1602,13 @@ namespace UniSphere.Data.Migrations
                     b.HasOne("UniSphere.Models.Bus", "Bus")
                         .WithMany()
                         .HasForeignKey("BusId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("UniSphere.Models.BusRoute", "BusRoute")
                         .WithMany()
                         .HasForeignKey("BusRouteId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Bus");
@@ -1732,8 +1813,28 @@ namespace UniSphere.Data.Migrations
                     b.Navigation("Report");
                 });
 
+            modelBuilder.Entity("UniSphere.Models.RouteDeparture", b =>
+                {
+                    b.HasOne("UniSphere.Models.BusRoute", "BusRoute")
+                        .WithMany("Departures")
+                        .HasForeignKey("BusRouteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("BusRoute");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.Bus", b =>
+                {
+                    b.Navigation("RouteAssignments");
+                });
+
             modelBuilder.Entity("UniSphere.Models.BusRoute", b =>
                 {
+                    b.Navigation("BusAssignments");
+
+                    b.Navigation("Departures");
+
                     b.Navigation("Stops");
                 });
 

@@ -113,6 +113,11 @@ internal static class UiRenderChecks
             var bus = new Bus { Id = 1, Number = "U-01", Capacity = 45 };
             var route = new BusRoute { Id = 1, Arabic = "سحاب", English = "Sahab", PickupAr = "موقف سحاب",
                 PickupEn = "Sahab stop", Latitude = 31.871, Longitude = 36.005 };
+            route.Stops.Add(new BusStop { Id = 11, BusRouteId = route.Id, Sequence = 1, Arabic = "محطة إضافية",
+                English = "Extra stop", Latitude = 31.88, Longitude = 36.01 });
+            route.BusAssignments.Add(new BusRouteAssignment { Id = 1, BusRouteId = route.Id, BusId = bus.Id, Bus = bus });
+            route.Departures.Add(new RouteDeparture { Id = 1, BusRouteId = route.Id,
+                DepartureTime = new(7, 0), TargetLectureTime = new(8, 0) });
             var data = new TransportSchedule([bus], [route], [new BusTrip { Id = 1, Bus = bus, BusId = 1,
                 BusRoute = route, BusRouteId = 1, Departure = new(7,10), Arrival = new(8,10) }]);
             foreach (var culture in new[] { "ar", "en" })
@@ -127,8 +132,21 @@ internal static class UiRenderChecks
                 Check(page.Contains("07:10") && page.Contains("08:10") && page.Contains("31.871") &&
                     !page.Contains("/Admin/Transportation"), "Student timetable and coordinates " + culture);
                 var panel = await Render("TransportationAdmin", "Transportation", "Index", data, "Admin");
-                Check(panel.Contains("SaveStop") && panel.Contains("SaveBus") && panel.Contains("SaveRoute") && panel.Contains("SaveTrip") &&
-                    panel.Contains("__RequestVerificationToken"), "Protected transport forms " + culture);
+                Check(panel.Contains("transport-route-card") && panel.Contains("CreateRoute") && panel.Contains("EditRoute") &&
+                    panel.Contains("SaveBus") && panel.Contains("SaveTrip") && panel.Contains("__RequestVerificationToken"), "Protected route cards and transport forms " + culture);
+                Check(System.Text.RegularExpressions.Regex.IsMatch(panel, "bi-geo-alt[^<]*</i>\\s*2"),
+                    "Route cards include the primary pickup exactly once in the pickup count " + culture);
+                var editor = await Render("TransportationAdmin", "Transportation", "EditRoute", route, "Admin");
+                var decodedEditor = System.Net.WebUtility.HtmlDecode(editor);
+                Check(editor.Contains("route-pickup-map") && editor.Contains("SavePickupPoint") && editor.Contains("AddBusToRoute") &&
+                    editor.Contains("SaveOperatingDays") && editor.Contains("SaveDeparture") && editor.Contains("__RequestVerificationToken"),
+                    "Protected route editor, map and route-level schedule " + culture);
+                Check(editor.Contains("primary-pickup-row") && decodedEditor.Contains(culture == "ar" ? "موقف سحاب" : "Sahab stop") &&
+                    decodedEditor.Contains(culture == "ar" ? "محطة إضافية" : "Extra stop") &&
+                    editor.Contains("routePickupEditor") && editor.Contains("31.871"),
+                    "Primary pickup and additional stops render in the route editor " + culture);
+                var localizedEditorTitle = culture == "ar" ? "إدارة المسار" : "Manage route";
+                Check(System.Net.WebUtility.HtmlDecode(editor).Contains(localizedEditorTitle), "Localized route editor " + culture);
             }
             return;
         }

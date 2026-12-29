@@ -12,6 +12,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IDataPro
     public DbSet<BusRoute> BusRoutes => Set<BusRoute>();
     public DbSet<BusStop> BusStops => Set<BusStop>();
     public DbSet<BusTrip> BusTrips => Set<BusTrip>();
+    public DbSet<BusRouteAssignment> BusRouteAssignments => Set<BusRouteAssignment>();
+    public DbSet<RouteDeparture> RouteDepartures => Set<RouteDeparture>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<UniSphere.Models.Maintenance.MaintenanceReportPhoto> MaintenanceReportPhotos => Set<UniSphere.Models.Maintenance.MaintenanceReportPhoto>();
     public DbSet<UniSphere.Models.Maintenance.MaintenanceReportNote> MaintenanceReportNotes => Set<UniSphere.Models.Maintenance.MaintenanceReportNote>();

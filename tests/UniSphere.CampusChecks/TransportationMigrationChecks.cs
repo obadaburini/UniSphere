@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -10,6 +13,12 @@ using UniSphere.Models.LostAndFound;
 
 internal static class TransportationMigrationChecks
 {
+    private sealed class MemoryTempData : ITempDataProvider
+    {
+        public IDictionary<string, object> LoadTempData(HttpContext context) => new Dictionary<string, object>();
+        public void SaveTempData(HttpContext context, IDictionary<string, object> values) { }
+    }
+
     public static async Task RunAsync()
     {
         var checks = 0;
@@ -88,6 +97,44 @@ internal static class TransportationMigrationChecks
                 await requirement.HandleAsync(context);
                 Check(context.HasSucceeded == (role is "TransportationAdmin" or "SuperAdmin"), "Transport authorization for " + role);
             }
+            var http = new DefaultHttpContext();
+            var controller = new UniSphere.Areas.Admin.Controllers.TransportationController(db)
+            {
+                ControllerContext = new ControllerContext { HttpContext = http, RouteData = new Microsoft.AspNetCore.Routing.RouteData() },
+                TempData = new TempDataDictionary(http, new MemoryTempData())
+            };
+            bool Saved() => controller.TempData.Peek("TransportSaved") is true;
+            await controller.SaveBus(new Bus { Number = "CHECK", Capacity = 34 });
+            var bus = await db.Buses.SingleAsync(b => b.Number == "CHECK");
+            Check(Saved() && bus.Capacity == 34, "Admin adds a bus");
+            await controller.SaveBus(new Bus { Number = "CHECK", Capacity = 42 });
+            Check(!Saved(), "Reject duplicate bus number");
+            var route = new BusRoute { Arabic = "اختبار", English = "Test", PickupAr = "موقف", PickupEn = "Stop",
+                Latitude = 32, Longitude = 36 };
+            await controller.SaveRoute(route);
+            Check(Saved() && route.Id > 0, "Admin adds a pickup");
+            var stop = new BusStop { BusRouteId = route.Id, Sequence = 1, Arabic = "محطة", English = "Station",
+                Latitude = 32.01, Longitude = 36.02 };
+            await controller.SaveStop(stop);
+            Check(Saved() && stop.Id > 0, "Admin adds a stop");
+            await controller.SaveStop(new BusStop { BusRouteId = route.Id, Sequence = 1, Arabic = "ثانية", English = "Second" });
+            Check(!Saved(), "Reject duplicate stop sequence");
+            var invalid = new BusStop { BusRouteId = route.Id, Sequence = 2, Arabic = "محطة", English = "Test",
+                Latitude = 91, Longitude = -181 };
+            var errors = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+            System.ComponentModel.DataAnnotations.Validator.TryValidateObject(invalid, new(invalid), errors, true);
+            Check(errors.Count == 2, "Reject invalid latitude and longitude");
+            var scheduled = new BusTrip { BusId = bus.Id, BusRouteId = route.Id, Departure = new(7, 10), Arrival = new(7, 5) };
+            await controller.SaveTrip(scheduled);
+            Check(!Saved(), "Reject arrival before departure");
+            scheduled.Arrival = new(8, 15);
+            await controller.SaveTrip(scheduled);
+            Check(Saved() && scheduled.Id > 0, "Save valid schedule");
+            db.ChangeTracker.Clear();
+            scheduled.Status = TripStatus.Departed;
+            await controller.SaveTrip(scheduled);
+            Check(Saved() && await db.BusTrips.AnyAsync(t => t.Id == scheduled.Id && t.Status == TripStatus.Departed),
+                "Update in-transit status without writing simulation coordinates");
             Check(!db.Database.HasPendingModelChanges() && !(await db.Database.GetPendingMigrationsAsync()).Any(), "Migration snapshot matches current model and no migrations pending");
             Console.WriteLine($"All {checks} transportation migration checks passed on an isolated database.");
         }

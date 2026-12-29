@@ -7,8 +7,8 @@
     ViewData["Title"] = Label("خدمة الباصات", "Transportation");
     string StatusText(TripStatus status) => ar ? status switch {
         TripStatus.Scheduled => "مجدولة", TripStatus.Delayed => "متأخرة",
-        TripStatus.Departed => "انطلقت", TripStatus.Arrived => "وصلت", _ => "ملغاة"
-    } : status.ToString();
+        TripStatus.Departed => "في الطريق", TripStatus.Arrived => "وصلت", _ => "ملغاة"
+    } : status == TripStatus.Departed ? "In Transit" : status.ToString();
 }
 <link rel="stylesheet" href="~/css/transportation.css" asp-append-version="true" />
 <h1><i class="bi bi-bus-front"></i> @ViewData["Title"]</h1>
@@ -20,7 +20,8 @@
         @(saved ? Label("تم الحفظ", "Saved") : Label("تحقق من الحقول ورقم الباص وترتيب المحطة ووقت الوصول بعد الانطلاق.", "Check the fields, bus number, stop sequence and arrival after departure."))
     </p>
 }
-<h2 class="h4">@Label("الباصات", "Buses")</h2>
+<details class="bus-section" id="fleet" open="@(ViewBag.Section == "fleet")">
+<summary>@Label("الباصات", "Buses") <span class="badge bg-secondary">@Model.Buses.Count</span></summary>
 @foreach (var item in Model.Buses.Prepend(new Bus()))
 {
     <form method="post" asp-action="SaveBus" class="bus-editor">
@@ -30,21 +31,25 @@
         <button class="btn btn-primary">@(item.Id == 0 ? Label("إضافة", "Add") : Label("حفظ", "Save"))</button>
     </form>
 }
-<h2 class="h4">@Label("الخطوط ونقاط التجمع", "Routes and pickup points")</h2>
+</details>
+<details class="bus-section" id="routes" open="@(ViewBag.Section == "routes")">
+<summary>@Label("الخطوط ونقاط التجمع", "Routes and pickup points") <span class="badge bg-secondary">@Model.Routes.Count</span></summary>
 @foreach (var item in Model.Routes.Prepend(new BusRoute()))
 {
     <form method="post" asp-action="SaveRoute" class="bus-editor">
         <input type="hidden" name="Id" value="@item.Id" />
         <label>@Label("اسم الخط بالعربية", "Arabic")<input class="form-control" name="Arabic" required maxlength="100" value="@(item.Id == 0 ? "" : item.Arabic)" /></label>
         <label>@Label("اسم الخط بالإنجليزية", "English")<input class="form-control" name="English" required maxlength="100" value="@(item.Id == 0 ? "" : item.English)" /></label>
-        <label>@Label("نقطة التجمع بالعربية", "PickupAr")<input class="form-control" name="PickupAr" required maxlength="150" value="@(item.Id == 0 ? "" : item.PickupAr)" /></label>
-        <label>@Label("نقطة التجمع بالإنجليزية", "PickupEn")<input class="form-control" name="PickupEn" required maxlength="150" value="@(item.Id == 0 ? "" : item.PickupEn)" /></label>
+        <label>@Label("نقطة التجمع بالعربية", "Pickup in Arabic")<input class="form-control" name="PickupAr" required maxlength="150" value="@(item.Id == 0 ? "" : item.PickupAr)" /></label>
+        <label>@Label("نقطة التجمع بالإنجليزية", "Pickup in English")<input class="form-control" name="PickupEn" required maxlength="150" value="@(item.Id == 0 ? "" : item.PickupEn)" /></label>
         <label>@Label("خط العرض", "Latitude")<input class="form-control" name="Latitude" required type="number" min="-90" max="90" step="any" value="@(item.Id == 0 ? "" : item.Latitude.ToString(CultureInfo.InvariantCulture))" /></label>
         <label>@Label("خط الطول", "Longitude")<input class="form-control" name="Longitude" required type="number" min="-180" max="180" step="any" value="@(item.Id == 0 ? "" : item.Longitude.ToString(CultureInfo.InvariantCulture))" /></label>
         <button class="btn btn-primary">@(item.Id == 0 ? Label("إضافة", "Add") : Label("حفظ", "Save"))</button>
     </form>
 }
-<h2 class="h4">@Label("المحطات بالترتيب نحو الجامعة", "Stops in order toward campus")</h2>
+</details>
+<details class="bus-section" id="stops" open="@(ViewBag.Section == "stops")">
+<summary>@Label("المحطات بالترتيب نحو الجامعة", "Stops in order toward campus") <span class="badge bg-secondary">@Model.Routes.Sum(r => r.Stops.Count)</span></summary>
 <p>@Label("استخدم ترتيبًا فريدًا لكل محطة على الخط. تعديل الإحداثيات يعرض مسارًا تقريبيًا.", "Use a unique sequence per route. Edited coordinates produce an approximate route.")</p>
 @foreach (var stop in Model.Routes.SelectMany(r => r.Stops).Prepend(new BusStop()))
 {
@@ -66,7 +71,9 @@
         <button class="btn btn-primary">@(stop.Id == 0 ? Label("إضافة","Add") : Label("حفظ","Save"))</button>
     </form>
 }
-<h2 class="h4">@Label("الرحلات", "Trips")</h2>
+</details>
+<details class="bus-section" id="trips" open="@(ViewBag.Section == "trips")">
+<summary>@Label("الرحلات", "Trips") <span class="badge bg-secondary">@Model.Trips.Count</span></summary>
 @foreach (var item in Model.Trips.Prepend(new BusTrip()))
 {
     <form method="post" asp-action="SaveTrip" class="bus-editor">
@@ -100,3 +107,4 @@
         <button class="btn btn-primary">@(item.Id == 0 ? Label("إضافة", "Add") : Label("حفظ", "Save"))</button>
     </form>
 }
+</details>

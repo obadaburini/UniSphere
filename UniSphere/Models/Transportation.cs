@@ -44,4 +44,6 @@ public class BusTrip
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] public TimeOnly Departure { get; set; }
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] public TimeOnly Arrival { get; set; }
     [EnumDataType(typeof(TripStatus))] public TripStatus Status { get; set; }
-}public record TransportSchedule(List<Bus> Buses, List<BusRoute> Routes, List<BusTrip> Trips);
+}
+
+public record TransportSchedule(List<Bus> Buses, List<BusRoute> Routes, List<BusTrip> Trips);

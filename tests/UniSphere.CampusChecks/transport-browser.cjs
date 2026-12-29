@@ -114,7 +114,57 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
                     return document.querySelector("#bus-shell").classList.contains("bus-expanded")?"ok":"fullscreen";
                 })()`);
                 check(result==="ok","16 route selections, markers, fit, distance, search, popup and fullscreen: "+result);
-                await delay(500);
+                const playback = await evaluate(`(async () => {
+                    const get = id => document.getElementById(id);
+                    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+                    const rows = [...document.querySelectorAll(".bus-row")];
+                    const bus = () => document.querySelector(".demo-bus");
+                    get("bus-full").click();
+                    get("bus-next").click();
+                    if (!get("bus-next").textContent.includes(document.querySelector(".bus-row[aria-pressed=true] strong").textContent)) return "next";
+                    rows[0].click();
+                    get("bus-favorite").click();
+                    if (!rows[0].classList.contains("is-favorite")) return "favorite";
+                    get("bus-favorite").click();
+                    get("bus-show").click();
+                    get("demo-start").click();
+                    const origin = bus().style.transform;
+                    // At low zoom, multiple simulated seconds may round to one map pixel.
+                    for (let i = 0; i < 50 && (get("demo-progress").value < .02 || origin === bus().style.transform); i++)
+                        await wait(100);
+                    get("demo-pause").click();
+                    const paused = get("demo-progress").value;
+                    if (!(paused > 0) || origin === bus().style.transform || get("demo-update").textContent === "—") return "movement " + JSON.stringify([paused,origin,bus().style.transform,get("demo-update").textContent]);
+                    if (!get("demo-eta").textContent.startsWith(rows[0].querySelectorAll("[data-return]")[1].textContent)) return "eta";
+                    await wait(120);
+                    if (paused !== get("demo-progress").value) return "pause";
+                    get("demo-start").click();
+                    for(let i=0;i<20 && paused >= get("demo-progress").value;i++) await wait(100);
+                    if (paused >= get("demo-progress").value) return "resume";
+                    get("demo-reset").click();
+                    if (bus() || get("demo-progress").value) return "reset";
+                    get("demo-start").click();
+                    rows[1].click();
+                    if (bus() || get("demo-progress").value) return "switch";
+                    get("demo-start").click();
+                    get("bus-direction").value = "ToUniversity";
+                    get("bus-direction").dispatchEvent(new Event("change"));
+                    if (bus()) return "direction";
+                    get("demo-start").click();
+                    window.dispatchEvent(new Event("pagehide"));
+                    if (bus()) return "pagehide";
+                    // Accelerate a fixture only, to exercise the final animation frame.
+                    rows[0].dataset.minutes = "1";
+                    rows[0].click();
+                    get("demo-start").click();
+                    for (let i=0; i<40 && get("demo-progress").value < 1; i++) await wait(100);
+                    const target = document.querySelector(".bus-gate").getBoundingClientRect();
+                    const actual = bus().getBoundingClientRect();
+                    const delta = Math.hypot(target.x + target.width/2 - actual.x - actual.width/2,
+                        target.y + target.height/2 - actual.y - actual.height/2);
+                    return get("demo-progress").value===1 && delta < 2 && get("demo-pause").disabled ? "ok" : "arrival " + delta;
+                })()`);
+                check(playback === "ok", "next trip, favorite, animation, ETA, pause, resume, reset and cleanup: " + playback);
                 check(await evaluate('!!document.querySelector("#bus-map img[src*=openstreetmap]")'),"street layer");
             }
         }

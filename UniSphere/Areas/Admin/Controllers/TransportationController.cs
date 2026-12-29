@@ -10,15 +10,19 @@ namespace UniSphere.Areas.Admin.Controllers;
 [Area("Admin"), Authorize(Roles = RoleNames.TransportationAccess), AutoValidateAntiforgeryToken]
 public class TransportationController(ApplicationDbContext db) : Controller
 {
-    public async Task<IActionResult> Index() => View(new TransportSchedule(
-        await db.Buses.OrderBy(x => x.Number).ToListAsync(),
-        await db.BusRoutes.Include(r => r.Stops.OrderBy(s => s.Sequence)).OrderBy(x => x.English).ToListAsync(),
-        await db.BusTrips.OrderBy(x => x.Departure).ToListAsync()));
+    public async Task<IActionResult> Index()
+    {
+        ViewBag.Section = TempData["TransportSection"] as string ?? "trips";
+        return View(new TransportSchedule(
+            await db.Buses.OrderBy(x => x.Number).ToListAsync(),
+            await db.BusRoutes.Include(r => r.Stops.OrderBy(s => s.Sequence)).OrderBy(x => x.English).ToListAsync(),
+            await db.BusTrips.OrderBy(x => x.Departure).ToListAsync()));
+    }
 
     [HttpPost]
     public async Task<IActionResult> SaveBus(Bus input)
     {
-        if (await db.Buses.AnyAsync(b => b.Number == input.Number && b.Id != input.Id))
+        if (!ModelState.IsValid || await db.Buses.AnyAsync(b => b.Number == input.Number && b.Id != input.Id))
             return Invalid();
         return await Save(input, input.Id);
     }
@@ -38,7 +42,9 @@ public class TransportationController(ApplicationDbContext db) : Controller
     [HttpPost]
     public async Task<IActionResult> SaveTrip([Bind("Id,BusId,BusRouteId,Departure,Arrival,Status")] BusTrip input)
     {
-        if (input.Departure >= input.Arrival ||
+        if (!ModelState.IsValid || input.Departure >= input.Arrival ||
+            input.Departure.Ticks % TimeSpan.TicksPerMinute != 0 ||
+            input.Arrival.Ticks % TimeSpan.TicksPerMinute != 0 ||
             !await db.Buses.AnyAsync(x => x.Id == input.BusId) ||
             !await db.BusRoutes.AnyAsync(x => x.Id == input.BusRouteId))
             return Invalid();
@@ -47,7 +53,7 @@ public class TransportationController(ApplicationDbContext db) : Controller
 
     private async Task<IActionResult> Save<T>(T input, int id) where T : class
     {
-        if (!ModelState.IsValid) return Invalid();
+        if (id < 0 || !ModelState.IsValid) return Invalid();
         if (id == 0) db.Add(input);
         else
         {
@@ -56,13 +62,22 @@ public class TransportationController(ApplicationDbContext db) : Controller
             db.Entry(existing).CurrentValues.SetValues(input);
         }
         await db.SaveChangesAsync();
-        TempData["TransportSaved"] = true;
+        return Finish(true);
+    }
+
+    private IActionResult Invalid() => Finish(false);
+
+    private IActionResult Finish(bool saved)
+    {
+        TempData["TransportSection"] = RouteData.Values["action"] switch
+        {
+            nameof(SaveRoute) => "routes",
+            nameof(SaveStop) => "stops",
+            nameof(SaveBus) => "fleet",
+            _ => "trips"
+        };
+        TempData["TransportSaved"] = saved;
         return RedirectToAction(nameof(Index));
     }
 
-    private IActionResult Invalid()
-    {
-        TempData["TransportSaved"] = false;
-        return RedirectToAction(nameof(Index));
-    }
 }

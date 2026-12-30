@@ -7,8 +7,13 @@ public class Bus
     public int Id { get; set; }
     [Required, MaxLength(32)] public string Number { get; set; } = "";
     [Range(1, 150)] public int Capacity { get; set; }
+    [EnumDataType(typeof(BusStatus))] public BusStatus Status { get; set; }
+    [Range(-90, 90)] public double? DemoLatitude { get; set; }
+    [Range(-180, 180)] public double? DemoLongitude { get; set; }
     public List<BusRouteAssignment> RouteAssignments { get; set; } = [];
 }
+
+public enum BusStatus { Available, OutOfService, Maintenance }
 
 public class BusStop
 {
@@ -34,6 +39,16 @@ public class BusRoute
     public List<BusRouteAssignment> BusAssignments { get; set; } = [];
     public RouteOperatingDays OperatingDays { get; set; } = RouteOperatingDays.SundayTuesdayThursday;
     public List<RouteDeparture> Departures { get; set; } = [];
+    public bool IsActive { get; set; } = true;
+    [EnumDataType(typeof(TransportArea))] public TransportArea Area { get; set; }
+}
+
+public enum TransportArea { Unspecified, Amman, Zarqa, Mafraq }
+
+public class FavoriteBusRoute
+{
+    public string UserId { get; set; } = "";
+    public int BusRouteId { get; set; }
 }
 
 public enum RouteOperatingDays { SundayTuesdayThursday, MondayWednesday }

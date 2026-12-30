@@ -4,9 +4,11 @@
 @inject Microsoft.Extensions.Localization.IStringLocalizer<UniSphere.SharedResource> T
 @{
     var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-    string L(string en, string arabic) => T[en].ResourceNotFound ? arabic : T[en].Value;
+    string L(string en, string arabic) => ar ? arabic : en;
     ViewData["Title"] = ar ? Model.Arabic : Model.English;
-    var stopsJson = System.Text.Json.JsonSerializer.Serialize(Model.Stops.OrderBy(s => s.Sequence).Select(s => new { id = s.Id, ar = s.Arabic, en = s.English, lat = s.Latitude, lng = s.Longitude }));
+    var stopsJson = System.Text.Json.JsonSerializer.Serialize(Model.Stops.OrderBy(s => s.Sequence).Select(s => new { id = s.Id, ar = s.Arabic, en = s.English, lat = s.Latitude, lng = s.Longitude, sequence = s.Sequence }));
+    var afterLast = Model.Stops.Select(s => s.Sequence).DefaultIfEmpty(0).Max() + 1;
+    var nextSequence = afterLast <= 999 ? afterLast : Enumerable.Range(1, 999).FirstOrDefault(value => Model.Stops.All(stop => stop.Sequence != value));
 }
 <link rel="stylesheet" href="~/css/transportation.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/transportation-admin.css" asp-append-version="true" />
@@ -25,39 +27,59 @@
         <label>@L("Primary pickup name in English", "اسم نقطة الالتقاط الأساسية بالإنجليزية")<input class="form-control" name="PickupEn" maxlength="150" required value="@Model.PickupEn" /></label>
         <input type="hidden" name="Latitude" id="primary-pickup-latitude" value="@Model.Latitude.ToString(CultureInfo.InvariantCulture)" />
         <input type="hidden" name="Longitude" id="primary-pickup-longitude" value="@Model.Longitude.ToString(CultureInfo.InvariantCulture)" />
-        <div class="transport-form-actions"><button type="button" class="btn btn-outline-primary" id="pickup-primary-mode">@L("Choose primary pickup on map", "حدد موقع نقطة الالتقاط الأساسية على الخريطة")</button></div>
+        <div class="transport-form-actions"><button type="button" class="btn btn-outline-primary" id="pickup-primary-mode" aria-pressed="false">@L("Choose primary pickup on map", "حدد موقع نقطة الالتقاط الأساسية على الخريطة")</button></div>
         <label>@L("Route name in Arabic", "اسم المسار بالعربية")<input class="form-control" name="Arabic" maxlength="100" required value="@Model.Arabic" /></label>
         <label>@L("Route name in English", "اسم المسار بالإنجليزية")<input class="form-control" name="English" maxlength="100" required value="@Model.English" /></label>
+        <label>@L("Region", "المنطقة")
+            <select class="form-select" name="Area">
+                <option value="Unspecified" selected="@(Model.Area == TransportArea.Unspecified)">@L("Unspecified", "غير محددة")</option>
+                <option value="Amman" selected="@(Model.Area == TransportArea.Amman)">@L("Amman", "عمّان")</option>
+                <option value="Zarqa" selected="@(Model.Area == TransportArea.Zarqa)">@L("Zarqa", "الزرقاء")</option>
+                <option value="Mafraq" selected="@(Model.Area == TransportArea.Mafraq)">@L("Mafraq", "المفرق")</option>
+            </select>
+        </label>
+        <label>@L("Route status", "حالة المسار")
+            <select class="form-select" name="IsActive">
+                <option value="true" selected="@Model.IsActive">@L("Active", "مفعّل")</option>
+                <option value="false" selected="@(!Model.IsActive)">@L("Disabled", "معطّل")</option>
+            </select>
+        </label>
         <div class="transport-form-actions"><button class="btn btn-primary"><i class="bi bi-check2" aria-hidden="true"></i> @L("Save route", "حفظ المسار")</button></div>
     </form>
 </section>
 <section class="bus-section transport-admin-section" id="pickup-points">
     <h2>@L("Pickup points", "نقاط التجمع")</h2>
-    <p class="transport-hint">@L("Choose a point on the map to set its location. Coordinates are captured automatically.", "اختر موقعًا على الخريطة لتحديد موقع نقطة التجمع تلقائيًا.")</p>
+    <p class="transport-hint">@L("Choose New stop or select a saved stop before placing a pin.", "اختر محطة جديدة أو محطة محفوظة قبل تحديد الموقع على الخريطة.")</p>
     <div class="transport-map-layout">
-        <div id="route-pickup-map" class="route-pickup-map" role="application" aria-label="@L("Pickup point map", "خريطة نقاط التجمع")"></div>
+        <div>
+            <div id="route-pickup-map" class="route-pickup-map" dir="ltr" aria-label="@L("Pickup point map", "خريطة نقاط التجمع")"></div>
+            <div class="transport-form-actions mt-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="pickup-center" disabled>@L("Use map center", "استخدم مركز الخريطة")</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="pickup-browse">@L("Browse map", "تصفّح الخريطة")</button>
+            </div>
+        </div>
         <div class="transport-stop-side">
             <form method="post" asp-action="SavePickupPoint" id="pickup-point-form" class="transport-point-form">
                 <input type="hidden" name="BusRouteId" value="@Model.Id" />
                 <input type="hidden" name="Id" id="pickup-id" value="0" />
-                <input type="hidden" name="Sequence" value="@(Model.Stops.Count + 1)" />
+                <label>@L("Stop order", "ترتيب المحطة") <input class="form-control" type="number" id="pickup-sequence" name="Sequence" min="1" max="999" data-next="@nextSequence" value="@nextSequence" required /></label>
                 <input type="hidden" name="Latitude" id="pickup-latitude" required />
                 <input type="hidden" name="Longitude" id="pickup-longitude" required />
                 <label>@L("Pickup name in Arabic", "اسم نقطة التجمع بالعربية")<input class="form-control" name="Arabic" id="pickup-arabic" maxlength="100" required /></label>
                 <label>@L("Pickup name in English", "اسم نقطة التجمع بالإنجليزية")<input class="form-control" name="English" id="pickup-english" maxlength="100" required /></label>
                 <p class="transport-coordinates" id="pickup-coordinate-status" aria-live="polite">@L("Select a location on the map.", "حدد الموقع على الخريطة.")</p>
-                <div class="transport-form-actions"><button class="btn btn-primary" id="pickup-save" disabled><i class="bi bi-save" aria-hidden="true"></i> @L("Save pickup point", "حفظ نقطة التجمع")</button><button type="button" class="btn btn-outline-secondary" id="pickup-new">@L("New point", "نقطة جديدة")</button></div>
+                <div class="transport-form-actions"><button class="btn btn-primary" id="pickup-save" disabled><i class="bi bi-save" aria-hidden="true"></i> @L("Save pickup point", "حفظ نقطة التجمع")</button><button type="button" class="btn btn-outline-secondary" id="pickup-new" aria-pressed="false" disabled="@(nextSequence == 0)">@L("New stop", "محطة جديدة")</button></div>
             </form>
             <h3>@L("All pickup points", "All pickup points") <span class="badge bg-secondary">@(Model.Stops.Count + 1)</span></h3>
             <ol class="transport-stop-list" id="pickup-point-list">
-                <li id="primary-pickup-row" class="transport-primary-row"><span><strong>@L("Primary pickup point", "نقطة الالتقاط الأساسية")</strong><span id="primary-pickup-summary">@(ar ? Model.PickupAr : Model.PickupEn) · @Model.Latitude.ToString("F5", CultureInfo.InvariantCulture), @Model.Longitude.ToString("F5", CultureInfo.InvariantCulture)</span></span><button type="button" class="btn btn-sm btn-outline-primary" id="pickup-primary-select">@L("Edit location", "تعديل الموقع")</button></li>
+                <li id="primary-pickup-row" class="transport-primary-row"><span><strong>@L("Primary pickup point", "نقطة الالتقاط الأساسية")</strong><span id="primary-pickup-summary">@(ar ? Model.PickupAr : Model.PickupEn)</span></span><button type="button" class="btn btn-sm btn-outline-primary" id="pickup-primary-select">@L("Edit location", "تعديل الموقع")</button></li>
                 @foreach (var stop in Model.Stops.OrderBy(s => s.Sequence))
                 {
-                    <li data-stop-id="@stop.Id"><button class="transport-stop-select" type="button" data-edit-stop="@stop.Id"><strong>@(ar ? stop.Arabic : stop.English)</strong><span>@stop.Latitude.ToString("F5", CultureInfo.InvariantCulture), @stop.Longitude.ToString("F5", CultureInfo.InvariantCulture)</span></button>
+                    <li data-stop-id="@stop.Id"><button class="transport-stop-select" type="button" data-edit-stop="@stop.Id"><strong>@(stop.Sequence). @(ar ? stop.Arabic : stop.English)</strong><span>@L("Edit stop", "تعديل المحطة")</span></button>
                         <form method="post" asp-action="DeletePickupPoint" data-confirm="@L("Delete this pickup point?", "هل تريد حذف نقطة التجمع؟")" onsubmit="return confirm(this.dataset.confirm)"><input type="hidden" name="id" value="@stop.Id" /><button class="btn btn-sm btn-outline-danger" aria-label="@L("Delete pickup point", "حذف نقطة التجمع")"><i class="bi bi-trash" aria-hidden="true"></i></button></form></li>
                 }
             </ol>
-            @if (Model.Stops.Count == 0) { <p class="transport-empty">@L("No pickup points yet. Click the map to add one.", "لا توجد نقاط تجمع. انقر على الخريطة لإضافة نقطة.")</p> }
+            @if (Model.Stops.Count == 0) { <p class="transport-empty">@L("No additional stops yet.", "لا توجد محطات إضافية.")</p> }
         </div>
     </div>
 </section>
@@ -80,6 +102,9 @@
     @if (Model.Departures.Count == 0) { <p class="transport-empty">@L("No route departures have been set.", "لم تتم إضافة مواعيد لهذا المسار.")</p> }
 </section>
 <script>window.routePickupEditor = { stops: @Html.Raw(stopsJson), primary: { ar: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PickupAr)), en: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PickupEn)), lat: @Model.Latitude.ToString(CultureInfo.InvariantCulture), lng: @Model.Longitude.ToString(CultureInfo.InvariantCulture) }, labels: { namePrompt: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L("Pickup point name", "اسم نقطة التجمع"))) } };</script>
-<partial name="_Leaflet" />
-<script src="~/js/transportation-admin.js" asp-append-version="true" defer></script>
+@section Scripts {
+    <partial name="_Leaflet" />
+    <script src="~/js/transportation-map.js" asp-append-version="true"></script>
+    <script src="~/js/transportation-admin.js" asp-append-version="true"></script>
+}
 

@@ -10,19 +10,19 @@ namespace UniSphere.Areas.Admin.Controllers;
 [Area("Admin"), Authorize(Roles = RoleNames.TransportationAccess), AutoValidateAntiforgeryToken]
 public class TransportationController(ApplicationDbContext db) : Controller
 {
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? section)
     {
-        ViewBag.Section = TempData["TransportSection"] as string ?? "trips";
+        ViewBag.Section = section ?? TempData["TransportSection"] as string ?? "routes";
         return View(new TransportSchedule(
             await db.Buses.OrderBy(x => x.Number).ToListAsync(),
-            await db.BusRoutes.Include(r => r.Stops.OrderBy(s => s.Sequence)).Include(r => r.BusAssignments).ThenInclude(a => a.Bus)
+            await db.BusRoutes.AsSplitQuery().Include(r => r.Stops.OrderBy(s => s.Sequence)).Include(r => r.BusAssignments).ThenInclude(a => a.Bus)
                 .Include(r => r.Departures.OrderBy(d => d.DepartureTime)).OrderBy(x => x.English).ToListAsync(),
             await db.BusTrips.OrderBy(x => x.Departure).ToListAsync()));
     }
 
     public async Task<IActionResult> EditRoute(int id)
     {
-        var route = await db.BusRoutes.Include(r => r.Stops.OrderBy(s => s.Sequence))
+        var route = await db.BusRoutes.AsSplitQuery().Include(r => r.Stops.OrderBy(s => s.Sequence))
             .Include(r => r.BusAssignments).ThenInclude(a => a.Bus)
             .Include(r => r.Departures.OrderBy(d => d.DepartureTime)).SingleOrDefaultAsync(r => r.Id == id);
         if (route == null) return NotFound();
@@ -31,7 +31,7 @@ public class TransportationController(ApplicationDbContext db) : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateRoute([Bind("Arabic,English,PickupAr,PickupEn,Latitude,Longitude")] BusRoute input)
+    public async Task<IActionResult> CreateRoute([Bind("Arabic,English,PickupAr,PickupEn,Latitude,Longitude,Area")] BusRoute input)
     {
         input.Arabic = input.Arabic?.Trim() ?? "";
         input.English = input.English?.Trim() ?? "";
@@ -48,7 +48,7 @@ public class TransportationController(ApplicationDbContext db) : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> SaveRouteInfo([Bind("Id,Arabic,English,PickupAr,PickupEn,Latitude,Longitude")] BusRoute input)
+    public async Task<IActionResult> SaveRouteInfo([Bind("Id,Arabic,English,PickupAr,PickupEn,Latitude,Longitude,Area,IsActive")] BusRoute input)
     {
         if (!ModelState.IsValid || input.Id <= 0 || string.IsNullOrWhiteSpace(input.Arabic) ||
             string.IsNullOrWhiteSpace(input.English) || string.IsNullOrWhiteSpace(input.PickupAr) ||
@@ -60,6 +60,8 @@ public class TransportationController(ApplicationDbContext db) : Controller
         route.Arabic = input.Arabic.Trim(); route.English = input.English.Trim();
         route.PickupAr = input.PickupAr.Trim(); route.PickupEn = input.PickupEn.Trim();
         route.Latitude = input.Latitude; route.Longitude = input.Longitude;
+        route.Area = input.Area;
+        route.IsActive = input.IsActive;
         await db.SaveChangesAsync();
         return Finish(true, "routes", route.Id);
     }
@@ -67,14 +69,16 @@ public class TransportationController(ApplicationDbContext db) : Controller
     [HttpPost]
     public async Task<IActionResult> SavePickupPoint(BusStop input)
     {
-        if (!ModelState.IsValid || input.BusRouteId <= 0 || string.IsNullOrWhiteSpace(input.Arabic) ||
+        if (!ModelState.IsValid || input.BusRouteId <= 0 || input.Sequence is < 1 or > 999 || string.IsNullOrWhiteSpace(input.Arabic) ||
             string.IsNullOrWhiteSpace(input.English) ||
-            !IsValidCoordinates(input.Latitude, input.Longitude, rejectOrigin: false) ||
+            !IsValidCoordinates(input.Latitude, input.Longitude, rejectOrigin: true) ||
+            await db.BusStops.AnyAsync(s => s.BusRouteId == input.BusRouteId && s.Sequence == input.Sequence && s.Id != input.Id) ||
             !await db.BusRoutes.AnyAsync(r => r.Id == input.BusRouteId))
             return Invalid("routes", input.BusRouteId);
+        input.Arabic = input.Arabic.Trim();
+        input.English = input.English.Trim();
         if (input.Id == 0)
         {
-            input.Sequence = (await db.BusStops.Where(s => s.BusRouteId == input.BusRouteId).Select(s => (int?)s.Sequence).MaxAsync() ?? 0) + 1;
             db.BusStops.Add(input);
         }
         else
@@ -83,8 +87,10 @@ public class TransportationController(ApplicationDbContext db) : Controller
             if (existing == null) return NotFound();
             existing.Arabic = input.Arabic.Trim(); existing.English = input.English.Trim();
             existing.Latitude = input.Latitude; existing.Longitude = input.Longitude;
+            existing.Sequence = input.Sequence;
         }
-        await db.SaveChangesAsync();
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex)) { return Invalid("routes", input.BusRouteId); }
         return Finish(true, "routes", input.BusRouteId);
     }
 
@@ -132,7 +138,7 @@ public class TransportationController(ApplicationDbContext db) : Controller
     [HttpPost]
     public async Task<IActionResult> SaveOperatingDays(int routeId, RouteOperatingDays operatingDays)
     {
-        if (!Enum.IsDefined(operatingDays)) return Invalid("routes", routeId);
+        if (!ModelState.IsValid || !Enum.IsDefined(operatingDays)) return Invalid("routes", routeId);
         var route = await db.BusRoutes.FindAsync(routeId);
         if (route == null) return NotFound();
         route.OperatingDays = operatingDays;
@@ -169,37 +175,47 @@ public class TransportationController(ApplicationDbContext db) : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> SaveBus(Bus input)
+    public async Task<IActionResult> SaveBus([Bind("Id,Number,Capacity,Status,DemoLatitude,DemoLongitude")] Bus input, int? routeId = null)
     {
-        if (!ModelState.IsValid || await db.Buses.AnyAsync(b => b.Number == input.Number && b.Id != input.Id))
-            return Invalid();
-        return await Save(input, input.Id);
+        input.Number = input.Number?.Trim() ?? "";
+        if (!ModelState.IsValid || input.Id < 0 || input.Number.Length == 0 || !Enum.IsDefined(input.Status) ||
+            input.DemoLatitude.HasValue != input.DemoLongitude.HasValue ||
+            (input.DemoLatitude is double lat && !IsValidCoordinates(lat, input.DemoLongitude!.Value, rejectOrigin: true)) ||
+            (routeId.HasValue && !await db.BusRoutes.AnyAsync(r => r.Id == routeId.Value)) ||
+            await db.Buses.AnyAsync(b => b.Number == input.Number && b.Id != input.Id))
+            return Invalid("fleet", 0);
+        var bus = input.Id == 0 ? input : await db.Buses.FindAsync(input.Id);
+        if (bus is null) return NotFound();
+        if (input.Id == 0) db.Buses.Add(bus);
+        else db.Entry(bus).CurrentValues.SetValues(input);
+        if (routeId is int selectedRoute)
+        {
+            var assignment = await db.BusRouteAssignments.SingleOrDefaultAsync(a => a.BusId == bus.Id && a.BusRouteId == selectedRoute);
+            if (assignment is null)
+                bus.RouteAssignments.Add(new BusRouteAssignment { Bus = bus, BusRouteId = selectedRoute, IsManual = true });
+            else assignment.IsManual = true;
+        }
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex)) { return Invalid("fleet", 0); }
+        return Finish(true, "fleet");
     }
 
     [HttpPost]
-    public Task<IActionResult> SaveRoute([Bind("Id,Arabic,English,PickupAr,PickupEn,Latitude,Longitude")] BusRoute input) =>
+    public Task<IActionResult> SaveRoute([Bind("Id,Arabic,English,PickupAr,PickupEn,Latitude,Longitude,Area,IsActive")] BusRoute input) =>
         input.Id == 0 ? CreateRoute(input) : SaveRouteInfo(input);
 
     [HttpPost]
-    public async Task<IActionResult> SaveStop(BusStop input)
-    {
-        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(input.Arabic) || string.IsNullOrWhiteSpace(input.English) ||
-            !IsValidCoordinates(input.Latitude, input.Longitude, rejectOrigin: false) ||
-            !await db.BusRoutes.AnyAsync(r => r.Id == input.BusRouteId) ||
-            await db.BusStops.AnyAsync(s => s.Id != input.Id && s.BusRouteId == input.BusRouteId && s.Sequence == input.Sequence))
-            return Invalid();
-        return await Save(input, input.Id);
-    }
+    public Task<IActionResult> SaveStop(BusStop input) => SavePickupPoint(input);
 
     [HttpPost]
     public async Task<IActionResult> SaveTrip([Bind("Id,BusId,BusRouteId,Departure,Arrival,Status")] BusTrip input)
     {
-        if (!ModelState.IsValid || input.Departure >= input.Arrival ||
+        if (!ModelState.IsValid || input.Id < 0 || input.Departure >= input.Arrival ||
             input.Departure.Ticks % TimeSpan.TicksPerMinute != 0 ||
             input.Arrival.Ticks % TimeSpan.TicksPerMinute != 0 ||
             !await db.Buses.AnyAsync(x => x.Id == input.BusId) ||
             !await db.BusRoutes.AnyAsync(x => x.Id == input.BusRouteId))
-            return Invalid();
+            return Invalid("trips", 0);
         var previous = input.Id == 0 ? null : await db.BusTrips.AsNoTracking()
             .Where(t => t.Id == input.Id).Select(t => new { t.BusId, t.BusRouteId }).SingleOrDefaultAsync();
         if (input.Id != 0 && previous == null) return NotFound();
@@ -213,7 +229,7 @@ public class TransportationController(ApplicationDbContext db) : Controller
                 db.BusRouteAssignments.Remove(priorAssignment);
         }
         try { return await Save(input, input.Id); }
-        catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex)) { return Invalid("routes", input.BusRouteId, "DuplicateBusAssignment"); }
+        catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex)) { return Invalid("trips", 0, "DuplicateBusAssignment"); }
     }
 
     private async Task<IActionResult> Save<T>(T input, int id) where T : class

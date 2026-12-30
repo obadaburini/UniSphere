@@ -1,110 +1,136 @@
 @model List<BusTrip>
-@inject Microsoft.Extensions.Configuration.IConfiguration Config
-@using Microsoft.Extensions.Configuration
-@using Microsoft.AspNetCore.Mvc.ViewFeatures
-@inject IFileVersionProvider Versions
 @using System.Globalization
+@using System.Text.Json
 @using UniSphere.Models
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider Versions
 @{
     var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-    string Label(string arabic, string english) => ar ? arabic : english;
-    ViewData["Title"] = T["Transportation"].Value;
-    // Campus Navigator's confirmed main-gate security office (walking node 142).
-    var entrance = Config.GetSection("SecurityOfficeNavigation:AccessPoints:2");
-    var gate = new {
-        lat = entrance.GetValue<double?>("OfficeLatitude"),
-        lng = entrance.GetValue<double?>("OfficeLongitude"),
-        ar = "البوابة الرئيسية لجامعة الزرقاء", en = "Zarqa University main gate"
+    string L(string arabic, string english) => ar ? arabic : english;
+    string Time(TimeOnly time) => time.ToString("HH:mm", CultureInfo.InvariantCulture);
+    string Status(TripStatus status) => status switch {
+        TripStatus.Scheduled => L("مجدولة", "Scheduled"), TripStatus.Delayed => L("متأخرة", "Delayed"),
+        TripStatus.Departed => L("في الطريق", "In transit"), TripStatus.Arrived => L("وصلت", "Arrived"),
+        _ => L("ملغاة", "Cancelled")
     };
-    string StatusText(TripStatus status) => ar ? status switch {
-        TripStatus.Scheduled => "مجدولة", TripStatus.Delayed => "متأخرة",
-        TripStatus.Departed => "في الطريق", TripStatus.Arrived => "وصلت", _ => "ملغاة"
-    } : status == TripStatus.Departed ? "In Transit" : status.ToString();
+    ViewData["Title"] = L("النقل الجامعي", "Campus Transportation");
+    var routes = ViewBag.Routes as List<BusRoute> ?? Model.Select(t => t.BusRoute!).DistinctBy(r => r.Id).ToList();
+    var entrance = Config.GetSection("SecurityOfficeNavigation:AccessPoints:2");
+    var gate = new { lat = entrance.GetValue<double?>("OfficeLatitude"), lng = entrance.GetValue<double?>("OfficeLongitude"),
+        ar = "البوابة الرئيسية لجامعة الزرقاء", en = "Zarqa University main gate" };
+    var data = routes.Select(r => new {
+        id = r.Id, name = L(r.Arabic, r.English), area = r.Area.ToString(), days = r.OperatingDays.ToString(),
+        search = string.Join(" ", new[] { r.Arabic, r.English, r.PickupAr, r.PickupEn }
+            .Concat(r.Stops.SelectMany(s => new[] { s.Arabic, s.English }))),
+        points = new[] { new { lat = r.Latitude, lng = r.Longitude, ar = r.PickupAr, en = r.PickupEn } }
+            .Concat(r.Stops.OrderBy(s => s.Sequence).Select(s => new { lat = s.Latitude, lng = s.Longitude, ar = s.Arabic, en = s.English })),
+        trips = Model.Where(t => t.BusRouteId == r.Id).Select(t => new {
+            id = t.Id, bus = t.Bus!.Number, lat = t.Bus.DemoLatitude, lng = t.Bus.DemoLongitude,
+            departure = Time(t.Departure), arrival = Time(t.Arrival), backDeparture = Time(t.Departure.AddHours(8)), backArrival = Time(t.Arrival.AddHours(8)),
+            minutes = (int)(t.Arrival - t.Departure).TotalMinutes, status = t.Status.ToString(), label = Status(t.Status)
+        })
+    });
 }
 <link rel="stylesheet" href="~/css/navigator.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/transportation.css" asp-append-version="true" />
-<h1><i class="bi bi-bus-front"></i> @ViewData["Title"]</h1>
-<p class="alert alert-warning">@Label("المواعيد والمحطات تجريبية بتوقيت عمّان. حركة الباص محاكاة وليست بيانات GPS حقيقية.", "Demo schedules and stops · Amman time. Bus movement is simulated, not real GPS.")</p>
-@if (UniSphere.Constants.RoleNames.CanTransport(User))
-{
-    <a class="btn btn-primary mb-3" asp-area="Admin" asp-controller="Transportation" asp-action="Index">@Label("إدارة النقل", "Manage transportation")</a>
-}
+<header class="transport-heading">
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        <p><span class="transport-demo-tag">@L("بيانات تجريبية", "Demo data")</span> @L("المواعيد بتوقيت عمّان للعرض الجامعي.", "Illustrative schedules in Amman time.")</p>
+    </div>
+    @if (UniSphere.Constants.RoleNames.CanTransport(User))
+    {
+        <a class="btn btn-outline-primary" asp-area="Admin" asp-controller="Transportation" asp-action="Index">@L("إدارة النقل", "Manage transportation")</a>
+    }
+</header>
 <div class="bus-grid">
-    <section class="bus-panel">
-        <h2 class="h5">@Label("خطوط الباصات", "Bus routes")</h2>
-        <label for="area-search" class="form-label">@Label("البحث حسب المنطقة", "Search by area")</label>
-        <input type="search" class="form-control mb-3" id="area-search" />
-        <button type="button" id="bus-next" class="bus-next" hidden></button>
-        <p id="bus-empty" role="status" hidden>@Label("لا توجد رحلات مطابقة", "No matching trips")</p>
-        <div class="bus-list">
-        @foreach (var trip in Model)
-        {
-            var route = trip.BusRoute!;
-            var points = new[] { new { lat = route.Latitude, lng = route.Longitude, ar = route.PickupAr, en = route.PickupEn } }
-                .Concat(route.Stops.Select(s => new { lat = s.Latitude, lng = s.Longitude, ar = s.Arabic, en = s.English }));
-            <button type="button" class="bus-row" data-route="@route.Id" data-status="@trip.Status" data-minutes="@((int)(trip.Arrival - trip.Departure).TotalMinutes)" data-nodes="@System.Text.Json.JsonSerializer.Serialize(points)" data-area="@route.Arabic @route.English @route.PickupAr @route.PickupEn"
-                    aria-pressed="false">
-                <strong>@(ar ? route.Arabic : route.English)</strong>
-                <span class="badge bus-status status-@trip.Status">@StatusText(trip.Status)</span>
-                <span class="bus-time">@Label("الانطلاق", "Departure") <bdi data-return="@trip.Departure.AddHours(8).ToString("HH:mm", CultureInfo.InvariantCulture)">@trip.Departure.ToString("HH:mm", CultureInfo.InvariantCulture)</bdi></span>
-                <span class="bus-time">@Label("الوصول", "Arrival") <bdi data-return="@trip.Arrival.AddHours(8).ToString("HH:mm", CultureInfo.InvariantCulture)">@trip.Arrival.ToString("HH:mm", CultureInfo.InvariantCulture)</bdi></span>
-                <span>@((int)(trip.Arrival - trip.Departure).TotalMinutes) @Label("دقيقة","min")</span><small>@Label("باص", "Bus") <bdi>@trip.Bus!.Number</bdi></small>
-            </button>
-        }
+    <aside class="bus-panel transport-controls">
+        <div class="transport-field">
+            <label for="bus-region">@L("المنطقة", "Region")</label>
+            <select class="form-select" id="bus-region">
+                <option value="">@L("كل المناطق", "All regions")</option>
+                <option value="Amman">@L("عمّان", "Amman")</option>
+                <option value="Zarqa">@L("الزرقاء", "Zarqa")</option>
+                <option value="Mafraq">@L("المفرق", "Mafraq")</option>
+            </select>
         </div>
-    </section>
+        <label class="transport-check"><input type="checkbox" id="bus-only-favorites" /> @L("مساراتي المفضلة", "My favorite routes")</label>
+        <div class="transport-field">
+            <label id="bus-route-label" for="bus-route-toggle">@L("مسار الباص", "Bus route")</label>
+            <div class="transport-picker">
+                <button type="button" id="bus-route-toggle" class="form-select" aria-expanded="false" aria-controls="bus-picker">@L("اختر مسارًا", "Choose a route")</button>
+                <div id="bus-picker" class="transport-picker-menu" hidden>
+                    <label for="area-search" class="visually-hidden">@L("ابحث باسم المسار أو المنطقة", "Search by route or area")</label>
+                    <input type="search" class="form-control" id="area-search" placeholder="@L("اسم المسار أو المنطقة", "Route or area name")" />
+                    <div id="bus-route-options" class="transport-route-options"></div>
+                    <p id="bus-empty" class="m-0 py-2" role="status" hidden>@L("لا توجد مسارات مطابقة.", "No matching routes.")</p>
+                </div>
+            </div>
+        </div>
+        <div class="transport-field">
+            <label for="bus-direction">@L("الاتجاه", "Direction")</label>
+            <select class="form-select" id="bus-direction">
+                <option value="ToUniversity">@L("إلى الجامعة", "To university")</option>
+                <option value="FromUniversity">@L("من الجامعة", "From university")</option>
+            </select>
+        </div>
+        <div class="transport-field" id="bus-trip-field" hidden>
+            <label for="bus-trip">@L("الرحلة", "Trip")</label>
+            <select class="form-select" id="bus-trip"></select>
+        </div>
+        <button type="button" id="bus-next" class="bus-next" hidden></button>
+        <form id="bus-favorite-form" method="post" asp-action="Favorite">
+            <button type="button" class="btn btn-outline-primary" id="bus-favorite" aria-pressed="false" disabled>
+                <i class="bi bi-star" aria-hidden="true"></i> @L("المفضلة", "Favorite")
+            </button>
+        </form>
+        <p class="m-0 small" id="bus-feedback" role="status"></p>
+    </aside>
     <section id="pickup" class="campus-navigation-page">
         <div class="bus-toolbar">
-            <h2 id="bus-title" class="h5 m-0"></h2>
-            <button type="button" class="btn btn-outline-primary btn-sm" id="bus-favorite" aria-pressed="false">
-                <i class="bi bi-star" aria-hidden="true"></i> @Label("المفضلة", "Favorite")
-            </button>
-            <button type="button" id="bus-show" class="btn btn-primary btn-sm">@Label("عرض على الخريطة", "Show on Map")</button>
+            <h2 id="bus-title" class="h4 m-0"></h2>
+            <button type="button" id="bus-center" class="btn btn-outline-primary"><i class="bi bi-bounding-box" aria-hidden="true"></i> @L("عرض المسار كاملًا","Show full route")</button>
         </div>
-        <label for="bus-direction" class="visually-hidden">@Label("الاتجاه", "Direction")</label>
-        <select id="bus-direction" class="form-select mb-2">
-            <option value="ToUniversity">@Label("إلى الجامعة", "To university")</option>
-            <option value="FromUniversity">@Label("من الجامعة", "From university")</option>
-        </select>
-        <small id="return-note" hidden>@Label("مواعيد العودة التجريبية بعد ٨ ساعات من مواعيد الذهاب.", "Demo return times are eight hours after outbound times.")</small>
-        <div aria-live="polite" class="mb-2">
-            <strong id="bus-point"></strong>
-            <span id="bus-distance"></span>
-            <div id="bus-schedule"></div>
-            <small id="bus-source"></small>
-        </div>
+        <div id="bus-schedule" class="transport-schedule" aria-live="polite"></div>
+        <p id="return-note" class="small" hidden>@L("مواعيد العودة التجريبية بعد ثماني ساعات من الذهاب.", "Demo return times are eight hours after outbound times.")</p>
         <div class="navigator-map-shell" id="bus-shell">
             <div class="navigator-map-tools">
-                <button id="bus-full" type="button" class="btn btn-light" aria-pressed="false"><i class="bi bi-arrows-fullscreen"></i> <span>@T["Full Screen"]</span></button>
+                <button id="bus-full" type="button" class="btn btn-light" aria-pressed="false"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i> <span>@T["Full Screen"]</span></button>
             </div>
-            <div id="bus-map" dir="ltr" data-gate="@System.Text.Json.JsonSerializer.Serialize(gate)"
+            <div id="bus-map" dir="ltr" aria-label="@L("خريطة مسار الباص", "Bus route map")"
                  data-roads="@Versions.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/data/bus-roads.json"))"></div>
-            <button id="bus-center" type="button" class="btn btn-sm btn-light campus-recenter"><i class="bi bi-geo-alt"></i> @Label("توسيط المسار","Recenter route")</button>
         </div>
-        <p id="bus-offline" role="status"></p>
+        <div class="transport-legend"><span><i class="bi bi-signpost" aria-hidden="true"></i> @L("المسار", "Route")</span><span><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> @L("محطة", "Stop")</span><span><i class="bi bi-bus-front-fill" aria-hidden="true"></i> @L("باص تجريبي", "Demo bus")</span></div>
+        <p id="bus-offline" class="small" role="status"></p>
+        <p id="bus-source" class="small"></p>
+        <details class="bus-panel transport-stops">
+            <summary>@L("المحطات بالترتيب", "Stops in order") <span id="bus-stop-count"></span></summary>
+            <ol id="bus-stops"></ol>
+        </details>
         <section id="bus-demo" class="bus-panel" aria-labelledby="demo-heading" hidden>
             <div class="bus-toolbar">
-                <h3 id="demo-heading" class="h6 m-0"><i class="bi bi-bus-front"></i> @Label("محاكاة تتبّع الباص", "Demo Live Tracking")</h3>
-                <small>@Label("محاكاة مسرّعة ×٦٠ · دون GPS", "60× simulation · No GPS")</small>
+                <h3 id="demo-heading" class="h6 m-0">@L("محاكاة حركة الباص", "Bus movement simulation")</h3>
+                <small>@L("محاكاة مسرّعة ×٦٠", "60× simulation")</small>
             </div>
             <div class="demo-metrics">
-                <div>@Label("الوصول المتوقع", "Estimated arrival")<bdi id="demo-eta"></bdi></div>
-                <div>@Label("المتبقي", "Remaining")<bdi id="demo-left"></bdi></div>
-                <div>@Label("آخر تحديث", "Last updated")<bdi id="demo-update"></bdi></div>
+                <div>@L("الوصول المتوقع", "Estimated arrival")<bdi id="demo-eta"></bdi></div>
+                <div>@L("المتبقي", "Remaining")<bdi id="demo-left"></bdi></div>
+                <div>@L("آخر تحديث", "Last updated")<bdi id="demo-update"></bdi></div>
             </div>
-            <progress id="demo-progress" max="1" value="0" aria-label="@Label("تقدّم الرحلة", "Trip progress")"></progress>
+            <progress id="demo-progress" max="1" value="0" aria-label="@L("تقدّم الرحلة", "Trip progress")"></progress>
             <div class="bus-toolbar">
-                <button type="button" id="demo-start" class="btn btn-primary btn-sm">@Label("بدء", "Start")</button>
-                <button type="button" id="demo-pause" class="btn btn-outline-primary btn-sm" disabled>@Label("إيقاف مؤقت", "Pause")</button>
-                <button type="button" id="demo-reset" class="btn btn-outline-secondary btn-sm">@Label("إعادة", "Reset")</button>
+                <button type="button" id="demo-start" class="btn btn-primary btn-sm">@L("بدء", "Start")</button>
+                <button type="button" id="demo-pause" class="btn btn-outline-primary btn-sm" disabled>@L("إيقاف مؤقت", "Pause")</button>
+                <button type="button" id="demo-reset" class="btn btn-outline-secondary btn-sm">@L("إعادة", "Reset")</button>
                 <small role="status" id="demo-state"></small>
             </div>
         </section>
     </section>
 </div>
+<script type="application/json" id="bus-data">@Html.Raw(JsonSerializer.Serialize(new { routes = data, gate, favorites = ViewBag.Favorites as List<int> ?? [] }))</script>
 @section Scripts {
     <partial name="_Leaflet" />
-    <script src="~/js/campus-map-layers.js" asp-append-version="true"></script>
+    <script src="~/js/transportation-map.js" asp-append-version="true"></script>
     <script src="~/js/bus-simulation.js" asp-append-version="true"></script>
     <script src="~/js/transportation.js" asp-append-version="true"></script>
 }

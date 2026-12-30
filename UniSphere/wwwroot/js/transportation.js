@@ -1,4 +1,4 @@
-// Geometry keys include every ordered waypoint. Never reuse a road after a coordinate edit.
+// Geometry keys include every ordered waypoint. An edited stop falls back to straight segments.
 function busPath(nodes, roads, returning) {
     const coords = nodes.map(p => [p.lat, p.lng]);
     const candidate = roads[JSON.stringify(coords)]?.[returning ? "reverse" : "forward"];
@@ -9,190 +9,308 @@ function busPath(nodes, roads, returning) {
         candidate.every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)
             && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180) &&
         near(candidate[0], coords[0]) && near(candidate.at(-1), coords.at(-1)) ? candidate : null;
-    const line = road?.length ? [coords[0], ...road, coords.at(-1)] : coords;
-    return { stops, line, approximate: !road?.length };
+    return { stops, line: road ? [coords[0], ...road, coords.at(-1)] : coords, approximate: !road };
 }
 
-if (typeof module !== "undefined") module.exports = busPath;
+function routeMatches(route, query, area, favoritesOnly, favorites) {
+    const normalize = value => value.toLowerCase().normalize("NFKD").replace(/[\p{M}\u0640]/gu, "").trim();
+    return (!area || route.area === area) && (!favoritesOnly || favorites.has(route.id)) &&
+        normalize(route.search).includes(normalize(query));
+}
+
+function nextDeparture(routes, weekday, now, returning) {
+    for (let offset = 0; offset < 7; offset++) {
+        const day = (weekday + offset) % 7;
+        const options = routes.flatMap(route => {
+            const days = route.days === "MondayWednesday" ? [1, 3] : [0, 2, 4];
+            return days.includes(day) ? route.trips.filter(trip => trip.status === "Scheduled")
+                .map(trip => ({ route, trip, offset, time: returning ? trip.backDeparture : trip.departure })) : [];
+        }).filter(item => offset > 0 || item.time >= now).sort((a, b) => a.time.localeCompare(b.time));
+        if (options.length) return options[0];
+    }
+    return null;
+}
+
+if (typeof module !== "undefined") module.exports = Object.assign(busPath, { routeMatches, nextDeparture });
 else (() => {
     "use strict";
     const byId = id => document.getElementById(id);
-    const text = (ar, en) => document.documentElement.lang === "ar" ? ar : en;
-    const rows = [...document.querySelectorAll(".bus-row")];
-    const search = byId("area-search"), direction = byId("bus-direction");
-    const element = byId("bus-map"), shell = byId("bus-shell");
-    const gate = JSON.parse(element.dataset.gate);
-    const status = byId("bus-offline"), full = byId("bus-full");
-    const validGate = Number.isFinite(gate.lat) && Number.isFinite(gate.lng) && Math.abs(gate.lat) <= 90 && Math.abs(gate.lng) <= 180;
-    let roads = {}, selected, map, group, bounds;
-
-    if (window.L && validGate) {
-        map = L.map(element, { zoomAnimation: false }).setView([gate.lat, gate.lng], 13);
-        const { baseLayers } = CampusMapLayers.initialize(map, status, { satelliteOnly: true });
-        const street = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    const text = (ar, en) => document.documentElement.lang.startsWith("ar") ? ar : en;
+    const { routes, gate, favorites } = JSON.parse(byId("bus-data").textContent);
+    const saved = new Set(favorites);
+    const region = byId("bus-region"), onlyFavorites = byId("bus-only-favorites"), search = byId("area-search");
+    const toggle = byId("bus-route-toggle"), picker = byId("bus-picker"), options = byId("bus-route-options");
+    const direction = byId("bus-direction"), trips = byId("bus-trip"), next = byId("bus-next");
+    const form = byId("bus-favorite-form"), favorite = byId("bus-favorite"), feedback = byId("bus-feedback");
+    const element = byId("bus-map"), shell = byId("bus-shell"), full = byId("bus-full"), center = byId("bus-center");
+    const offline = byId("bus-offline");
+    const valid = point => Number.isFinite(point.lat) && Number.isFinite(point.lng) &&
+        Math.abs(point.lat) <= 90 && Math.abs(point.lng) <= 180;
+    const returning = () => direction.value === "FromUniversity";
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let roads = {}, route, trip, map, stopsLayer, busLayer, line, path, position;
+    if (window.L) {
+        const result = TransportationMap.create(element, valid(gate) ? [gate.lat, gate.lng] : [32.03, 36.12], 11);
+        map = result.map;
+        result.tiles.on("tileerror", () => { offline.textContent = text("بعض بلاطات الخريطة غير متاحة.", "Some map tiles are unavailable."); });
+        result.tiles.on("load", () => {
+            if (element.querySelector(".leaflet-tile-loaded")) offline.textContent = "";
         });
-        L.control.layers({
-            [text("القمر الصناعي", "Satellite")]: baseLayers.Satellite,
-            [text("الشوارع", "Street")]: street
-        }, null, { position: "bottomleft", collapsed: false }).addTo(map);
-        map.attributionControl.addAttribution('OSRM · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>');
-        for (const layer of [street, baseLayers.Satellite]) {
-            layer.on("tileerror", () => {
-                if (map.hasLayer(layer)) status.textContent = text("تعذّر تحميل بعض أجزاء الخريطة.", "Some map tiles are unavailable.");
-            });
-            layer.on("tileload", () => { if (map.hasLayer(layer)) status.textContent = ""; });
-        }
-        group = L.layerGroup().addTo(map);
-        byId("bus-center").addEventListener("click", fit);
+        map.attributionControl.addAttribution("OSRM");
+        stopsLayer = L.layerGroup().addTo(map);
+        busLayer = L.layerGroup().addTo(map);
+        center.addEventListener("click", fit);
         full.addEventListener("click", () => expand(!shell.classList.contains("bus-expanded")));
-        document.addEventListener("keydown", event => {
-            if (event.key === "Escape" && shell.classList.contains("bus-expanded")) expand(false);
-        });
-        new ResizeObserver(fit).observe(element);
     } else {
         shell.hidden = true;
-        status.textContent = text("تعذر تحميل الخريطة أو إحداثيات البوابة.", "Map or entrance coordinates unavailable.");
+        center.disabled = true;
+        offline.textContent = text("تعذر تحميل الخريطة. تفاصيل المسار متاحة.", "Map unavailable. Route details are available.");
     }
+    const simulation = createBusSimulation(map, text);
 
     function expand(on) {
         shell.classList.toggle("bus-expanded", on);
         full.setAttribute("aria-pressed", String(on));
-        full.querySelector("span").textContent = on ? text("تصغير", "Exit full screen") : text("ملء الشاشة", "Full Screen");
-        fit();
+        full.querySelector("span").textContent = on ? text("تصغير", "Exit full screen") : text("ملء الشاشة", "Full screen");
     }
 
     function fit() {
-        map.invalidateSize({ pan: false });
-        if (bounds) map.fitBounds(bounds, { paddingTopLeft: [35, 65], paddingBottomRight: [35, 80], maxZoom: 16, animate: false });
+        if (line) map.fitBounds(line.getBounds(), { padding: [46, 52], maxZoom: 16, animate: !reduceMotion.matches, duration: 0.45 });
     }
 
-    function marker(point, index, count) {
-        const label = document.createElement("span");
-        const kind = point === gate ? "gate" : index === 0 || index === count - 1 ? "pickup" : "stop";
-        label.className = "campus-building-label bus-" + kind;
-        const symbol = document.createElement("i");
-        symbol.className = "bi " + (point === gate ? "bi-mortarboard" :
-            index === 0 || index === count - 1 ? "bi-bus-front" : "bi-geo-alt");
-        label.append(symbol);
-        const popup = document.createElement("div");
-        for (const lang of ["ar", "en"]) {
-            const name = document.createElement("div");
-            name.dir = lang === "ar" ? "rtl" : "ltr";
-            name.lang = lang;
-            name.textContent = point[lang];
-            popup.append(name);
+    function setPicker(open, restoreFocus = false) {
+        toggle.setAttribute("aria-expanded", String(open));
+        picker.hidden = !open;
+        if (open) search.focus();
+        else if (restoreFocus) toggle.focus();
+    }
+
+    function matchingRoutes() {
+        const regionNames = { Amman: "Amman عمان عمّان", Zarqa: "Zarqa الزرقاء", Mafraq: "Mafraq المفرق" };
+        return routes.filter(item => routeMatches({ ...item, search: item.search + " " + (regionNames[item.area] || "") },
+            search.value, region.value, onlyFavorites.checked, saved));
+    }
+
+    function updateOptions() {
+        const matches = matchingRoutes();
+        options.replaceChildren();
+        const visible = matches.slice(0, 14);
+        for (const item of visible) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = item.name;
+            button.classList.toggle("is-selected", item === route);
+            button.setAttribute("aria-pressed", String(item === route));
+            button.onclick = () => {
+                search.value = "";
+                selectRoute(item);
+                setPicker(false, true);
+            };
+            options.append(button);
         }
-        L.marker([point.lat, point.lng], {
-            title: text(point.ar, point.en),
-            icon: L.divIcon({ className: "campus-building-marker", html: label, iconSize: [44,44], iconAnchor: [22,22] })
-        }).bindPopup(popup).addTo(group);
+        if (matches.length > visible.length) {
+            const message = document.createElement("small");
+            message.textContent = text("ضيّق البحث لعرض المزيد من المسارات.", "Narrow your search to find more routes.");
+            options.append(message);
+        }
+        byId("bus-empty").hidden = matches.length !== 0;
+        updateNext(matches);
+        return matches;
     }
 
-    const simulation = createBusSimulation(map, text);
-    const favorite = byId("bus-favorite"), show = byId("bus-show"), next = byId("bus-next");
-    const storageKey = "unisphere.favoriteBusRoute";
-    let saved;
-    try { saved = localStorage.getItem(storageKey); } catch { favorite.hidden = true; }
+    function updateNext(matches = matchingRoutes()) {
+        const now = new Date();
+        const local = new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Amman", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+        }).formatToParts(now);
+        const get = part => local.find(item => item.type === part)?.value;
+        const weekday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
+        const departure = nextDeparture(matches, weekday, get("hour") + ":" + get("minute"), returning());
+        next.hidden = !matches.length;
+        next.disabled = !departure;
+        const days = text(["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
+            ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
+        next.textContent = departure
+            ? text("الانطلاق التالي", "Next departure") + " · " + days[(weekday + departure.offset) % 7] + " " + departure.time + " · " + departure.route.name
+            : text("لا توجد رحلة مجدولة.", "No scheduled trip.");
+        next.onclick = departure ? () => selectRoute(departure.route, departure.trip) : null;
+    }
 
     function paintFavorite() {
-        const active = !!selected && selected.dataset.route === saved;
-        favorite.setAttribute("aria-pressed", String(active));
+        const active = route && saved.has(route.id);
+        favorite.disabled = !route;
+        favorite.setAttribute("aria-pressed", String(Boolean(active)));
         favorite.querySelector("i").className = active ? "bi bi-star-fill" : "bi bi-star";
-        for (const row of rows) row.classList.toggle("is-favorite", row.dataset.route === saved);
     }
-    favorite.onclick = () => {
-        const id = selected.dataset.route;
+
+    favorite.onclick = async () => {
+        const selected = route;
+        if (!selected) return;
+        const enabled = !saved.has(selected.id);
+        favorite.disabled = true;
+        feedback.textContent = text("جارٍ الحفظ…", "Saving…");
         try {
-            if (id === saved) localStorage.removeItem(storageKey);
-            else localStorage.setItem(storageKey, id);
-            saved = id === saved ? null : id;
+            const body = new URLSearchParams(new FormData(form));
+            body.set("routeId", selected.id);
+            body.set("enabled", enabled);
+            const response = await fetch(form.action, { method: "POST", body });
+            if (!response.ok || (await response.json()).enabled !== enabled) throw new Error();
+            if (enabled) saved.add(selected.id);
+            else saved.delete(selected.id);
+            feedback.textContent = enabled ? text("أُضيف للمفضلة.", "Added to favorites.") : text("أُزيل من المفضلة.", "Removed from favorites.");
+            applyFilters();
+        } catch {
+            feedback.textContent = text("تعذر حفظ المفضلة. حاول مجددًا.", "Couldn't save the favorite. Try again.");
+        } finally {
             paintFavorite();
-        } catch { favorite.hidden = true; }
-    };
-    show.onclick = () => {
-        fit();
-        shell.scrollIntoView({ block: "center" });
+        }
     };
 
-    const amman = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Amman", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-    function updateNext() {
-        const now = amman.format(new Date());
-        const options = rows.filter(r => !r.hidden && r.dataset.status === "Scheduled")
-            .map(row => ({ row, time: row.querySelector("[data-return]").textContent }))
-            .sort((a,b) => a.time.localeCompare(b.time));
-        const trip = options.find(o => o.time >= now) || options[0];
-        next.hidden = !rows.some(r => !r.hidden);
-        next.disabled = !trip;
-        next.textContent = trip ? text("الرحلة التالية", "Next trip") +
-            (trip.time < now ? text(" غدًا", " tomorrow") : "") + " · " + trip.time + " · " +
-            trip.row.querySelector("strong").textContent : text("لا توجد رحلة مجدولة", "No scheduled trip");
-        next.onclick = trip ? () => {
-            select(trip.row);
-            trip.row.scrollIntoView({ block: "nearest" });
-        } : null;
-    }
-
-    function select(row) {
+    function paintTrip() {
+        const summary = byId("bus-schedule");
+        summary.replaceChildren();
+        busLayer?.clearLayers();
         simulation.configure(null);
-        selected = row;
-        rows.forEach(item => item.setAttribute("aria-pressed", String(item === row)));
-        group?.clearLayers();
-        bounds = null;
-        const summary = byId("bus-point"), distance = byId("bus-distance"), source = byId("bus-source");
-        summary.textContent = distance.textContent = source.textContent = "";
-        favorite.disabled = !row;
-        show.disabled = !row || !map;
+        if (!trip) {
+            if (route) summary.textContent = text("لا توجد مواعيد لهذا المسار.", "There are no scheduled times for this route.");
+            return;
+        }
+        const start = returning() ? trip.backDeparture : trip.departure;
+        const end = returning() ? trip.backArrival : trip.arrival;
+        for (const [label, value, className] of [
+            [text("الباص", "Bus"), trip.bus], [text("الانطلاق", "Departure"), start],
+            [text("الوصول", "Arrival"), end + (end < start ? " (+1)" : "")],
+            [text("المدة", "Duration"), trip.minutes + text(" دقيقة", " min")],
+            [text("الحالة", "Status"), trip.label, "badge bus-status status-" + trip.status]
+        ]) {
+            const pair = document.createElement("div");
+            const caption = document.createElement("span");
+            const metric = document.createElement("bdi");
+            caption.textContent = label;
+            metric.textContent = value;
+            if (className) metric.className = className;
+            pair.append(caption, metric);
+            summary.append(pair);
+        }
+        if (map && valid(trip)) {
+            L.marker([trip.lat, trip.lng], { icon: TransportationMap.icon(true), zIndexOffset: 500,
+                title: text("موقع الباص التجريبي", "Demo bus location") })
+                .bindPopup(TransportationMap.popup("موقع الباص التجريبي " + trip.bus, "Demo bus location " + trip.bus))
+                .addTo(busLayer);
+        }
+        if (trip.status !== "Cancelled") simulation.configure(path?.line, trip.minutes, start);
+    }
+
+    function paintRoute(refit) {
+        stopsLayer?.clearLayers();
+        line = path = null;
+        const list = byId("bus-stops");
+        list.replaceChildren();
+        byId("bus-stop-count").textContent = "0";
+        byId("bus-source").textContent = "";
+        center.disabled = true;
+        if (!route) { paintTrip(); return; }
+        const points = valid(gate) ? [...route.points, gate] : route.points;
+        path = busPath(points, roads, returning());
+        byId("bus-stop-count").textContent = String(path.stops.length);
+        byId("bus-source").textContent = path.approximate
+            ? text("مسار تجريبي تقريبي بخطوط مستقيمة.", "Approximate demo route using straight segments.")
+            : text("مسار تجريبي محفوظ من OSRM.", "Demo road route from OSRM.");
+        if (map) {
+            line = L.polyline(path.line, { color: "#137be8", weight: 5, dashArray: path.approximate ? "8 8" : null }).addTo(stopsLayer);
+            center.disabled = false;
+        }
+        for (const point of path.stops) {
+            const label = text(point.ar, point.en);
+            const item = document.createElement("li");
+            if (map) {
+                const marker = L.marker([point.lat, point.lng], { title: label, icon: TransportationMap.icon(false) })
+                    .bindPopup(TransportationMap.popup(point.ar, point.en), { autoPan: false }).addTo(stopsLayer);
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = label;
+                button.onclick = () => {
+                    if (position) map.off("moveend", position);
+                    map.stop();
+                    position = () => { marker.openPopup(); position = null; };
+                    if (map.getCenter().equals(marker.getLatLng())) position();
+                    else {
+                        map.once("moveend", position);
+                        map.panTo(marker.getLatLng(), { animate: !reduceMotion.matches, duration: 0.45 });
+                    }
+                };
+                item.append(button);
+            } else item.textContent = label;
+            list.append(item);
+        }
+        if (refit && map) {
+            if (position) map.off("moveend", position);
+            position = null;
+            fit();
+        }
+        paintTrip();
+    }
+
+    function selectRoute(item, selectedTrip) {
+        const changed = item !== route;
+        route = item;
+        trip = selectedTrip || (changed ? item?.trips[0] : trip);
+        toggle.textContent = item?.name || text("اختر مسارًا", "Choose a route");
+        byId("bus-title").textContent = item?.name || text("لا يوجد مسار محدد", "No route selected");
+        fillTrips();
         paintFavorite();
-        byId("bus-title").textContent = row?.querySelector("strong").textContent || "—";
-        byId("bus-schedule").textContent = "";
-        if (!row || !validGate) return;
-        const [start, end] = [...row.querySelectorAll("[data-return]")].map(el => el.textContent);
-        byId("bus-schedule").textContent = start + " – " + end + (end < start ? " (+1)" : "")
-            + " · " + row.dataset.minutes + text(" دقيقة", " min") + " · " + row.querySelector(".bus-status").textContent;
-        const returning = direction.value === "FromUniversity";
-        const path = busPath([...JSON.parse(row.dataset.nodes), gate], roads, returning);
-        summary.textContent = path.stops.map(p => text(p.ar, p.en)).join(text(" ← ", " → "));
-        source.textContent = path.approximate
-            ? text("مسار تجريبي تقريبي بخطوط مستقيمة، لا يتبع الطرق.", "Approximate demo only. Straight segments do not follow roads.")
-            : text("مسار تجريبي محفوظ من OSRM مع وصلات تقريبية للنقاط.", "Demo road route from OSRM with approximate endpoint connections.");
-        source.classList.toggle("fw-bold", path.approximate);
-        if (!map) return;
-        const route = L.polyline(path.line, {
-            color: "#087bff", weight: 5, dashArray: path.approximate ? "8 9" : null
-        }).addTo(group);
-        bounds = route.getBounds();
-        const meters = path.line.reduce((sum, p, i, line) => i ? sum + map.distance(line[i-1], p) : 0, 0);
-        distance.textContent = " · " + text("حوالي ", "Est. ") + (meters / 1000).toFixed(1) + text(" كم", " km");
-        fit();
-        path.stops.forEach((p, i) => marker(p, i, path.stops.length));
-        if (row.dataset.status !== "Cancelled") simulation.configure(path.line, Number(row.dataset.minutes), start);
+        if (changed) paintRoute(true);
+        else paintTrip();
+        updateOptions();
     }
 
-    function filter() {
-        const query = search.value.trim().toLowerCase();
-        rows.forEach(row => row.hidden = !row.dataset.area.toLowerCase().includes(query));
-        const first = rows.find(row => !row.hidden);
-        byId("bus-empty").hidden = !!first;
-        updateNext();
-        select(rows.find(row => !row.hidden && saved === row.dataset.route) || first);
+    function fillTrips() {
+        trips.replaceChildren(...(route?.trips || []).map(item => {
+            const option = document.createElement("option");
+            option.value = item.id;
+            option.textContent = (returning() ? item.backDeparture : item.departure) + " · " + item.bus;
+            option.selected = item === trip;
+            return option;
+        }));
+        byId("bus-trip-field").hidden = !trips.length;
     }
 
-    for (const time of document.querySelectorAll("[data-return]")) time.dataset.outbound = time.textContent;
-    direction.addEventListener("change", () => {
-        const returning = direction.value === "FromUniversity";
-        byId("return-note").hidden = !returning;
-        for (const time of document.querySelectorAll("[data-return]"))
-            time.textContent = returning ? time.dataset.return : time.dataset.outbound;
-        updateNext();
-        select(selected);
+    function applyFilters() {
+        const matches = updateOptions();
+        if (!matches.includes(route)) selectRoute(matches[0]);
+    }
+
+    toggle.onclick = () => setPicker(picker.hidden);
+    picker.addEventListener("keydown", event => {
+        if (event.key === "ArrowDown" && event.target === search) {
+            event.preventDefault();
+            options.querySelector("button")?.focus();
+        }
+        if (event.key === "Enter" && event.target === search) options.querySelector("button")?.click();
     });
-    rows.forEach(row => row.addEventListener("click", () => select(row)));
-    search.addEventListener("input", filter);
+    document.addEventListener("click", event => { if (!event.target.closest(".transport-picker")) setPicker(false); });
+    document.addEventListener("keydown", event => {
+        if (event.key !== "Escape") return;
+        if (!picker.hidden) setPicker(false, true);
+        else if (shell.classList.contains("bus-expanded")) expand(false);
+    });
+    search.addEventListener("input", updateOptions);
+    region.addEventListener("change", applyFilters);
+    onlyFavorites.addEventListener("change", applyFilters);
+    direction.addEventListener("change", () => {
+        byId("return-note").hidden = !returning();
+        fillTrips();
+        paintRoute(false);
+        updateNext();
+    });
+    trips.addEventListener("change", () => {
+        trip = route.trips.find(item => item.id === Number(trips.value));
+        paintTrip();
+    });
     setInterval(updateNext, 60000);
-    filter();
+    selectRoute(routes.find(item => saved.has(item.id)) || routes[0]);
     fetch(element.dataset.roads).then(response => response.json()).then(data => {
         roads = data.routes || {};
-        select(selected);
-    }).catch(() => { /* The labeled approximate route is already visible. */ });
+        if (route && !byId("demo-start").disabled && byId("demo-progress").value === 0) paintRoute(false);
+    }).catch(() => { /* The labeled approximate geometry is already visible. */ });
 })();

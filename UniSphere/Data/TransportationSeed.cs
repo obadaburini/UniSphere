@@ -8,6 +8,10 @@ internal static class TransportationSeed
     internal static void Configure(ModelBuilder builder)
     {
         builder.Entity<Bus>().HasIndex(x => x.Number).IsUnique();
+        builder.Entity<BusRoute>().Property(r => r.IsActive).HasDefaultValue(true).HasSentinel(true);
+        builder.Entity<FavoriteBusRoute>().HasKey(f => new { f.UserId, f.BusRouteId });
+        builder.Entity<FavoriteBusRoute>().HasOne<ApplicationUser>().WithMany().HasForeignKey(f => f.UserId);
+        builder.Entity<FavoriteBusRoute>().HasOne<BusRoute>().WithMany().HasForeignKey(f => f.BusRouteId);
         builder.Entity<BusRouteAssignment>().HasOne(x => x.BusRoute).WithMany(x => x.BusAssignments).HasForeignKey(x => x.BusRouteId).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<BusRouteAssignment>().HasOne(x => x.Bus).WithMany(x => x.RouteAssignments).HasForeignKey(x => x.BusId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<BusRouteAssignment>().HasIndex(x => new { x.BusRouteId, x.BusId }).IsUnique();
@@ -37,6 +41,7 @@ internal static class TransportationSeed
             builder.Entity<BusRoute>().HasData(new BusRoute
             {
                 Id = id, Arabic = ar, English = en, Latitude = lat, Longitude = lng,
+                Area = id is 6 or 7 ? TransportArea.Mafraq : id == 5 ? TransportArea.Zarqa : TransportArea.Amman,
                 PickupAr = $"موقف {ar}", PickupEn = $"{en} stop"
             });
             builder.Entity<BusTrip>().HasData(new BusTrip

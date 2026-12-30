@@ -53,7 +53,7 @@ internal static class UiRenderChecks
             Console.WriteLine("PASS: " + label);
             checks++;
         }
-        async Task<string> Render(string role, string controller, string action, object? model = null, string area = "", string? artifact = null, string? verificationStudentId = null, bool deliveryFailed = false, string? returnUrl = null, string? invalidField = null, string? searchQuery = null, string? searchCategory = null)
+        async Task<string> Render(string role, string controller, string action, object? model = null, string area = "", string? artifact = null, string? verificationStudentId = null, bool deliveryFailed = false, string? returnUrl = null, string? invalidField = null, string? searchQuery = null, string? searchCategory = null, string? transportSection = null)
         {
             using var scope = app.Services.CreateScope();
             var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
@@ -91,6 +91,7 @@ internal static class UiRenderChecks
             data["Entrances"] = new List<UniSphere.Models.Campus.CampusEntrance>();
             data["Page"] = 1;
             data["Search"] = searchQuery; data["Category"] = searchCategory;
+            if (transportSection is not null) data["Section"] = transportSection;
             data["EntranceNodes"] = new List<UniSphere.Models.Campus.CampusNode>();
             var temp = new TempDataDictionary(http, scope.ServiceProvider.GetRequiredService<ITempDataProvider>());
             await view.View.RenderAsync(new ViewContext(context, view.View, data, temp, writer, new HtmlHelperOptions()));
@@ -110,9 +111,9 @@ internal static class UiRenderChecks
         }
         if (transportOnly)
         {
-            var bus = new Bus { Id = 1, Number = "U-01", Capacity = 45 };
+            var bus = new Bus { Id = 1, Number = "U-01", Capacity = 45, DemoLatitude = 31.875, DemoLongitude = 36.008 };
             var route = new BusRoute { Id = 1, Arabic = "سحاب", English = "Sahab", PickupAr = "موقف سحاب",
-                PickupEn = "Sahab stop", Latitude = 31.871, Longitude = 36.005 };
+                PickupEn = "Sahab stop", Latitude = 31.871, Longitude = 36.005, Area = TransportArea.Amman };
             route.Stops.Add(new BusStop { Id = 11, BusRouteId = route.Id, Sequence = 1, Arabic = "محطة إضافية",
                 English = "Extra stop", Latitude = 31.88, Longitude = 36.01 });
             route.BusAssignments.Add(new BusRouteAssignment { Id = 1, BusRouteId = route.Id, BusId = bus.Id, Bus = bus });
@@ -120,22 +121,28 @@ internal static class UiRenderChecks
                 DepartureTime = new(7, 0), TargetLectureTime = new(8, 0) });
             var data = new TransportSchedule([bus], [route], [new BusTrip { Id = 1, Bus = bus, BusId = 1,
                 BusRoute = route, BusRouteId = 1, Departure = new(7,10), Arrival = new(8,10) }]);
+            var zarqa = new BusRoute { Id = 5, Arabic = "الزرقاء", English = "Zarqa", PickupAr = "موقف الزرقاء",
+                PickupEn = "Zarqa stop", Latitude = 32.072, Longitude = 36.087, Area = TransportArea.Zarqa };
+            var screenTrips = transportTrips ?? [new BusTrip { Id = 2, Bus = bus, BusId = 1,
+                BusRoute = zarqa, BusRouteId = 5, Departure = new(6, 45), Arrival = new(7, 20) }, ..data.Trips];
             foreach (var culture in new[] { "ar", "en" })
             {
                 System.Globalization.CultureInfo.CurrentCulture = new(culture);
                 System.Globalization.CultureInfo.CurrentUICulture = new(culture);
                 var home = await Render("Student", "Home", "Index");
-                Check(home.Contains("home-service-transport") && home.Contains("href=\"/Transportation\""), "Transport homepage link " + culture);
-                var page = await Render("Student", "Transportation", "Index", transportTrips ?? data.Trips);
-                Check(page.Contains("bus-direction") && page.Contains("data-gate") && page.Contains("mobile-service-nav")
+                Check(!home.Contains("home-service-transport") && home.Contains("href=\"/Transportation\""), "Transportation remains in navigation " + culture);
+                var page = await Render("Student", "Transportation", "Index", screenTrips);
+                Check(page.Contains("bus-direction") && page.Contains("bus-data") && page.Contains("mobile-service-nav")
                     && page.Contains("nav-link active"), "Transportation controls and navigation " + culture);
                 Check(page.Contains("07:10") && page.Contains("08:10") && page.Contains("31.871") &&
                     !page.Contains("/Admin/Transportation"), "Student timetable and coordinates " + culture);
                 var panel = await Render("TransportationAdmin", "Transportation", "Index", data, "Admin");
-                Check(panel.Contains("transport-route-card") && panel.Contains("CreateRoute") && panel.Contains("EditRoute") &&
-                    panel.Contains("SaveBus") && panel.Contains("SaveTrip") && panel.Contains("__RequestVerificationToken"), "Protected route cards and transport forms " + culture);
-                Check(System.Text.RegularExpressions.Regex.IsMatch(panel, "bi-geo-alt[^<]*</i>\\s*2"),
-                    "Route cards include the primary pickup exactly once in the pickup count " + culture);
+                Check(panel.Contains("transport-tabs") && panel.Contains("CreateRoute") && panel.Contains("EditRoute") &&
+                    panel.Contains("SaveBus") && panel.Contains("SaveTrip") && panel.Contains("__RequestVerificationToken"), "Protected tabs and transport forms " + culture);
+                Check(panel.Contains("stop-route-select") && panel.Contains("<dd>2</dd>"),
+                    "Dashboard counts the primary pickup exactly once " + culture);
+                foreach (var section in new[] { "fleet", "stops", "trips" })
+                    await Render("TransportationAdmin", "Transportation", "Index", data, "Admin", artifact: section, transportSection: section);
                 var editor = await Render("TransportationAdmin", "Transportation", "EditRoute", route, "Admin");
                 var decodedEditor = System.Net.WebUtility.HtmlDecode(editor);
                 Check(editor.Contains("route-pickup-map") && editor.Contains("SavePickupPoint") && editor.Contains("AddBusToRoute") &&

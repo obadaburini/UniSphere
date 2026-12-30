@@ -266,10 +266,19 @@ namespace UniSphere.Data.Migrations
                     b.Property<int>("Capacity")
                         .HasColumnType("int");
 
+                    b.Property<double?>("DemoLatitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("DemoLongitude")
+                        .HasColumnType("float");
+
                     b.Property<string>("Number")
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -283,49 +292,57 @@ namespace UniSphere.Data.Migrations
                         {
                             Id = 1,
                             Capacity = 45,
-                            Number = "U-01"
+                            Number = "U-01",
+                            Status = 0
                         },
                         new
                         {
                             Id = 2,
                             Capacity = 45,
-                            Number = "U-02"
+                            Number = "U-02",
+                            Status = 0
                         },
                         new
                         {
                             Id = 3,
                             Capacity = 45,
-                            Number = "U-03"
+                            Number = "U-03",
+                            Status = 0
                         },
                         new
                         {
                             Id = 4,
                             Capacity = 45,
-                            Number = "U-04"
+                            Number = "U-04",
+                            Status = 0
                         },
                         new
                         {
                             Id = 5,
                             Capacity = 45,
-                            Number = "U-05"
+                            Number = "U-05",
+                            Status = 0
                         },
                         new
                         {
                             Id = 6,
                             Capacity = 45,
-                            Number = "U-06"
+                            Number = "U-06",
+                            Status = 0
                         },
                         new
                         {
                             Id = 7,
                             Capacity = 45,
-                            Number = "U-07"
+                            Number = "U-07",
+                            Status = 0
                         },
                         new
                         {
                             Id = 8,
                             Capacity = 45,
-                            Number = "U-08"
+                            Number = "U-08",
+                            Status = 0
                         });
                 });
 
@@ -342,10 +359,18 @@ namespace UniSphere.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int>("Area")
+                        .HasColumnType("int");
+
                     b.Property<string>("English")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
 
                     b.Property<double>("Latitude")
                         .HasColumnType("float");
@@ -375,7 +400,9 @@ namespace UniSphere.Data.Migrations
                         {
                             Id = 1,
                             Arabic = "طبربور + الاستقلال",
+                            Area = 1,
                             English = "Tabarbour + Al-Istiqlal",
+                            IsActive = true,
                             Latitude = 31.994,
                             Longitude = 35.933999999999997,
                             OperatingDays = 0,
@@ -386,7 +413,9 @@ namespace UniSphere.Data.Migrations
                         {
                             Id = 2,
                             Arabic = "رغدان",
+                            Area = 1,
                             English = "Raghadan",
+                            IsActive = true,
                             Latitude = 31.951000000000001,
                             Longitude = 35.945999999999998,
                             OperatingDays = 0,
@@ -397,7 +426,9 @@ namespace UniSphere.Data.Migrations
                         {
                             Id = 3,
                             Arabic = "وزارة الداخلية",
+                            Area = 1,
                             English = "Ministry of Interior",
+                            IsActive = true,
                             Latitude = 31.972000000000001,
                             Longitude = 35.905000000000001,
                             OperatingDays = 0,
@@ -408,7 +439,9 @@ namespace UniSphere.Data.Migrations
                         {
                             Id = 4,
                             Arabic = "الجامعة الأردنية",
+                            Area = 1,
                             English = "University of Jordan",
+                            IsActive = true,
                             Latitude = 32.014000000000003,
                             Longitude = 35.872999999999998,
                             OperatingDays = 0,
@@ -419,7 +452,9 @@ namespace UniSphere.Data.Migrations
                         {
                             Id = 5,
                             Arabic = "الزرقاء",
+                            Area = 2,
                             English = "Zarqa",
+                            IsActive = true,
                             Latitude = 32.072000000000003,
                             Longitude = 36.087000000000003,
                             OperatingDays = 0,
@@ -430,7 +465,9 @@ namespace UniSphere.Data.Migrations
                         {
                             Id = 6,
                             Arabic = "المفرق",
+                            Area = 3,
                             English = "Mafraq",
+                            IsActive = true,
                             Latitude = 32.341999999999999,
                             Longitude = 36.204000000000001,
                             OperatingDays = 0,
@@ -441,7 +478,9 @@ namespace UniSphere.Data.Migrations
                         {
                             Id = 7,
                             Arabic = "مخيم الزعتري",
+                            Area = 3,
                             English = "Zaatari Camp",
+                            IsActive = true,
                             Latitude = 32.293999999999997,
                             Longitude = 36.323,
                             OperatingDays = 0,
@@ -452,7 +491,9 @@ namespace UniSphere.Data.Migrations
                         {
                             Id = 8,
                             Arabic = "سحاب",
+                            Area = 1,
                             English = "Sahab",
+                            IsActive = true,
                             Latitude = 31.870999999999999,
                             Longitude = 36.005000000000003,
                             OperatingDays = 0,
@@ -1086,6 +1127,21 @@ namespace UniSphere.Data.Migrations
                     b.ToTable("EmailOtpChallenges");
                 });
 
+            modelBuilder.Entity("UniSphere.Models.FavoriteBusRoute", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("BusRouteId")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId", "BusRouteId");
+
+                    b.HasIndex("BusRouteId");
+
+                    b.ToTable("FavoriteBusRoute");
+                });
+
             modelBuilder.Entity("UniSphere.Models.ImageCleanupJob", b =>
                 {
                     b.Property<long>("Id")
@@ -1707,6 +1763,21 @@ namespace UniSphere.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("UniSphere.Models.FavoriteBusRoute", b =>
+                {
+                    b.HasOne("UniSphere.Models.BusRoute", null)
+                        .WithMany()
+                        .HasForeignKey("BusRouteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("UniSphere.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("UniSphere.Models.LostAndFound.LostAndFoundItem", b =>

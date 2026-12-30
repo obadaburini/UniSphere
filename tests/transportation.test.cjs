@@ -26,3 +26,18 @@ for (const key of Object.keys(routes)) {
     }
 }
 console.log("PASS eight cached road routes in both directions, waypoint order and invalidation");
+
+const { routeMatches, nextDeparture } = busPath;
+const route = { id: 8, search: "سَحاب Sahab", area: "Amman", days: "SundayTuesdayThursday", trips: [
+    { status: "Cancelled", departure: "06:00", backDeparture: "14:00" },
+    { status: "Scheduled", departure: "07:10", backDeparture: "15:10" }
+] };
+assert.equal(routeMatches(route, "سحاب", "Amman", true, new Set([8])), true);
+assert.equal(routeMatches(route, "SAHAB", "", false, new Set()), true);
+assert.equal(routeMatches(route, "SAHAB", "Zarqa", false, new Set([8])), false);
+assert.equal(routeMatches(route, "SAHAB", "", true, new Set()), false);
+assert.equal(nextDeparture([route], 0, "06:00", false).time, "07:10");
+assert.equal(nextDeparture([route], 0, "08:00", false).offset, 2);
+assert.equal(nextDeparture([route], 0, "08:00", true).time, "15:10");
+assert.equal(nextDeparture([route], 5, "08:00", false).offset, 2);
+console.log("PASS bilingual route search, region and favorites filters, operating days and next departure");

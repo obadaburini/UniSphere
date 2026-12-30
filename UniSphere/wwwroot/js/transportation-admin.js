@@ -1,185 +1,217 @@
 (() => {
     "use strict";
-    const ar = document.documentElement.lang === "ar";
-    const tiles = () => L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    const el = id => document.getElementById(id);
+    const text = (ar, en) => document.documentElement.lang.startsWith("ar") ? ar : en;
+    const center = [32.03, 36.12];
+    const routes = JSON.parse(el("admin-route-data")?.textContent || "[]");
+    function visibleMap(id) {
+        const element = el(id);
+        return element && !element.closest("[hidden]") && window.L ? TransportationMap.create(element, center, 11).map : null;
+    }
+    function linkRoute(select, link, changed = () => {}) {
+        if (!select?.length) return;
+        function update() {
+            if (link) link.href = select.selectedOptions[0].dataset.url;
+            changed(select.value);
+        }
+        select.addEventListener("change", update);
+        update();
+    }
+    const preview = visibleMap("route-preview-map");
+    const layers = preview && L.layerGroup().addTo(preview);
+    linkRoute(el("admin-route-select"), el("admin-route-edit"), value => {
+        const route = routes.find(item => item.id === Number(value));
+        const status = el("admin-route-status");
+        status.textContent = route.active ? status.dataset.active : status.dataset.inactive;
+        if (!preview) return;
+        layers.clearLayers();
+        const line = L.polyline(route.points.map(point => [point.lat, point.lng]), { color: "#137be8", weight: 5 }).addTo(layers);
+        for (const point of route.points) {
+            const label = document.createElement("span");
+            label.textContent = point.name;
+            L.marker([point.lat, point.lng], { icon: TransportationMap.icon(false), title: point.name }).bindPopup(label).addTo(layers);
+        }
+        preview.fitBounds(line.getBounds(), { padding: [34, 34], maxZoom: 15, animate: false });
+    });
+    linkRoute(el("stop-route-select"), el("stop-route-edit"));
+    linkRoute(el("schedule-route-select"), el("schedule-route-edit"), value => {
+        for (const item of document.querySelectorAll("[data-schedule-route]")) {
+            const id = item.dataset.scheduleRoute;
+            item.hidden = id !== "0" && id !== value;
+            if (id === "0") item.querySelector("[name=BusRouteId]").value = value;
+        }
     });
 
-    const createElement = document.getElementById("route-create-map");
-    if (createElement && window.L) {
-        const createForm = createElement.closest("form");
-        const createLat = document.getElementById("new-route-latitude");
-        const createLng = document.getElementById("new-route-longitude");
-        const createSave = document.getElementById("create-route-submit");
-        const createStatus = document.getElementById("route-create-map-status");
-        const createMap = L.map(createElement).setView([31.95, 35.91], 10);
-        tiles().addTo(createMap);
-        let createMarker;
-        createMap.on("click", event => {
-            createLat.value = event.latlng.lat;
-            createLng.value = event.latlng.lng;
-            if (createMarker) createMarker.setLatLng(event.latlng);
-            else createMarker = L.circleMarker(event.latlng, { radius: 9, color: "#075cbb", weight: 3, fillColor: "#54a6ff", fillOpacity: .95 }).addTo(createMap);
-            createStatus.textContent = `${event.latlng.lat.toFixed(6)}, ${event.latlng.lng.toFixed(6)}`;
-            createSave.disabled = false;
-        });
-        createForm.addEventListener("submit", event => {
-            if (!createLat.value || !createLng.value || (Number(createLat.value) === 0 && Number(createLng.value) === 0)) {
-                event.preventDefault();
-                window.alert(ar ? "حدد موقع أول نقطة على الخريطة." : "Select the primary pickup location on the map.");
+    function setCoordinates(lat, lng, point) {
+        lat.value = point.lat.toFixed(7);
+        lng.value = L.Util.wrapNum(point.lng, [-180, 180], true).toFixed(7);
+        return [Number(lat.value), Number(lng.value)];
+    }
+    function draftPin(map, point, bus, capture) {
+        const marker = L.marker(point, { draggable: true, icon: TransportationMap.icon(bus), zIndexOffset: 1000 }).addTo(map);
+        marker.on("dragend", () => capture(marker.getLatLng()));
+        return marker;
+    }
+    const disclosure = el("route-create");
+    if (disclosure) {
+        let map, marker;
+        disclosure.addEventListener("toggle", () => {
+            if (!disclosure.open || map) return;
+            map = visibleMap("route-create-map");
+            if (!map) return;
+            function capture(point) {
+                const coords = setCoordinates(el("new-route-latitude"), el("new-route-longitude"), point);
+                if (marker) marker.setLatLng(coords);
+                else marker = draftPin(map, coords, false, capture);
+                el("create-route-submit").disabled = false;
+                el("route-create-map-status").textContent = text("تم تحديد أول محطة.", "Primary pickup selected.");
             }
+            map.on("click", event => capture(event.latlng));
+            el("route-create-center").onclick = () => capture(map.getCenter());
         });
-        new ResizeObserver(() => createMap.invalidateSize()).observe(createElement);
+    }
+
+    const fleetMap = visibleMap("fleet-map");
+    const dropdown = el("fleet-select");
+    if (dropdown && !dropdown.closest("[hidden]")) {
+        const status = el("fleet-status"), useCenter = el("fleet-center");
+        const forms = [...document.querySelectorAll("[data-fleet-form]")];
+        let form, placing = false, marker;
+        const field = name => form.elements.namedItem(name);
+        function mode(active) {
+            placing = active;
+            form.querySelector("[data-place-bus]").setAttribute("aria-pressed", String(active));
+            useCenter.disabled = !active;
+            if (marker) marker.dragging[active ? "enable" : "disable"]();
+            el("fleet-map").classList.toggle("transport-placing", active);
+            status.textContent = !fleetMap ? text("الخريطة غير متاحة.", "The map is unavailable.") : active
+                ? text("انقر على الخريطة أو اسحب العلامة لتحديد الموقع.", "Click the map or drag the pin to set the demo location.")
+                : text("فعّل تحديد الموقع لتحريك علامة الباص.", "Enable location editing to move the bus marker.");
+        }
+        function capture(point) {
+            if (!placing) return;
+            const coords = setCoordinates(field("DemoLatitude"), field("DemoLongitude"), point);
+            if (marker) marker.setLatLng(coords);
+            else marker = draftPin(fleetMap, coords, true, capture);
+            status.textContent = text("تم تحديد الموقع. احفظ الباص لتثبيته.", "Location selected. Save the bus to keep it.");
+        }
+        function selectBus() {
+            marker?.remove();
+            marker = null;
+            forms.forEach(item => { item.hidden = item.dataset.fleetForm !== dropdown.value; });
+            form = forms.find(item => !item.hidden);
+            if (fleetMap && field("DemoLatitude").value && field("DemoLongitude").value) {
+                const point = [Number(field("DemoLatitude").value), Number(field("DemoLongitude").value)];
+                marker = draftPin(fleetMap, point, true, capture);
+                fleetMap.panTo(point, { duration: 0.4 });
+            }
+            mode(false);
+        }
+        for (const item of forms) {
+            const button = item.querySelector("[data-place-bus]");
+            button.disabled = !fleetMap;
+            button.onclick = () => mode(!placing);
+            item.querySelector("[data-clear-bus]").onclick = () => {
+                field("DemoLatitude").value = field("DemoLongitude").value = "";
+                marker?.remove();
+                marker = null;
+                status.textContent = text("تم مسح الموقع من النموذج. احفظ الباص لتأكيده.", "Location cleared from the form. Save the bus to confirm.");
+            };
+        }
+        fleetMap?.on("click", event => capture(event.latlng));
+        useCenter.onclick = () => capture(fleetMap.getCenter());
+        dropdown.onchange = selectBus;
+        selectBus();
     }
 
     const config = window.routePickupEditor;
-    const element = document.getElementById("route-pickup-map");
-    if (!config || !element || !window.L) return;
-    const form = document.getElementById("pickup-point-form");
-    const id = document.getElementById("pickup-id");
-    const lat = document.getElementById("pickup-latitude");
-    const lng = document.getElementById("pickup-longitude");
-    const arabic = document.getElementById("pickup-arabic");
-    const english = document.getElementById("pickup-english");
-    const status = document.getElementById("pickup-coordinate-status");
-    const save = document.getElementById("pickup-save");
-    const primaryLat = document.getElementById("primary-pickup-latitude");
-    const primaryLng = document.getElementById("primary-pickup-longitude");
-    const primaryArabic = document.querySelector('[name="PickupAr"]');
-    const primaryEnglish = document.querySelector('[name="PickupEn"]');
-    const primarySummary = document.getElementById("primary-pickup-summary");
-    const map = L.map(element).setView([config.primary.lat, config.primary.lng], 11);
-    tiles().addTo(map);
-    const markers = new Map();
-    let mode = "primary";
-    let draftMarker;
-    let activeMarker = L.circleMarker([config.primary.lat, config.primary.lng], {
-        radius: 10, color: "#9b271f", weight: 3, fillColor: "#ed6a5a", fillOpacity: 1
-    }).addTo(map).bindTooltip(ar ? config.primary.ar : config.primary.en);
-    const updatePrimarySummary = () => {
-        primarySummary.textContent = `${ar ? primaryArabic.value : primaryEnglish.value} · ${Number(primaryLat.value).toFixed(5)}, ${Number(primaryLng.value).toFixed(5)}`;
-        activeMarker.setTooltipContent(ar ? primaryArabic.value : primaryEnglish.value);
-    };
-    const selectPrimary = () => {
-        if (id.value === "0" && draftMarker) {
-            map.removeLayer(draftMarker);
-            draftMarker = null;
-            document.getElementById("pickup-draft-row")?.remove();
+    const map = config && visibleMap("route-pickup-map");
+    if (map) {
+        const form = el("pickup-point-form");
+        const id = el("pickup-id"), lat = el("pickup-latitude"), lng = el("pickup-longitude");
+        const arabic = el("pickup-arabic"), english = el("pickup-english"), sequence = el("pickup-sequence");
+        const status = el("pickup-coordinate-status"), save = el("pickup-save"), newStop = el("pickup-new");
+        const primaryLat = el("primary-pickup-latitude"), primaryLng = el("primary-pickup-longitude");
+        const primaryButton = el("pickup-primary-mode"), useCenter = el("pickup-center");
+        const points = [config.primary, ...config.stops];
+        let mode = "browse", draft;
+        const line = L.polyline(points.map(point => [point.lat, point.lng]), { color: "#137be8", weight: 5 }).addTo(map);
+        map.fitBounds(line.getBounds(), { padding: [35, 35], maxZoom: 15, animate: false });
+
+        function setMode(next) {
+            draft?.remove();
+            draft = null;
+            mode = next;
+            el("route-pickup-map").classList.toggle("transport-placing", mode !== "browse");
+            primaryButton.setAttribute("aria-pressed", String(mode === "primary"));
+            newStop.setAttribute("aria-pressed", String(mode === "stop" && id.value === "0"));
+            useCenter.disabled = mode === "browse";
+            status.textContent = mode === "browse" ? text("وضع تصفّح الخريطة.", "Browsing the map.")
+                : text("انقر لتحديد الموقع أو اسحب العلامة.", "Click to place the pin or drag it to adjust.");
         }
-        mode = "primary";
-        id.value = "0";
-        primaryMarker.setLatLng([Number(primaryLat.value), Number(primaryLng.value)]);
-        updatePrimarySummary();
-        status.textContent = `${Number(primaryLat.value).toFixed(6)}, ${Number(primaryLng.value).toFixed(6)}`;
-        activeMarker = primaryMarker;
-        map.panTo([Number(primaryLat.value), Number(primaryLng.value)]);
-    };
-    const primaryMarker = activeMarker;
-    primaryMarker.on("click", selectPrimary);
-    const pointName = point => ar ? point.ar : point.en;
-    const setPosition = (point, marker) => {
-        lat.value = point.lat;
-        lng.value = point.lng;
-        marker.setLatLng([point.lat, point.lng]);
-        if (id.value !== "0") {
-            const coordinates = document.querySelector(`[data-stop-id="${id.value}"] .transport-stop-select span`);
-            if (coordinates) coordinates.textContent = `${Number(point.lat).toFixed(5)}, ${Number(point.lng).toFixed(5)}`;
+        function capture(point) {
+            if (mode === "browse") return;
+            const primary = mode === "primary";
+            const coords = setCoordinates(primary ? primaryLat : lat, primary ? primaryLng : lng, point);
+            if (draft) draft.setLatLng(coords);
+            else draft = draftPin(map, coords, false, capture);
+            if (!primary) save.disabled = false;
+            status.textContent = text("تم تحديد الموقع. احفظ التغييرات لتثبيته.", "Location selected. Save your changes to keep it.");
         }
-        status.textContent = `${Number(point.lat).toFixed(6)}, ${Number(point.lng).toFixed(6)}`;
-        save.disabled = false;
-    };
-    const startEdit = point => {
-        if (draftMarker) {
-            map.removeLayer(draftMarker);
-            draftMarker = null;
-            document.getElementById("pickup-draft-row")?.remove();
+        function editStop(point) {
+            id.value = point?.id ?? 0;
+            arabic.value = point?.ar ?? "";
+            english.value = point?.en ?? "";
+            sequence.value = point?.sequence ?? sequence.dataset.next;
+            lat.value = lng.value = "";
+            save.disabled = true;
+            setMode("stop");
+            if (point) {
+                capture(L.latLng(point.lat, point.lng));
+                map.panTo([point.lat, point.lng], { duration: 0.4 });
+            }
+            arabic.focus({ preventScroll: true });
         }
-        mode = "stop";
-        id.value = point.id;
-        arabic.value = point.ar;
-        english.value = point.en;
-        activeMarker = markers.get(point.id);
-        setPosition(point, activeMarker);
-        map.panTo([point.lat, point.lng]);
-    };
-    for (const point of config.stops) {
-        const marker = L.marker([point.lat, point.lng]).addTo(map).bindTooltip(pointName(point));
-        marker.on("click", () => startEdit(point));
-        markers.set(point.id, marker);
-    }
-    document.querySelectorAll("[data-edit-stop]").forEach(button => {
-        button.addEventListener("click", () => {
-            const point = config.stops.find(item => item.id === Number(button.dataset.editStop));
-            if (point) startEdit(point);
+        function editPrimary() {
+            setMode("primary");
+            const point = L.latLng(Number(primaryLat.value), Number(primaryLng.value));
+            capture(point);
+            map.panTo(point, { duration: 0.4 });
+            el("route-pickup-map").scrollIntoView({ block: "nearest" });
+        }
+        for (const point of points) {
+            L.marker([point.lat, point.lng], { icon: TransportationMap.icon(false), title: text(point.ar, point.en) })
+                .bindPopup(TransportationMap.popup(point.ar, point.en)).addTo(map);
+        }
+        document.querySelectorAll("[data-edit-stop]").forEach(button => {
+            button.onclick = () => editStop(config.stops.find(point => point.id === Number(button.dataset.editStop)));
         });
-    });
-    document.getElementById("pickup-primary-mode").addEventListener("click", selectPrimary);
-    document.getElementById("pickup-primary-select").addEventListener("click", selectPrimary);
-    [primaryArabic, primaryEnglish].forEach(input => input.addEventListener("input", updatePrimarySummary));
-    [arabic, english].forEach(input => input.addEventListener("input", () => {
-        if (mode !== "stop") return;
-        if (activeMarker) activeMarker.setTooltipContent(ar ? arabic.value : english.value);
-        const draftName = document.querySelector("#pickup-draft-row strong");
-        if (draftName) draftName.textContent = ar ? arabic.value : english.value;
-        if (id.value !== "0") {
-            const row = document.querySelector(`[data-stop-id="${id.value}"] .transport-stop-select strong`);
-            if (row) row.textContent = ar ? arabic.value : english.value;
-        }
-    }));
-    document.getElementById("pickup-new").addEventListener("click", () => {
-        if (draftMarker) map.removeLayer(draftMarker);
-        document.getElementById("pickup-draft-row")?.remove();
-        draftMarker = null;
-        mode = "stop";
-        id.value = "0";
-        arabic.value = english.value = "";
-        lat.value = lng.value = "";
-        activeMarker = null;
-        save.disabled = true;
-        status.textContent = ar ? "انقر على الخريطة لتحديد موقع نقطة إضافية." : "Click the map to set an additional pickup point.";
-    });
-    map.on("click", event => {
-        if (mode === "primary") {
-            primaryLat.value = event.latlng.lat;
-            primaryLng.value = event.latlng.lng;
-            primaryMarker.setLatLng(event.latlng);
-            updatePrimarySummary();
-            status.textContent = `${event.latlng.lat.toFixed(6)}, ${event.latlng.lng.toFixed(6)}`;
+        primaryButton.onclick = el("pickup-primary-select").onclick = editPrimary;
+        newStop.onclick = () => editStop();
+        el("pickup-browse").onclick = () => setMode("browse");
+        useCenter.onclick = () => capture(map.getCenter());
+        map.on("click", event => capture(event.latlng));
+        form.addEventListener("submit", event => {
+            if (!lat.value || !lng.value) {
+                event.preventDefault();
+                status.textContent = text("حدد موقع المحطة قبل الحفظ.", "Select the stop location before saving.");
+            }
+        });
+        setMode("browse");
+    }
+
+    document.addEventListener("submit", event => {
+        if (event.defaultPrevented || !event.target.closest(".transport-admin-section")) return;
+        if (event.target.dataset.submitting) {
+            event.preventDefault();
             return;
         }
-        if (id.value === "0" && !arabic.value.trim() && !english.value.trim()) {
-            const name = window.prompt(config.labels.namePrompt);
-            if (name === null) return;
-            arabic.value = english.value = name.trim();
-        }
-        const point = { lat: event.latlng.lat, lng: event.latlng.lng };
-        if (activeMarker) activeMarker.setLatLng(event.latlng);
-        else {
-            activeMarker = L.marker(event.latlng).addTo(map);
-            draftMarker = activeMarker;
-        }
-        setPosition(point, activeMarker);
-        if (id.value === "0") {
-            let row = document.getElementById("pickup-draft-row");
-            if (!row) {
-                row = document.createElement("li");
-                row.id = "pickup-draft-row";
-                row.className = "transport-draft-row";
-                row.innerHTML = "<span><strong></strong><small></small></span>";
-                document.getElementById("pickup-point-list").append(row);
-            }
-            row.querySelector("strong").textContent = ar ? arabic.value : english.value;
-            row.querySelector("small").textContent = `${Number(point.lat).toFixed(5)}, ${Number(point.lng).toFixed(5)} · ${ar ? "غير محفوظة" : "unsaved"}`;
-        }
+        event.target.dataset.submitting = "true";
+        event.submitter?.setAttribute("aria-busy", "true");
     });
-    form.addEventListener("submit", event => {
-        if (!lat.value || !lng.value || !arabic.value.trim() || !english.value.trim()) {
-            event.preventDefault();
-            window.alert(ar ? "أدخل الاسمين وحدد الموقع على الخريطة." : "Enter both names and select a location on the map.");
-        }
+    window.addEventListener("pageshow", event => {
+        if (!event.persisted) return;
+        document.querySelectorAll("[data-submitting]").forEach(form => delete form.dataset.submitting);
+        document.querySelectorAll("[aria-busy=true]").forEach(button => button.removeAttribute("aria-busy"));
     });
-    const bounds = L.latLngBounds([[config.primary.lat, config.primary.lng], ...config.stops.map(point => [point.lat, point.lng])]);
-    if (bounds.isValid()) map.fitBounds(bounds.pad(0.2), { maxZoom: 14 });
-    new ResizeObserver(() => map.invalidateSize()).observe(element);
 })();

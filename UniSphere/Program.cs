@@ -12,6 +12,8 @@ using UniSphere;
 
 var builder = WebApplication.CreateBuilder(args);
 var onRender = builder.Configuration.GetValue<bool>("RENDER");
+var disableDevelopmentDatabaseMaintenance = builder.Environment.IsDevelopment() &&
+    builder.Configuration.GetValue<bool>("Development:DisableDatabaseMaintenance");
 var trustedProxyNetworks = builder.Configuration.GetSection("ReverseProxy:KnownNetworks").Get<string[]>() ?? [];
 if (trustedProxyNetworks.Length > 0)
 {
@@ -130,12 +132,14 @@ else
 builder.Services.AddScoped<UniSphere.Services.LostAndFound.ILostAndFoundImageStorage, UniSphere.Services.LostAndFound.LostAndFoundImageStorage>();
 builder.Services.AddScoped<UniSphere.Services.LostAndFound.LostAndFoundWorkflow>();
 builder.Services.AddScoped<UniSphere.Services.LostAndFound.ImageCleanup>();
-builder.Services.AddHostedService<UniSphere.Services.LostAndFound.ImageCleanupWorker>();
+if (!disableDevelopmentDatabaseMaintenance)
+    builder.Services.AddHostedService<UniSphere.Services.LostAndFound.ImageCleanupWorker>();
 builder.Services.AddScoped<UniSphere.Services.CampusDirectory>();
 builder.Services.AddScoped<UniSphere.Services.ProfilePhotoService>();
 builder.Services.AddScoped<UniSphere.Services.MaintenancePhotoStorage>();
 builder.Services.AddScoped<UniSphere.Services.MaintenanceReportSubmissionService>();
-builder.Services.AddHostedService<UniSphere.Services.MaintenancePhotoCleanupWorker>();
+if (!disableDevelopmentDatabaseMaintenance)
+    builder.Services.AddHostedService<UniSphere.Services.MaintenancePhotoCleanupWorker>();
 builder.Services.AddScoped<UniSphere.Services.CampusPathService>();
 builder.Services.AddScoped<UniSphere.Services.CampusRoutingService>();
 builder.Services.AddScoped<UniSphere.Services.SecurityOfficeNavigation>();
@@ -206,6 +210,7 @@ app.MapControllerRoute(
 
 app.MapGet("/uploads/campus/buildings/{filename}", CampusImageStorage.ReadBlobAsync);
 
-await DbInitializer.InitializeAsync(app.Services);
+if (!disableDevelopmentDatabaseMaintenance)
+    await DbInitializer.InitializeAsync(app.Services);
 
 app.Run();

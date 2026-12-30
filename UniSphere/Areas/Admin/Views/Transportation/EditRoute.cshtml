@@ -27,6 +27,8 @@
         <label>@L("Primary pickup name in English", "اسم نقطة الالتقاط الأساسية بالإنجليزية")<input class="form-control" name="PickupEn" maxlength="150" required value="@Model.PickupEn" /></label>
         <input type="hidden" name="Latitude" id="primary-pickup-latitude" value="@Model.Latitude.ToString(CultureInfo.InvariantCulture)" />
         <input type="hidden" name="Longitude" id="primary-pickup-longitude" value="@Model.Longitude.ToString(CultureInfo.InvariantCulture)" />
+        <input type="hidden" name="__Invariant" value="Latitude" />
+        <input type="hidden" name="__Invariant" value="Longitude" />
         <div class="transport-form-actions"><button type="button" class="btn btn-outline-primary" id="pickup-primary-mode" aria-pressed="false">@L("Choose primary pickup on map", "حدد موقع نقطة الالتقاط الأساسية على الخريطة")</button></div>
         <label>@L("Route name in Arabic", "اسم المسار بالعربية")<input class="form-control" name="Arabic" maxlength="100" required value="@Model.Arabic" /></label>
         <label>@L("Route name in English", "اسم المسار بالإنجليزية")<input class="form-control" name="English" maxlength="100" required value="@Model.English" /></label>
@@ -65,6 +67,8 @@
                 <label>@L("Stop order", "ترتيب المحطة") <input class="form-control" type="number" id="pickup-sequence" name="Sequence" min="1" max="999" data-next="@nextSequence" value="@nextSequence" required /></label>
                 <input type="hidden" name="Latitude" id="pickup-latitude" required />
                 <input type="hidden" name="Longitude" id="pickup-longitude" required />
+                <input type="hidden" name="__Invariant" value="Latitude" />
+                <input type="hidden" name="__Invariant" value="Longitude" />
                 <label>@L("Pickup name in Arabic", "اسم نقطة التجمع بالعربية")<input class="form-control" name="Arabic" id="pickup-arabic" maxlength="100" required /></label>
                 <label>@L("Pickup name in English", "اسم نقطة التجمع بالإنجليزية")<input class="form-control" name="English" id="pickup-english" maxlength="100" required /></label>
                 <p class="transport-coordinates" id="pickup-coordinate-status" aria-live="polite">@L("Select a location on the map.", "حدد الموقع على الخريطة.")</p>

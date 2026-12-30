@@ -94,6 +94,8 @@
             </div>
             <input type="hidden" name="Latitude" id="new-route-latitude" />
             <input type="hidden" name="Longitude" id="new-route-longitude" />
+            <input type="hidden" name="__Invariant" value="Latitude" />
+            <input type="hidden" name="__Invariant" value="Longitude" />
             <div id="route-create-map" class="route-create-map" dir="ltr" aria-label="@L("موقع أول محطة", "Primary pickup location")"></div>
             <p class="transport-hint m-0" id="route-create-map-status" role="status">@L("انقر على الخريطة لتحديد أول محطة.", "Click the map to locate the first pickup.")</p>
             <div><button type="button" id="route-create-center" class="btn btn-outline-secondary">@L("استخدم مركز الخريطة", "Use map center")</button>
@@ -116,6 +118,8 @@
                     <input type="hidden" name="Id" value="@bus.Id" />
                     <input type="hidden" name="DemoLatitude" value="@bus.DemoLatitude?.ToString(CultureInfo.InvariantCulture)" />
                     <input type="hidden" name="DemoLongitude" value="@bus.DemoLongitude?.ToString(CultureInfo.InvariantCulture)" />
+                    <input type="hidden" name="__Invariant" value="DemoLatitude" />
+                    <input type="hidden" name="__Invariant" value="DemoLongitude" />
                     <label>@L("رقم الباص أو اسمه", "Bus number or name")<input class="form-control" name="Number" required maxlength="32" value="@bus.Number" /></label>
                     <label>@L("السعة", "Capacity")<input class="form-control" name="Capacity" required type="number" min="1" max="150" value="@(bus.Id == 0 ? null : bus.Capacity.ToString())" /></label>
                     <label>@L("الحالة", "Status")

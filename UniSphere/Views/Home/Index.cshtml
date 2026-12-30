@@ -63,6 +63,17 @@
                 <a class="home-service-button home-service-button-outline" asp-area="" asp-controller="Maintenance" asp-action="Index" aria-haspopup="@(guest ? "dialog" : null)"><i class="bi bi-list-ul" aria-hidden="true"></i>@T["My Reports"]</a>
             </div>
         </article>
+        <article class="home-service home-service-transport" aria-labelledby="transport-service-heading">
+            <div class="home-service-content">
+                <svg class="home-service-art" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="17" y="9" width="62" height="68" rx="12"/><path d="M17 24h62M17 52h62M48 24v28M37 17h22M25 77v8h10v-8m26 0v8h10v-8"/><circle cx="30" cy="64" r="4"/><circle cx="66" cy="64" r="4"/>
+                </svg>
+                <div><h3 id="transport-service-heading">@T["Transportation"]</h3><p>@T["Explore bus routes, pickup points and demo schedules."]</p></div>
+            </div>
+            <div class="home-service-actions">
+                <a class="home-service-button" asp-area="" asp-controller="Transportation" asp-action="Index" aria-haspopup="@(guest ? "dialog" : null)"><i class="bi bi-bus-front" aria-hidden="true"></i>@T["View bus routes"]</a>
+            </div>
+        </article>
     </div>
 </section>
 <section class="home-campus-banner" aria-labelledby="campus-banner-heading">

@@ -114,7 +114,8 @@ public sealed class MaintenancePhotoCleanupWorker(IServiceScopeFactory scopes, I
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception ex) { logger.LogWarning("Maintenance photo cleanup deferred ({FailureType}).", ex.GetType().Name); }
-            if (!await timer.WaitForNextTickAsync(stoppingToken)) break;
+            try { if (!await timer.WaitForNextTickAsync(stoppingToken)) break; }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
         }
     }
 }

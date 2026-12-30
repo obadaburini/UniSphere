@@ -130,7 +130,8 @@ internal static class UiRenderChecks
                 System.Globalization.CultureInfo.CurrentCulture = new(culture);
                 System.Globalization.CultureInfo.CurrentUICulture = new(culture);
                 var home = await Render("Student", "Home", "Index");
-                Check(!home.Contains("home-service-transport") && home.Contains("href=\"/Transportation\""), "Transportation remains in navigation " + culture);
+                var card = home.Split("home-service-transport").Last().Split("</article>").First();
+                Check(home.Contains("home-service-transport") && card.Contains("href=\"/Transportation\"") && home.Contains("transport-link"), "Transportation card and navigation " + culture);
                 var page = await Render("Student", "Transportation", "Index", screenTrips);
                 Check(page.Contains("bus-direction") && page.Contains("bus-data") && page.Contains("mobile-service-nav")
                     && page.Contains("nav-link active"), "Transportation controls and navigation " + culture);

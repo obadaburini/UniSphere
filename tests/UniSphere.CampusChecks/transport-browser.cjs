@@ -156,6 +156,97 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
         await call("Page.reload");
         await delay(900);
         check(await evaluate("location.href === " + JSON.stringify(selectedUrl) + " && document.querySelector('#bus-schedule')?.textContent.includes('07:10')"), "Selection survives refresh");
+
+        async function verifyNearestStop(lang) {
+            await open("Student-Transportation-Index", lang, 390, lang === "ar" ? "dark" : "light");
+            const result = await evaluate(`(async () => {
+                const lang = ${JSON.stringify(lang)};
+                const get = id => document.getElementById(id);
+                const data = JSON.parse(get('bus-data').textContent);
+                const buttonLabel = get('closest-bus').textContent.trim();
+                const expectedLabel = lang === 'ar' ? 'أقرب نقطة تجمع' : 'Nearest Meeting Point';
+                const label = buttonLabel === expectedLabel;
+                const target = data.routes.find(item => item.eligible && item.points.some(point => point.kind === 'stop'));
+                const other = data.routes.find(item => item.eligible && item.id !== target?.id &&
+                    item.points.some(point => point.kind === 'stop'));
+                if (!target || !other || !Number.isFinite(data.gate.lat) || !Number.isFinite(data.gate.lng)) return null;
+                const targetStop = target.points.find(point => point.kind === 'stop');
+                const otherStop = other.points.find(point => point.kind === 'stop');
+                const stopRecord = point => ({stopId:point.id,routeId:point.routeId,lat:point.lat,lng:point.lng,ar:point.ar,en:point.en});
+                const buses = [
+                    {busId:120,routeId:target.id,bus:'TEST-12'},
+                    {busId:150,routeId:target.id,bus:'TEST-15'},
+                    {busId:990,routeId:other.id,bus:'TEST-99'}
+                ];
+                window.fetch = async () => ({ok:true,json:async()=>({stops:[
+                    {...stopRecord(targetStop),routeId:target.id},
+                    {...stopRecord(otherStop),routeId:other.id}
+                ],buses})});
+                Object.defineProperty(navigator,'geolocation',{configurable:true,value:{
+                    getCurrentPosition:success=>success({coords:{latitude:targetStop.lat,longitude:targetStop.lng}})
+                }});
+                get('closest-bus').click();
+                await new Promise(resolve=>setTimeout(resolve,80));
+                const ordinaryText = get('closest-result').textContent;
+                const ordinary = ordinaryText.includes(target.name) &&
+                    ordinaryText.includes(targetStop[lang === 'ar' ? 'ar' : 'en']) &&
+                    ordinaryText.includes(lang === 'ar' ? 'أقرب نقطة تجمع:' : 'Nearest Meeting Point:') &&
+                    ordinaryText.includes('≈') &&
+                    get('closest-result').textContent.includes('TEST-12') &&
+                    get('closest-result').textContent.includes('TEST-15') &&
+                    !get('closest-result').textContent.includes('TEST-99') &&
+                    get('bus-route-toggle').textContent.includes(target.name) &&
+                    !!get('bus-map').querySelector('.transport-map-icon.nearest-stop') &&
+                    !get('bus-map').querySelector('.transport-map-bus');
+
+                window.fetch = async () => ({ok:true,json:async()=>({stops:[
+                    {...stopRecord(otherStop),routeId:other.id}
+                ],buses})});
+                Object.defineProperty(navigator,'geolocation',{configurable:true,value:{
+                    getCurrentPosition:success=>success({coords:{latitude:data.gate.lat,longitude:data.gate.lng}})
+                }});
+                get('closest-bus').click();
+                await new Promise(resolve=>setTimeout(resolve,80));
+                const universityText = get('closest-result').textContent;
+                const university = universityText.includes(data.gate[lang === 'ar' ? 'ar' : 'en']) &&
+                    universityText.includes(lang === 'ar' ? 'الوجهة المشتركة لجميع المسارات' : 'Shared destination across routes') &&
+                    universityText.includes('≈') &&
+                    get('closest-result').textContent.includes('TEST-12') &&
+                    get('closest-result').textContent.includes('TEST-15') &&
+                    get('closest-result').textContent.includes('TEST-99') &&
+                    get('closest-result').textContent.includes(target.name) &&
+                    get('closest-result').textContent.includes(other.name) &&
+                    !!get('bus-map').querySelector('.transport-map-icon.nearest-stop') &&
+                    !get('bus-map').querySelector('.transport-map-bus');
+
+                window.fetch = async () => ({ok:true,json:async()=>({stops:[
+                    {...stopRecord(targetStop),routeId:target.id}
+                ],buses:[]})});
+                Object.defineProperty(navigator,'geolocation',{configurable:true,value:{
+                    getCurrentPosition:success=>success({coords:{latitude:targetStop.lat,longitude:targetStop.lng}})
+                }});
+                get('closest-bus').click();
+                await new Promise(resolve=>setTimeout(resolve,80));
+                const noBuses = get('closest-result').textContent.includes(
+                    lang === 'ar' ? 'لا توجد حافلات متاحة' : 'No buses are currently available');
+
+                Object.defineProperty(navigator,'geolocation',{configurable:true,value:{
+                    getCurrentPosition:(_,failure)=>failure({code:1})
+                }});
+                get('closest-bus').click();
+                const denied = get('closest-result').textContent.includes(
+                    lang === 'ar' ? 'لم تسمح بالوصول لموقعك' : 'Location permission denied');
+                return {label,ordinary,university,noBuses,denied};
+            })()`);
+            check(!!result?.label, "Nearest meeting point button label is localized (" + lang + ")");
+            check(!!result?.ordinary, "Nearest ordinary stop returns only its route buses and highlights the stop (" + lang + ")");
+            check(!!result?.university, "University gate returns buses across eligible routes (" + lang + ")");
+            check(!!result?.noBuses, "Nearest route with no buses shows an empty state (" + lang + ")");
+            check(!!result?.denied, "Nearest meeting point preserves geolocation-denied feedback (" + lang + ")");
+        }
+        await verifyNearestStop("ar");
+        await verifyNearestStop("en");
+
         await open("Guest-Transportation-Index", "ar", 390, "dark");
         check(await evaluate(`(() => {
             const get = id => document.getElementById(id);

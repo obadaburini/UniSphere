@@ -46,7 +46,20 @@ function closestPoint(points, latitude, longitude) {
     return best;
 }
 
-if (typeof module !== "undefined") module.exports = Object.assign(busPath, { routeMatches, nextDeparture, closestPoint });
+function nearestStop(stops, university, latitude, longitude) {
+    const candidates = stops.map(stop => ({ ...stop, kind: "stop" }));
+    if (university) candidates.push({ ...university, kind: "university" });
+    return closestPoint(candidates, latitude, longitude);
+}
+
+function busesForNearestStop(buses, nearest) {
+    if (!nearest) return [];
+    return buses.filter(bus => nearest.point.kind === "university" || bus.routeId === nearest.point.routeId);
+}
+
+if (typeof module !== "undefined") module.exports = Object.assign(busPath, {
+    routeMatches, nextDeparture, closestPoint, nearestStop, busesForNearestStop
+});
 else (() => {
     "use strict";
     const byId = id => document.getElementById(id);
@@ -63,7 +76,7 @@ else (() => {
         Math.abs(point.lat) <= 90 && Math.abs(point.lng) <= 180;
     const returning = () => direction.dataset.value === "FromUniversity";
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let roads = {}, route, trip, map, stopsLayer, busLayer, line, path, position;
+    let roads = {}, route, trip, map, stopsLayer, busLayer, nearestLayer, line, path, position;
     if (window.L) {
         const result = TransportationMap.create(element, valid(gate) ? [gate.lat, gate.lng] : [32.03, 36.12], 11);
         map = result.map;
@@ -74,6 +87,7 @@ else (() => {
         map.attributionControl.addAttribution("OSRM");
         stopsLayer = L.layerGroup().addTo(map);
         busLayer = L.layerGroup().addTo(map);
+        nearestLayer = L.layerGroup().addTo(map);
         center.addEventListener("click", fit);
         full.addEventListener("click", () => expand(!shell.classList.contains("bus-expanded")));
     } else {
@@ -324,6 +338,83 @@ else (() => {
         map.panTo(marker.getLatLng(), {animate:!reduceMotion.matches, duration:0.35});
         marker.openPopup();
     };
+    function highlightNearest(point) {
+        if (!map) return;
+        nearestLayer.clearLayers();
+        if (window.matchMedia("(max-width:991px)").matches) shell.scrollIntoView({block:"center"});
+        const label = text(point.ar, point.en);
+        const marker = L.marker([point.lat, point.lng], {
+            icon:TransportationMap.icon(false), title:label
+        }).bindPopup(TransportationMap.popup(point.ar, point.en), {autoPan:false}).addTo(nearestLayer);
+        marker.getElement()?.classList.add("nearest-stop");
+        map.stop();
+        map.panTo(marker.getLatLng(), {animate:!reduceMotion.matches, duration:0.45});
+        marker.openPopup();
+    }
+
+    function renderNearestResult(nearest, target, buses) {
+        const point = nearest.point;
+        const summary = document.createElement("p");
+        summary.className = "nearest-result-summary";
+        const title = document.createElement("strong");
+        title.textContent = text("أقرب نقطة تجمع: ", "Nearest Meeting Point: ") + text(point.ar, point.en);
+        summary.append(title);
+
+        const details = document.createElement("span");
+        const context = point.kind === "university"
+            ? text("الوجهة المشتركة لجميع المسارات", "Shared destination across routes")
+            : text("المسار: ", "Route: ") + target.name;
+        details.textContent = context + " · ≈ " + (nearest.distance / 1000).toFixed(2) + text(" كم", " km");
+        summary.append(document.createElement("br"), details);
+
+        const heading = document.createElement("strong");
+        heading.className = "nearest-bus-heading";
+        heading.textContent = point.kind === "university"
+            ? text("الحافلات المتاحة إلى الجامعة:", "Available buses serving the university:")
+            : text("الحافلات المتاحة على هذا المسار:", "Available buses on this route:");
+        const list = document.createElement("ul");
+        list.className = "nearest-bus-list";
+
+        if (!buses.length) {
+            const empty = document.createElement("p");
+            empty.className = "nearest-bus-empty";
+            empty.textContent = point.kind === "university"
+                ? text("لا توجد حافلات متاحة على المسارات المؤهلة حاليًا.", "No buses are currently available on eligible routes.")
+                : text("لا توجد حافلات متاحة على هذا المسار حاليًا.", "No buses are currently available on this route.");
+            closestResult.replaceChildren(summary, heading, empty);
+            return;
+        }
+
+        if (point.kind === "university") {
+            const byBus = new Map();
+            for (const bus of buses) {
+                let entry = byBus.get(bus.busId);
+                if (!entry) {
+                    entry = { number: bus.bus, routes: [] };
+                    byBus.set(bus.busId, entry);
+                }
+                const busRoute = routes.find(item => item.id === bus.routeId);
+                if (busRoute && !entry.routes.includes(busRoute.name)) entry.routes.push(busRoute.name);
+            }
+            for (const entry of byBus.values()) {
+                const item = document.createElement("li");
+                const number = document.createElement("strong");
+                const routeNames = document.createElement("span");
+                number.textContent = entry.number;
+                routeNames.textContent = text("المسارات: ", "Routes: ") + entry.routes.join("، ");
+                item.append(number, routeNames);
+                list.append(item);
+            }
+        } else {
+            for (const bus of buses) {
+                const item = document.createElement("li");
+                item.textContent = bus.bus;
+                list.append(item);
+            }
+        }
+        closestResult.replaceChildren(summary, heading, list);
+    }
+
     closest.onclick = () => {
         const fail = err => {
             closest.disabled = false;
@@ -332,35 +423,38 @@ else (() => {
         };
         if (!navigator.geolocation) return fail();
         closest.disabled = true;
-        closestResult.textContent = text("جارٍ تحديد أقرب موقع محفوظ…","Finding nearest saved location…");
+        nearestLayer?.clearLayers();
+        closestResult.textContent = text("جارٍ تحديد أقرب نقطة تجمع…","Finding the nearest meeting point…");
         navigator.geolocation.getCurrentPosition(async ({coords}) => {
             try {
                 const response = await fetch(document.querySelector(".student-buses").dataset.locations, {cache:"no-store"});
                 if (!response.ok) throw new Error();
-                const points = (await response.json()).filter(p => routes.some(r => r.id === p.routeId));
-                const best = closestPoint(points, coords.latitude, coords.longitude);
+                const data = await response.json();
+                if (!Array.isArray(data.stops) || !Array.isArray(data.buses)) throw new Error();
+                const best = nearestStop(data.stops, gate, coords.latitude, coords.longitude);
                 if (!best) {
-                    closestResult.textContent = text("لا تتوفر مواقع باصات محفوظة.","No saved bus locations available.");
+                    closestResult.textContent = text("لا توجد نقاط تجمع مؤهلة بإحداثيات صالحة.","No eligible meeting points with valid coordinates were found.");
                     return;
                 }
-                const bus = best.point, target = routes.find(r => r.id === bus.routeId);
-                const match = target.trips.filter(t => t.bus === bus.bus && !["Cancelled","Arrived"].includes(t.status));
-                const selected = match.find(t => t.returning === returning()) || match[0];
-                onlyFavorites.checked = false;
-                search.value = region.value = "";
-                if (selected && selected.returning !== returning()) {
-                    direction.querySelector('[aria-pressed="false"]').click();
+                const target = best.point.kind === "stop" ? routes.find(r => r.id === best.point.routeId) : null;
+                if (best.point.kind === "stop" && !target) {
+                    closestResult.textContent = text("تعذر تحديد المسار المرتبط بنقطة التجمع.","Could not identify the route associated with this meeting point.");
+                    return;
                 }
-                // A manually assigned bus can have no timetable. Never attach a different bus's trip.
-                selectRoute(target, selected || null);
-                showBus(bus, true);
-                const stop = closestPoint(path.stops, coords.latitude, coords.longitude)?.point;
-                const distance = (best.distance / 1000).toFixed(2);
-                closestResult.textContent = text("أقرب موقع محفوظ وليس موقعًا مباشرًا","Nearest saved position, not live") +
-                    " · " + target.name + " · " + bus.bus + " · ≈ " + distance + text(" كم"," km") +
-                    (stop ? text(" · أقرب محطة إليك: "," · Nearest stop to you: ") + text(stop.ar, stop.en) : "");
+                const eligibleBuses = busesForNearestStop(data.buses, best);
+                if (target) {
+                    onlyFavorites.checked = false;
+                    search.value = region.value = "";
+                    selectRoute(target, null);
+                } else {
+                    selectRoute(null, null);
+                    byId("bus-title").textContent = text("وجهة الجامعة المشتركة", "Shared university destination");
+                    byId("bus-schedule").textContent = text("تخدم الجامعة جميع المسارات المؤهلة.", "All eligible routes serve the university.");
+                }
+                highlightNearest(best.point.kind === "university" ? gate : best.point);
+                renderNearestResult(best, target, eligibleBuses);
             } catch {
-                closestResult.textContent = text("تعذر تحميل مواقع الباصات.","Could not load bus locations.");
+                closestResult.textContent = text("تعذر تحميل المحطات والحافلات المتاحة.","Could not load stops and available buses.");
             } finally { closest.disabled = false; }
         }, fail, {timeout:10000});
     };
@@ -392,6 +486,7 @@ else (() => {
     function paintRoute(refit) {
         if (position) map.off("moveend", position);
         position = null;
+        nearestLayer?.clearLayers();
         nearest.disabled = !route || !map;
         result.textContent = "";
         stopsLayer?.clearLayers();

@@ -17,13 +17,14 @@
     ViewData["Title"] = L("النقل الجامعي", "Campus Transportation");
     var entrance = Config.GetSection("SecurityOfficeNavigation:AccessPoints:2");
     var gate = new { lat = entrance.GetValue<double?>("OfficeLatitude"), lng = entrance.GetValue<double?>("OfficeLongitude"),
-        ar = "البوابة الرئيسية لجامعة الزرقاء", en = "Zarqa University main gate" };
+        ar = "البوابة الرئيسية لجامعة الزرقاء", en = "Zarqa University main gate", kind = "university" };
     var data = Model.Routes.Select(r => new {
-        id = r.Id, name = L(r.Arabic, r.English), service = r.ServiceStatus switch { RouteServiceStatus.Maintenance => L("متوقف للصيانة","Maintenance"), RouteServiceStatus.Delayed => L("متأخر","Delayed"), _ => "" }, area = r.Area.ToString(), days = r.OperatingDays.ToString(),
+        id = r.Id, name = L(r.Arabic, r.English), eligible = r.ServiceStatus != RouteServiceStatus.Maintenance,
+        service = r.ServiceStatus switch { RouteServiceStatus.Maintenance => L("متوقف للصيانة","Maintenance"), RouteServiceStatus.Delayed => L("متأخر","Delayed"), _ => "" }, area = r.Area.ToString(), days = r.OperatingDays.ToString(),
         search = string.Join(" ", new[] { r.Arabic, r.English, r.PickupAr, r.PickupEn }
             .Concat(r.Stops.SelectMany(s => new[] { s.Arabic, s.English }))),
-        points = new[] { new { lat = r.Latitude, lng = r.Longitude, ar = r.PickupAr, en = r.PickupEn } }
-            .Concat(r.Stops.OrderBy(s => s.Sequence).Select(s => new { lat = s.Latitude, lng = s.Longitude, ar = s.Arabic, en = s.English })),
+        points = new[] { new { id = 0, kind = "pickup", lat = r.Latitude, lng = r.Longitude, ar = r.PickupAr, en = r.PickupEn } }
+            .Concat(r.Stops.OrderBy(s => s.Sequence).Select(s => new { id = s.Id, kind = "stop", lat = s.Latitude, lng = s.Longitude, ar = s.Arabic, en = s.English })),
         trips = Model.Trips.Where(t => t.BusRouteId == r.Id).Select(t => new {
             id = t.Id, returning = t.Direction == TripDirection.FromUniversity, bus = t.Bus!.Number, updated = t.Bus.LocationUpdatedAt, lat = t.Bus.DemoLatitude, lng = t.Bus.DemoLongitude,
             departure = Time(t.Departure), arrival = Time(t.Arrival),
@@ -97,8 +98,8 @@
             <ol id="bus-stops"></ol>
         </section>
         <small id="location-date"></small>
-        <button class="btn btn-outline-primary btn-sm" id="closest-bus" type="button"><i class="bi bi-bus-front"></i> @L("أقرب باص إليّ","Nearest bus")</button>
-        <small id="closest-result" role="status"></small>
+        <button class="btn btn-outline-primary btn-sm" id="closest-bus" type="button"><i class="bi bi-bus-front"></i> @L("أقرب نقطة تجمع","Nearest Meeting Point")</button>
+        <div id="closest-result" role="status" aria-live="polite"></div>
         <button type="button" id="focus-bus" hidden class="btn btn-sm btn-outline-primary">@L("عرض الباص على الخريطة","Focus on bus")</button>
         <div class="bus-actions">
             <button type="button" id="bus-nearest"><i class="bi bi-crosshair"></i> @L("أقرب محطة إليّ","Nearest stop")</button>

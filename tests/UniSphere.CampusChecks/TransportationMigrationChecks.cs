@@ -168,7 +168,7 @@ internal static class TransportationMigrationChecks
                 Status = BusStatus.Maintenance, DemoLatitude = 32.04, DemoLongitude = 36.15 }, route.Id);
             db.ChangeTracker.Clear();
             Check(Saved() && await db.Buses.AnyAsync(b => b.Id == bus.Id && b.Status == BusStatus.Maintenance &&
-                b.DemoLatitude == 32.04 && b.DemoLongitude == 36.15), "Save and reload the bus status and demo location");
+                b.DemoLatitude == 32.04 && b.DemoLongitude == 36.15 && b.LocationUpdatedAt != null), "Save and reload the bus status and demo location");
             await controller.SaveBus(new Bus { Id = bus.Id, Number = bus.Number, Capacity = 34, DemoLatitude = 91 }, route.Id);
             Check(!Saved(), "Reject incomplete or invalid demo bus coordinates");
             await controller.AddBusToRoute(route.Id, "CHECK");
@@ -224,13 +224,19 @@ internal static class TransportationMigrationChecks
                 dashboard.Trips.Any(t => t.Id == back.Id && t.Direction == TripDirection.FromUniversity && t.Bus!.DemoLatitude == 32.04), "Student reads saved return trip and bus position");
             await controller.SaveTrip(new BusTrip { BusRouteId = route.Id, BusId = bus.Id, Departure = new(16,30), Arrival = new(17,30) });
             Check(!Saved(), "Prevent conflicting schedules");
-            Check(await student.ReportIssue(route.Id, back.Id, TripDirection.ToUniversity, "Mismatch") is BadRequestResult &&
-                await student.ReportIssue(route.Id, back.Id, back.Direction, "  ") is BadRequestResult, "Reject wrong trip direction and empty reports");
-            Check(await student.ReportIssue(route.Id, back.Id, back.Direction, " Missed stop ") is JsonResult, "Student submits bus issue");
+            var submission = Guid.NewGuid();
+            Check(await student.ReportIssue(route.Id, back.Id, TripDirection.ToUniversity, "Mismatch", BusIssueKind.Stop, submission) is BadRequestResult &&
+                await student.ReportIssue(route.Id, back.Id, back.Direction, "  ", BusIssueKind.Stop, submission) is BadRequestResult, "Reject wrong trip direction and empty reports");
+            Check(await student.ReportIssue(route.Id, back.Id, back.Direction, " Missed stop ", BusIssueKind.Stop, submission) is JsonResult, "Student submits bus issue");
+            Check(await student.ReportIssue(route.Id, back.Id, back.Direction, " Missed stop ", BusIssueKind.Stop, submission) is JsonResult,
+                "Retry returns the saved receipt");
             var inbox = (List<BusIssue>)((ViewResult)await controller.Issues()).Model!;
             var issue = inbox.Single();
             Check(issue.ReporterId == user.Id && issue.BusNumber == bus.Number && issue.Route.Id == route.Id &&
                 issue.Description == "Missed stop" && issue.Departure == back.Departure, "Admin sees correct trip and session-bound issue");
+            await controller.ReviewIssue(issue.Id);
+            Check(await db.BusIssues.AsNoTracking().AnyAsync(i => i.Id == issue.Id && i.Kind == BusIssueKind.Stop && i.ReviewStartedAt != null),
+                "Report type and review state persisted");
             await controller.ResolveIssue(issue.Id);
             Check(!((List<BusIssue>)((ViewResult)await controller.Issues()).Model!).Any() &&
                 ((List<BusIssue>)((ViewResult)await controller.Issues(true)).Model!).Single().ResolvedAt.HasValue, "Resolve bus issue and retain history");
@@ -254,7 +260,7 @@ internal static class TransportationMigrationChecks
             scheduled.Status = TripStatus.Departed;
             await controller.SaveTrip(scheduled);
             Check(Saved() && await db.BusTrips.AnyAsync(t => t.Id == scheduled.Id && t.Status == TripStatus.Departed),
-                "Update in-transit status without writing simulation coordinates");
+                "Update trip status without overwriting the saved location");
             await using (var reopened = new ApplicationDbContext(options))
             {
                 Check(await reopened.BusStops.AnyAsync(s => s.Id == stop.Id && s.Latitude == 32.01 && s.Longitude == 36.02) &&
@@ -343,6 +349,6 @@ internal static class TransportationMigrationChecks
             Check(!db.Database.HasPendingModelChanges() && !(await db.Database.GetPendingMigrationsAsync()).Any(), "Migration snapshot matches current model and no migrations pending");
             Console.WriteLine($"All {checks} transportation migration checks passed on an isolated database.");
         }
-        finally { await db.Database.EnsureDeletedAsync(); }
+        finally { Console.WriteLine($"Isolated LocalDB retained: {database}"); }
     }
 }

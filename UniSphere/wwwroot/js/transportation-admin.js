@@ -221,6 +221,7 @@
         }
         function capture(point) {
             if (!placing) return;
+            field("locationConfirmed").value = "true";
             const coords = setCoordinates(field("DemoLatitude"), field("DemoLongitude"), point);
             if (marker) marker.setLatLng(coords);
             else marker = draftPin(fleetMap, coords, true, capture);

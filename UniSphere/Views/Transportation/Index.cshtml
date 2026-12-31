@@ -25,7 +25,7 @@
         points = new[] { new { lat = r.Latitude, lng = r.Longitude, ar = r.PickupAr, en = r.PickupEn } }
             .Concat(r.Stops.OrderBy(s => s.Sequence).Select(s => new { lat = s.Latitude, lng = s.Longitude, ar = s.Arabic, en = s.English })),
         trips = Model.Trips.Where(t => t.BusRouteId == r.Id).Select(t => new {
-            id = t.Id, returning = t.Direction == TripDirection.FromUniversity, bus = t.Bus!.Number, lat = t.Bus.DemoLatitude, lng = t.Bus.DemoLongitude,
+            id = t.Id, returning = t.Direction == TripDirection.FromUniversity, bus = t.Bus!.Number, updated = t.Bus.LocationUpdatedAt, lat = t.Bus.DemoLatitude, lng = t.Bus.DemoLongitude,
             departure = Time(t.Departure), arrival = Time(t.Arrival),
             minutes = (int)(t.Arrival - t.Departure).TotalMinutes, status = r.ServiceStatus == RouteServiceStatus.Maintenance ? "Maintenance" : t.Bus.Status == BusStatus.Available ? t.Status.ToString() : t.Bus.Status.ToString(),
             label = r.ServiceStatus == RouteServiceStatus.Maintenance ? L("المسار متوقف للصيانة", "Route under maintenance") : t.Bus.Status switch { BusStatus.Maintenance => L("متوقفة للصيانة", "Maintenance"),
@@ -35,7 +35,7 @@
 }
 <link rel="stylesheet" href="~/css/navigator.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/transportation.css" asp-append-version="true" />
-<div class="student-buses" dir="@(ar ? "rtl" : "ltr")">
+<div class="student-buses" data-locations="@Url.Action("Locations")" dir="@(ar ? "rtl" : "ltr")">
 <header class="bus-heading">
     <div>
         <small><a asp-controller="Home" asp-action="Index">@T["Home"]</a> / @T["Transportation"]</small>
@@ -96,16 +96,38 @@
             <h2>@L("محطات المسار وجدول التوقف","Stops and times") <span id="bus-stop-count"></span></h2>
             <ol id="bus-stops"></ol>
         </section>
+        <small id="location-date"></small>
+        <button class="btn btn-outline-primary btn-sm" id="closest-bus" type="button"><i class="bi bi-bus-front"></i> @L("أقرب باص إليّ","Nearest bus")</button>
+        <small id="closest-result" role="status"></small>
+        <button type="button" id="focus-bus" hidden class="btn btn-sm btn-outline-primary">@L("عرض الباص على الخريطة","Focus on bus")</button>
         <div class="bus-actions">
             <button type="button" id="bus-nearest"><i class="bi bi-crosshair"></i> @L("أقرب محطة إليّ","Nearest stop")</button>
             <button id="report-bus" type="button" disabled><i class="bi bi-flag"></i> @L("بلاغ عن الباص","Report bus issue")</button>
             <a asp-controller="LostAndFound" asp-action="Index"><i class="bi bi-search"></i> @L("المفقودات","Lost & found")</a>
         </div>
         <small id="issue-confirmed" role="status"></small>
+        @if (User.Identity?.IsAuthenticated != true)
+        {
+            <dialog id="bus-login">
+                <p>@L("سجّل الدخول لحفظ المفضلة أو إرسال بلاغ.","Sign in to save favorites or report an issue.")</p>
+                <form method="dialog" class="d-flex gap-2">
+                    <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Index","Transportation")" class="btn btn-primary">@L("تسجيل الدخول","Sign in")</a>
+                    <button class="btn btn-outline-secondary">@L("إلغاء","Cancel")</button>
+                </form>
+            </dialog>
+        }
         <dialog id="bus-issue" aria-labelledby="issue-title">
             <form asp-action="ReportIssue" method="post" id="issue-form">
                 <h2 id="issue-title">@L("الإبلاغ عن مشكلة بالباصات","Report a bus issue")</h2>
                 <strong id="issue-context"></strong>
+                <label for="issue-kind">@L("نوع المشكلة","Issue type")</label>
+                <select class="form-select" id="issue-kind" name="kind" required>
+                    <option value="Delay">@L("تأخر الباص","Delay")</option>
+                    <option value="Stop">@L("مشكلة في المحطة","Stop")</option>
+                    <option value="Schedule">@L("مشكلة في الموعد","Schedule")</option>
+                    <option value="Bus">@L("مشكلة في الباص","Bus")</option>
+                    <option value="Other">@L("أخرى","Other")</option>
+                </select>
                 <label for="issue-description">@L("وصف المشكلة","Describe the issue")</label>
                 <textarea class="form-control" rows="4" maxlength="1000" required id="issue-description" name="description" placeholder="@L("مثلاً، الباص لم يتوقف في المحطة المحددة.","For example, the bus missed the scheduled stop.")"></textarea>
                 <small>@L("سيصل البلاغ إلى إدارة النقل الجامعي. لا تكتب بيانات شخصية.","Your report goes to transportation staff. Leave out personal details.")</small>
@@ -131,32 +153,10 @@
         <div class="bus-caption"><div id="bus-offline" role="status"></div><div id="bus-source"></div></div>
     </section>
 </div>
-<details class="bus-playback">
-    <summary>@L("محاكاة حركة الباص", "Bus movement simulation")</summary>
-        <section id="bus-demo" class="bus-panel" aria-labelledby="demo-heading" hidden>
-            <div class="bus-toolbar">
-                <h3 id="demo-heading" class="h6 m-0">@L("محاكاة حركة الباص", "Bus movement simulation")</h3>
-                <small>@L("محاكاة مسرّعة ×٦٠", "60× simulation")</small>
-            </div>
-            <div class="demo-metrics">
-                <div>@L("الوصول المتوقع", "Estimated arrival")<bdi id="demo-eta"></bdi></div>
-                <div>@L("المتبقي", "Remaining")<bdi id="demo-left"></bdi></div>
-                <div>@L("آخر تحديث", "Last updated")<bdi id="demo-update"></bdi></div>
-            </div>
-            <progress id="demo-progress" max="1" value="0" aria-label="@L("تقدّم الرحلة", "Trip progress")"></progress>
-            <div class="bus-toolbar">
-                <button type="button" id="demo-start" class="btn btn-primary btn-sm">@L("بدء", "Start")</button>
-                <button type="button" id="demo-pause" class="btn btn-outline-primary btn-sm" disabled>@L("إيقاف مؤقت", "Pause")</button>
-                <button type="button" id="demo-reset" class="btn btn-outline-secondary btn-sm">@L("إعادة", "Reset")</button>
-                <small role="status" id="demo-state"></small>
-            </div>
-        </section>
-</details>
 </div>
 <script type="application/json" id="bus-data">@Html.Raw(JsonSerializer.Serialize(new { routes = data, gate, favorites = Model.FavoriteRouteIds }))</script>
 @section Scripts {
     <partial name="_Leaflet" />
     <script src="~/js/transportation-map.js" asp-append-version="true"></script>
-    <script src="~/js/bus-simulation.js" asp-append-version="true"></script>
     <script src="~/js/transportation.js" asp-append-version="true"></script>
 }

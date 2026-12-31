@@ -43,3 +43,11 @@ assert.equal(nextDeparture([route], 5, "08:00", false).offset, 2);
 console.log("PASS bilingual route search, region and favorites filters, operating days and next departure");
 
 assert.equal(nextDeparture([{...route, trips:[{status:"Scheduled",returning:true,departure:"16:15"}]}], 0, "08:00", true).time, "16:15");
+
+const { closestPoint } = busPath;
+const points = [{lat:null,lng:null},{lat:31,lng:35},{lat:32,lng:36}];
+assert.equal(closestPoint(points,32.01,36).point, points[2]);
+assert.ok(Math.abs(closestPoint(points,32.01,36).distance - 1112) < 1);
+assert.equal(closestPoint([],32,36),null);
+assert.equal(closestPoint([{lat:100,lng:36}],32,36),null);
+console.log("PASS nearest saved point, geographic distance and missing coordinates");

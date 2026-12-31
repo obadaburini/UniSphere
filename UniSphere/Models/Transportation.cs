@@ -10,6 +10,7 @@ public class Bus
     [EnumDataType(typeof(BusStatus))] public BusStatus Status { get; set; }
     [Range(-90, 90)] public double? DemoLatitude { get; set; }
     [Range(-180, 180)] public double? DemoLongitude { get; set; }
+    public DateTimeOffset? LocationUpdatedAt { get; set; }
     public List<BusRouteAssignment> RouteAssignments { get; set; } = [];
 }
 
@@ -93,6 +94,8 @@ public class BusTrip
 
 public record TransportSchedule(List<Bus> Buses, List<BusRoute> Routes, List<BusTrip> Trips);
 
+public enum BusIssueKind { Other, Delay, Stop, Schedule, Bus }
+
 public class BusIssue
 {
     public int Id { get; set; }
@@ -103,6 +106,9 @@ public class BusIssue
     public TimeOnly? Departure { get; set; }
     public TripDirection Direction { get; set; }
     [Required, MaxLength(1000)] public string Description { get; set; } = "";
+    public Guid? SubmissionId { get; set; }
+    public BusIssueKind Kind { get; set; }
+    public DateTimeOffset? ReviewStartedAt { get; set; }
     public DateTimeOffset SubmittedAt { get; set; }
     public DateTimeOffset? ResolvedAt { get; set; }
 }

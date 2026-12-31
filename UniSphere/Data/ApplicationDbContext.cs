@@ -43,6 +43,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IDataPro
     {
         base.OnModelCreating(builder);
         TransportationSeed.Configure(builder);
+        builder.Entity<BusIssue>().HasIndex(i => i.SubmissionId).IsUnique();
         builder.Entity<BusIssue>().HasOne(i => i.Route).WithMany().HasForeignKey(i => i.BusRouteId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<ImageCleanupJob>().Property(x => x.ImagePath).HasMaxLength(250);
         builder.Entity<ImageCleanupJob>().Property(x => x.UploadCompleted).HasDefaultValue(false);

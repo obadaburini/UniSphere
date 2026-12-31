@@ -54,7 +54,7 @@ body:has(.ta-dashboard) .site-main { padding-top:.8rem; }
 .ta-dashboard .transport-stats i { grid-row:span 2; font-size:1.2rem; color:#174eb3; background:#e7f0ff; border-radius:.5rem; padding:.5rem .65rem; }
 .ta-dashboard .transport-stats div:last-child i { color:#08766c; background:#daf7f1; }
 .ta-dashboard .transport-stats dd { font-size:1.35rem; }
-.ta-dashboard .transport-tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:.25rem; background:var(--surface-2); border:1px solid var(--border); padding:.25rem; border-radius:.65rem; margin-bottom:.9rem; }
+.ta-dashboard .transport-tabs { display:grid; grid-template-columns:repeat(5,1fr); gap:.25rem; background:var(--surface-2); border:1px solid var(--border); padding:.25rem; border-radius:.65rem; margin-bottom:.9rem; }
 .ta-dashboard .transport-tabs a { justify-content:center; border:0; border-radius:.45rem; padding:.55rem .15rem; }
 .ta-dashboard .transport-tabs a[aria-current=page] { background:#1d50bd; color:white; }
 .ta-dashboard .transport-tabs a:not([aria-current]):hover { background:var(--blue-soft); }

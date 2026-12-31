@@ -35,6 +35,15 @@ public class TransportationController(ApplicationDbContext db) : Controller
     }
 
     [HttpPost]
+    public async Task<IActionResult> ReviewIssue(int id)
+    {
+        if (!ModelState.IsValid || id < 1) return BadRequest();
+        await db.BusIssues.Where(i => i.Id == id && i.ResolvedAt == null && i.ReviewStartedAt == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(i => i.ReviewStartedAt, DateTimeOffset.UtcNow));
+        return RedirectToAction(nameof(Issues));
+    }
+
+    [HttpPost]
     public async Task<IActionResult> ResolveIssue(int id)
     {
         if (!ModelState.IsValid || id < 1) return BadRequest();
@@ -225,7 +234,7 @@ public class TransportationController(ApplicationDbContext db) : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> SaveBus([Bind("Id,Number,Capacity,Status,DemoLatitude,DemoLongitude")] Bus input, int? routeId = null)
+    public async Task<IActionResult> SaveBus([Bind("Id,Number,Capacity,Status,DemoLatitude,DemoLongitude")] Bus input, int? routeId = null, bool locationConfirmed = false)
     {
         input.Number = input.Number?.Trim() ?? "";
         if (!ModelState.IsValid || input.Id < 0 || input.Number.Length == 0 || !Enum.IsDefined(input.Status) ||
@@ -236,6 +245,9 @@ public class TransportationController(ApplicationDbContext db) : Controller
             return Invalid("fleet", 0);
         var bus = input.Id == 0 ? input : await db.Buses.FindAsync(input.Id);
         if (bus is null) return NotFound();
+        var changed = input.Id == 0 || bus.DemoLatitude != input.DemoLatitude || bus.DemoLongitude != input.DemoLongitude;
+        input.LocationUpdatedAt = input.DemoLatitude == null ? null :
+            changed || locationConfirmed ? DateTimeOffset.UtcNow : bus.LocationUpdatedAt;
         if (input.Id == 0) db.Buses.Add(bus);
         else db.Entry(bus).CurrentValues.SetValues(input);
         if (routeId is int selectedRoute)

@@ -59,7 +59,6 @@
 <header class="ta-head">
     <h1>@ViewData["Title"]</h1>
     <span>@L("بيانات تجريبية","Demo data")</span>
-    <a asp-action="Issues" class="btn btn-outline-primary btn-sm"><i class="bi bi-flag"></i> @L("بلاغات الباصات","Bus reports")</a>
     <a asp-area="" asp-controller="Transportation" asp-action="Index" asp-route-route="@selected?.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-eye"></i> @L("معاينة صفحة الطالب","Preview student page")</a>
 </header>
 <dl class="transport-stats">
@@ -73,6 +72,7 @@
     {
         <a asp-action="Index" asp-route-section="@id" asp-route-routeId="@selected?.Id" aria-current="@(section == id ? "page" : null)"><i class="bi bi-@icon" aria-hidden="true"></i> @label</a>
     }
+    <a asp-action="Issues"><i class="bi bi-flag"></i> @L("البلاغات","Reports")</a>
 </nav>
 @if (TempData["TransportSaved"] is bool saved)
 {
@@ -207,6 +207,7 @@
             {
                 <form method="post" asp-action="SaveBus" class="transport-controls" data-fleet-form="@bus.Id" hidden="@(bus.Id != 0)">
                     <input type="hidden" name="Id" value="@bus.Id" />
+                    <input type="hidden" name="locationConfirmed" value="false" />
                     <input type="hidden" name="DemoLatitude" value="@bus.DemoLatitude?.ToString(CultureInfo.InvariantCulture)" />
                     <input type="hidden" name="DemoLongitude" value="@bus.DemoLongitude?.ToString(CultureInfo.InvariantCulture)" />
                     <input type="hidden" name="__Invariant" value="DemoLatitude" />

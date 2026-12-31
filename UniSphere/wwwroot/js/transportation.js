@@ -31,7 +31,22 @@ function nextDeparture(routes, weekday, now, returning) {
     return null;
 }
 
-if (typeof module !== "undefined") module.exports = Object.assign(busPath, { routeMatches, nextDeparture });
+// Distances are in metres. User coordinates never leave the browser.
+function closestPoint(points, latitude, longitude) {
+    const rad = Math.PI / 180;
+    let best = null;
+    for (const point of points) {
+        if (!Number.isFinite(point.lat) || !Number.isFinite(point.lng) ||
+            Math.abs(point.lat) > 90 || Math.abs(point.lng) > 180 || (!point.lat && !point.lng)) continue;
+        const a = Math.sin((latitude - point.lat) * rad / 2) ** 2 +
+            Math.cos(latitude * rad) * Math.cos(point.lat * rad) * Math.sin((longitude - point.lng) * rad / 2) ** 2;
+        const distance = 12742000 * Math.asin(Math.sqrt(Math.min(1, a)));
+        if (!best || distance < best.distance) best = { point, distance };
+    }
+    return best;
+}
+
+if (typeof module !== "undefined") module.exports = Object.assign(busPath, { routeMatches, nextDeparture, closestPoint });
 else (() => {
     "use strict";
     const byId = id => document.getElementById(id);
@@ -66,7 +81,15 @@ else (() => {
         center.disabled = true;
         offline.textContent = text("تعذر تحميل الخريطة. تفاصيل المسار متاحة.", "Map unavailable. Route details are available.");
     }
-    const simulation = createBusSimulation(map, text);
+    const login = byId("bus-login");
+    function requestLogin() {
+        const link = login.querySelector("a");
+        const url = new URL(link.href);
+        url.searchParams.set("returnUrl", location.pathname + location.search);
+        link.href = url.href;
+        login.showModal();
+    }
+    if (login) onlyFavorites.onclick = event => { event.preventDefault(); requestLogin(); };
 
     function expand(on) {
         shell.classList.toggle("bus-expanded", on);
@@ -81,7 +104,7 @@ else (() => {
         map.stop();
         map.closePopup();
         const bounds = line.getBounds();
-        if (trip && valid(trip)) bounds.extend([trip.lat, trip.lng]);
+        if (marker) bounds.extend(marker.getLatLng());
         map.fitBounds(bounds, { paddingTopLeft: [36, 116], paddingBottomRight: [36, 85], maxZoom: 16, animate: false });
     }
 
@@ -146,6 +169,7 @@ else (() => {
     }
 
     favorite.onclick = async () => {
+        if (login) return requestLogin();
         const selected = route;
         if (!selected) return;
         const enabled = !saved.has(selected.id);
@@ -171,7 +195,10 @@ else (() => {
 
     const report = byId("report-bus"), dialog = byId("bus-issue"), issueForm = byId("issue-form");
     const cancel = byId("issue-cancel"), error = byId("issue-error"), confirmed = byId("issue-confirmed");
+    let submissionId;
     report.onclick = () => {
+        if (login) return requestLogin();
+        submissionId = crypto.randomUUID();
         if (!route) return;
         issueForm.reset();
         error.textContent = confirmed.textContent = "";
@@ -191,6 +218,7 @@ else (() => {
             return;
         }
         body.set("routeId", route.id);
+        body.set("submissionId", submissionId);
         body.set("direction", returning() ? "FromUniversity" : "ToUniversity");
         if (trip) body.set("tripId", trip.id);
         const submit = issueForm.querySelector('[type="submit"]');
@@ -215,8 +243,10 @@ else (() => {
         summary.replaceChildren();
         busLayer?.clearLayers();
         shell.classList.remove("has-demo-bus");
-        simulation.configure(null);
-        document.querySelector(".bus-playback").hidden = true;
+        byId("location-date").textContent = "";
+        closestResult.textContent = "";
+        focusBus.hidden = true;
+        marker = null;
         byId("bus-stops").querySelectorAll("time").forEach(time => time.remove());
         if (!trip && route && returning()) {
             summary.textContent = text("لا توجد رحلة عودة مسجّلة لهذا الخط.", "No return trip is configured for this route.");
@@ -224,6 +254,7 @@ else (() => {
         }
         if (!trip) {
             if (!route) summary.textContent = text("لا توجد مسارات مطابقة.", "No matching routes.");
+            else if (directionalTrips().length) summary.textContent = text("لا توجد رحلة متاحة لهذا الباص.","No available trip for this bus.");
             else summary.textContent = text("لا توجد مواعيد لهذا المسار.", "There are no scheduled times for this route.");
             return;
         }
@@ -252,21 +283,87 @@ else (() => {
             pair.append(caption, metric);
             summary.append(pair);
         }
-        if (map && valid(trip)) {
-            shell.classList.add("has-demo-bus");
-            // The configured demo point often coincides with the first stop.
-            const icon = TransportationMap.icon(true);
-            icon.options.iconAnchor = [17, 56];
-            icon.options.popupAnchor = [0, -54];
-            L.marker([trip.lat, trip.lng], { icon, zIndexOffset: 500,
-                title: text("موقع الباص التجريبي", "Demo bus location") })
-                .bindPopup(TransportationMap.popup("موقع الباص التجريبي " + trip.bus, "Demo bus location " + trip.bus))
-                .addTo(busLayer);
-        }
-        if (!["Cancelled", "Maintenance", "OutOfService"].includes(trip.status))
-            simulation.configure(path?.line, trip.minutes, start);
-        document.querySelector(".bus-playback").hidden = byId("bus-demo").hidden;
+        if (valid(trip)) showBus(trip);
     }
+
+    let marker;
+    const closest = byId("closest-bus"), closestResult = byId("closest-result"), focusBus = byId("focus-bus");
+    function locationLabel(point) {
+        const updated = Date.parse(point.updated);
+        const label = text("موقع تجريبي · ", "Demo location · ");
+        if (!Number.isFinite(updated)) return label + text("وقت التحديث غير معروف", "Update time unknown");
+        const date = new Intl.DateTimeFormat(document.documentElement.lang, {
+            dateStyle:"short", timeStyle:"short", timeZone:"Asia/Amman"
+        }).format(updated);
+        const stale = Date.now() - updated > 86400000;
+        return label + (stale ? text("موقع قديم · ", "Old location · ") : "") +
+            text("آخر تحديث ", "Last updated ") + date + text(" بتوقيت عمّان"," Amman time");
+    }
+
+    function showBus(point, highlighted = false) {
+        byId("location-date").textContent = point.bus + " · " + locationLabel(point);
+        if (!map) return;
+        busLayer.clearLayers();
+        shell.classList.add("has-demo-bus");
+        const icon = TransportationMap.icon(true);
+        icon.options.iconAnchor = [17, 56];
+        icon.options.popupAnchor = [0, -54];
+        const popup = document.createElement("span");
+        popup.textContent = byId("location-date").textContent;
+        marker = L.marker([point.lat,point.lng], { icon, zIndexOffset:500, title:popup.textContent })
+            .bindPopup(popup, {autoPan:false}).addTo(busLayer);
+        marker.getElement().classList.toggle("closest", highlighted);
+        focusBus.hidden = false;
+    }
+    focusBus.onclick = () => {
+        if (!marker) return;
+        if (window.matchMedia("(max-width:991px)").matches) shell.scrollIntoView({block:"center"});
+        if (position) map.off("moveend", position);
+        position = null;
+        map.stop();
+        map.panTo(marker.getLatLng(), {animate:!reduceMotion.matches, duration:0.35});
+        marker.openPopup();
+    };
+    closest.onclick = () => {
+        const fail = err => {
+            closest.disabled = false;
+            closestResult.textContent = err?.code === 1 ? text("لم تسمح بالوصول لموقعك.","Location permission denied.")
+                : text("تعذر تحديد موقعك. حاول مجددًا.","Location unavailable. Try again.");
+        };
+        if (!navigator.geolocation) return fail();
+        closest.disabled = true;
+        closestResult.textContent = text("جارٍ تحديد أقرب موقع محفوظ…","Finding nearest saved location…");
+        navigator.geolocation.getCurrentPosition(async ({coords}) => {
+            try {
+                const response = await fetch(document.querySelector(".student-buses").dataset.locations, {cache:"no-store"});
+                if (!response.ok) throw new Error();
+                const points = (await response.json()).filter(p => routes.some(r => r.id === p.routeId));
+                const best = closestPoint(points, coords.latitude, coords.longitude);
+                if (!best) {
+                    closestResult.textContent = text("لا تتوفر مواقع باصات محفوظة.","No saved bus locations available.");
+                    return;
+                }
+                const bus = best.point, target = routes.find(r => r.id === bus.routeId);
+                const match = target.trips.filter(t => t.bus === bus.bus && !["Cancelled","Arrived"].includes(t.status));
+                const selected = match.find(t => t.returning === returning()) || match[0];
+                onlyFavorites.checked = false;
+                search.value = region.value = "";
+                if (selected && selected.returning !== returning()) {
+                    direction.querySelector('[aria-pressed="false"]').click();
+                }
+                // A manually assigned bus can have no timetable. Never attach a different bus's trip.
+                selectRoute(target, selected || null);
+                showBus(bus, true);
+                const stop = closestPoint(path.stops, coords.latitude, coords.longitude)?.point;
+                const distance = (best.distance / 1000).toFixed(2);
+                closestResult.textContent = text("أقرب موقع محفوظ وليس موقعًا مباشرًا","Nearest saved position, not live") +
+                    " · " + target.name + " · " + bus.bus + " · ≈ " + distance + text(" كم"," km") +
+                    (stop ? text(" · أقرب محطة إليك: "," · Nearest stop to you: ") + text(stop.ar, stop.en) : "");
+            } catch {
+                closestResult.textContent = text("تعذر تحميل مواقع الباصات.","Could not load bus locations.");
+            } finally { closest.disabled = false; }
+        }, fail, {timeout:10000});
+    };
 
     const nearest = byId("bus-nearest"), result = byId("nearest-result");
     nearest.onclick = () => {
@@ -360,7 +457,7 @@ else (() => {
             url.searchParams.set("route", route.id);
             history.replaceState(history.state, "", url);
         }
-        trip = selectedTrip || (changed ? directionalTrips()[0] : trip);
+        trip = selectedTrip !== undefined ? selectedTrip : (changed ? directionalTrips()[0] : trip);
         toggle.textContent = item?.name || text("اختر مسارًا", "Choose a route");
         byId("bus-title").textContent = item ? [item.name, item.service].filter(Boolean).join(" · ") : text("لا يوجد مسار محدد", "No route selected");
         fillTrips();
@@ -382,6 +479,12 @@ else (() => {
             option.selected = item === trip;
             return option;
         }));
+        if (!trip && trips.length) {
+            const placeholder = new Option(text("اختر رحلة للخط","Choose a route trip"), "", true, true);
+            placeholder.disabled = true;
+            trips.prepend(placeholder);
+            trips.selectedIndex = 0;
+        }
         byId("bus-trip-field").hidden = trips.length < 2;
     }
 
@@ -433,8 +536,6 @@ else (() => {
             path.line = geometry.line;
             line.setLatLngs(path.line).setStyle({ dashArray: null });
             byId("bus-source").textContent = text("مسار تجريبي محفوظ من OSRM.", "Demo road route from OSRM.");
-            if (!byId("bus-demo").hidden && !byId("demo-start").disabled && !byId("demo-progress").value)
-                simulation.configure(path.line, trip.minutes, trip.departure);
         }
     }).catch(() => { /* The labeled approximate geometry is already visible. */ });
 })();

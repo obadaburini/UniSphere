@@ -66,7 +66,8 @@ internal static class UiRenderChecks
                 new Claim(ClaimTypes.Name, "campus.community.member@example.test"),
                 new Claim(ClaimTypes.Role, role)
             }, "UiRenderFixture"));
-            if (role == "Anonymous") http.User = new ClaimsPrincipal(new ClaimsIdentity());
+            if (role == "Guest") http.Request.Headers.Cookie = "UniSphere.Guest=1";
+            if (role is "Anonymous" or "Guest") http.User = new ClaimsPrincipal(new ClaimsIdentity());
             var route = new RouteData();
             route.Values["controller"] = controller;
             route.Values["action"] = action;
@@ -105,7 +106,7 @@ internal static class UiRenderChecks
                 System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName + "-" + fileName), html);
             var standalone = controller == "Account" && action is "Login" or "Register" or "ForgotPassword" or "ResendVerification" or "ResetPassword" or "AuthNotice" or "VerifyEmail" or "VerifyResetCode" or "AccessDenied" or "GuestSignInRequired";
             Check(standalone ? html.Contains("auth-workspace") && !html.Contains("site-header") : html.Contains("site-header"), "Shared layout renders: " + role + "/" + controller + "/" + action);
-            var expectedFooters = role == "Anonymous" && (standalone || controller is "Account" or "MicrosoftAccount") ? 0 : 1;
+            var expectedFooters = role == "Guest" || role == "Anonymous" && (standalone || controller is "Account" or "MicrosoftAccount") ? 0 : 1;
             Check(System.Text.RegularExpressions.Regex.Matches(html, "<footer class=\"site-footer home-footer\"").Count == expectedFooters, "Shared footer matches auth state: " + role + "/" + controller + "/" + action);
             return html;
         }
@@ -132,6 +133,13 @@ internal static class UiRenderChecks
                 var home = await Render("Student", "Home", "Index");
                 var card = home.Split("home-service-transport").Last().Split("</article>").First();
                 Check(home.Contains("home-service-transport") && card.Contains("href=\"/Transportation\"") && home.Contains("transport-link"), "Transportation card and navigation " + culture);
+                var guestHome = await Render("Guest", "Home", "Index");
+                var guestCard = guestHome.Split("home-service-transport").Last().Split("</article>").First();
+                Check(guestCard.Contains("href=\"/Transportation\"") && !guestCard.Contains("aria-haspopup"), "Guest home links directly to buses " + culture);
+                var visitor = await Render("Guest", "Transportation", "Index",
+                    new UniSphere.ViewModels.StudentTransportation(screenTrips.Select(t => t.BusRoute!).DistinctBy(r => r.Id).ToList(), screenTrips, []));
+                Check(visitor.Contains("bus-login") && visitor.Contains("transport-link") && visitor.Contains("closest-bus") &&
+                    !visitor.Contains("/Admin/Transportation"), "Guest read access and sign-in actions " + culture);
                 var page = await Render("Student", "Transportation", "Index",
                     new UniSphere.ViewModels.StudentTransportation(screenTrips.Select(t => t.BusRoute!).DistinctBy(r => r.Id).ToList(), screenTrips, []));
                 Check(page.Contains("bus-direction") && page.Contains("bus-data") && page.Contains("mobile-service-nav")

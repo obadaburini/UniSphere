@@ -24,13 +24,10 @@
 #bus-shell.bus-expanded { position:fixed; inset:0; z-index:1150; border-radius:0; }
 #bus-shell.bus-expanded #bus-map { height:100dvh; }
 #bus-map .leaflet-control-attribution { font-size:10px; max-width:70vw; }
-.transport-map-icon,#bus-map .demo-bus { display:grid; place-items:center; background:#5e49a4; color:white; border:2px solid white; border-radius:50%; font-size:1rem; box-shadow:0 2px 8px #10264260; }
-.transport-map-icon.transport-map-bus,#bus-map .demo-bus { background:#ffcf58; color:#162942; border-radius:.55rem; }
+.transport-map-icon { display:grid; place-items:center; background:#5e49a4; color:white; border:2px solid white; border-radius:50%; font-size:1rem; box-shadow:0 2px 8px #10264260; }
+.transport-map-icon.transport-map-bus { background:#ffcf58; color:#162942; border-radius:.55rem; }
 #bus-source,#bus-offline,#bus-feedback { color:var(--text-muted); }
 #bus-offline:empty,#bus-feedback:empty { display:none; }
-.demo-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; font-size:.82rem; }
-.demo-metrics bdi { display:block; font-weight:650; font-variant-numeric:tabular-nums; }
-#demo-progress { accent-color:#1674ed; width:100%; height:.6rem; margin-block:.65rem; }
 
 .student-buses { --route-blue:#1d5bd6; --ink:#0f294a; color:var(--ink); font-size:.91rem; }
 [data-theme=dark] .student-buses { --ink:var(--text); --route-blue:#90baff; }
@@ -84,7 +81,7 @@
 #bus-stops button:is(:hover,[aria-current]),.bus-actions > *:hover,.bus-tools .btn:hover,#bus-favorite:hover { background:var(--blue-soft); color:var(--route-blue); }
 .bus-actions { margin-top:auto; padding-top:.65rem; border-top:1px solid var(--border); gap:.35rem; }
 .bus-actions > * { flex:1 1 auto; text-decoration:none; text-align:center; font-size:.78rem; padding:.5rem .25rem; }
-#nearest-result:empty,.bus-playback:has(#bus-demo[hidden]),.bus-caption:not(:has(div:not(:empty))) { display:none; }
+#nearest-result:empty,.bus-caption:not(:has(div:not(:empty))) { display:none; }
 #bus-shell { position:relative; min-height:32rem; min-width:0; isolation:isolate; overflow:hidden; border-radius:.9rem; border:1px solid var(--border); }
 #bus-map { position:absolute; inset:0; isolation:isolate; background:var(--surface-2); }
 .bus-tools,.transport-legend,.bus-caption { position:absolute; z-index:1; box-shadow:0 2px 8px #0f294a1c; }
@@ -95,8 +92,6 @@
 #bus-map .bus-pin,#bus-map .transport-map-bus { display:grid; place-items:center; background:#234e98; color:white; font-weight:750; border:2px solid white; border-radius:50%; box-shadow:0 2px 6px #10264255; }
 #bus-map .transport-map-bus { background:#1d5bd6; outline:4px solid #14b8a655; }
 #bus-map .bus-pin.selected { outline:4px solid #14b8a655; z-index:1200!important; }
-.bus-playback { margin-block:1rem; }
-.bus-playback summary { color:var(--text-muted); margin-bottom:.5rem; }
 .student-buses :focus-visible { outline:2px solid var(--route-blue); outline-offset:-2px; }
 @media(max-width:1199px) {
     .transport-legend { top:56px; left:55px; font-size:.73rem; }
@@ -141,8 +136,11 @@ html:not([data-theme=dark]) .student-buses { --surface:#fff; --surface-2:#f5f8fc
 #bus-map .bus-pin { z-index:1000!important; }
 
 #issue-confirmed:empty,#issue-error:empty { display:none; }
-#bus-issue { width:min(28rem,94vw); margin:auto; padding:1.25rem; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:1rem; }
-#bus-issue::backdrop { background:#07172b99; }
+#bus-login,#bus-issue { width:min(28rem,94vw); margin:auto; padding:1.25rem; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:1rem; }
+#bus-login::backdrop,#bus-issue::backdrop { background:#07172b99; }
 #issue-form { display:grid; gap:.75rem; overflow-wrap:anywhere; }
 #issue-context { background:var(--blue-soft); color:var(--ink); padding:.65rem; border-radius:.5rem; }
 #issue-error { color:var(--danger,#be3349); }
+
+#closest-result:empty,#location-date:empty { display:none; }
+#bus-map .transport-map-bus.closest { background:#08786f; outline:4px solid #14b8a666; }

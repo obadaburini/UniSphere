@@ -4,8 +4,8 @@ const TransportationMap = {
             scrollWheelZoom: true,
             zoomDelta: 0.5,
             zoomSnap: 0.25,
-            wheelDebounceTime: 160,
-            wheelPxPerZoomLevel: 240,
+            wheelDebounceTime: 180,
+            wheelPxPerZoomLevel: 300,
             zoomControl: true
         }).setView(center, zoom);
         const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {

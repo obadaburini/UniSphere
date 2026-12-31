@@ -272,6 +272,9 @@ namespace UniSphere.Data.Migrations
                     b.Property<double?>("DemoLongitude")
                         .HasColumnType("float");
 
+                    b.Property<DateTimeOffset?>("LocationUpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("Number")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -372,6 +375,9 @@ namespace UniSphere.Data.Migrations
                     b.Property<int>("Direction")
                         .HasColumnType("int");
 
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
                     b.Property<string>("ReporterId")
                         .IsRequired()
                         .HasMaxLength(450)
@@ -380,12 +386,22 @@ namespace UniSphere.Data.Migrations
                     b.Property<DateTimeOffset?>("ResolvedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<DateTimeOffset?>("ReviewStartedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("SubmissionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset>("SubmittedAt")
                         .HasColumnType("datetimeoffset");
 
                     b.HasKey("Id");
 
                     b.HasIndex("BusRouteId");
+
+                    b.HasIndex("SubmissionId")
+                        .IsUnique()
+                        .HasFilter("[SubmissionId] IS NOT NULL");
 
                     b.ToTable("BusIssues");
                 });

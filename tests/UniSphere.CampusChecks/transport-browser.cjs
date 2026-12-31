@@ -47,7 +47,7 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
         let local;
         server = require("node:http").createServer((req,res)=>{
             const url = new URL(req.url,"http://localhost").pathname;
-            const page = /^\/(ar|en)-Student-(Home|Transportation)-Index\.html$/.test(url) ||
+            const page = /^\/(ar|en)-(Student|Guest)-(Home|Transportation)-Index\.html$/.test(url) ||
                 /^\/(ar|en)-TransportationAdmin-AdminTransportation-(Index|EditRoute|fleet|stops|trips)\.html$/.test(url);
             const file = page ? path.join(os.tmpdir(),"unisphere-ui-render",url.slice(1)) : path.resolve(publicRoot,"."+url);
             if ((!page && !file.startsWith(publicRoot+path.sep)) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
@@ -122,6 +122,7 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
                 get('issue-cancel').click();
                 return valid && !get('bus-issue').open;
             })()`), "Bus report targets transportation with selected trip and antiforgery token");
+            check(await evaluate("!document.getElementById('demo-start') && !!document.getElementById('closest-bus') && !!document.getElementById('location-date').textContent"), "Static demo location and update label");
             await screenshot("student-" + lang + "-" + width + "-" + theme);
             check(await evaluate(`(() => {
                 const get = id => document.getElementById(id);
@@ -155,12 +156,22 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
         await call("Page.reload");
         await delay(900);
         check(await evaluate("location.href === " + JSON.stringify(selectedUrl) + " && document.querySelector('#bus-schedule')?.textContent.includes('07:10')"), "Selection survives refresh");
+        await open("Guest-Transportation-Index", "ar", 390, "dark");
+        check(await evaluate(`(() => {
+            const get = id => document.getElementById(id);
+            get('bus-favorite').click();
+            const login = get('bus-login');
+            if (!login.open || !login.querySelector('a[href*="Login"]')) return false;
+            login.close();
+            get('report-bus').click();
+            return login.open && !get('bus-issue').open;
+        })()`), "Guest favorite and report prompt for login");
         await open("Student-Home-Index", "ar", 375, "light");
         check(await evaluate("!!document.querySelector('.home-service-transport') && !!document.querySelector('.mobile-service-nav a[href=\"/Transportation\"]')"), "Home keeps the mobile navigation entry");
 
         await open("TransportationAdmin-AdminTransportation-Index", "en", 1280, "light");
-        check(await evaluate("document.querySelectorAll('.transport-tabs a').length===4 && !document.getElementById('routes').hidden " +
-            "&& !document.getElementById('fleet') && document.getElementById('route-preview-map').classList.contains('leaflet-container')"), "Route preview and four admin tabs");
+        check(await evaluate("document.querySelectorAll('.transport-tabs a').length===5 && !document.getElementById('routes').hidden " +
+            "&& !document.getElementById('fleet') && document.getElementById('route-preview-map').classList.contains('leaflet-container')"), "Route preview and five admin tabs");
         await screenshot("admin-routes-en");
         await open("TransportationAdmin-AdminTransportation-stops", "ar", 1280, "light");
         check(await evaluate(`(() => {

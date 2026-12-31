@@ -28,9 +28,23 @@
             </strong>
             <small><bdi>@TimeZoneInfo.ConvertTime(issue.SubmittedAt,zone).ToString("yyyy-MM-dd HH:mm")</bdi></small>
         </div>
+        <div class="ta-row">
+            <strong>@(issue.Kind switch {
+                BusIssueKind.Delay => L("تأخر الباص","Delay"), BusIssueKind.Stop => L("مشكلة في المحطة","Stop"),
+                BusIssueKind.Schedule => L("مشكلة في الموعد","Schedule"), BusIssueKind.Bus => L("مشكلة في الباص","Bus"),
+                _ => L("أخرى","Other") })</strong>
+            <span>@(resolved ? L("تمت المعالجة","Resolved") : issue.ReviewStartedAt.HasValue ? L("قيد المراجعة","Under review") : L("جديد","New"))</span>
+        </div>
         <p class="text-break my-3">@issue.Description</p>
         @if (!resolved)
         {
+            @if (issue.ReviewStartedAt == null)
+            {
+                <form method="post" asp-action="ReviewIssue" class="mb-2">
+                    <input type="hidden" name="id" value="@issue.Id" />
+                    <button class="btn btn-outline-primary btn-sm">@L("بدء المراجعة","Start review")</button>
+                </form>
+            }
             <form method="post" asp-action="ResolveIssue">
                 <input type="hidden" name="id" value="@issue.Id" />
                 <button class="btn btn-outline-primary btn-sm">@L("تمت معالجة البلاغ","Mark resolved")</button>

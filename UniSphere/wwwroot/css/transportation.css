@@ -1,8 +1,3 @@
-.transport-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem; margin-block:1rem 1.5rem; }
-.transport-heading h1 { margin:0 0 .5rem; font-size:clamp(1.65rem, 3vw, 2.35rem); line-height:1.25; }
-.transport-heading p { display:flex; align-items:center; gap:.65rem; flex-wrap:wrap; margin:0; color:var(--text-muted); }
-.transport-demo-tag { padding:.25rem .65rem; border-radius:999px; background:var(--blue-soft); color:var(--text); font-size:.8rem; font-weight:650; }
-.bus-grid { display:grid; grid-template-columns:minmax(15.5rem, 23%) minmax(0, 1fr); gap:1.25rem; align-items:start; }
 .bus-panel,.bus-section { background:var(--surface); border:1px solid var(--border); border-radius:.9rem; padding:1rem; color:var(--text); min-width:0; }
 .bus-section { margin-block:1rem; }
 .transport-controls,.transport-field { display:grid; gap:.75rem; align-content:start; }
@@ -20,45 +15,134 @@
 .bus-toolbar :is(h2,h3) { overflow-wrap:anywhere; }
 .bus-next { border:1px solid var(--border); border-radius:.5rem; background:var(--surface-2); color:var(--text); padding:.55rem; text-align:start; font-size:.87rem; }
 .bus-next:not(:disabled):hover { text-decoration:underline; }
-.transport-schedule { display:flex; flex-wrap:wrap; align-items:start; gap:.5rem 1.5rem; padding:.75rem 1rem;
-    margin-bottom:.75rem; background:var(--surface); border:1px solid var(--border); border-radius:.7rem; }
-.transport-schedule:empty { display:none; }
-.transport-schedule div { display:grid; gap:.15rem; }
-.transport-schedule span { color:var(--text-muted); font-size:.8rem; }
-.transport-schedule bdi { font-weight:700; font-variant-numeric:tabular-nums; justify-self:start; }
 .bus-status { color:white; background:#555e70; }
 .status-Scheduled { background:#1555ac; }
 .status-Departed { background:#663ba6; }
 .status-Arrived { background:#087452; }
 .status-Delayed { background:#945007; }
 .status-Cancelled { background:#af2a40; }
-#pickup { min-width:0; }
-#bus-map { height:clamp(23rem,56vh,42rem); border-radius:.85rem; isolation:isolate; }
 #bus-shell.bus-expanded { position:fixed; inset:0; z-index:1150; border-radius:0; }
 #bus-shell.bus-expanded #bus-map { height:100dvh; }
 #bus-map .leaflet-control-attribution { font-size:10px; max-width:70vw; }
-.transport-legend { display:flex; flex-wrap:wrap; gap:.5rem 1rem; margin-block:.6rem; }
-.transport-legend span { display:inline-flex; align-items:center; gap:.32rem; font-size:.83rem; }
-.transport-legend span:nth-child(1) i { color:#137be8; }
-.transport-legend span:nth-child(2) i { color:#5e49a4; }
-.transport-legend span:nth-child(3) i { color:#9a6800; }
 .transport-map-icon,#bus-map .demo-bus { display:grid; place-items:center; background:#5e49a4; color:white; border:2px solid white; border-radius:50%; font-size:1rem; box-shadow:0 2px 8px #10264260; }
 .transport-map-icon.transport-map-bus,#bus-map .demo-bus { background:#ffcf58; color:#162942; border-radius:.55rem; }
-.transport-stops { margin-block:1rem; }
-.transport-stops summary { cursor:pointer; font-weight:650; }
-.transport-stops ol { padding-inline-start:1.5rem; margin:.5rem 0 0; }
-.transport-stops li + li { margin-top:.2rem; }
 #bus-source,#bus-offline,#bus-feedback { color:var(--text-muted); }
 #bus-offline:empty,#bus-feedback:empty { display:none; }
 .demo-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; font-size:.82rem; }
 .demo-metrics bdi { display:block; font-weight:650; font-variant-numeric:tabular-nums; }
 #demo-progress { accent-color:#1674ed; width:100%; height:.6rem; margin-block:.65rem; }
-@media (max-width:800px) {
-    .bus-grid { grid-template-columns:minmax(0,1fr); }
-    #bus-map { height:clamp(20rem,52vh,32rem); }
-    .bus-grid > .transport-controls { grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .bus-grid > .transport-controls > :has(.transport-picker),
-    .bus-grid > .transport-controls > #bus-feedback { grid-column:1/-1; }
-    .bus-grid .transport-check { align-self:end; min-height:2.65rem; }
-    .bus-grid #bus-favorite-form { align-self:center; }
+
+.student-buses { --route-blue:#1d5bd6; --ink:#0f294a; color:var(--ink); font-size:.91rem; }
+[data-theme=dark] .student-buses { --ink:var(--text); --route-blue:#90baff; }
+.bus-heading,.bus-choice,.bus-actions,.bus-tools,.bus-heading small { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; }
+.bus-heading { margin:.6rem 0 .9rem; }
+.bus-heading > div { margin-inline-end:auto; }
+.bus-heading h1 { font-size:clamp(1.35rem,2vw,1.85rem); font-weight:800; margin:.3rem 0 0; }
+.bus-heading small,.bus-heading a { color:var(--text-muted); }
+.bus-heading a:hover { color:var(--route-blue); }
+.bus-tag,#bus-favorite,.bus-actions > *,.bus-tools .btn,.bus-caption,.transport-legend {
+    border:1px solid var(--border); border-radius:.52rem; background:var(--surface); color:var(--ink);
+    padding:.45rem .7rem; font-size:.82rem; font-weight:600;
 }
+.bus-tag { background:var(--blue-soft); }
+.bus-tag::before { content:""; display:inline-block; width:.55rem; height:.55rem; border-radius:50%; margin-inline-end:.45rem; background:#0d9488; }
+#bus-favorite i { color:#b47707; }
+.bus-grid { display:grid; direction:ltr; grid-template-columns:minmax(0, 1fr) minmax(22rem,34%); gap:1rem; }
+.student-buses[dir=rtl] .bus-grid > * { direction:rtl; }
+.bus-grid > * { box-shadow:0 3px 12px #0f294a0d; }
+.transport-controls { grid-column:2; grid-row:1; gap:.48rem; padding:.85rem; display:flex; flex-direction:column; }
+.bus-choice { justify-content:space-between; }
+.transport-check { font-size:.81rem; cursor:pointer; }
+.transport-check input { accent-color:#1d5bd6; }
+#bus-route-toggle { font-weight:700; border-color:var(--route-blue); font-size:.95rem; white-space:normal; overflow-wrap:anywhere; }
+.transport-picker-menu .transport-field,#bus-trip-field { display:flex; align-items:center; }
+.transport-picker-menu .transport-field { margin-top:.5rem; }
+.transport-field .form-select { flex:1; font-size:.88rem; }
+.transport-route-options { max-height:min(16rem,36vh); overflow:auto; }
+.transport-route-options button { overflow-wrap:anywhere; }
+#bus-direction { display:grid; grid-template-columns:1fr 1fr; padding:3px; background:var(--surface-2); border-radius:.6rem; border:1px solid var(--border); }
+#bus-direction button { color:var(--text); background:none; font-weight:650; font-size:.86rem; padding:.48rem .2rem; border:none; border-radius:.42rem; }
+#bus-direction button[aria-pressed=true] { background:#1d5bd6; color:white; }
+.student-buses h2 { font-size:1rem; font-weight:750; margin:0; line-height:1.5; overflow-wrap:anywhere; }
+.bus-next { padding:.25rem 0; border:0; background:none; color:var(--route-blue); font-weight:600; }
+.bus-details { border:1px solid var(--border); border-radius:.65rem; overflow:hidden; }
+.bus-details h2 { background:var(--surface-2); padding:.55rem .8rem; border-bottom:1px solid var(--border); }
+#bus-schedule { padding:.55rem .75rem; display:grid; grid-template-columns:1fr 1fr; gap:.35rem .85rem; }
+#bus-schedule:not(:has(div)) { display:block; }
+#bus-schedule div:first-child { grid-column:1/-1; }
+#bus-schedule div { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+#bus-schedule span { color:var(--text-muted); }
+#bus-schedule bdi,time,.bus-next { font-variant-numeric:tabular-nums; font-weight:650; overflow-wrap:anywhere; }
+#bus-stop-count { color:var(--route-blue); margin-inline-start:.35rem; }
+#bus-stops { position:relative; list-style:none; margin:.4rem 0 0; padding:0; max-height:11rem; overflow:auto; counter-reset:station; }
+#bus-stops li { position:relative; counter-increment:station; }
+#bus-stops li:not(:last-child)::after { content:""; position:absolute; inset-inline-start:1rem; top:50%; height:100%; width:2px; background:#85a6e1; pointer-events:none; }
+#bus-stops button { display:flex; align-items:center; gap:.5rem; text-align:start; width:100%; color:var(--ink); border:0; background:none; padding:.4rem; border-radius:.45rem; font-size:.86rem; overflow-wrap:anywhere; }
+#bus-stops button::before { content:counter(station); position:relative; z-index:1; background:#234e98; color:white; border-radius:50%; flex:0 0 1.35rem; line-height:1.35rem; text-align:center; font-size:.76rem; }
+#bus-stops time { margin-inline-start:auto; direction:ltr; }
+#bus-stops button[aria-current]::before,#bus-map .bus-pin.selected { background:#08786f; }
+#bus-stops button:is(:hover,[aria-current]),.bus-actions > *:hover,.bus-tools .btn:hover,#bus-favorite:hover { background:var(--blue-soft); color:var(--route-blue); }
+.bus-actions { margin-top:auto; padding-top:.65rem; border-top:1px solid var(--border); gap:.35rem; }
+.bus-actions > * { flex:1 1 auto; text-decoration:none; text-align:center; font-size:.78rem; padding:.5rem .25rem; }
+#nearest-result:empty,.bus-playback:has(#bus-demo[hidden]),.bus-caption:not(:has(div:not(:empty))) { display:none; }
+#bus-shell { position:relative; min-height:32rem; min-width:0; isolation:isolate; overflow:hidden; border-radius:.9rem; border:1px solid var(--border); }
+#bus-map { position:absolute; inset:0; isolation:isolate; background:var(--surface-2); }
+.bus-tools,.transport-legend,.bus-caption { position:absolute; z-index:1; box-shadow:0 2px 8px #0f294a1c; }
+.bus-tools { top:12px; right:12px; gap:.3rem; }
+.transport-legend { top:12px; left:58px; display:grid; gap:.2rem; pointer-events:none; }
+.transport-legend i,.bus-actions i { color:var(--route-blue); }
+.bus-caption { bottom:26px; right:12px; max-width:88%; pointer-events:none; }
+#bus-map .bus-pin,#bus-map .transport-map-bus { display:grid; place-items:center; background:#234e98; color:white; font-weight:750; border:2px solid white; border-radius:50%; box-shadow:0 2px 6px #10264255; }
+#bus-map .transport-map-bus { background:#1d5bd6; outline:4px solid #14b8a655; }
+#bus-map .bus-pin.selected { outline:4px solid #14b8a655; z-index:1200!important; }
+.bus-playback { margin-block:1rem; }
+.bus-playback summary { color:var(--text-muted); margin-bottom:.5rem; }
+.student-buses :focus-visible { outline:2px solid var(--route-blue); outline-offset:-2px; }
+@media(max-width:1199px) {
+    .transport-legend { top:56px; left:55px; font-size:.73rem; }
+}
+@media(max-width:991px) {
+    .bus-grid { grid-template-columns:minmax(0,1fr); }
+    .transport-controls { grid-column:1; }
+    #bus-shell { min-height:clamp(21rem,50dvh,32rem); }
+    .transport-legend { display:none; }
+    .bus-tools .btn { font-size:.74rem; padding:.45rem; }
+    .bus-heading > div { width:100%; }
+    .bus-heading { gap:.45rem; }
+    .transport-controls { padding:.8rem; }
+}
+
+body:has(.student-buses) .site-main { padding-top:.5rem; }
+html:not([data-theme=dark]) body:has(.student-buses) { background:#f6f8fc; }
+html:not([data-theme=dark]) .student-buses { --surface:#fff; --surface-2:#f5f8fc; --border:#dbe3ef; }
+@media(max-width:991px) {
+    .bus-grid { gap:.65rem; }
+    .bus-grid .transport-controls { display:contents; }
+    .bus-grid .transport-controls > * { grid-column:1; }
+    #bus-shell { grid-row:4; }
+    .bus-details,.bus-stations { background:var(--surface); padding:.65rem; border:1px solid var(--border); border-radius:.65rem; }
+    .bus-details { padding:0; }
+    #bus-stops button { min-height:44px; }
+    .bus-actions { padding-bottom:.6rem; }
+}
+@media(max-width:440px) {
+    #bus-schedule div:not(:first-child) { flex-direction:column; align-items:start; gap:.1rem; }
+    .bus-tools .btn span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+}
+
+#bus-shell:not(.has-demo-bus) .transport-legend span:last-child { display:none; }
+@media(max-width:991px) {
+    #bus-shell.has-demo-bus .transport-legend { display:block; top:auto; left:8px; bottom:24px; font-size:.7rem; padding:.25rem .45rem; }
+    #bus-shell .transport-legend span:not(:last-child) { display:none; }
+    .bus-caption { font-size:.7rem; padding:.25rem .45rem; bottom:55px; }
+}
+
+#bus-map .transport-map-bus::after { content:""; position:absolute; top:100%; left:calc(50% - 1px); width:2px; height:24px; background:#1d5bd6; z-index:-1; pointer-events:none; }
+#bus-map .bus-pin { z-index:1000!important; }
+
+#issue-confirmed:empty,#issue-error:empty { display:none; }
+#bus-issue { width:min(28rem,94vw); margin:auto; padding:1.25rem; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:1rem; }
+#bus-issue::backdrop { background:#07172b99; }
+#issue-form { display:grid; gap:.75rem; overflow-wrap:anywhere; }
+#issue-context { background:var(--blue-soft); color:var(--ink); padding:.65rem; border-radius:.5rem; }
+#issue-error { color:var(--danger,#be3349); }

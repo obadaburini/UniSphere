@@ -26,6 +26,9 @@ public class BusStop
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired, Range(-180, 180)] public double Longitude { get; set; }
 }
 
+public enum RouteServiceStatus { Running, Delayed, Maintenance }
+public enum TripDirection { ToUniversity, FromUniversity }
+
 public class BusRoute
 {
     public int Id { get; set; }
@@ -39,6 +42,7 @@ public class BusRoute
     public List<BusRouteAssignment> BusAssignments { get; set; } = [];
     public RouteOperatingDays OperatingDays { get; set; } = RouteOperatingDays.SundayTuesdayThursday;
     public List<RouteDeparture> Departures { get; set; } = [];
+    [EnumDataType(typeof(RouteServiceStatus))] public RouteServiceStatus ServiceStatus { get; set; }
     public bool IsActive { get; set; } = true;
     [EnumDataType(typeof(TransportArea))] public TransportArea Area { get; set; }
 }
@@ -83,7 +87,22 @@ public class BusTrip
     public BusRoute? BusRoute { get; set; }
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] public TimeOnly Departure { get; set; }
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] public TimeOnly Arrival { get; set; }
+    [EnumDataType(typeof(TripDirection))] public TripDirection Direction { get; set; }
     [EnumDataType(typeof(TripStatus))] public TripStatus Status { get; set; }
 }
 
 public record TransportSchedule(List<Bus> Buses, List<BusRoute> Routes, List<BusTrip> Trips);
+
+public class BusIssue
+{
+    public int Id { get; set; }
+    [MaxLength(450)] public string ReporterId { get; set; } = "";
+    public int BusRouteId { get; set; }
+    public BusRoute Route { get; set; } = null!;
+    [MaxLength(32)] public string? BusNumber { get; set; }
+    public TimeOnly? Departure { get; set; }
+    public TripDirection Direction { get; set; }
+    [Required, MaxLength(1000)] public string Description { get; set; } = "";
+    public DateTimeOffset SubmittedAt { get; set; }
+    public DateTimeOffset? ResolvedAt { get; set; }
+}

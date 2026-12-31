@@ -132,18 +132,26 @@ internal static class UiRenderChecks
                 var home = await Render("Student", "Home", "Index");
                 var card = home.Split("home-service-transport").Last().Split("</article>").First();
                 Check(home.Contains("home-service-transport") && card.Contains("href=\"/Transportation\"") && home.Contains("transport-link"), "Transportation card and navigation " + culture);
-                var page = await Render("Student", "Transportation", "Index", screenTrips);
+                var page = await Render("Student", "Transportation", "Index",
+                    new UniSphere.ViewModels.StudentTransportation(screenTrips.Select(t => t.BusRoute!).DistinctBy(r => r.Id).ToList(), screenTrips, []));
                 Check(page.Contains("bus-direction") && page.Contains("bus-data") && page.Contains("mobile-service-nav")
                     && page.Contains("nav-link active"), "Transportation controls and navigation " + culture);
                 Check(page.Contains("07:10") && page.Contains("08:10") && page.Contains("31.871") &&
                     !page.Contains("/Admin/Transportation"), "Student timetable and coordinates " + culture);
+                if (route.Stops.Count == 1)
+                    route.Stops.Add(new BusStop { Id = 12, BusRouteId = 1, Sequence = 2, Arabic = "المكتبة", English = "Library", Latitude = 31.94, Longitude = 36.08 });
                 var panel = await Render("TransportationAdmin", "Transportation", "Index", data, "Admin");
                 Check(panel.Contains("transport-tabs") && panel.Contains("CreateRoute") && panel.Contains("EditRoute") &&
-                    panel.Contains("SaveBus") && panel.Contains("SaveTrip") && panel.Contains("__RequestVerificationToken"), "Protected tabs and transport forms " + culture);
-                Check(panel.Contains("stop-route-select") && panel.Contains("<dd>2</dd>"),
+                    !panel.Contains("SaveBus") && !panel.Contains("SaveTrip") && panel.Contains("__RequestVerificationToken"), "Protected tabs and transport forms " + culture);
+                Check(panel.Contains("route-search") && panel.Contains("<dd>3</dd>"),
                     "Dashboard counts the primary pickup exactly once " + culture);
                 foreach (var section in new[] { "fleet", "stops", "trips" })
-                    await Render("TransportationAdmin", "Transportation", "Index", data, "Admin", artifact: section, transportSection: section);
+                {
+                    var tab = await Render("TransportationAdmin", "Transportation", "Index", data, "Admin", artifact: section, transportSection: section);
+                    var action = section switch { "fleet" => "SaveBus", "stops" => "SaveStop", _ => "SaveTrip" };
+                    Check(tab.Contains(action) && tab.Contains("__RequestVerificationToken"), "Protected " + section + " tab " + culture);
+                }
+                route.Stops.RemoveAll(stop => stop.Id == 12);
                 var editor = await Render("TransportationAdmin", "Transportation", "EditRoute", route, "Admin");
                 var decodedEditor = System.Net.WebUtility.HtmlDecode(editor);
                 Check(editor.Contains("route-pickup-map") && editor.Contains("SavePickupPoint") && editor.Contains("AddBusToRoute") &&

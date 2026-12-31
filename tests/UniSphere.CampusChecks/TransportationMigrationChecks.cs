@@ -91,6 +91,7 @@ internal static class TransportationMigrationChecks
             Check(await db.BusStops.CountAsync() == 7 && !await db.BusStops.AnyAsync(s => s.BusRouteId == 1)
                 && await db.BusRoutes.AnyAsync(r => r.Id == 1 && r.Latitude == 31.888), "Preserve relocated pickup on upgrade");
             var admin = typeof(UniSphere.Areas.Admin.Controllers.TransportationController);
+            Check(Attribute.IsDefined(admin, typeof(AutoValidateAntiforgeryTokenAttribute)), "Admin writes require antiforgery validation");
             var policy = admin.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true)
                 .Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>().Single();
             var requirement = new Microsoft.AspNetCore.Authorization.Infrastructure.RolesAuthorizationRequirement(policy.Roles!.Split(','));
@@ -151,6 +152,15 @@ internal static class TransportationMigrationChecks
                 Latitude = 32.01, Longitude = 36.02 };
             await controller.SaveStop(stop);
             Check(Saved() && stop.Id > 0, "Admin adds a stop through the legacy stop form");
+            var extra = new BusStop { BusRouteId = route.Id, Arabic = "ثانية", English = "Second", Sequence = 2, Latitude = 32.3, Longitude = 36.1 };
+            await controller.SaveStop(extra);
+            Check(await controller.ReorderStops(route.Id, [stop.Id, stop.Id]) is BadRequestResult &&
+                await controller.ReorderStops(route.Id, [stop.Id]) is BadRequestResult, "Reject duplicate or incomplete orders");
+            await controller.ReorderStops(route.Id, [extra.Id, stop.Id]);
+            Check(await db.BusStops.AsNoTracking().AnyAsync(s => s.Id == extra.Id && s.Sequence == 1) &&
+                await db.BusStops.AsNoTracking().AnyAsync(s => s.Id == stop.Id && s.Sequence == 2), "Persist stop order atomically");
+            await controller.ReorderStops(route.Id, [stop.Id, extra.Id]);
+            await controller.DeletePickupPoint(extra.Id);
             await controller.AddBusToRoute(route.Id, "CHECK");
             var assignment = await db.BusRouteAssignments.SingleAsync(a => a.BusRouteId == route.Id && a.BusId == bus.Id);
             Check(Saved() && assignment.IsManual, "Assign an existing bus to a route manually");
@@ -208,17 +218,38 @@ internal static class TransportationMigrationChecks
             };
             student.HttpContext.User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
                 [new(System.Security.Claims.ClaimTypes.NameIdentifier, user.Id)], "test"));
+            var back = new BusTrip { BusRouteId = route.Id, BusId = bus.Id, Departure = new(16,0), Arrival = new(17,0), Direction = TripDirection.FromUniversity };
+            await controller.SaveTrip(back);
+            Check(Saved() && ((ViewResult)await student.Index()).Model is UniSphere.ViewModels.StudentTransportation dashboard &&
+                dashboard.Trips.Any(t => t.Id == back.Id && t.Direction == TripDirection.FromUniversity && t.Bus!.DemoLatitude == 32.04), "Student reads saved return trip and bus position");
+            await controller.SaveTrip(new BusTrip { BusRouteId = route.Id, BusId = bus.Id, Departure = new(16,30), Arrival = new(17,30) });
+            Check(!Saved(), "Prevent conflicting schedules");
+            Check(await student.ReportIssue(route.Id, back.Id, TripDirection.ToUniversity, "Mismatch") is BadRequestResult &&
+                await student.ReportIssue(route.Id, back.Id, back.Direction, "  ") is BadRequestResult, "Reject wrong trip direction and empty reports");
+            Check(await student.ReportIssue(route.Id, back.Id, back.Direction, " Missed stop ") is JsonResult, "Student submits bus issue");
+            var inbox = (List<BusIssue>)((ViewResult)await controller.Issues()).Model!;
+            var issue = inbox.Single();
+            Check(issue.ReporterId == user.Id && issue.BusNumber == bus.Number && issue.Route.Id == route.Id &&
+                issue.Description == "Missed stop" && issue.Departure == back.Departure, "Admin sees correct trip and session-bound issue");
+            await controller.ResolveIssue(issue.Id);
+            Check(!((List<BusIssue>)((ViewResult)await controller.Issues()).Model!).Any() &&
+                ((List<BusIssue>)((ViewResult)await controller.Issues(true)).Model!).Single().ResolvedAt.HasValue, "Resolve bus issue and retain history");
+            await db.BusIssues.ExecuteDeleteAsync();
+            db.BusTrips.Remove(back);
+            await db.SaveChangesAsync();
             await student.Favorite(route.Id, true);
             await student.Favorite(route.Id, true);
             Check(await db.Set<FavoriteBusRoute>().CountAsync(f => f.UserId == user.Id && f.BusRouteId == route.Id) == 1,
                 "Saving a favorite twice keeps a single per-account entry");
+            Check(((ViewResult)await student.Index()).Model is UniSphere.ViewModels.StudentTransportation page &&
+                page.FavoriteRouteIds.Contains(route.Id), "Student favorites reload from SQL");
             await student.Favorite(route.Id, false);
             Check(!await db.Set<FavoriteBusRoute>().AnyAsync(f => f.UserId == user.Id && f.BusRouteId == route.Id),
                 "Removing a favorite persists");
             await controller.SaveRouteInfo(new BusRoute { Id = route.Id, Arabic = route.Arabic, English = route.English,
                 PickupAr = route.PickupAr, PickupEn = route.PickupEn, Latitude = route.Latitude, Longitude = route.Longitude, IsActive = false });
-            Check(Saved() && ((ViewResult)await student.Index()).Model is List<BusTrip> visible &&
-                visible.All(t => t.BusRouteId != route.Id), "Disabled routes and their schedules are hidden from students");
+            Check(Saved() && ((ViewResult)await student.Index()).Model is UniSphere.ViewModels.StudentTransportation visible &&
+                visible.Routes.All(r => r.Id != route.Id) && visible.Trips.All(t => t.BusRouteId != route.Id), "Disabled routes and their schedules are hidden from students");
             db.ChangeTracker.Clear();
             scheduled.Status = TripStatus.Departed;
             await controller.SaveTrip(scheduled);

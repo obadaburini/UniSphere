@@ -1,0 +1,44 @@
+@model List<UniSphere.Models.BusIssue>
+@using UniSphere.Models
+@{
+    var ar = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string L(string arabic, string english) => ar ? arabic : english;
+    var resolved = (bool)ViewBag.Resolved;
+    var current = (int)ViewBag.PageNumber;
+    var zone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman");
+    ViewData["Title"] = L("بلاغات الباصات", "Bus reports");
+    ViewData["HasBackLink"] = true;
+}
+<link rel="stylesheet" href="~/css/transportation-admin.css" asp-append-version="true" />
+<header class="ta-head">
+    <h1>@ViewData["Title"]</h1>
+    <a asp-action="Index">@L("إدارة النقل الجامعي","Transportation management")</a>
+</header>
+<nav class="transport-tabs">
+    <a asp-action="Issues" aria-current="@(!resolved ? "page" : null)">@L("مفتوحة","Open")</a>
+    <a asp-action="Issues" asp-route-resolved="true" aria-current="@(resolved ? "page" : null)">@L("تمت المعالجة","Resolved")</a>
+</nav>
+@if (!Model.Any()) { <p class="transport-empty mt-3">@L("لا توجد بلاغات هنا.","No reports here.")</p> }
+@foreach (var issue in Model.Take(20))
+{
+    <article class="transport-disclosure">
+        <div class="ta-row">
+            <strong>#@issue.Id · @L(issue.Route.Arabic,issue.Route.English) · @(issue.Direction == TripDirection.ToUniversity ? L("ذهاب","Inbound") : L("عودة","Return"))
+                @if (issue.BusNumber != null) { <bdi>@issue.BusNumber · @issue.Departure?.ToString("HH:mm")</bdi> }
+            </strong>
+            <small><bdi>@TimeZoneInfo.ConvertTime(issue.SubmittedAt,zone).ToString("yyyy-MM-dd HH:mm")</bdi></small>
+        </div>
+        <p class="text-break my-3">@issue.Description</p>
+        @if (!resolved)
+        {
+            <form method="post" asp-action="ResolveIssue">
+                <input type="hidden" name="id" value="@issue.Id" />
+                <button class="btn btn-outline-primary btn-sm">@L("تمت معالجة البلاغ","Mark resolved")</button>
+            </form>
+        }
+    </article>
+}
+<div class="ta-row mt-3">
+    @if (current > 1) { <a asp-action="Issues" asp-route-page="@(current-1)" asp-route-resolved="@resolved">@L("السابق","Previous")</a> }
+    @if (Model.Count > 20) { <a asp-action="Issues" asp-route-page="@(current+1)" asp-route-resolved="@resolved">@L("التالي","Next")</a> }
+</div>

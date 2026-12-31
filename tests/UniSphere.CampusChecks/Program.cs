@@ -212,7 +212,8 @@ if (args.Contains("--database") || isolatedDatabase != null)
         Check((await users.ConfirmEmailAsync(student, await users.GenerateEmailConfirmationTokenAsync(student))).Succeeded, "Student email confirmed before login");
         Check(await account.Logout() is RedirectToActionResult, "Existing logout succeeds");
         Check(await account.Login(new UniSphere.ViewModels.Account.LoginViewModel { Identifier = email, Password = password }, "/") is LocalRedirectResult, "Existing Student login succeeds");
-        var dashboard = new UniSphere.Areas.Admin.Controllers.DashboardController(db);
+        var dashboard = new UniSphere.Areas.Admin.Controllers.DashboardController(db)
+        { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
         var dashboardModel = (UniSphere.ViewModels.Admin.AdminDashboardViewModel)((ViewResult)await dashboard.Index()).Model!;
         Check(dashboardModel.TotalBuildings > 0 && dashboardModel.ActiveBuildings > 0, "Admin dashboard loads Campus counts");
         Check(await db.Users.CountAsync() >= 0, "Identity table queries successfully after module removal");

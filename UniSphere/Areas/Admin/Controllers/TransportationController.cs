@@ -10,14 +10,37 @@ namespace UniSphere.Areas.Admin.Controllers;
 [Area("Admin"), Authorize(Roles = RoleNames.TransportationAccess), AutoValidateAntiforgeryToken]
 public class TransportationController(ApplicationDbContext db) : Controller
 {
-    public async Task<IActionResult> Index(string? section)
+    public async Task<IActionResult> Index(string? section, int? routeId = null, int? busId = null)
     {
-        ViewBag.Section = section ?? TempData["TransportSection"] as string ?? "routes";
+        ViewBag.RouteId = routeId;
+        ViewBag.BusId = busId;
+        ViewBag.Section = section ?? "routes";
         return View(new TransportSchedule(
             await db.Buses.OrderBy(x => x.Number).ToListAsync(),
             await db.BusRoutes.AsSplitQuery().Include(r => r.Stops.OrderBy(s => s.Sequence)).Include(r => r.BusAssignments).ThenInclude(a => a.Bus)
                 .Include(r => r.Departures.OrderBy(d => d.DepartureTime)).OrderBy(x => x.English).ToListAsync(),
             await db.BusTrips.OrderBy(x => x.Departure).ToListAsync()));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Issues(bool resolved = false, int page = 1)
+    {
+        if (page is < 1 or > 1000000) return BadRequest();
+        ViewBag.Resolved = resolved;
+        ViewBag.PageNumber = page;
+        var issues = await db.BusIssues.AsNoTracking().Include(i => i.Route)
+            .Where(i => i.ResolvedAt.HasValue == resolved)
+            .OrderByDescending(i => i.Id).Skip((page - 1) * 20).Take(21).ToListAsync();
+        return View(issues);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ResolveIssue(int id)
+    {
+        if (!ModelState.IsValid || id < 1) return BadRequest();
+        await db.BusIssues.Where(i => i.Id == id && i.ResolvedAt == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(i => i.ResolvedAt, DateTimeOffset.UtcNow));
+        return RedirectToAction(nameof(Issues));
     }
 
     public async Task<IActionResult> EditRoute(int id)
@@ -48,7 +71,7 @@ public class TransportationController(ApplicationDbContext db) : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> SaveRouteInfo([Bind("Id,Arabic,English,PickupAr,PickupEn,Latitude,Longitude,Area,IsActive")] BusRoute input)
+    public async Task<IActionResult> SaveRouteInfo([Bind("Id,Arabic,English,PickupAr,PickupEn,Latitude,Longitude,Area,ServiceStatus,IsActive")] BusRoute input)
     {
         if (!ModelState.IsValid || input.Id <= 0 || string.IsNullOrWhiteSpace(input.Arabic) ||
             string.IsNullOrWhiteSpace(input.English) || string.IsNullOrWhiteSpace(input.PickupAr) ||
@@ -62,6 +85,7 @@ public class TransportationController(ApplicationDbContext db) : Controller
         route.Latitude = input.Latitude; route.Longitude = input.Longitude;
         route.Area = input.Area;
         route.IsActive = input.IsActive;
+        route.ServiceStatus = input.ServiceStatus;
         await db.SaveChangesAsync();
         return Finish(true, "routes", route.Id);
     }
@@ -92,6 +116,25 @@ public class TransportationController(ApplicationDbContext db) : Controller
         try { await db.SaveChangesAsync(); }
         catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex)) { return Invalid("routes", input.BusRouteId); }
         return Finish(true, "routes", input.BusRouteId);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ReorderStops(int routeId, int[] stopIds)
+    {
+        if (!ModelState.IsValid || routeId < 1 || stopIds is not { Length: > 0 and <= 999 } ||
+            stopIds.Distinct().Count() != stopIds.Length) return BadRequest();
+
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var stops = await db.BusStops.Where(s => s.BusRouteId == routeId).ToDictionaryAsync(s => s.Id);
+        if (stops.Count != stopIds.Length || !stopIds.All(stops.ContainsKey)) return BadRequest();
+
+        // Vacate the unique (route, sequence) slots before assigning the new order.
+        foreach (var stop in stops.Values) stop.Sequence = -stop.Id;
+        await db.SaveChangesAsync();
+        for (var i = 0; i < stopIds.Length; i++) stops[stopIds[i]].Sequence = i + 1;
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return Finish(true, "stops", routeId);
     }
 
     [HttpPost]
@@ -136,13 +179,20 @@ public class TransportationController(ApplicationDbContext db) : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> SaveOperatingDays(int routeId, RouteOperatingDays operatingDays)
+    public async Task<IActionResult> SaveOperatingDays(int routeId, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] RouteOperatingDays operatingDays)
     {
         if (!ModelState.IsValid || !Enum.IsDefined(operatingDays)) return Invalid("routes", routeId);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var route = await db.BusRoutes.FindAsync(routeId);
         if (route == null) return NotFound();
+        if (route.OperatingDays != operatingDays && await db.BusTrips.AnyAsync(t =>
+            t.BusRouteId == routeId && t.Status != TripStatus.Cancelled && db.BusTrips.Any(other =>
+                other.BusRouteId != routeId && other.BusId == t.BusId && other.Status != TripStatus.Cancelled &&
+                other.BusRoute!.OperatingDays == operatingDays && other.Departure < t.Arrival && t.Departure < other.Arrival)))
+            return Invalid("routes", routeId, "Overlap");
         route.OperatingDays = operatingDays;
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         return Finish(true, "routes", routeId);
     }
 
@@ -197,25 +247,32 @@ public class TransportationController(ApplicationDbContext db) : Controller
         }
         try { await db.SaveChangesAsync(); }
         catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex)) { return Invalid("fleet", 0); }
-        return Finish(true, "fleet");
+        return Finish(true, "fleet", busId: bus.Id);
     }
 
     [HttpPost]
-    public Task<IActionResult> SaveRoute([Bind("Id,Arabic,English,PickupAr,PickupEn,Latitude,Longitude,Area,IsActive")] BusRoute input) =>
+    public Task<IActionResult> SaveRoute([Bind("Id,Arabic,English,PickupAr,PickupEn,Latitude,Longitude,Area,ServiceStatus,IsActive")] BusRoute input) =>
         input.Id == 0 ? CreateRoute(input) : SaveRouteInfo(input);
 
     [HttpPost]
     public Task<IActionResult> SaveStop(BusStop input) => SavePickupPoint(input);
 
     [HttpPost]
-    public async Task<IActionResult> SaveTrip([Bind("Id,BusId,BusRouteId,Departure,Arrival,Status")] BusTrip input)
+    public async Task<IActionResult> SaveTrip([Bind("Id,BusId,BusRouteId,Departure,Arrival,Status,Direction")] BusTrip input)
     {
         if (!ModelState.IsValid || input.Id < 0 || input.Departure >= input.Arrival ||
+            !Enum.IsDefined(input.Direction) || !Enum.IsDefined(input.Status) ||
             input.Departure.Ticks % TimeSpan.TicksPerMinute != 0 ||
             input.Arrival.Ticks % TimeSpan.TicksPerMinute != 0 ||
             !await db.Buses.AnyAsync(x => x.Id == input.BusId) ||
             !await db.BusRoutes.AnyAsync(x => x.Id == input.BusRouteId))
-            return Invalid("trips", 0);
+            return Invalid("trips", input.BusRouteId);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        if (input.Status != TripStatus.Cancelled && await db.BusTrips.AnyAsync(t =>
+            t.Id != input.Id && t.BusId == input.BusId && t.Status != TripStatus.Cancelled &&
+            t.BusRoute!.OperatingDays == db.BusRoutes.Where(r => r.Id == input.BusRouteId).Select(r => r.OperatingDays).First() &&
+            t.Departure < input.Arrival && input.Departure < t.Arrival))
+            return Invalid("trips", input.BusRouteId, "Overlap");
         var previous = input.Id == 0 ? null : await db.BusTrips.AsNoTracking()
             .Where(t => t.Id == input.Id).Select(t => new { t.BusId, t.BusRouteId }).SingleOrDefaultAsync();
         if (input.Id != 0 && previous == null) return NotFound();
@@ -228,25 +285,17 @@ public class TransportationController(ApplicationDbContext db) : Controller
             if (priorAssignment is { IsManual: false } && !await db.BusTrips.AnyAsync(t => t.Id != input.Id && t.BusId == previous.BusId && t.BusRouteId == previous.BusRouteId))
                 db.BusRouteAssignments.Remove(priorAssignment);
         }
-        try { return await Save(input, input.Id); }
+        try
+        {
+            if (input.Id == 0) db.BusTrips.Add(input);
+            else db.Entry((await db.BusTrips.FindAsync(input.Id))!).CurrentValues.SetValues(input);
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return Finish(true, "trips", input.BusRouteId);
+        }
         catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex)) { return Invalid("trips", 0, "DuplicateBusAssignment"); }
     }
 
-    private async Task<IActionResult> Save<T>(T input, int id) where T : class
-    {
-        if (id < 0 || !ModelState.IsValid) return Invalid();
-        if (id == 0) db.Add(input);
-        else
-        {
-            var existing = await db.Set<T>().FindAsync(id);
-            if (existing == null) return NotFound();
-            db.Entry(existing).CurrentValues.SetValues(input);
-        }
-        await db.SaveChangesAsync();
-        return Finish(true);
-    }
-
-    private IActionResult Invalid() => Finish(false);
     private IActionResult Invalid(string section, int routeId) => Finish(false, section, routeId);
     private IActionResult Invalid(string section, int routeId, string error) => Finish(false, section, routeId, error);
 
@@ -263,18 +312,14 @@ public class TransportationController(ApplicationDbContext db) : Controller
         latitude is >= -90 and <= 90 && longitude is >= -180 and <= 180 &&
         (!rejectOrigin || latitude != 0 || longitude != 0);
 
-    private IActionResult Finish(bool saved, string? section = null, int routeId = 0, string? error = null)
+    private IActionResult Finish(bool saved, string? section = null, int routeId = 0, string? error = null, int? busId = null)
     {
-        TempData["TransportSection"] = section ?? RouteData.Values["action"] switch
-        {
-            nameof(SaveRoute) => "routes",
-            nameof(SaveStop) => "stops",
-            nameof(SaveBus) => "fleet",
-            _ => "trips"
-        };
+        if (RouteData.Values["action"] as string == nameof(SaveStop)) section = "stops";
         TempData["TransportSaved"] = saved;
         if (error == null) TempData.Remove("TransportError");
         else TempData["TransportError"] = error;
+        if (section is "stops" or "trips" or "fleet")
+            return RedirectToAction(nameof(Index), new { section, routeId, busId });
         return routeId > 0 ? RedirectToAction(nameof(EditRoute), new { id = routeId }) : RedirectToAction(nameof(Index));
     }
 

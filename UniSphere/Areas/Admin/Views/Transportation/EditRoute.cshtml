@@ -13,11 +13,11 @@
 <link rel="stylesheet" href="~/css/transportation.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/transportation-admin.css" asp-append-version="true" />
 <header class="transport-admin-heading">
-    <div><a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> @L("All routes", "كل المسارات")</a>
+    <div><a asp-action="Index" asp-route-routeId="@Model.Id" class="btn btn-outline-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> @L("All routes", "كل المسارات")</a>
         <h1><i class="bi bi-signpost-2" aria-hidden="true"></i> @L("Manage route", "إدارة المسار")</h1>
         <p>@L("Update this route, its pickup points, assigned buses and route-level schedule.", "عدّل المسار ونقاط التجمع والباصات والجدول العام للمسار.")</p></div>
 </header>
-@if (TempData["TransportError"] is string errorKey) { <p class="alert alert-danger" role="status">@T[errorKey]</p> }
+@if (TempData["TransportError"] is string errorKey) { <p class="alert alert-danger" role="status">@(errorKey == "Overlap" ? L("Bus schedule conflict on the selected days.", "يتعارض جدول الباص مع رحلة أخرى في الأيام المحددة.") : T[errorKey].Value)</p> }
 @if (TempData["TransportSaved"] is bool saved) { <div class="alert @(saved ? "alert-success" : "alert-danger")" role="status">@L(saved ? "Changes saved." : "Check the entered values and try again.", saved ? "تم حفظ التغييرات." : "تحقق من البيانات وحاول مرة أخرى.")</div> }
 <section class="bus-section transport-admin-section">
     <h2>@L("Route information", "معلومات المسار")</h2>
@@ -32,6 +32,13 @@
         <div class="transport-form-actions"><button type="button" class="btn btn-outline-primary" id="pickup-primary-mode" aria-pressed="false">@L("Choose primary pickup on map", "حدد موقع نقطة الالتقاط الأساسية على الخريطة")</button></div>
         <label>@L("Route name in Arabic", "اسم المسار بالعربية")<input class="form-control" name="Arabic" maxlength="100" required value="@Model.Arabic" /></label>
         <label>@L("Route name in English", "اسم المسار بالإنجليزية")<input class="form-control" name="English" maxlength="100" required value="@Model.English" /></label>
+        <label>@L("Route status", "حالة المسار")
+            <select class="form-select" name="ServiceStatus">
+                <option value="Running" selected="@(Model.ServiceStatus == RouteServiceStatus.Running)">@L("Running","يعمل")</option>
+                <option value="Delayed" selected="@(Model.ServiceStatus == RouteServiceStatus.Delayed)">@L("Delayed","متأخر")</option>
+                <option value="Maintenance" selected="@(Model.ServiceStatus == RouteServiceStatus.Maintenance)">@L("Maintenance","متوقف للصيانة")</option>
+            </select>
+        </label>
         <label>@L("Region", "المنطقة")
             <select class="form-select" name="Area">
                 <option value="Unspecified" selected="@(Model.Area == TransportArea.Unspecified)">@L("Unspecified", "غير محددة")</option>

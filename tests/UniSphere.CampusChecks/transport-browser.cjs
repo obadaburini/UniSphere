@@ -70,7 +70,7 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
             await call("Emulation.setDeviceMetricsOverride", { width, height: 850, deviceScaleFactor: 1, mobile: width < 768 });
             await call("Page.navigate", { url });
             for (let i = 0; i < 100; i++) {
-                if (await evaluate("location.href === " + JSON.stringify(url) + " && document.readyState === 'complete'")) {
+                if (await evaluate("location.origin + location.pathname === " + JSON.stringify(url) + " && document.readyState === 'complete'")) {
                     await evaluate("document.documentElement.dataset.theme = " + JSON.stringify(theme));
                     await delay(400);
                     return;
@@ -100,20 +100,101 @@ function check(condition, label) { if (!condition) throw new Error(label); conso
                 "&& document.querySelectorAll('#bus-stops li').length===3; })()"), "Search selects and renders route, schedule and stops");
             check(await evaluate("Boolean(window.L && document.querySelector('#bus-map .leaflet-map-pane') " +
                 "&& document.querySelector('#bus-map .transport-map-bus') && document.querySelector('#bus-map .leaflet-control-attribution').textContent.includes('OpenStreetMap'))"), "Leaflet renders the manual bus marker and attribution");
-            check(await evaluate("(function(){const d=document.getElementById('bus-direction'); d.value='FromUniversity'; " +
-                "const fit=L.Map.prototype.fitBounds; let count=0; L.Map.prototype.fitBounds=function(...args){count++;return fit.apply(this,args);}; " +
-                "d.dispatchEvent(new Event('change')); return document.getElementById('bus-schedule').textContent.includes('15:10') " +
-                "&& !document.getElementById('return-note').hidden && count===0;})()"), "Return direction changes timetable without moving the camera");
+            await delay(550);
+            check(await evaluate(`(() => {
+                const bounds = document.getElementById('bus-map').getBoundingClientRect();
+                return [...document.querySelectorAll('#bus-map .leaflet-marker-icon')].every(marker => {
+                    const rect = marker.getBoundingClientRect();
+                    return rect.left >= bounds.left && rect.right <= bounds.right && rect.top >= bounds.top && rect.bottom <= bounds.bottom;
+                });
+            })()`), "Full route includes every marker");
+            check(await evaluate(`(() => {
+                const bus = document.querySelector('.transport-map-bus').getBoundingClientRect();
+                const stop = document.querySelector('.bus-pin').getBoundingClientRect();
+                return bus.bottom <= stop.top || stop.bottom <= bus.top || bus.right <= stop.left || stop.right <= bus.left;
+            })()`), "Demo bus leaves first station visible");
+            check(await evaluate(`(() => {
+                const get = id => document.getElementById(id);
+                get('report-bus').click();
+                const valid = get('bus-issue').open && get('issue-context').textContent.includes('07:10')
+                    && get('issue-form').action.includes('/Transportation/ReportIssue')
+                    && !!get('issue-form').querySelector('[name=__RequestVerificationToken]');
+                get('issue-cancel').click();
+                return valid && !get('bus-issue').open;
+            })()`), "Bus report targets transportation with selected trip and antiforgery token");
             await screenshot("student-" + lang + "-" + width + "-" + theme);
+            check(await evaluate(`(() => {
+                const get = id => document.getElementById(id);
+                const first = get('bus-stops').firstChild.textContent;
+                if (document.querySelectorAll('.bus-pin').length !== 3 || !get('bus-map').querySelector('path.leaflet-interactive')) return false;
+                const fit = L.Map.prototype.fitBounds;
+                let count = 0;
+                L.Map.prototype.fitBounds = function(...args) { count++; return fit.apply(this, args); };
+                get('bus-direction').lastElementChild.click();
+                const empty = !get('bus-schedule').querySelector('bdi') && get('bus-schedule').textContent.trim()
+                    && !get('bus-map').querySelector('.transport-map-bus') && get('bus-stops').lastChild.textContent === first.replace('07:10','');
+                get('bus-direction').firstElementChild.click();
+                get('bus-stops').firstChild.querySelector('button').click();
+                const selected = get('bus-map').querySelector('.bus-pin.selected') && count === 0;
+                get('bus-center').click();
+                return !!empty && !!selected && count === 1 && get('bus-schedule').textContent.includes('07:10');
+            })()`), "Numbered markers, stop focus, return empty state, explicit refit only");
+            check(await evaluate(`(() => {
+                const button = document.getElementById('bus-nearest');
+                const feedback = document.getElementById('nearest-result');
+                Object.defineProperty(navigator, 'geolocation', {value: { getCurrentPosition: (_, reject) => reject({code:1}) }});
+                button.click();
+                const denied = feedback.textContent;
+                navigator.geolocation.getCurrentPosition = ok => ok({coords:{latitude:31.871, longitude:36.005}});
+                button.click();
+                return !!denied && denied !== feedback.textContent && !!document.querySelector('#bus-stops [aria-current]');
+            })()`), "Denied permission and nearest stop selection");
         }
 
+        const selectedUrl = await evaluate("location.href");
+        await call("Page.reload");
+        await delay(900);
+        check(await evaluate("location.href === " + JSON.stringify(selectedUrl) + " && document.querySelector('#bus-schedule')?.textContent.includes('07:10')"), "Selection survives refresh");
         await open("Student-Home-Index", "ar", 375, "light");
-        check(await evaluate("!document.querySelector('.home-service-transport') && !!document.querySelector('.mobile-service-nav a[href=\"/Transportation\"]')"), "Home keeps the mobile navigation entry");
+        check(await evaluate("!!document.querySelector('.home-service-transport') && !!document.querySelector('.mobile-service-nav a[href=\"/Transportation\"]')"), "Home keeps the mobile navigation entry");
 
         await open("TransportationAdmin-AdminTransportation-Index", "en", 1280, "light");
         check(await evaluate("document.querySelectorAll('.transport-tabs a').length===4 && !document.getElementById('routes').hidden " +
-            "&& document.getElementById('fleet').hidden && document.getElementById('route-preview-map').classList.contains('leaflet-container')"), "Route preview and four admin tabs");
+            "&& !document.getElementById('fleet') && document.getElementById('route-preview-map').classList.contains('leaflet-container')"), "Route preview and four admin tabs");
         await screenshot("admin-routes-en");
+        await open("TransportationAdmin-AdminTransportation-stops", "ar", 1280, "light");
+        check(await evaluate(`(() => {
+            const get = id => document.getElementById(id);
+            const map = get('route-preview-map'), rect = map.getBoundingClientRect(), fields = get('ta-stop').elements;
+            const click = () => map.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:rect.left+120,clientY:rect.top+145}));
+            click();
+            if (fields.Latitude.value || !get('ta-stop').hidden) return false;
+            get('ta-new').click(); click();
+            return !!fields.Latitude.value && fields.Longitude.type === 'hidden' && !!map.querySelector('.ta-pending') && !get('ta-save').disabled;
+        })()`), "Explicit placement mode with pending pin");
+        const pin = await evaluate(`(() => {
+            const rect = document.querySelector('.ta-pending').getBoundingClientRect();
+            return {x:rect.left+15, y:rect.top+15, lat:document.getElementById('ta-stop').elements.Latitude.value};
+        })()`);
+        const mouse = (type, offset, buttons) => call("Input.dispatchMouseEvent",
+            {type, x:pin.x+offset, y:pin.y+offset, button:"left", buttons, clickCount:1});
+        await mouse("mousePressed",0,1);
+        await mouse("mouseMoved",12,1);
+        await mouse("mouseMoved",48,1);
+        await delay(120);
+        await mouse("mouseReleased",48,0);
+        check(await evaluate("document.getElementById('ta-stop').elements.Latitude.value") !== pin.lat, "Drag marker updates hidden latitude");
+        await screenshot("admin-dashboard-ar");
+        check(await evaluate("document.getElementById('ta-cancel').click(); !document.querySelector('.ta-pending')"), "Cancel removes draft");
+        check(await evaluate(`(() => {
+            const pane = document.querySelector('#route-preview-map .leaflet-map-pane');
+            const before = pane.style.transform;
+            document.querySelector('#ta-list .bi-arrow-down').click();
+            return document.querySelector('#ta-list input').value === '12' && pane.style.transform === before && !document.getElementById('ta-order-save').disabled;
+        })()`), "Reorder leaves camera unchanged");
+        await open("TransportationAdmin-AdminTransportation-stops", "en", 375, "dark");
+        check(await evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), "Mobile dashboard width");
+        await screenshot("admin-mobile-en");
         await open("TransportationAdmin-AdminTransportation-EditRoute", "ar", 390, "dark");
         check(await evaluate("(function(){const get=id=>document.getElementById(id); " +
             "const map=get('route-pickup-map'); map.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:100,clientY:120})); " +

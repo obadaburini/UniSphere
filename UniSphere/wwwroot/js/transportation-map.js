@@ -4,8 +4,8 @@ const TransportationMap = {
             scrollWheelZoom: true,
             zoomDelta: 0.5,
             zoomSnap: 0.25,
-            wheelDebounceTime: 100,
-            wheelPxPerZoomLevel: 120,
+            wheelDebounceTime: 160,
+            wheelPxPerZoomLevel: 240,
             zoomControl: true
         }).setView(center, zoom);
         const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -14,6 +14,11 @@ const TransportationMap = {
         }).addTo(map);
         new ResizeObserver(() => map.invalidateSize({ pan: false })).observe(element);
         return { map, tiles };
+    },
+    station(number) {
+        const label = document.createElement("span");
+        label.textContent = number;
+        return L.divIcon({ className: "bus-pin", html: label, iconSize: [26, 26], iconAnchor: [13, 13] });
     },
     icon(bus) {
         const icon = document.createElement("i");

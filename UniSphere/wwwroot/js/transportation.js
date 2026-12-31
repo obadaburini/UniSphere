@@ -19,12 +19,12 @@ function routeMatches(route, query, area, favoritesOnly, favorites) {
 }
 
 function nextDeparture(routes, weekday, now, returning) {
-    for (let offset = 0; offset < 7; offset++) {
+    for (let offset = 0; offset <= 7; offset++) {
         const day = (weekday + offset) % 7;
         const options = routes.flatMap(route => {
             const days = route.days === "MondayWednesday" ? [1, 3] : [0, 2, 4];
-            return days.includes(day) ? route.trips.filter(trip => trip.status === "Scheduled")
-                .map(trip => ({ route, trip, offset, time: returning ? trip.backDeparture : trip.departure })) : [];
+            return days.includes(day) ? route.trips.filter(trip => Boolean(trip.returning) === returning && trip.status === "Scheduled")
+                .map(trip => ({ route, trip, offset, time: trip.departure })) : [];
         }).filter(item => offset > 0 || item.time >= now).sort((a, b) => a.time.localeCompare(b.time));
         if (options.length) return options[0];
     }
@@ -46,7 +46,7 @@ else (() => {
     const offline = byId("bus-offline");
     const valid = point => Number.isFinite(point.lat) && Number.isFinite(point.lng) &&
         Math.abs(point.lat) <= 90 && Math.abs(point.lng) <= 180;
-    const returning = () => direction.value === "FromUniversity";
+    const returning = () => direction.dataset.value === "FromUniversity";
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let roads = {}, route, trip, map, stopsLayer, busLayer, line, path, position;
     if (window.L) {
@@ -75,7 +75,14 @@ else (() => {
     }
 
     function fit() {
-        if (line) map.fitBounds(line.getBounds(), { padding: [46, 52], maxZoom: 16, animate: !reduceMotion.matches, duration: 0.45 });
+        if (!line) return;
+        if (position) map.off("moveend", position);
+        position = null;
+        map.stop();
+        map.closePopup();
+        const bounds = line.getBounds();
+        if (trip && valid(trip)) bounds.extend([trip.lat, trip.lng]);
+        map.fitBounds(bounds, { paddingTopLeft: [36, 116], paddingBottomRight: [36, 85], maxZoom: 16, animate: false });
     }
 
     function setPicker(open, restoreFocus = false) {
@@ -94,8 +101,7 @@ else (() => {
     function updateOptions() {
         const matches = matchingRoutes();
         options.replaceChildren();
-        const visible = matches.slice(0, 14);
-        for (const item of visible) {
+        for (const item of matches) {
             const button = document.createElement("button");
             button.type = "button";
             button.textContent = item.name;
@@ -108,30 +114,25 @@ else (() => {
             };
             options.append(button);
         }
-        if (matches.length > visible.length) {
-            const message = document.createElement("small");
-            message.textContent = text("ضيّق البحث لعرض المزيد من المسارات.", "Narrow your search to find more routes.");
-            options.append(message);
-        }
         byId("bus-empty").hidden = matches.length !== 0;
-        updateNext(matches);
+        updateNext();
         return matches;
     }
 
-    function updateNext(matches = matchingRoutes()) {
+    function updateNext() {
         const now = new Date();
         const local = new Intl.DateTimeFormat("en-GB", {
             timeZone: "Asia/Amman", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
         }).formatToParts(now);
         const get = part => local.find(item => item.type === part)?.value;
         const weekday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
-        const departure = nextDeparture(matches, weekday, get("hour") + ":" + get("minute"), returning());
-        next.hidden = !matches.length;
+        const departure = nextDeparture(route ? [route] : [], weekday, get("hour") + ":" + get("minute"), returning());
+        next.hidden = !route || !trip;
         next.disabled = !departure;
         const days = text(["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
             ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
         next.textContent = departure
-            ? text("الانطلاق التالي", "Next departure") + " · " + days[(weekday + departure.offset) % 7] + " " + departure.time + " · " + departure.route.name
+            ? text("الانطلاق التالي", "Next departure") + " · " + days[(weekday + departure.offset) % 7] + " " + departure.time + text(" بتوقيت عمّان", " Amman time")
             : text("لا توجد رحلة مجدولة.", "No scheduled trip.");
         next.onclick = departure ? () => selectRoute(departure.route, departure.trip) : null;
     }
@@ -140,6 +141,7 @@ else (() => {
         const active = route && saved.has(route.id);
         favorite.disabled = !route;
         favorite.setAttribute("aria-pressed", String(Boolean(active)));
+        favorite.querySelector("span").textContent = active ? text("إزالة من المفضلة", "Remove from favorites") : text("إضافة للمفضلة", "Add to favorites");
         favorite.querySelector("i").className = active ? "bi bi-star-fill" : "bi bi-star";
     }
 
@@ -158,7 +160,8 @@ else (() => {
             if (enabled) saved.add(selected.id);
             else saved.delete(selected.id);
             feedback.textContent = enabled ? text("أُضيف للمفضلة.", "Added to favorites.") : text("أُزيل من المفضلة.", "Removed from favorites.");
-            applyFilters();
+            updateOptions();
+            if (onlyFavorites.checked && !enabled && selected === route) applyFilters();
         } catch {
             feedback.textContent = text("تعذر حفظ المفضلة. حاول مجددًا.", "Couldn't save the favorite. Try again.");
         } finally {
@@ -166,17 +169,74 @@ else (() => {
         }
     };
 
+    const report = byId("report-bus"), dialog = byId("bus-issue"), issueForm = byId("issue-form");
+    const cancel = byId("issue-cancel"), error = byId("issue-error"), confirmed = byId("issue-confirmed");
+    report.onclick = () => {
+        if (!route) return;
+        issueForm.reset();
+        error.textContent = confirmed.textContent = "";
+        byId("issue-context").textContent = [route.name, direction.querySelector('[aria-pressed="true"]').textContent,
+            trip?.bus, trip?.departure].filter(Boolean).join(" · ");
+        dialog.showModal();
+        byId("issue-description").focus();
+    };
+    cancel.onclick = () => dialog.close();
+    dialog.oncancel = event => { if (cancel.disabled) event.preventDefault(); };
+    issueForm.onsubmit = async event => {
+        event.preventDefault();
+        if (!route || cancel.disabled) return;
+        const body = new URLSearchParams(new FormData(issueForm));
+        if (!body.get("description").trim()) {
+            error.textContent = text("اكتب وصف المشكلة.", "Describe the issue.");
+            return;
+        }
+        body.set("routeId", route.id);
+        body.set("direction", returning() ? "FromUniversity" : "ToUniversity");
+        if (trip) body.set("tripId", trip.id);
+        const submit = issueForm.querySelector('[type="submit"]');
+        submit.disabled = cancel.disabled = true;
+        error.textContent = "";
+        try {
+            const response = await fetch(issueForm.action, { method: "POST", body });
+            const data = response.ok && await response.json();
+            if (!Number.isInteger(data.id)) throw new Error();
+            confirmed.textContent = text("استلمت إدارة النقل البلاغ رقم ", "Transportation received report #") + data.id;
+            dialog.close();
+        } catch {
+            error.textContent = text("تعذر إرسال البلاغ. تحقق من الاتصال وحاول مجددًا.", "Report failed. Check your connection and retry.");
+        } finally {
+            submit.disabled = cancel.disabled = false;
+        }
+    };
+
     function paintTrip() {
+        report.disabled = !route;
         const summary = byId("bus-schedule");
         summary.replaceChildren();
         busLayer?.clearLayers();
+        shell.classList.remove("has-demo-bus");
         simulation.configure(null);
-        if (!trip) {
-            if (route) summary.textContent = text("لا توجد مواعيد لهذا المسار.", "There are no scheduled times for this route.");
+        document.querySelector(".bus-playback").hidden = true;
+        byId("bus-stops").querySelectorAll("time").forEach(time => time.remove());
+        if (!trip && route && returning()) {
+            summary.textContent = text("لا توجد رحلة عودة مسجّلة لهذا الخط.", "No return trip is configured for this route.");
             return;
         }
-        const start = returning() ? trip.backDeparture : trip.departure;
-        const end = returning() ? trip.backArrival : trip.arrival;
+        if (!trip) {
+            if (!route) summary.textContent = text("لا توجد مسارات مطابقة.", "No matching routes.");
+            else summary.textContent = text("لا توجد مواعيد لهذا المسار.", "There are no scheduled times for this route.");
+            return;
+        }
+        const start = trip.departure, end = trip.arrival;
+        if (valid(gate)) {
+            const buttons = byId("bus-stops").querySelectorAll("button");
+            for (const [button, value] of [[buttons[0], start], [buttons[buttons.length - 1], end]]) {
+                if (!button) continue;
+                const time = document.createElement("time");
+                time.textContent = value;
+                button.append(time);
+            }
+        }
         for (const [label, value, className] of [
             [text("الباص", "Bus"), trip.bus], [text("الانطلاق", "Departure"), start],
             [text("الوصول", "Arrival"), end + (end < start ? " (+1)" : "")],
@@ -193,15 +253,50 @@ else (() => {
             summary.append(pair);
         }
         if (map && valid(trip)) {
-            L.marker([trip.lat, trip.lng], { icon: TransportationMap.icon(true), zIndexOffset: 500,
+            shell.classList.add("has-demo-bus");
+            // The configured demo point often coincides with the first stop.
+            const icon = TransportationMap.icon(true);
+            icon.options.iconAnchor = [17, 56];
+            icon.options.popupAnchor = [0, -54];
+            L.marker([trip.lat, trip.lng], { icon, zIndexOffset: 500,
                 title: text("موقع الباص التجريبي", "Demo bus location") })
                 .bindPopup(TransportationMap.popup("موقع الباص التجريبي " + trip.bus, "Demo bus location " + trip.bus))
                 .addTo(busLayer);
         }
-        if (trip.status !== "Cancelled") simulation.configure(path?.line, trip.minutes, start);
+        if (!["Cancelled", "Maintenance", "OutOfService"].includes(trip.status))
+            simulation.configure(path?.line, trip.minutes, start);
+        document.querySelector(".bus-playback").hidden = byId("bus-demo").hidden;
     }
 
+    const nearest = byId("bus-nearest"), result = byId("nearest-result");
+    nearest.onclick = () => {
+        const current = path;
+        const fail = error => {
+            if (current !== path) return;
+            nearest.disabled = false;
+            result.textContent = error?.code === 1
+                ? text("لم تسمح بالوصول لموقعك. اختر محطة من القائمة.", "Location denied. Select a stop from the list.")
+                : text("تعذر تحديد موقعك. حاول مجددًا.", "Location unavailable. Please try again.");
+        };
+        if (!navigator.geolocation || !current) return fail();
+        nearest.disabled = true;
+        result.textContent = text("جارٍ تحديد أقرب محطة…", "Finding nearest stop…");
+        navigator.geolocation.getCurrentPosition(({ coords }) => {
+            if (current !== path) return;
+            const distances = current.stops.map(p => L.latLng(p.lat, p.lng).distanceTo([coords.latitude, coords.longitude]));
+            const index = distances.indexOf(Math.min(...distances));
+            const stop = current.stops[index];
+            byId("bus-stops").children[index].querySelector("button").click();
+            result.textContent = text("أقرب محطة: " + stop.ar, "Nearest stop: " + stop.en);
+            nearest.disabled = false;
+        }, fail, { timeout: 10000 });
+    };
+
     function paintRoute(refit) {
+        if (position) map.off("moveend", position);
+        position = null;
+        nearest.disabled = !route || !map;
+        result.textContent = "";
         stopsLayer?.clearLayers();
         line = path = null;
         const list = byId("bus-stops");
@@ -217,20 +312,30 @@ else (() => {
             ? text("مسار تجريبي تقريبي بخطوط مستقيمة.", "Approximate demo route using straight segments.")
             : text("مسار تجريبي محفوظ من OSRM.", "Demo road route from OSRM.");
         if (map) {
-            line = L.polyline(path.line, { color: "#137be8", weight: 5, dashArray: path.approximate ? "8 8" : null }).addTo(stopsLayer);
+            line = L.polyline(path.line, { color: "#1d5bd6", weight: 5, dashArray: path.approximate ? "8 8" : null }).addTo(stopsLayer);
             center.disabled = false;
         }
-        for (const point of path.stops) {
+        for (const [index, point] of path.stops.entries()) {
             const label = text(point.ar, point.en);
             const item = document.createElement("li");
             if (map) {
-                const marker = L.marker([point.lat, point.lng], { title: label, icon: TransportationMap.icon(false) })
+                const marker = L.marker([point.lat, point.lng], { title: label, icon: TransportationMap.station(index + 1) })
                     .bindPopup(TransportationMap.popup(point.ar, point.en), { autoPan: false }).addTo(stopsLayer);
                 const button = document.createElement("button");
                 button.type = "button";
                 button.textContent = label;
+                const highlight = () => {
+                    list.querySelector("[aria-current]")?.removeAttribute("aria-current");
+                    element.querySelector(".bus-pin.selected")?.classList.remove("selected");
+                    marker.getElement()?.classList.add("selected");
+                    button.setAttribute("aria-current", "step");
+                    list.scrollTop = item.offsetTop - list.clientHeight / 2;
+                };
+                marker.on("click", highlight);
                 button.onclick = () => {
+                    highlight();
                     if (position) map.off("moveend", position);
+                    if (window.matchMedia("(max-width:991px)").matches) shell.scrollIntoView({ block: "center" });
                     map.stop();
                     position = () => { marker.openPopup(); position = null; };
                     if (map.getCenter().equals(marker.getLatLng())) position();
@@ -243,36 +348,41 @@ else (() => {
             } else item.textContent = label;
             list.append(item);
         }
-        if (refit && map) {
-            if (position) map.off("moveend", position);
-            position = null;
-            fit();
-        }
         paintTrip();
+        if (refit && map) { map.invalidateSize({ pan: false }); fit(); }
     }
 
     function selectRoute(item, selectedTrip) {
         const changed = item !== route;
         route = item;
-        trip = selectedTrip || (changed ? item?.trips[0] : trip);
+        if (route) {
+            const url = new URL(location.href);
+            url.searchParams.set("route", route.id);
+            history.replaceState(history.state, "", url);
+        }
+        trip = selectedTrip || (changed ? directionalTrips()[0] : trip);
         toggle.textContent = item?.name || text("اختر مسارًا", "Choose a route");
-        byId("bus-title").textContent = item?.name || text("لا يوجد مسار محدد", "No route selected");
+        byId("bus-title").textContent = item ? [item.name, item.service].filter(Boolean).join(" · ") : text("لا يوجد مسار محدد", "No route selected");
         fillTrips();
         paintFavorite();
-        if (changed) paintRoute(true);
+        if (changed || !item) paintRoute(true);
         else paintTrip();
         updateOptions();
     }
 
+    function directionalTrips() {
+        return route?.trips.filter(item => item.returning === returning()) || [];
+    }
+
     function fillTrips() {
-        trips.replaceChildren(...(route?.trips || []).map(item => {
+        trips.replaceChildren(...directionalTrips().map(item => {
             const option = document.createElement("option");
             option.value = item.id;
-            option.textContent = (returning() ? item.backDeparture : item.departure) + " · " + item.bus;
+            option.textContent = item.departure + " · " + item.bus;
             option.selected = item === trip;
             return option;
         }));
-        byId("bus-trip-field").hidden = !trips.length;
+        byId("bus-trip-field").hidden = trips.length < 2;
     }
 
     function applyFilters() {
@@ -297,8 +407,12 @@ else (() => {
     search.addEventListener("input", updateOptions);
     region.addEventListener("change", applyFilters);
     onlyFavorites.addEventListener("change", applyFilters);
-    direction.addEventListener("change", () => {
-        byId("return-note").hidden = !returning();
+    direction.addEventListener("click", event => {
+        const choice = event.target.closest("[data-direction]");
+        if (!choice || choice.getAttribute("aria-pressed") === "true") return;
+        direction.dataset.value = choice.dataset.direction;
+        for (const button of direction.children) button.setAttribute("aria-pressed", String(button === choice));
+        trip = directionalTrips()[0];
         fillTrips();
         paintRoute(false);
         updateNext();
@@ -308,9 +422,19 @@ else (() => {
         paintTrip();
     });
     setInterval(updateNext, 60000);
-    selectRoute(routes.find(item => saved.has(item.id)) || routes[0]);
+    const requested = Number(new URL(location.href).searchParams.get("route"));
+    selectRoute(routes.find(item => item.id === requested) || routes.find(item => saved.has(item.id)) || routes[0]);
     fetch(element.dataset.roads).then(response => response.json()).then(data => {
         roads = data.routes || {};
-        if (route && !byId("demo-start").disabled && byId("demo-progress").value === 0) paintRoute(false);
+        if (!path || !line) return;
+        const points = valid(gate) ? [...route.points, gate] : route.points;
+        const geometry = busPath(points, roads, returning());
+        if (!geometry.approximate) {
+            path.line = geometry.line;
+            line.setLatLngs(path.line).setStyle({ dashArray: null });
+            byId("bus-source").textContent = text("مسار تجريبي محفوظ من OSRM.", "Demo road route from OSRM.");
+            if (!byId("bus-demo").hidden && !byId("demo-start").disabled && !byId("demo-progress").value)
+                simulation.configure(path.line, trip.minutes, trip.departure);
+        }
     }).catch(() => { /* The labeled approximate geometry is already visible. */ });
 })();

@@ -27,56 +27,143 @@
     var lng = entrance.GetValue<double?>("OfficeLongitude");
     var terminal = lat is double gateLat && lng is double gateLng
         ? new[] { new { lat = gateLat, lng = gateLng, name = L("البوابة الرئيسية للجامعة", "University main gate") } } : [];
-    var routePreviews = Model.Routes.Select(r => new { id = r.Id, name = RouteName(r), active = r.IsActive,
-        points = new[] { new { lat = r.Latitude, lng = r.Longitude, name = ar ? r.PickupAr : r.PickupEn } }
-            .Concat(r.Stops.Select(s => new { lat = s.Latitude, lng = s.Longitude, name = ar ? s.Arabic : s.English })).Concat(terminal) });
+    ViewData["HasBackLink"] = true;
+    var selected = Model.Routes.FirstOrDefault(r => r.Id == (int?)ViewBag.RouteId) ?? Model.Routes.FirstOrDefault();
+    var selectedTrips = Model.Trips.Where(t => t.BusRouteId == selected?.Id).ToList();
+    var day = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTimeOffset.UtcNow, "Asia/Amman").DayOfWeek;
+    bool RunsToday(BusRoute route) => route.IsActive && route.ServiceStatus != RouteServiceStatus.Maintenance &&
+        (route.OperatingDays == RouteOperatingDays.MondayWednesday ? day is DayOfWeek.Monday or DayOfWeek.Wednesday :
+            day is DayOfWeek.Sunday or DayOfWeek.Tuesday or DayOfWeek.Thursday);
+    var running = Model.Routes.Where(RunsToday).Select(r => r.Id).ToHashSet();
+    var available = Model.Buses.Where(b => b.Status == BusStatus.Available).Select(b => b.Id).ToHashSet();
+    var today = Model.Trips.Count(t => running.Contains(t.BusRouteId) && available.Contains(t.BusId) &&
+        t.Status is TripStatus.Scheduled or TripStatus.Delayed or TripStatus.Departed);
+    async Task RoutePicker()
+    {
+        <details class="ta-picker">
+            <summary>@(selected == null ? L("لا توجد مسارات","No routes") : RouteName(selected))</summary>
+            <div>
+                <input class="form-control" id="route-search" type="search" aria-label="@L("بحث عن خط","Search routes")" placeholder="@L("اسم الخط أو المحطة","Route or stop")" />
+                @foreach (var r in Model.Routes)
+                {
+                    <a asp-action="Index" asp-route-section="@(section)" asp-route-routeId="@r.Id" data-search="@($"{r.Arabic} {r.English} {r.PickupAr} {r.PickupEn} {r.Area} {string.Join(" ",r.Stops.Select(s => s.Arabic + " " + s.English))}")" aria-current="@(r == selected ? "true" : null)">@RouteName(r)</a>
+                }
+                <small hidden>@L("لا توجد نتائج","No results")</small>
+            </div>
+        </details>
+    }
 }
 <link rel="stylesheet" href="~/css/transportation.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/transportation-admin.css" asp-append-version="true" />
-<header class="transport-heading">
-    <div>
-        <h1>@ViewData["Title"]</h1>
-        <p><span class="transport-demo-tag">@L("بيانات تجريبية", "Demo data")</span> @L("المواعيد والمواقع للعرض الجامعي.", "Illustrative schedules and locations.")</p>
-    </div>
-    <a asp-area="" asp-controller="Transportation" asp-action="Index" class="btn btn-outline-primary">@L("معاينة صفحة الطالب", "Preview student page")</a>
+<div class="ta-dashboard" dir="@(ar ? "rtl" : "ltr")">
+<header class="ta-head">
+    <h1>@ViewData["Title"]</h1>
+    <span>@L("بيانات تجريبية","Demo data")</span>
+    <a asp-action="Issues" class="btn btn-outline-primary btn-sm"><i class="bi bi-flag"></i> @L("بلاغات الباصات","Bus reports")</a>
+    <a asp-area="" asp-controller="Transportation" asp-action="Index" asp-route-route="@selected?.Id" class="btn btn-outline-primary btn-sm"><i class="bi bi-eye"></i> @L("معاينة صفحة الطالب","Preview student page")</a>
 </header>
-<dl class="transport-stats" aria-label="@L("إحصائيات النقل", "Transportation statistics")">
-    <div><dt>@L("المسارات", "Routes")</dt><dd>@Model.Routes.Count</dd></div>
-    <div><dt>@L("الباصات", "Buses")</dt><dd>@Model.Buses.Count</dd></div>
-    <div><dt>@L("المحطات", "Stops")</dt><dd>@Model.Routes.Sum(r => r.Stops.Count + 1)</dd></div>
-    <div><dt>@L("الرحلات النشطة", "Active trips")</dt><dd>@Model.Trips.Count(t => Model.Routes.Any(r => r.Id == t.BusRouteId && r.IsActive) && (t.Status is TripStatus.Scheduled or TripStatus.Delayed or TripStatus.Departed))</dd></div>
+<dl class="transport-stats">
+    <div><i class="bi bi-signpost-split"></i><dt>@L("إجمالي المسارات","Total routes")</dt><dd>@Model.Routes.Count</dd></div>
+    <div><i class="bi bi-bus-front"></i><dt>@L("الباصات النشطة","Active buses")</dt><dd>@available.Count</dd></div>
+    <div><i class="bi bi-geo-alt"></i><dt>@L("إجمالي المحطات","Total stops")</dt><dd>@Model.Routes.Sum(r => r.Stops.Count + 1)</dd></div>
+    <div><i class="bi bi-calendar-check"></i><dt>@L("رحلات اليوم النشطة","Active trips today")</dt><dd>@today</dd></div>
 </dl>
 <nav class="transport-tabs" aria-label="@L("أقسام إدارة النقل", "Transportation management sections")">
     @foreach (var (id, label, icon) in tabs)
     {
-        <a asp-action="Index" asp-route-section="@id" aria-current="@(section == id ? "page" : null)"><i class="bi bi-@icon" aria-hidden="true"></i> @label</a>
+        <a asp-action="Index" asp-route-section="@id" asp-route-routeId="@selected?.Id" aria-current="@(section == id ? "page" : null)"><i class="bi bi-@icon" aria-hidden="true"></i> @label</a>
     }
 </nav>
 @if (TempData["TransportSaved"] is bool saved)
 {
     <p role="status" class="alert @(saved ? "alert-success" : "alert-danger")">
-        @(saved ? L("تم حفظ التغييرات.", "Changes saved.") : L("راجع القيم والموقع والأوقات والرقم قبل إعادة المحاولة.", "Check the values, location, times and number before retrying."))
+        @(saved ? L("تم حفظ التغييرات.", "Changes saved.") : TempData["TransportError"] as string == "Overlap" ? L("يوجد موعد متداخل لهذا الباص في أيام التشغيل نفسها.","This bus already has a trip at that time on the same operating days.") : L("راجع القيم والموقع والأوقات والرقم قبل إعادة المحاولة.", "Check the values, location, times and number before retrying."))
     </p>
 }
-<section class="bus-section transport-admin-section" id="routes" hidden="@(section != "routes")">
-    <h2>@L("إدارة المسارات", "Manage routes")</h2>
-    <div class="transport-map-layout">
-        <div id="route-preview-map" class="route-pickup-map" dir="ltr" aria-label="@L("معاينة المسار", "Route preview")"></div>
-        <div class="transport-controls">
-            <label for="admin-route-select">@L("اختر المسار", "Choose a route")</label>
-            <select id="admin-route-select" class="form-select" disabled="@(Model.Routes.Count == 0)">
-                @foreach (var route in Model.Routes)
-                {
-                    <option value="@route.Id" data-url="@Url.Action("EditRoute", new { id = route.Id })">@RouteName(route)</option>
-                }
-            </select>
-            <p id="admin-route-status" class="small m-0" role="status" data-active="@L("مفعّل", "Active")" data-inactive="@L("معطّل", "Disabled")"></p>
-            @if (Model.Routes.FirstOrDefault() is BusRoute first)
-            {
-                <a id="admin-route-edit" asp-action="EditRoute" asp-route-id="@first.Id" class="btn btn-outline-primary">@L("تعديل المسار والربط", "Edit route and assignments")</a>
-            }
+
+@if (section is "routes" or "stops")
+{
+<section id="@(section)" class="ta-work">
+    @if (selected is BusRoute route)
+    {
+        var stops = route.Stops.OrderBy(s => s.Sequence).ToList();
+        var sequence = stops.Select(s => s.Sequence).DefaultIfEmpty().Max() + 1;
+        if (sequence > 999) sequence = Enumerable.Range(1,999).Except(stops.Select(s => s.Sequence)).FirstOrDefault();
+        var buses = route.BusAssignments.Select(a => a.Bus!).Concat(selectedTrips.Select(t => Model.Buses.Single(b => b.Id == t.BusId))).DistinctBy(b => b.Id).ToList();
+        var status = !route.IsActive ? L("معطّل","Disabled") : route.ServiceStatus switch {
+            RouteServiceStatus.Delayed => L("متأخر","Delayed"), RouteServiceStatus.Maintenance => L("متوقف للصيانة","Maintenance"), _ => L("يعمل","Running") };
+        var preview = new {
+            primary = new { lat = route.Latitude, lng = route.Longitude, name = L(route.PickupAr,route.PickupEn) },
+            stops = stops.Select(s => new { id=s.Id, lat=s.Latitude, lng=s.Longitude, name=L(s.Arabic,s.English), ar=s.Arabic, en=s.English, sequence=s.Sequence }),
+            terminal, buses = buses.Where(b => b.DemoLatitude.HasValue && b.DemoLongitude.HasValue).Select(b => new { lat=b.DemoLatitude,lng=b.DemoLongitude,name=b.Number })
+        };
+        <script id="admin-route-data" type="application/json">@Html.Raw(JsonSerializer.Serialize(preview))</script>
+        <div class="ta-map-card">
+            <div class="ta-row"><h2>@L("خريطة المسار والمحطات","Route and stops")</h2>
+                <button type="button" id="ta-fit" class="btn btn-sm btn-outline-primary"><i class="bi bi-bounding-box"></i> @L("عرض المسار كاملًا","Full route")</button>
+            </div>
+            <div id="route-preview-map" data-roads="@Url.Content("~/data/bus-roads.json")" class="route-pickup-map" dir="ltr" aria-label="@L("معاينة المسار","Route preview")"></div>
+            <div class="ta-row ta-key">
+                <label><input id="ta-show" type="checkbox" checked /> @L("عرض موقع الباص التجريبي","Show demo bus location")</label>
+                <span><i class="bi bi-geo-alt-fill"></i> @L("محطة محفوظة","Saved stop")</span>
+                <span class="ta-draft-key"><i class="bi bi-geo-alt-fill"></i> @L("غير محفوظ","Unsaved")</span>
+            </div>
+            <small id="ta-map-note" role="status"></small>
         </div>
-    </div>
+        <aside>
+            <div class="ta-row"><strong>@L("خط الحافلة","Bus route")</strong><span class="ta-status">@status</span></div>
+            @{ await RoutePicker(); }
+            @if (section == "routes")
+            {
+                <div class="ta-row"><a asp-action="EditRoute" asp-route-id="@route.Id" class="btn btn-primary btn-sm">@L("تعديل المسار والربط","Edit route and assignments")</a>
+                <a asp-action="Index" asp-route-section="stops" asp-route-routeId="@route.Id">@L("إدارة المحطات","Manage stops")</a></div>
+                <h2>@L("الباصات المخصصة","Assigned buses") · @buses.Count</h2>
+                <p>@string.Join(" · ",buses.Select(b => b.Number))</p>
+                <h2>@L("الرحلات","Trips") · @selectedTrips.Count</h2>
+                <div class="ta-times">
+                @foreach (var t in selectedTrips)
+                {
+                    <a asp-action="Index" asp-route-section="trips" asp-route-routeId="@route.Id">
+                        <span>@(t.Direction == TripDirection.ToUniversity ? L("ذهاب","Inbound") : L("عودة","Return"))</span>
+                        <bdi dir="ltr">@Time(t.Departure) – @Time(t.Arrival)</bdi> @Status(t.Status)
+                    </a>
+                }
+                </div>
+            }
+            else
+            {
+                <button id="ta-new" type="button" class="btn btn-primary" disabled="@(sequence == 0)"><i class="bi bi-plus-lg"></i> @L("محطة جديدة","New stop")</button>
+                <form id="ta-stop" asp-action="SaveStop" method="post" hidden>
+                    <input type="hidden" name="Id" value="0" />
+                    <input type="hidden" name="BusRouteId" value="@route.Id" />
+                    <input type="hidden" name="Sequence" value="@sequence" />
+                    <input type="hidden" name="Latitude" /><input type="hidden" name="Longitude" />
+                    <input type="hidden" name="__Invariant" value="Latitude" /><input type="hidden" name="__Invariant" value="Longitude" />
+                    <label>@L("اسم المحطة بالعربية","Arabic stop name")<input name="Arabic" class="form-control" required maxlength="100" dir="rtl" /></label>
+                    <label>@L("اسم المحطة بالإنجليزية","English stop name")<input name="English" class="form-control" required maxlength="100" dir="ltr" /></label>
+                    <p id="ta-instruction" role="status"></p>
+                    <div class="ta-row">
+                        <button class="btn btn-primary" id="ta-save" disabled>@L("حفظ المحطة","Save stop")</button>
+                        <button class="btn btn-outline-secondary" id="ta-cancel" type="button">@L("إلغاء","Cancel")</button>
+                    </div>
+                </form>
+            }
+            <h2>@L("محطات المسار","Route stops") · @(stops.Count + 1)</h2>
+            <form asp-action="ReorderStops" method="post" id="ta-order">
+                <input type="hidden" name="routeId" value="@route.Id" />
+                <strong>1 · @L(route.PickupAr,route.PickupEn)</strong>
+                <ol id="ta-list" start="2"></ol>
+                @if (section == "stops")
+                {
+                    <button id="ta-order-save" class="btn btn-sm btn-outline-primary" disabled>@L("حفظ الترتيب","Save order")</button>
+                }
+            </form>
+        </aside>
+    }
+    else { <p>@L("أضف مسارًا أولاً","Add a route first")</p> }
+</section>
+@if (section == "routes" || selected == null)
+{
     <details class="transport-disclosure" id="route-create">
         <summary>@L("إضافة مسار", "Add a route")</summary>
         <form method="post" asp-action="CreateRoute" class="transport-create-route-form">
@@ -102,15 +189,19 @@
             <button class="btn btn-primary" id="create-route-submit" disabled>@L("حفظ المسار", "Save route")</button></div>
         </form>
     </details>
-</section>
-<section class="bus-section transport-admin-section" id="fleet" hidden="@(section != "fleet")">
+
+}
+}
+@if (section == "fleet")
+{
+<section class="bus-section transport-admin-section" id="fleet" >
     <h2>@L("إدارة الباصات", "Manage buses")</h2>
     <div class="transport-map-layout">
         <div class="transport-controls">
             <label for="fleet-select">@L("اختر باصًا", "Choose a bus")</label>
             <select id="fleet-select" class="form-select">
                 <option value="0">@L("إضافة باص", "Add a bus")</option>
-                @foreach (var bus in Model.Buses) { <option value="@bus.Id">@bus.Number</option> }
+                @foreach (var bus in Model.Buses) { <option value="@bus.Id" selected="@(bus.Id == (int?)ViewBag.BusId)">@bus.Number</option> }
             </select>
             @foreach (var bus in Model.Buses.Prepend(new Bus()))
             {
@@ -134,7 +225,7 @@
                         </select>
                     </label>
                     <div class="transport-form-actions">
-                        <button type="button" class="btn btn-outline-primary" data-place-bus aria-pressed="false">@L("تحديد موقع تجريبي", "Set demo location")</button>
+                        <button type="button" class="btn btn-outline-primary" data-place-bus aria-pressed="false">@L("تحديد موقع الباص التجريبي", "Set demo location")</button>
                         <button type="button" class="btn btn-outline-secondary" data-clear-bus>@L("مسح الموقع", "Clear location")</button>
                         <button class="btn btn-primary">@L("حفظ الباص", "Save bus")</button>
                     </div>
@@ -142,39 +233,23 @@
             }
         </div>
         <div>
+            <label class="transport-check"><input type="checkbox" checked id="fleet-visible" /> @L("عرض موقع الباص التجريبي","Show demo bus location")</label>
             <div id="fleet-map" class="route-pickup-map" dir="ltr" aria-label="@L("خريطة مواقع الباصات", "Bus location map")"></div>
             <div class="transport-form-actions mt-2"><button type="button" id="fleet-center" class="btn btn-sm btn-outline-secondary" disabled>@L("استخدم مركز الخريطة", "Use map center")</button>
                 <p id="fleet-status" class="transport-hint m-0" role="status"></p></div>
         </div>
     </div>
 </section>
-<section class="bus-section transport-admin-section" id="stops" hidden="@(section != "stops")">
-    <h2>@L("إدارة المحطات", "Manage stops")</h2>
-    <p class="transport-hint">@L("اختر المسار لفتح خريطة محطاته وإضافة محطة أو تعديل ترتيبها.", "Choose a route to open its stop map, add a stop, or change its sequence.")</p>
-    <label for="stop-route-select">@L("المسار", "Route")</label>
-    <select id="stop-route-select" class="form-select transport-select" disabled="@(Model.Routes.Count == 0)">
-        @foreach (var route in Model.Routes)
-        {
-            <option value="@route.Id" data-url="@Url.Action("EditRoute", new { id = route.Id })#pickup-points">@RouteName(route) · @(route.Stops.Count + 1)</option>
-        }
-    </select>
-    @if (Model.Routes.FirstOrDefault() is BusRoute firstStop)
+
+}
+@if (section == "trips")
+{
+<section class="bus-section transport-admin-section" id="trips">
+    <h2>@L("إدارة المواعيد","Manage schedules")</h2>
+    @{ await RoutePicker(); }
+    @if (selected != null)
     {
-        <a id="stop-route-edit" asp-action="EditRoute" asp-route-id="@firstStop.Id" asp-fragment="pickup-points" class="btn btn-primary mt-3">@L("فتح خريطة المحطات", "Open stop map")</a>
-    }
-</section>
-<section class="bus-section transport-admin-section" id="trips" hidden="@(section != "trips")">
-    <h2>@L("إدارة المواعيد", "Manage schedules")</h2>
-    <label for="schedule-route-select">@L("المسار", "Route")</label>
-    <select id="schedule-route-select" class="form-select transport-select" disabled="@(Model.Routes.Count == 0)">
-        @foreach (var route in Model.Routes)
-        {
-            <option value="@route.Id" data-url="@Url.Action("EditRoute", new { id = route.Id })#route-schedule">@RouteName(route)</option>
-        }
-    </select>
-    @if (Model.Routes.FirstOrDefault() is BusRoute firstTrip)
-    {
-        <a id="schedule-route-edit" asp-action="EditRoute" asp-route-id="@firstTrip.Id" asp-fragment="route-schedule" class="btn btn-outline-primary mt-2">@L("أيام التشغيل", "Operating days")</a>
+        <a id="schedule-route-edit" asp-action="EditRoute" asp-route-id="@selected.Id" asp-fragment="route-schedule" class="btn btn-outline-primary mt-2">@L("أيام التشغيل","Operating days")</a>
     }
     @if (Model.Buses.Count == 0 || Model.Routes.Count == 0)
     {
@@ -182,13 +257,19 @@
     }
     else
     {
-    @foreach (var trip in Model.Trips.Prepend(new BusTrip()))
+    @foreach (var trip in selectedTrips.Prepend(new BusTrip()))
     {
         <details class="transport-disclosure" open="@(trip.Id == 0)" data-schedule-route="@trip.BusRouteId">
-            <summary>@(trip.Id == 0 ? L("إضافة موعد", "Add a trip") : Time(trip.Departure) + " – " + Time(trip.Arrival) + " · " + Status(trip.Status))</summary>
+            <summary>@(trip.Id == 0 ? L("إضافة موعد", "Add a trip") : Time(trip.Departure) + " – " + Time(trip.Arrival) + " · " + (trip.Direction == TripDirection.ToUniversity ? L("ذهاب","Inbound") : L("عودة","Return")) + " · " + Status(trip.Status))</summary>
             <form method="post" asp-action="SaveTrip" class="transport-inline-form">
                 <input type="hidden" name="Id" value="@trip.Id" />
-                <input type="hidden" name="BusRouteId" value="@(trip.Id == 0 ? Model.Routes[0].Id : trip.BusRouteId)" />
+                <input type="hidden" name="BusRouteId" value="@(trip.Id == 0 ? selected!.Id : trip.BusRouteId)" />
+                <label>@L("الاتجاه","Direction")
+                    <select name="Direction" class="form-select" required>
+                        <option value="ToUniversity" selected="@(trip.Direction == TripDirection.ToUniversity)">@L("ذهاب إلى الجامعة","To university")</option>
+                        <option value="FromUniversity" selected="@(trip.Direction == TripDirection.FromUniversity)">@L("عودة إلى المناطق","Return trip")</option>
+                    </select>
+                </label>
                 <label>@L("الباص", "Bus")
                     <select class="form-select" name="BusId" required>
                         @foreach (var bus in Model.Buses) { <option value="@bus.Id" selected="@(bus.Id == trip.BusId)">@bus.Number</option> }
@@ -207,7 +288,9 @@
     }
     }
 </section>
-<script type="application/json" id="admin-route-data">@Html.Raw(JsonSerializer.Serialize(routePreviews))</script>
+
+}
+</div>
 @section Scripts {
     <partial name="_Leaflet" />
     <script src="~/js/transportation-map.js" asp-append-version="true"></script>

@@ -346,6 +346,50 @@ namespace UniSphere.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("UniSphere.Models.BusIssue", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BusNumber")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("BusRouteId")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly?>("Departure")
+                        .HasColumnType("time");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("Direction")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReporterId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("SubmittedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BusRouteId");
+
+                    b.ToTable("BusIssues");
+                });
+
             modelBuilder.Entity("UniSphere.Models.BusRoute", b =>
                 {
                     b.Property<int>("Id")
@@ -391,6 +435,9 @@ namespace UniSphere.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<int>("ServiceStatus")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.ToTable("BusRoutes");
@@ -407,7 +454,8 @@ namespace UniSphere.Data.Migrations
                             Longitude = 35.933999999999997,
                             OperatingDays = 0,
                             PickupAr = "موقف طبربور + الاستقلال",
-                            PickupEn = "Tabarbour + Al-Istiqlal stop"
+                            PickupEn = "Tabarbour + Al-Istiqlal stop",
+                            ServiceStatus = 0
                         },
                         new
                         {
@@ -420,7 +468,8 @@ namespace UniSphere.Data.Migrations
                             Longitude = 35.945999999999998,
                             OperatingDays = 0,
                             PickupAr = "موقف رغدان",
-                            PickupEn = "Raghadan stop"
+                            PickupEn = "Raghadan stop",
+                            ServiceStatus = 0
                         },
                         new
                         {
@@ -433,7 +482,8 @@ namespace UniSphere.Data.Migrations
                             Longitude = 35.905000000000001,
                             OperatingDays = 0,
                             PickupAr = "موقف وزارة الداخلية",
-                            PickupEn = "Ministry of Interior stop"
+                            PickupEn = "Ministry of Interior stop",
+                            ServiceStatus = 0
                         },
                         new
                         {
@@ -446,7 +496,8 @@ namespace UniSphere.Data.Migrations
                             Longitude = 35.872999999999998,
                             OperatingDays = 0,
                             PickupAr = "موقف الجامعة الأردنية",
-                            PickupEn = "University of Jordan stop"
+                            PickupEn = "University of Jordan stop",
+                            ServiceStatus = 0
                         },
                         new
                         {
@@ -459,7 +510,8 @@ namespace UniSphere.Data.Migrations
                             Longitude = 36.087000000000003,
                             OperatingDays = 0,
                             PickupAr = "موقف الزرقاء",
-                            PickupEn = "Zarqa stop"
+                            PickupEn = "Zarqa stop",
+                            ServiceStatus = 0
                         },
                         new
                         {
@@ -472,7 +524,8 @@ namespace UniSphere.Data.Migrations
                             Longitude = 36.204000000000001,
                             OperatingDays = 0,
                             PickupAr = "موقف المفرق",
-                            PickupEn = "Mafraq stop"
+                            PickupEn = "Mafraq stop",
+                            ServiceStatus = 0
                         },
                         new
                         {
@@ -485,7 +538,8 @@ namespace UniSphere.Data.Migrations
                             Longitude = 36.323,
                             OperatingDays = 0,
                             PickupAr = "موقف مخيم الزعتري",
-                            PickupEn = "Zaatari Camp stop"
+                            PickupEn = "Zaatari Camp stop",
+                            ServiceStatus = 0
                         },
                         new
                         {
@@ -498,7 +552,8 @@ namespace UniSphere.Data.Migrations
                             Longitude = 36.005000000000003,
                             OperatingDays = 0,
                             PickupAr = "موقف سحاب",
-                            PickupEn = "Sahab stop"
+                            PickupEn = "Sahab stop",
+                            ServiceStatus = 0
                         });
                 });
 
@@ -669,6 +724,9 @@ namespace UniSphere.Data.Migrations
                     b.Property<TimeOnly>("Departure")
                         .HasColumnType("time");
 
+                    b.Property<int>("Direction")
+                        .HasColumnType("int");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -688,6 +746,7 @@ namespace UniSphere.Data.Migrations
                             BusId = 1,
                             BusRouteId = 1,
                             Departure = new TimeOnly(7, 0, 0),
+                            Direction = 0,
                             Status = 0
                         },
                         new
@@ -697,6 +756,7 @@ namespace UniSphere.Data.Migrations
                             BusId = 2,
                             BusRouteId = 2,
                             Departure = new TimeOnly(7, 15, 0),
+                            Direction = 0,
                             Status = 0
                         },
                         new
@@ -706,6 +766,7 @@ namespace UniSphere.Data.Migrations
                             BusId = 3,
                             BusRouteId = 3,
                             Departure = new TimeOnly(7, 30, 0),
+                            Direction = 0,
                             Status = 0
                         },
                         new
@@ -715,6 +776,7 @@ namespace UniSphere.Data.Migrations
                             BusId = 4,
                             BusRouteId = 4,
                             Departure = new TimeOnly(8, 0, 0),
+                            Direction = 0,
                             Status = 0
                         },
                         new
@@ -724,6 +786,7 @@ namespace UniSphere.Data.Migrations
                             BusId = 5,
                             BusRouteId = 5,
                             Departure = new TimeOnly(7, 0, 0),
+                            Direction = 0,
                             Status = 0
                         },
                         new
@@ -733,6 +796,7 @@ namespace UniSphere.Data.Migrations
                             BusId = 6,
                             BusRouteId = 6,
                             Departure = new TimeOnly(6, 45, 0),
+                            Direction = 0,
                             Status = 0
                         },
                         new
@@ -742,6 +806,7 @@ namespace UniSphere.Data.Migrations
                             BusId = 7,
                             BusRouteId = 7,
                             Departure = new TimeOnly(6, 30, 0),
+                            Direction = 0,
                             Status = 0
                         },
                         new
@@ -751,6 +816,7 @@ namespace UniSphere.Data.Migrations
                             BusId = 8,
                             BusRouteId = 8,
                             Departure = new TimeOnly(7, 10, 0),
+                            Direction = 0,
                             Status = 0
                         });
                 });
@@ -1623,6 +1689,17 @@ namespace UniSphere.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("UniSphere.Models.BusIssue", b =>
+                {
+                    b.HasOne("UniSphere.Models.BusRoute", "Route")
+                        .WithMany()
+                        .HasForeignKey("BusRouteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Route");
                 });
 
             modelBuilder.Entity("UniSphere.Models.BusRouteAssignment", b =>

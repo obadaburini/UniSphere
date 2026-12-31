@@ -3,44 +3,174 @@
     const el = id => document.getElementById(id);
     const text = (ar, en) => document.documentElement.lang.startsWith("ar") ? ar : en;
     const center = [32.03, 36.12];
-    const routes = JSON.parse(el("admin-route-data")?.textContent || "[]");
     function visibleMap(id) {
         const element = el(id);
-        return element && !element.closest("[hidden]") && window.L ? TransportationMap.create(element, center, 11).map : null;
+        if (!element || element.closest("[hidden]") || !window.L) return null;
+        const result = TransportationMap.create(element, center, 11);
+        if (id === "route-preview-map") result.tiles.on("tileerror", () => {
+            el("ta-map-note").textContent = text("بعض أجزاء الخريطة غير متاحة.","Some tiles are unavailable.");
+        });
+        return result.map;
     }
-    function linkRoute(select, link, changed = () => {}) {
-        if (!select?.length) return;
-        function update() {
-            if (link) link.href = select.selectedOptions[0].dataset.url;
-            changed(select.value);
-        }
-        select.addEventListener("change", update);
-        update();
+    const search = el("route-search");
+    if (search) {
+        const menu = search.closest("details");
+        const links = [...menu.querySelectorAll("a")];
+        const normalize = value => value.normalize("NFKD").replace(/[\p{M}ـ]/gu, "").trim().toLowerCase();
+        menu.addEventListener("toggle", () => { if (menu.open) search.focus(); });
+        document.addEventListener("click", event => { if (!menu.contains(event.target)) menu.open = false; });
+        search.oninput = () => {
+            for (const link of links) link.hidden = !normalize(link.dataset.search).includes(normalize(search.value));
+            menu.querySelector("small").hidden = links.some(link => !link.hidden);
+        };
+        menu.onkeydown = event => {
+            if (event.key === "Escape") { menu.open = false; menu.querySelector("summary").focus(); }
+            if (event.key === "Enter" && event.target === search) links.find(link => !link.hidden)?.click();
+        };
     }
     const preview = visibleMap("route-preview-map");
-    const layers = preview && L.layerGroup().addTo(preview);
-    linkRoute(el("admin-route-select"), el("admin-route-edit"), value => {
-        const route = routes.find(item => item.id === Number(value));
-        const status = el("admin-route-status");
-        status.textContent = route.active ? status.dataset.active : status.dataset.inactive;
-        if (!preview) return;
-        layers.clearLayers();
-        const line = L.polyline(route.points.map(point => [point.lat, point.lng]), { color: "#137be8", weight: 5 }).addTo(layers);
-        for (const point of route.points) {
-            const label = document.createElement("span");
-            label.textContent = point.name;
-            L.marker([point.lat, point.lng], { icon: TransportationMap.icon(false), title: point.name }).bindPopup(label).addTo(layers);
+    if (el("admin-route-data")) setupRoute(JSON.parse(el("admin-route-data").textContent));
+
+    function setupRoute({ primary, stops, terminal, buses }) {
+        const form = el("ta-stop"), list = el("ta-list"), saveOrder = el("ta-order-save");
+        const note = el("ta-map-note"), toggle = el("ta-show");
+        const layer = preview && L.layerGroup().addTo(preview);
+        const fleet = preview && L.layerGroup().addTo(preview);
+        let draft, line, moving, roads, dirty = false;
+        const coords = point => [point.lat, point.lng];
+        function fit() {
+            const bounds = line.getBounds();
+            if (toggle.checked) buses.forEach(bus => bounds.extend(coords(bus)));
+            preview.fitBounds(bounds, { padding: [44, 60], maxZoom: 16, animate: false });
         }
-        preview.fitBounds(line.getBounds(), { padding: [34, 34], maxZoom: 15, animate: false });
-    });
-    linkRoute(el("stop-route-select"), el("stop-route-edit"));
-    linkRoute(el("schedule-route-select"), el("schedule-route-edit"), value => {
-        for (const item of document.querySelectorAll("[data-schedule-route]")) {
-            const id = item.dataset.scheduleRoute;
-            item.hidden = id !== "0" && id !== value;
-            if (id === "0") item.querySelector("[name=BusRouteId]").value = value;
+        function draw() {
+            if (!preview) return;
+            layer.clearLayers();
+            const points = [primary, ...stops, ...terminal];
+            const nodes = points.map(coords);
+            const path = roads?.[JSON.stringify(nodes)]?.forward;
+            line = L.polyline(path?.length ? [nodes[0], ...path, nodes.at(-1)] : nodes, { color: "#1d5bd6", weight: 5 }).addTo(layer);
+            points.forEach((point, index) => {
+                const label = document.createElement("span");
+                label.textContent = point.name;
+                const marker = L.marker(coords(point), { title: point.name, icon: TransportationMap.station(index+1) })
+                    .bindPopup(label, { autoPan: false }).addTo(layer);
+                const row = list.querySelector('[data-stop="' + point.id + '"]');
+                marker.on("click", () => {
+                    list.querySelector(".is-current")?.classList.remove("is-current");
+                    el("route-preview-map").querySelector(".is-current")?.classList.remove("is-current");
+                    marker.getElement().classList.add("is-current");
+                    row?.classList.add("is-current");
+                });
+                if (row) row.querySelector("button").onclick = () => marker.fire("click");
+            });
         }
-    });
+        function move(from, to) {
+            if (!form?.hidden || from === to || from < 0 || to < 0 || to >= stops.length) return;
+            stops.splice(to, 0, stops.splice(from, 1)[0]);
+            dirty = true;
+            render();
+            list.children[to].querySelector("button").focus({ preventScroll: true });
+        }
+        function render() {
+            list.replaceChildren();
+            if (form) {
+                saveOrder.disabled = !dirty;
+                el("ta-new").disabled = dirty || !form.hidden || !preview || stops.length >= 999;
+            }
+            stops.forEach((point, index) => {
+                const row = document.createElement("li");
+                row.dataset.stop = point.id;
+                function button(label, action, icon) {
+                    const control = document.createElement("button");
+                    control.type = "button";
+                    control.title = label;
+                    control.setAttribute("aria-label", label);
+                    control.onclick = action;
+                    if (icon) control.className = "bi bi-" + icon;
+                    else control.textContent = label;
+                    row.append(control);
+                    return control;
+                }
+                button(point.name, null);
+                if (form) {
+                    const id = document.createElement("input");
+                    id.type = "hidden"; id.name = "stopIds"; id.value = point.id;
+                    row.append(id);
+                    button(text("تحريك لأعلى","Move up"), () => move(index,index-1), "arrow-up").disabled = !form.hidden || !index;
+                    button(text("تحريك لأسفل","Move down"), () => move(index,index+1), "arrow-down").disabled = !form.hidden || index === stops.length-1;
+                    button(text("تعديل","Edit"), () => edit(point), "pencil").disabled = dirty || !form.hidden || !preview;
+                    row.draggable = form.hidden;
+                    row.ondragstart = event => { moving = index; event.dataTransfer.setData("text/plain", String(point.id)); };
+                    row.ondragover = event => event.preventDefault();
+                    row.ondrop = event => { event.preventDefault(); if (Number.isInteger(moving)) move(moving,index); moving = null; };
+                    row.ondragend = () => { moving = null; };
+                }
+                list.append(row);
+            });
+            draw();
+        }
+        render();
+        if (!preview) {
+            note.textContent = text("الخريطة غير متاحة.","Map unavailable.");
+            el("ta-fit").disabled = toggle.disabled = true;
+            return;
+        }
+        preview.attributionControl.addAttribution("OSRM");
+        fetch(preview.getContainer().dataset.roads).then(response => response.json()).then(data => {
+            roads = data.routes;
+            const nodes = [primary, ...stops, ...terminal].map(coords);
+            const path = roads?.[JSON.stringify(nodes)]?.forward;
+            if (path?.length) line.setLatLngs([nodes[0], ...path, nodes.at(-1)]);
+        }).catch(() => { note.textContent = text("مسار تقريبي بين المحطات.","Approximate path between stops."); });
+        for (const bus of buses) {
+            const title = text("موقع تجريبي · ","Demo location · ") + bus.name;
+            const icon = TransportationMap.icon(true);
+            icon.options.iconAnchor = [17, 54];
+            L.marker(coords(bus), { icon, title, zIndexOffset: 600 }).bindTooltip(title).addTo(fleet);
+        }
+        toggle.onchange = () => toggle.checked ? fleet.addTo(preview) : fleet.remove();
+        el("ta-fit").onclick = fit;
+        fit();
+        if (!form) return;
+        const fields = form.elements;
+        const nextSequence = fields.Sequence.value;
+        function capture(point) {
+            if (form.hidden) return;
+            const value = setCoordinates(fields.Latitude, fields.Longitude, point);
+            if (draft) draft.setLatLng(value);
+            else draft = draftPin(preview, value, false, capture);
+            draft.getElement().classList.add("ta-pending");
+            el("ta-save").disabled = false;
+            el("ta-instruction").textContent = text("موقع غير محفوظ. اسحب العلامة لتعديله.","Unsaved location. Drag the pin to adjust.");
+        }
+        function edit(point) {
+            form.reset();
+            fields.Id.value = "0"; fields.Sequence.value = nextSequence;
+            fields.Latitude.value = fields.Longitude.value = "";
+            form.hidden = false;
+            el("ta-save").disabled = true;
+            el("ta-instruction").textContent = text("اضغط على الخريطة لتحديد الموقع","Click the map to choose a location");
+            if (point) {
+                fields.Id.value = point.id;
+                fields.Sequence.value = point.sequence;
+                fields.Arabic.value = point.ar;
+                fields.English.value = point.en;
+                capture(point);
+            }
+            render();
+            fields.Arabic.focus({preventScroll:true});
+            preview.getContainer().classList.add("transport-placing");
+        }
+        el("ta-new").onclick = () => edit();
+        el("ta-cancel").onclick = () => {
+            draft?.remove(); draft = null;
+            form.hidden = true;
+            preview.getContainer().classList.remove("transport-placing");
+            render();
+        };
+        preview.on("click", event => capture(event.latlng));
+    }
 
     function setCoordinates(lat, lng, point) {
         lat.value = point.lat.toFixed(7);
@@ -80,6 +210,7 @@
         const field = name => form.elements.namedItem(name);
         function mode(active) {
             placing = active;
+            if (active) { el("fleet-visible").checked = true; el("fleet-map").classList.remove("hide-demo"); }
             form.querySelector("[data-place-bus]").setAttribute("aria-pressed", String(active));
             useCenter.disabled = !active;
             if (marker) marker.dragging[active ? "enable" : "disable"]();
@@ -120,6 +251,10 @@
         }
         fleetMap?.on("click", event => capture(event.latlng));
         useCenter.onclick = () => capture(fleetMap.getCenter());
+        el("fleet-visible").onchange = event => {
+            el("fleet-map").classList.toggle("hide-demo", !event.target.checked);
+            if (!event.target.checked) mode(false);
+        };
         dropdown.onchange = selectBus;
         selectBus();
     }

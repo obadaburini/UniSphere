@@ -8,6 +8,7 @@ namespace UniSphere.Data;
 
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionKeyContext
 {
+    public DbSet<BusIssue> BusIssues => Set<BusIssue>();
     public DbSet<Bus> Buses => Set<Bus>();
     public DbSet<BusRoute> BusRoutes => Set<BusRoute>();
     public DbSet<BusStop> BusStops => Set<BusStop>();
@@ -42,6 +43,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IDataPro
     {
         base.OnModelCreating(builder);
         TransportationSeed.Configure(builder);
+        builder.Entity<BusIssue>().HasOne(i => i.Route).WithMany().HasForeignKey(i => i.BusRouteId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<ImageCleanupJob>().Property(x => x.ImagePath).HasMaxLength(250);
         builder.Entity<ImageCleanupJob>().Property(x => x.UploadCompleted).HasDefaultValue(false);
         builder.Entity<ApplicationUser>().Property(x => x.StudentId).HasMaxLength(64);
